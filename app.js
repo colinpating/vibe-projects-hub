@@ -1,64 +1,37 @@
-const STATUS_OPTIONS = ["all", "active", "paused", "archived"];
-
-const state = {
-  allProjects: [],
-  query: "",
-  status: "all",
-  tag: "all"
-};
-
-const ui = {
-  search: document.getElementById("search-input"),
-  statusFilters: document.getElementById("status-filters"),
-  tagFilters: document.getElementById("tag-filters"),
-  cardsGrid: document.getElementById("cards-grid"),
-  resultsCount: document.getElementById("results-count"),
-  emptyState: document.getElementById("empty-state"),
-  errorState: document.getElementById("error-state")
-};
-
-function toTitleCase(value) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
-function safeArray(value) {
-  return Array.isArray(value) ? value : [];
-}
-
+const STATUS_OPTIONS = ["active", "paused", "archived"];
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const DATES_KEY = "vph-dates";
 const DATES_TTL_MS = 6 * 60 * 60 * 1000;
+const RECENT_DAYS = 14;
+
+const state = { projects: [] };
+
+const ui = {
+  groups: document.getElementById("groups"),
+  errorState: document.getElementById("error-state")
+};
 
 function isDate(value) {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
 
 // "2026-11-18" is a calendar day; read it as local so it doesn't shift a day west of UTC
-function formatDate(value) {
-  const date = DATE_ONLY.test(value)
+function toDate(value) {
+  return DATE_ONLY.test(value)
     ? new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)))
     : new Date(value);
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-function normalizeProject(item) {
-  return {
-    id: String(item?.id ?? crypto.randomUUID()),
-    title: String(item?.title ?? "Untitled Project"),
-    description: String(item?.description ?? "No description provided."),
-    url: String(item?.url ?? "#"),
-    tags: safeArray(item?.tags).map((tag) => String(tag).trim()).filter(Boolean),
-    status: STATUS_OPTIONS.includes(String(item?.status ?? "").toLowerCase())
-      ? String(item.status).toLowerCase()
-      : "archived",
-    updated: isDate(item?.updated) ? String(item.updated) : null,
-    repo: item?.repo ? String(item.repo) : null,
-    path: item?.path ? String(item.path) : null
-  };
+function formatDate(value) {
+  return toDate(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function isRecent(value) {
+  return Date.now() - toDate(value).getTime() < RECENT_DAYS * 24 * 60 * 60 * 1000;
 }
 
 function escapeHtml(input) {
-  return input
+  return String(input)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -66,123 +39,54 @@ function escapeHtml(input) {
     .replaceAll("'", "&#39;");
 }
 
-function createChip(label, value, active, onClick) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = `chip${active ? " active" : ""}`;
-  button.textContent = label;
-  button.dataset.value = value;
-  button.addEventListener("click", onClick);
-  return button;
+function normalizeProject(item) {
+  const status = String(item?.status ?? "").toLowerCase();
+  return {
+    id: String(item?.id ?? crypto.randomUUID()),
+    title: String(item?.title ?? "Untitled project"),
+    description: String(item?.description ?? ""),
+    url: String(item?.url ?? "#"),
+    group: String(item?.group ?? "Other"),
+    status: STATUS_OPTIONS.includes(status) ? status : "archived",
+    updated: isDate(item?.updated) ? String(item.updated) : null,
+    repo: item?.repo ? String(item.repo) : null,
+    path: item?.path ? String(item.path) : null
+  };
 }
 
-function getAvailableTags(projects) {
-  const tags = new Set();
-  projects.forEach((project) => {
-    project.tags.forEach((tag) => tags.add(tag));
-  });
-  return [...tags].sort((a, b) => a.localeCompare(b));
-}
+const newest = (a, b) => (b.updated ? toDate(b.updated).getTime() : 0) - (a.updated ? toDate(a.updated).getTime() : 0);
 
-function passesFilters(project) {
-  const haystack = `${project.title} ${project.description} ${project.tags.join(" ")}`.toLowerCase();
-  const matchesQuery = state.query.length === 0 || haystack.includes(state.query);
-  const matchesStatus = state.status === "all" || project.status === state.status;
-  const matchesTag = state.tag === "all" || project.tags.includes(state.tag);
-  return matchesQuery && matchesStatus && matchesTag;
-}
-
-function renderStatusFilters() {
-  ui.statusFilters.replaceChildren();
-  STATUS_OPTIONS.forEach((status) => {
-    const chip = createChip(
-      status === "all" ? "All" : toTitleCase(status),
-      status,
-      state.status === status,
-      () => {
-        state.status = status;
-        render();
-      }
-    );
-    ui.statusFilters.append(chip);
-  });
-}
-
-function renderTagFilters(projects) {
-  const tags = getAvailableTags(projects);
-  ui.tagFilters.replaceChildren();
-
-  const allChip = createChip("All Tags", "all", state.tag === "all", () => {
-    state.tag = "all";
-    render();
-  });
-  ui.tagFilters.append(allChip);
-
-  tags.forEach((tag) => {
-    const chip = createChip(tag, tag, state.tag === tag, () => {
-      state.tag = tag;
-      render();
-    });
-    ui.tagFilters.append(chip);
-  });
-
-  if (state.tag !== "all" && !tags.includes(state.tag)) {
-    state.tag = "all";
-  }
-}
-
-function renderCards(projects) {
-  ui.cardsGrid.replaceChildren();
-
-  projects.forEach((project) => {
-    const article = document.createElement("article");
-    const safeTitle = escapeHtml(project.title);
-    const safeDescription = escapeHtml(project.description);
-    const safeStatus = escapeHtml(project.status);
-    const tagsMarkup = project.tags
-      .slice(0, 4)
-      .map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`)
-      .join("");
-
-    article.innerHTML = `
-      <a class="card" href="${escapeHtml(project.url)}" target="_blank" rel="noopener noreferrer">
-        <h2 class="card-title">${safeTitle}</h2>
-        <p class="card-description">${safeDescription}</p>
-        <div class="card-meta">
-          <span class="status-badge status-${safeStatus}">${safeStatus}</span>
-          <span class="updated" data-updated-for="${escapeHtml(project.id)}">${project.updated ? `Updated ${formatDate(project.updated)}` : ""}</span>
-        </div>
-        <div class="tag-list">${tagsMarkup || "<span class='tag'>untagged</span>"}</div>
+function projectMarkup(project) {
+  const date = project.updated
+    ? `<span class="${isRecent(project.updated) ? "recent" : ""}">Updated ${formatDate(project.updated)}</span>`
+    : "";
+  const status = project.status === "active" ? "" : `<span>${project.status === "paused" ? "Paused" : "Archived"}</span>`;
+  return `
+    <li>
+      <a class="project" href="${escapeHtml(project.url)}" target="_blank" rel="noopener noreferrer">
+        <h3 class="project-title">${escapeHtml(project.title)}<span class="sr-only"> (opens in a new tab)</span></h3>
+        ${project.description ? `<p class="project-desc">${escapeHtml(project.description)}</p>` : ""}
+        <p class="project-meta">${date}${status}</p>
       </a>
-    `;
-    ui.cardsGrid.append(article);
-  });
+    </li>`;
 }
 
-function renderResultsCount(total, shown) {
-  ui.resultsCount.textContent = `${shown} of ${total} projects`;
-}
-
+// Groups in order of their latest change, "Other" last; projects newest first within each
 function render() {
-  const filtered = state.allProjects.filter(passesFilters);
-  renderStatusFilters();
-  renderTagFilters(state.allProjects);
-  renderCards(filtered);
-  renderResultsCount(state.allProjects.length, filtered.length);
-  ui.emptyState.hidden = filtered.length > 0;
-}
-
-function showError() {
-  ui.errorState.hidden = false;
-  ui.emptyState.hidden = true;
-  ui.cardsGrid.replaceChildren();
-  ui.resultsCount.textContent = "0 projects";
-}
-
-function showUpdated(project) {
-  document.querySelectorAll(`[data-updated-for="${CSS.escape(project.id)}"]`).forEach((el) => {
-    el.textContent = project.updated ? `Updated ${formatDate(project.updated)}` : "";
+  const byGroup = new Map();
+  [...state.projects].sort(newest).forEach((project) => {
+    if (!byGroup.has(project.group)) {
+      byGroup.set(project.group, []);
+    }
+    byGroup.get(project.group).push(project);
   });
+  const groups = [...byGroup.entries()].sort(([a], [b]) => (a === "Other") - (b === "Other"));
+  const slug = (group) => `group-${group.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  ui.groups.innerHTML = groups.map(([group, projects]) => `
+    <section class="group" aria-labelledby="${slug(group)}">
+      <h2 class="group-title" id="${slug(group)}">${escapeHtml(group)}</h2>
+      <ul class="projects">${projects.map(projectMarkup).join("")}</ul>
+    </section>`).join("");
 }
 
 function readDateCache() {
@@ -193,13 +97,14 @@ function readDateCache() {
   }
 }
 
-// The date each card shows is its project's last commit on GitHub (for a page in this repo, the last commit to its
-// folder), looked up in the browser and kept for six hours; the "updated" date in projects.json shows until then, or
-// if GitHub can't be reached.
+// Each date is its project's last commit on GitHub (for a page in this repo, the last commit to its folder), looked
+// up in the browser and kept for six hours; the "updated" date in projects.json shows until then, or if GitHub can't
+// be reached.
 async function refreshDates() {
   const cache = readDateCache();
   const now = Date.now();
-  await Promise.allSettled(state.allProjects.filter((project) => project.repo).map(async (project) => {
+  let changed = false;
+  await Promise.allSettled(state.projects.filter((project) => project.repo).map(async (project) => {
     const key = `${project.repo}/${project.path ?? ""}`;
     let date = cache[key] && now - cache[key].at < DATES_TTL_MS ? cache[key].date : null;
     if (!date) {
@@ -215,39 +120,37 @@ async function refreshDates() {
       }
       cache[key] = { date, at: now };
     }
-    project.updated = date;
-    showUpdated(project);
+    if (date !== project.updated) {
+      project.updated = date;
+      changed = true;
+    }
   }));
   try {
     localStorage.setItem(DATES_KEY, JSON.stringify(cache));
   } catch (error) {
     // no storage: look the dates up again next visit
   }
+  if (changed) {
+    render();
+  }
 }
 
 async function init() {
-  ui.search.addEventListener("input", (event) => {
-    state.query = event.target.value.trim().toLowerCase();
-    render();
-  });
-
   try {
     const response = await fetch("./data/projects.json", { cache: "no-store" });
     if (!response.ok) {
       throw new Error(`Failed to load projects.json: ${response.status}`);
     }
-
     const parsed = await response.json();
     if (!Array.isArray(parsed)) {
       throw new Error("projects.json must be an array of project objects.");
     }
-
-    state.allProjects = parsed.map(normalizeProject);
+    state.projects = parsed.map(normalizeProject);
     render();
     refreshDates();
   } catch (error) {
     console.error(error);
-    showError();
+    ui.errorState.hidden = false;
   }
 }
 

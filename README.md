@@ -1,66 +1,51 @@
-# Vibe-Coded Projects Hub
+# Projects hub
 
-Simple static site for browsing your projects from one place.
+A one-page index of Colin's projects, served by GitHub Pages at https://colinpating.github.io/vibe-projects-hub/.
 
-## Features
-- Search projects by title, description, and tags
-- Filter by status (`active`, `paused`, `archived`)
-- Filter by tags (generated from project data)
-- Data-driven cards from `data/projects.json`
-- Mobile-friendly responsive layout
+## What it shows
+- Projects grouped by subject (`group`), each group ordered by its latest change, with "Other" last
+- Within a group, the most recently changed project first
+- Each project's last-changed date, in yellow when it is under two weeks old
+- Night mode only: deep blue background, Archivo type (wide for titles)
 
-## Project Structure
+## Files
 - `index.html` - page structure
-- `styles.css` - visual styling and responsive layout
-- `app.js` - data loading, filtering, rendering
-- `data/projects.json` - project list data
+- `styles.css` - colors, type and layout
+- `app.js` - loads the projects, looks up their dates and renders the groups
+- `data/projects.json` - the projects
+- `nfl-prospect-model/` - a public copy of the NFL prospect model dashboard, built by `tools/build_public.py` in the
+  private nfl-prospect-model repo
 
-## Add or Edit Projects
-Update `data/projects.json` with objects in this shape:
+## Add or edit a project
+Add an object to `data/projects.json`:
 
 ```json
 {
   "id": "unique-project-slug",
-  "title": "Project Name",
-  "description": "Short summary.",
+  "title": "Project name",
+  "description": "One sentence on what it is.",
   "url": "https://your-project-url.example",
   "tags": ["tag-one", "tag-two"],
-  "status": "active"
+  "status": "active",
+  "group": "Fantasy football",
+  "updated": "2026-11-27",
+  "repo": "colinpating/project-repo"
 }
 ```
 
-Optional fields:
-- `updated` - the date the project last changed (`"2026-11-18"`), shown on its card
-- `repo` - its GitHub repository (`"owner/name"`); the card then shows that repository's last commit date, looked up in
-  the browser and cached for six hours, with `updated` as the fallback
-- `path` - with `repo`, only commits to this folder count (for a project hosted inside this hub, like `nfl-prospect-model`)
+- `status`: `active`, `paused` or `archived`; paused and archived projects say so next to their date
+- `group`: the heading it appears under (`Other` if left out)
+- `updated`: the day it last changed, shown until GitHub answers
+- `repo`: its GitHub repository; the page shows that repository's last commit date, looked up in the browser and cached
+  for six hours, with `updated` as the fallback
+- `path`: with `repo`, only commits to this folder count (for a project hosted inside this repo, like `nfl-prospect-model`)
+- `tags`: kept for reference; the page doesn't show them
 
-`status` must be one of:
-- `active`
-- `paused`
-- `archived`
+## Local preview
+The page fetches JSON, so serve the folder rather than opening the file:
 
-## Local Preview
-Because this app fetches JSON, use a local web server (not direct file open).
-
-PowerShell example:
-
-```powershell
+```
 python -m http.server 8000
 ```
 
-Then open:
-
-`http://localhost:8000`
-
-## Deploy to GitHub Pages
-1. Push this folder to a GitHub repository.
-2. In GitHub, open `Settings` -> `Pages`.
-3. Set source to `Deploy from a branch`.
-4. Select branch `main` and folder `/ (root)`.
-5. Save and wait for deployment.
-6. Open your published Pages URL.
-
-## Notes
-- If `data/projects.json` is invalid JSON, the app shows an error state.
-- Cards still render even if a URL is unreachable; only browser navigation is affected.
+Then open `http://localhost:8000`.

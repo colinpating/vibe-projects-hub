@@ -7,7 +7,8 @@
     "tags": ["medicare", "dashboard", "analytics"],
     "status": "active",
     "updated": "2026-11-18",
-    "repo": "colinpating/medicare-advantage-dashboard"
+    "repo": "colinpating/medicare-advantage-dashboard",
+    "group": "Medicare Advantage"
   },
   {
     "id": "cms-contract-stars-visualizer",
@@ -17,34 +18,8 @@
     "tags": ["medicare", "stars", "visualization"],
     "status": "active",
     "updated": "2026-02-26",
-    "repo": "colinpating/cms-contract-stars-visualizer"
-  },
-  {
-    "id": "member-churn-playground",
-    "title": "Member Churn Playground",
-    "description": "Sandbox for experimenting with retention scoring models and intervention scenarios.",
-    "url": "https://example.com/member-churn-playground",
-    "tags": ["modeling", "retention", "experiments"],
-    "status": "paused",
-    "updated": "2026-02-25"
-  },
-  {
-    "id": "network-adequacy-audit",
-    "title": "Network Adequacy Audit Tool",
-    "description": "Prototype utility for validating provider network coverage against regional access rules.",
-    "url": "https://example.com/network-adequacy-audit",
-    "tags": ["compliance", "providers", "audit"],
-    "status": "archived",
-    "updated": "2026-02-25"
-  },
-  {
-    "id": "benefit-design-lab",
-    "title": "Benefit Design Lab",
-    "description": "Quick what-if comparison tool for plan benefit structures and cost-sharing designs.",
-    "url": "https://example.com/benefit-design-lab",
-    "tags": ["benefits", "planning", "comparison"],
-    "status": "active",
-    "updated": "2026-02-25"
+    "repo": "colinpating/cms-contract-stars-visualizer",
+    "group": "Medicare Advantage"
   },
   {
     "id": "dynasty-maxpf-projector",
@@ -54,7 +29,8 @@
     "tags": ["fantasy football", "simulation", "sports"],
     "status": "active",
     "updated": "2026-05-03",
-    "repo": "colinpating/MaxPF"
+    "repo": "colinpating/MaxPF",
+    "group": "Fantasy football"
   },
   {
     "id": "nfl-prospect-model",
@@ -65,7 +41,8 @@
     "status": "active",
     "updated": "2026-11-27",
     "repo": "colinpating/vibe-projects-hub",
-    "path": "nfl-prospect-model"
+    "path": "nfl-prospect-model",
+    "group": "Fantasy football"
   },
   {
     "id": "garlic-fry-club",
@@ -75,6 +52,7 @@
     "tags": ["fun", "food"],
     "status": "active",
     "updated": "2026-03-07",
-    "repo": "colinpating/Garlic-fry-club"
+    "repo": "colinpating/Garlic-fry-club",
+    "group": "Other"
   }
 ]
