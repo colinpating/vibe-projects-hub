@@ -144,9 +144,17 @@ function render() {
 
   // check against Sleeper
   const ck = L.check || {};
-  $('check').textContent = !ck.weeks ? '' : (ck.max_gap <= 1
-    ? `Check: rebuilding each team's best weekly lineups from Sleeper's player points matches Sleeper's Max PF for every team (largest gap ${ck.max_gap} over ${ck.weeks} weeks).`
-    : `Check: the rebuilt Max PF differs from Sleeper's by up to ${ck.max_gap} points over ${ck.weeks} weeks, so the lineup or IR/taxi rules may not match Sleeper's.`);
+  const rows = ck.rows || [];
+  const exact = rows.filter((r) => Math.abs(r.gap) <= 0.5).length;
+  const avg = rows.length ? rows.reduce((a, r) => a + r.sleeper, 0) / rows.length : 0;
+  const lead = "Check: rebuilding each team's best weekly lineups from Sleeper's player points";
+  $('check').textContent = !ck.weeks || !rows.length ? '' : exact === rows.length
+    ? `${lead} matches Sleeper's Max PF for every team over ${ck.weeks} weeks.`
+    : ck.max_gap <= 0.01 * avg
+      ? `${lead} matches Sleeper's Max PF for ${exact} of ${rows.length} teams over ${ck.weeks} weeks, and the rest are within `
+        + `${ck.max_gap} points. The projections start from Sleeper's own Max PF either way.`
+      : `${lead} differs from Sleeper's Max PF by up to ${ck.max_gap} points over ${ck.weeks} weeks, so the lineup or IR/taxi rules `
+        + "may not match Sleeper's. The projections still start from Sleeper's own Max PF.";
 }
 
 function trend(L) {
