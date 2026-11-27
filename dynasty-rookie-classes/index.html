@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dynasty rookie classes: 2027 vs 2028</title>
+  <meta name="description" content="Every first-eligible college QB, RB, WR and TE scored a year before the draft on production, age and draft chance, to compare dynasty rookie classes without hindsight.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg-0: #f2f5f9; --surface: #ffffffcc; --surface-strong: #fff; --text-0: #101628; --text-1: #3d4761; --muted: #6a748f;
+            --line: #dbe1ec; --accent: #0f5cc0; --accent-soft: #e8f2ff; --radius-lg: 20px; --radius-md: 12px;
+            --shadow: 0 20px 40px -26px rgba(15, 44, 97, 0.45); }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { min-height: 100vh; font-family: "Manrope", "Segoe UI", sans-serif; color: var(--text-0);
+           background: linear-gradient(130deg, var(--bg-0) 0%, #eef6ff 40%, #fbf9f4 100%); line-height: 1.5; }
+    .shell { width: min(920px, 94vw); margin: 22px auto 56px; }
+    .back { display: inline-block; margin: 0 0 12px; color: var(--accent); font-weight: 700; text-decoration: none; font-size: 0.92rem; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow);
+             padding: clamp(16px, 3.5vw, 28px); margin-top: 16px; }
+    .panel:first-of-type { margin-top: 0; }
+    .eyebrow { margin: 0; color: var(--accent); font-weight: 800; text-transform: uppercase; font-size: 0.76rem; letter-spacing: 0.08em; }
+    h1 { margin: 8px 0; font-size: clamp(1.6rem, 5vw, 2.3rem); line-height: 1.15; }
+    h2 { margin: 0 0 10px; font-size: 1.15rem; }
+    p { margin: 0 0 10px; color: var(--text-1); }
+    .asof { margin: 8px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+    @media (min-width: 760px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .tile { background: var(--surface-strong); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 14px; }
+    .tile .k { margin: 0; font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .tile .v { margin: 4px 0 2px; font-size: 1.45rem; font-weight: 800; color: var(--text-0); }
+    .tile .s { margin: 0; font-size: 0.8rem; color: var(--text-1); }
+    .seg { display: flex; gap: 8px; margin: 0 0 10px; }
+    .seg button, .chips button { border: 1px solid var(--line); background: var(--surface-strong); color: var(--text-1); border-radius: 999px;
+             font: inherit; font-weight: 700; font-size: 0.86rem; cursor: pointer; }
+    .seg button { flex: 1; padding: 7px 0; }
+    .seg button[aria-pressed=true], .chips button[aria-pressed=true] { color: var(--accent); border-color: #8ab8f8; background: var(--accent-soft); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; align-items: center; }
+    .chips button { padding: 5px 10px; display: inline-flex; align-items: center; gap: 6px; }
+    .sq { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .typ { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+    .chart { position: relative; width: 100%; height: 280px; }
+    .cap { font-size: 0.8rem; color: var(--muted); margin: 8px 0 12px; }
+    .row { display: grid; grid-template-columns: 38px minmax(0, 1fr) 30px 40px 64px; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line);
+           font-size: 0.9rem; align-items: baseline; }
+    .row.h { font-size: 0.76rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .row .n { min-width: 0; } .row .n b { font-weight: 700; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row .n span { display: block; font-size: 0.76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .r { text-align: right; } .m { color: var(--muted); }
+    ul { margin: 0; padding-left: 1.1rem; color: var(--text-1); } li { margin: 0 0 8px; }
+    footer { margin-top: 18px; font-size: 0.8rem; color: var(--muted); }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+<main class="shell">
+  <a class="back" href="../">&larr; All projects</a>
+  <header class="panel">
+    <p class="eyebrow">Dynasty fantasy football</p>
+    <h1>2027 vs 2028 rookie classes</h1>
+    <p>Every college QB, RB, WR and TE three years out of high school, scored a year before his draft on his production, his age and his chance of being drafted. No big boards and no hindsight decide who counts, so 2028 today is measured the same way as every past class was a year out.</p>
+    <p class="asof">College games through November 26, 2026. Updated November 27, 2026.</p>
+  </header>
+
+  <section class="tiles" aria-label="Headline numbers">
+    <div class="tile"><p class="k">2028 top 12</p><p class="v">2nd of 11</p><p class="s">classes since 2018, in both leagues</p></div>
+    <div class="tile"><p class="k">2028 at 1.06&ndash;1.12</p><p class="v">99% &middot; 88%</p><p class="s">of a typical class, superflex &middot; 1QB</p></div>
+    <div class="tile"><p class="k">2027 a year ago</p><p class="v">91% &middot; 85%</p><p class="s">at 1.06&ndash;1.12, the same read</p></div>
+    <div class="tile"><p class="k">2027 now</p><p class="v">117% &middot; 87%</p><p class="s">at 1.06&ndash;1.12, consensus ranks as picks</p></div>
+  </section>
+
+  <section class="panel" aria-label="Rookie picks a year out">
+    <h2>Rookie picks a year out</h2>
+    <div class="seg" role="group" aria-label="League">
+      <button type="button" data-lg="sf" aria-pressed="true">Superflex (TE premium)</button>
+      <button type="button" data-lg="1qb" aria-pressed="false">1QB</button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Pick a class to list its players"></div>
+    <div class="chart"><canvas id="c" role="img" aria-label="Line chart of value a year out at rookie picks 1.01 to 1.12 for the 2023 to 2028 classes, with a dashed line for the typical class">Value a year out at rookie picks 1.01 to 1.12, 2023 to 2028.</canvas></div>
+    <p class="cap">Value is NFL value projected from college production and age without draft capital, times the chance he&rsquo;s drafted. Tap a class to list its players; the last column is his NFL pick if he was drafted, else that chance.</p>
+    <div id="list"></div>
+  </section>
+
+  <section class="panel">
+    <h2>What it means for a mid-to-late first</h2>
+    <ul>
+      <li>A year out, production can name 2028&rsquo;s headliners (Caleb Hawkins, Nate Sheppard, Kamario Taylor, Keelon Russell, Malachi Toney) but not how deep the middle of the first will be. Treat a 2028 pick at 1.06&ndash;1.12 as an average class with a wide range.</li>
+      <li>Superflex: 2027&rsquo;s 1.06&ndash;1.12 is known and strong, so the 2027 pick is worth more, and its player arrives a year sooner.</li>
+      <li>1QB: 2027&rsquo;s 1.06&ndash;1.12 is below average, so a 2028 first is slightly better on expectation, for a year&rsquo;s wait. A 2027 first for a 2028 first plus something extra is a win by this read.</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2>How it&rsquo;s built</h2>
+    <ul>
+      <li>Each class is its first-eligible group: players whose high school class was three years before the draft, from recruiting data, rosters and their first college season. Older players who join a class later, like a fifth-year quarterback, aren&rsquo;t counted for any class.</li>
+      <li>Production is each position&rsquo;s season measure from the college box scores, compared with normal for his age: QBs, adjusted yards per attempt against the pass defenses faced plus rushing yards a game; RBs, half-PPR points per 100 team plays; WRs and TEs, receiving yards per team pass attempt in games played, adjusted for the pass defenses faced. A short career counts for less. Teammates aren&rsquo;t credited, since that needs knowing who gets drafted.</li>
+      <li>The projection is NFL fantasy value over his first three seasons from that production and his age, without draft capital, fit on players drafted 2008&ndash;2023. Each league scores QBs its own way; superflex scores TE catches at 1.25.</li>
+      <li>The draft chance comes from production, power conference, recruiting stars and whether he was recruited, fit on the 2018&ndash;2023 classes with each class held out. Held out, it ranks a drafted player above an undrafted one 76% (QB, TE) to 84% (RB) of the time.</li>
+      <li>&ldquo;Typical&rdquo; is the middle of the 2018&ndash;2026 classes at each pick. &ldquo;2027 now&rdquo; is the full model with consensus ranks standing in for draft picks, against the 2008&ndash;2026 classes.</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2>Limits</h2>
+    <ul>
+      <li>It can&rsquo;t yet show it forecasts class depth: across the six classes it can be checked on (2018&ndash;2023), how well it lined up with what the real rookie picks produced ranged from &minus;0.5 to +0.5.</li>
+      <li>A year changes a lot. Deuce Vaughn was a top-two pick on 2023&rsquo;s board a year out and went 212th in the NFL draft. Drew Mestemaker was a North Texas walk-on with a 7% draft chance a year ago; he is now No. 2 on NFL Mock Draft Database&rsquo;s consensus board.</li>
+      <li>Ages are estimated from high school class.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Sources: ESPN box scores, rosters and recruiting via <a href="https://github.com/sportsdataverse/sportsdataverse-data">sportsdataverse-data</a>; NFL draft results and fantasy points via <a href="https://github.com/nflverse/nflverse-data">nflverse-data</a>; NFL Mock Draft Database&rsquo;s consensus board for 2027 ranks. Built with Claude.
+  </footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const D = {"sf":{"typical":[194,154,119,89,76,73,68,54,50,50,42,39],"classes":{"2023":[["C.J. Stroud","QB",194,2,91,"Ohio State"],["Deuce Vaughn","RB",165,212,93,"Kansas State"],["Bryce Young","QB",148,1,84,"Alabama"],["Bijan Robinson","RB",88,8,92,"Texas"],["Josh Downs","WR",65,79,93,"North Carolina"],["Rasheen Ali","RB",63,165,64,"Marshall"],["Chandler Morris","QB",56,0,34,"TCU"],["Anthony Richardson Sr.","QB",53,4,37,"Florida"],["Max Johnson","QB",51,0,33,"LSU"],["Quentin Johnston","WR",50,21,89,"TCU"],["Ty Jordan","RB",50,0,65,"Utah"],["Donovan Smith","QB",47,0,30,"Texas Tech"]],"2024":[["Caleb Williams","QB",176,1,71,"USC"],["Drake Maye","QB",135,3,65,"North Carolina"],["J.J. McCarthy","QB",116,10,73,"Michigan"],["Brock Bowers","TE",113,13,86,"Georgia"],["TreVeyon Henderson","RB",84,38,92,"Ohio State"],["Braelon Allen","RB",77,134,84,"Wisconsin"],["Marvin Harrison Jr.","WR",70,4,94,"Ohio State"],["Emeka Egbuka","WR",58,19,95,"Ohio State"],["Will Shipley","RB",57,127,85,"Clemson"],["Garrett Nussmeier","QB",54,249,44,"LSU"],["Xavier Worthy","WR",52,28,89,"Texas"],["Jaxson Dart","QB",38,25,27,"Ole Miss"]],"2025":[["Jaydn Ott","RB",80,0,85,"California"],["Quinshon Judkins","RB",76,36,76,"Ole Miss"],["Ashton Jeanty","RB",73,6,74,"Boise State"],["Conner Weigman","QB",69,0,48,"Texas A&M"],["Noah Fifita","QB",61,0,43,"Arizona"],["Drew Allar","QB",57,76,51,"Penn State"],["Tetairoa McMillan","WR",55,8,95,"Arizona"],["Brendan Sorsby","QB",54,0,46,"Indiana"],["Byrum Brown","QB",50,0,29,"South Florida"],["Rocco Becht","QB",50,0,42,"Iowa State"],["Ollie Gordon II","RB",38,179,67,"Oklahoma State"],["Luther Burden III","WR",29,39,86,"Missouri"]],"2026":[["Sam Leavitt","QB",114,0,68,"Arizona State"],["LaNorris Sellers","QB",107,0,56,"South Carolina"],["Arch Manning","QB",99,0,68,"Texas"],["Darius Taylor","RB",94,0,88,"Minnesota"],["Marcel Reed","QB",77,0,46,"Texas A&M"],["Nico Iamaleava","QB",76,0,55,"Tennessee"],["Avery Johnson","QB",69,0,43,"Kansas State"],["Bryson Washington","RB",48,0,73,"Baylor"],["Darian Mensah","QB",44,0,33,"Tulane"],["Colton Joseph","QB",34,0,22,"Old Dominion"],["Eric Singleton Jr.","WR",31,0,78,"Georgia Tech"],["Devon Dampier","QB",28,0,16,"New Mexico"]],"2027":[["Demond Williams Jr.","QB",149,0,71,"Washington"],["Jeremiah Smith","WR",131,0,99,"Ohio State"],["Julian Sayin","QB",104,0,73,"Ohio State"],["CJ Carr","QB",95,0,62,"Notre Dame"],["Ahmad Hardy","RB",94,0,81,"Missouri"],["Ryan Coleman-Williams","WR",55,0,95,"Alabama"],["Brad Jackson","QB",53,0,27,"Texas State"],["KJ Jackson","QB",50,0,40,"Arkansas"],["CJ Bailey","QB",49,0,38,"NC State"],["Isaac Brown","RB",44,0,61,"Louisville"],["Jadan Baugh","RB",42,0,70,"Florida"],["Kewan Lacy","RB",39,0,68,"Ole Miss"]],"2028":[["Caleb Hawkins","RB",214,0,98,"Oklahoma State"],["Nate Sheppard","RB",170,0,96,"Duke"],["Kamario Taylor","QB",145,0,69,"Mississippi State"],["Keelon Russell","QB",136,0,76,"Alabama"],["Malachi Toney","WR",109,0,98,"Miami"],["Bear Bachmeier","QB",81,0,48,"BYU"],["JJ Buchanan","TE",55,0,75,"Michigan"],["Bryce Underwood","QB",52,0,43,"Michigan"],["Andrew Marsh","WR",49,0,88,"Michigan"],["TJ Lateef","QB",45,0,37,"Nebraska"],["Bo Jackson","RB",45,0,71,"Ohio State"],["Nolan James Jr.","RB",35,0,65,"Notre Dame"]]}},"1qb":{"typical":[119,86,74,65,57,53,50,44,43,40,37,36],"classes":{"2023":[["Deuce Vaughn","RB",165,212,93,"Kansas State"],["Bijan Robinson","RB",88,8,92,"Texas"],["C.J. Stroud","QB",74,2,91,"Ohio State"],["Josh Downs","WR",65,79,93,"North Carolina"],["Rasheen Ali","RB",63,165,64,"Marshall"],["Bryce Young","QB",55,1,84,"Alabama"],["Quentin Johnston","WR",50,21,89,"TCU"],["Ty Jordan","RB",50,0,65,"Utah"],["Sean Tucker","RB",44,0,62,"Syracuse"],["Jaxon Smith-Njigba","WR",44,20,93,"Ohio State"],["Tank Bigsby","RB",39,88,78,"Auburn"],["Kayshon Boutte","WR",38,187,91,"LSU"]],"2024":[["TreVeyon Henderson","RB",84,38,92,"Ohio State"],["Braelon Allen","RB",77,134,84,"Wisconsin"],["Caleb Williams","QB",77,1,71,"USC"],["Marvin Harrison Jr.","WR",70,4,94,"Ohio State"],["Brock Bowers","TE",62,13,86,"Georgia"],["Drake Maye","QB",60,3,65,"North Carolina"],["Emeka Egbuka","WR",58,19,95,"Ohio State"],["Will Shipley","RB",57,127,85,"Clemson"],["Xavier Worthy","WR",52,28,89,"Texas"],["J.J. McCarthy","QB",46,10,73,"Michigan"],["Carson Steele","RB",36,0,50,"Ball State"],["Sieh Bangura","RB",36,0,50,"Ohio"]],"2025":[["Jaydn Ott","RB",80,0,85,"California"],["Quinshon Judkins","RB",76,36,76,"Ole Miss"],["Ashton Jeanty","RB",73,6,74,"Boise State"],["Tetairoa McMillan","WR",55,8,95,"Arizona"],["Ollie Gordon II","RB",38,179,67,"Oklahoma State"],["Luther Burden III","WR",29,39,86,"Missouri"],["Evan Stewart","WR",28,0,64,"Texas A&M"],["Conner Weigman","QB",27,0,48,"Texas A&M"],["Omarion Hampton","RB",26,22,58,"North Carolina"],["Damien Martinez","RB",25,223,48,"Oregon State"],["Byrum Brown","QB",23,0,29,"South Florida"],["Elic Ayomanor","WR",23,136,58,"Stanford"]],"2026":[["Darius Taylor","RB",94,0,88,"Minnesota"],["Bryson Washington","RB",48,0,73,"Baylor"],["LaNorris Sellers","QB",48,0,56,"South Carolina"],["Sam Leavitt","QB",48,0,68,"Arizona State"],["Arch Manning","QB",38,0,68,"Texas"],["Marcel Reed","QB",33,0,46,"Texas A&M"],["Eric Singleton Jr.","WR",31,0,78,"Georgia Tech"],["Nico Iamaleava","QB",31,0,55,"Tennessee"],["Avery Johnson","QB",30,0,43,"Kansas State"],["Hollywood Smothers","RB",25,0,57,"NC State"],["Jayce Brown","WR",23,0,70,"Kansas State"],["Ian Strong","WR",20,0,67,"Rutgers"]],"2027":[["Jeremiah Smith","WR",131,0,99,"Ohio State"],["Ahmad Hardy","RB",94,0,81,"Missouri"],["Demond Williams Jr.","QB",64,0,71,"Washington"],["Ryan Coleman-Williams","WR",55,0,95,"Alabama"],["Isaac Brown","RB",44,0,61,"Louisville"],["Jadan Baugh","RB",42,0,70,"Florida"],["Kewan Lacy","RB",39,0,68,"Ole Miss"],["Julian Sayin","QB",38,0,73,"Ohio State"],["CJ Carr","QB",35,0,62,"Notre Dame"],["KJ Duff","WR",34,0,80,"Rutgers"],["Cam Coleman","WR",33,0,88,"Auburn"],["Nick Marsh","WR",32,0,79,"Michigan State"]],"2028":[["Caleb Hawkins","RB",214,0,98,"Oklahoma State"],["Nate Sheppard","RB",170,0,96,"Duke"],["Malachi Toney","WR",109,0,98,"Miami"],["Kamario Taylor","QB",63,0,69,"Mississippi State"],["Keelon Russell","QB",56,0,76,"Alabama"],["Andrew Marsh","WR",49,0,88,"Michigan"],["Bo Jackson","RB",45,0,71,"Ohio State"],["Bear Bachmeier","QB",36,0,48,"BYU"],["Nolan James Jr.","RB",35,0,65,"Notre Dame"],["Isaiah Mizell","WR",35,0,81,"Arizona"],["Jeffrey Overton Jr.","RB",32,0,63,"Virginia Tech"],["JJ Buchanan","TE",29,0,75,"Michigan"]]}}};
+const CLS = ['2023', '2024', '2025', '2026', '2027', '2028'];
+const PICKS = Array.from({ length: 12 }, (_, i) => '1.' + String(i + 1).padStart(2, '0'));
+const COL = { '2028': '#0f5cc0', '2027': '#e2622d', sel: '#14986b', gray: '#a3abbd' };
+let lg = 'sf', sel = '2028', chart = null;
+const colorOf = (c) => (c === '2028' || c === '2027' ? COL[c] : c === sel ? COL.sel : COL.gray);
+const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function datasets() {
+  const t = D[lg];
+  const ds = [{ label: 'Typical', data: t.typical, borderColor: COL.gray, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, tension: 0.2 }];
+  for (const c of CLS) {
+    const on = c === sel, emph = c === '2027' || c === '2028';
+    ds.push({ label: c, data: t.classes[c].map((r) => r[2]), borderColor: colorOf(c), backgroundColor: colorOf(c),
+      borderWidth: on ? 3 : emph ? 2 : 1, borderDash: c === '2027' ? [6, 3] : [], pointRadius: on ? 3.5 : 0,
+      pointStyle: c === '2027' ? 'rectRot' : 'circle', tension: 0.2, order: on ? 0 : emph ? 1 : 2 });
+  }
+  return ds;
+}
+function list() {
+  const rows = D[lg].classes[sel];
+  document.getElementById('list').innerHTML =
+    '<div class="row h"><span>Pick</span><span>' + sel + (sel === '2028' ? ' now' : ' a year out') + '</span><span>Pos</span><span class="r">Value</span><span class="r">Pick / chance</span></div>' +
+    rows.map((r, i) => '<div class="row"><span class="m">' + PICKS[i] + '</span><span class="n"><b>' + esc(r[0]) + '</b><span>' + esc(r[5]) + '</span></span><span class="m">' + r[1] +
+      '</span><span class="r">' + r[2] + '</span><span class="r m">' + (r[3] > 0 ? '#' + r[3] : r[4] + '%') + '</span></div>').join('');
+}
+function chips() {
+  document.getElementById('chips').innerHTML = CLS.map((c) => '<button type="button" data-c="' + c + '" aria-pressed="' + (c === sel) + '"><span class="sq" style="background:' + colorOf(c) + '"></span>' + c + (c === '2028' ? ' now' : '') + '</button>').join('') +
+    '<span class="typ"><span style="width:16px;border-top:2px dashed ' + COL.gray + '"></span>Typical 2018&ndash;26</span>';
+  document.querySelectorAll('#chips button').forEach((b) => b.addEventListener('click', () => { sel = b.dataset.c; draw(); }));
+}
+function draw() {
+  chips(); list();
+  if (!window.Chart) return;
+  if (chart) { chart.data.datasets = datasets(); chart.update(); return; }
+  chart = new Chart(document.getElementById('c'), { type: 'line', data: { labels: PICKS, datasets: datasets() },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { filter: (i) => i.dataset.label === sel || i.dataset.label === 'Typical',
+        callbacks: { label: (i) => { if (i.dataset.label === 'Typical') return 'Typical: ' + i.raw; const r = D[lg].classes[sel][i.dataIndex]; return sel + ': ' + r[0] + ' (' + r[1] + ') ' + r[2]; } } } },
+      scales: { x: { grid: { display: false }, ticks: { color: '#6a748f', font: { size: 11 }, maxRotation: 0 } },
+        y: { min: 0, grid: { color: '#e4e8f0' }, ticks: { color: '#6a748f', font: { size: 11 } }, title: { display: true, text: 'Value a year out', color: '#6a748f', font: { size: 11 } } } } } });
+}
+document.querySelectorAll('[data-lg]').forEach((b) => b.addEventListener('click', () => {
+  lg = b.dataset.lg; document.querySelectorAll('[data-lg]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw();
+}));
+draw();
+</script>
+</body>
+</html>

@@ -48,6 +48,14 @@
     "status": "active"
   },
   {
+    "id": "dynasty-rookie-classes",
+    "title": "Dynasty Rookie Classes: 2027 vs 2028",
+    "description": "Every first-eligible college QB, RB, WR and TE scored a year before the draft on production, age and draft chance, to compare rookie classes without hindsight.",
+    "url": "https://colinpating.github.io/vibe-projects-hub/dynasty-rookie-classes/",
+    "tags": ["fantasy football", "sports", "visualization"],
+    "status": "active"
+  },
+  {
     "id": "garlic-fry-club",
     "title": "Garlic Fry Club",
     "description": "The definitive garlic fry rankings list.",
