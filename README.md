@@ -29,6 +29,12 @@ Update `data/projects.json` with objects in this shape:
 }
 ```
 
+Optional fields:
+- `updated` - the date the project last changed (`"2026-11-18"`), shown on its card
+- `repo` - its GitHub repository (`"owner/name"`); the card then shows that repository's last commit date, looked up in
+  the browser and cached for six hours, with `updated` as the fallback
+- `path` - with `repo`, only commits to this folder count (for a project hosted inside this hub, like `nfl-prospect-model`)
+
 `status` must be one of:
 - `active`
 - `paused`

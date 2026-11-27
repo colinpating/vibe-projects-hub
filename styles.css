@@ -235,6 +235,13 @@ h1 {
   text-transform: uppercase;
 }
 
+.updated {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .status-active {
   color: var(--ok);
   background: rgba(76, 212, 160, 0.14);

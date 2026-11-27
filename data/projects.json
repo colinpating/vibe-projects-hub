@@ -5,7 +5,9 @@
     "description": "Dashboard for monitoring plan trends, member movement, and performance metrics by market.",
     "url": "https://colinpating.github.io/medicare-advantage-dashboard/",
     "tags": ["medicare", "dashboard", "analytics"],
-    "status": "active"
+    "status": "active",
+    "updated": "2026-11-18",
+    "repo": "colinpating/medicare-advantage-dashboard"
   },
   {
     "id": "cms-contract-stars-visualizer",
@@ -13,7 +15,9 @@
     "description": "Interactive visualizer for CMS contract-level Stars trends (2017-2026) with parent and all-MA comparisons.",
     "url": "https://colinpating.github.io/cms-contract-stars-visualizer/",
     "tags": ["medicare", "stars", "visualization"],
-    "status": "active"
+    "status": "active",
+    "updated": "2026-02-26",
+    "repo": "colinpating/cms-contract-stars-visualizer"
   },
   {
     "id": "member-churn-playground",
@@ -21,7 +25,8 @@
     "description": "Sandbox for experimenting with retention scoring models and intervention scenarios.",
     "url": "https://example.com/member-churn-playground",
     "tags": ["modeling", "retention", "experiments"],
-    "status": "paused"
+    "status": "paused",
+    "updated": "2026-02-25"
   },
   {
     "id": "network-adequacy-audit",
@@ -29,7 +34,8 @@
     "description": "Prototype utility for validating provider network coverage against regional access rules.",
     "url": "https://example.com/network-adequacy-audit",
     "tags": ["compliance", "providers", "audit"],
-    "status": "archived"
+    "status": "archived",
+    "updated": "2026-02-25"
   },
   {
     "id": "benefit-design-lab",
@@ -37,7 +43,8 @@
     "description": "Quick what-if comparison tool for plan benefit structures and cost-sharing designs.",
     "url": "https://example.com/benefit-design-lab",
     "tags": ["benefits", "planning", "comparison"],
-    "status": "active"
+    "status": "active",
+    "updated": "2026-02-25"
   },
   {
     "id": "dynasty-maxpf-projector",
@@ -45,7 +52,9 @@
     "description": "Projects each team's Maximum Possible Fantasy Points over the regular season using Monte Carlo simulation, Sleeper API rosters, and Mike Clay's ESPN projections.",
     "url": "https://mtpxtkzrfnuo2qqgz5jghw.streamlit.app/",
     "tags": ["fantasy football", "simulation", "sports"],
-    "status": "active"
+    "status": "active",
+    "updated": "2026-05-03",
+    "repo": "colinpating/MaxPF"
   },
   {
     "id": "nfl-prospect-model",
@@ -53,7 +62,10 @@
     "description": "Dynasty rookie projections for QBs, RBs, WRs and TEs from college production, age and draft capital: the 2027 board, class strength and rookie-draft depth.",
     "url": "https://colinpating.github.io/vibe-projects-hub/nfl-prospect-model/",
     "tags": ["fantasy football", "sports", "modeling"],
-    "status": "active"
+    "status": "active",
+    "updated": "2026-11-27",
+    "repo": "colinpating/vibe-projects-hub",
+    "path": "nfl-prospect-model"
   },
   {
     "id": "garlic-fry-club",
@@ -61,6 +73,8 @@
     "description": "The definitive garlic fry rankings list.",
     "url": "https://colinpating.github.io/Garlic-fry-club/",
     "tags": ["fun", "food"],
-    "status": "active"
+    "status": "active",
+    "updated": "2026-03-07",
+    "repo": "colinpating/Garlic-fry-club"
   }
 ]

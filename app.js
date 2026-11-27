@@ -25,6 +25,22 @@ function safeArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const DATES_KEY = "vph-dates";
+const DATES_TTL_MS = 6 * 60 * 60 * 1000;
+
+function isDate(value) {
+  return typeof value === "string" && !Number.isNaN(Date.parse(value));
+}
+
+// "2026-11-18" is a calendar day; read it as local so it doesn't shift a day west of UTC
+function formatDate(value) {
+  const date = DATE_ONLY.test(value)
+    ? new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)))
+    : new Date(value);
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
 function normalizeProject(item) {
   return {
     id: String(item?.id ?? crypto.randomUUID()),
@@ -34,7 +50,10 @@ function normalizeProject(item) {
     tags: safeArray(item?.tags).map((tag) => String(tag).trim()).filter(Boolean),
     status: STATUS_OPTIONS.includes(String(item?.status ?? "").toLowerCase())
       ? String(item.status).toLowerCase()
-      : "archived"
+      : "archived",
+    updated: isDate(item?.updated) ? String(item.updated) : null,
+    repo: item?.repo ? String(item.repo) : null,
+    path: item?.path ? String(item.path) : null
   };
 }
 
@@ -131,6 +150,7 @@ function renderCards(projects) {
         <p class="card-description">${safeDescription}</p>
         <div class="card-meta">
           <span class="status-badge status-${safeStatus}">${safeStatus}</span>
+          <span class="updated" data-updated-for="${escapeHtml(project.id)}">${project.updated ? `Updated ${formatDate(project.updated)}` : ""}</span>
         </div>
         <div class="tag-list">${tagsMarkup || "<span class='tag'>untagged</span>"}</div>
       </a>
@@ -159,6 +179,52 @@ function showError() {
   ui.resultsCount.textContent = "0 projects";
 }
 
+function showUpdated(project) {
+  document.querySelectorAll(`[data-updated-for="${CSS.escape(project.id)}"]`).forEach((el) => {
+    el.textContent = project.updated ? `Updated ${formatDate(project.updated)}` : "";
+  });
+}
+
+function readDateCache() {
+  try {
+    return JSON.parse(localStorage.getItem(DATES_KEY) || "{}");
+  } catch (error) {
+    return {};
+  }
+}
+
+// The date each card shows is its project's last commit on GitHub (for a page in this repo, the last commit to its
+// folder), looked up in the browser and kept for six hours; the "updated" date in projects.json shows until then, or
+// if GitHub can't be reached.
+async function refreshDates() {
+  const cache = readDateCache();
+  const now = Date.now();
+  await Promise.allSettled(state.allProjects.filter((project) => project.repo).map(async (project) => {
+    const key = `${project.repo}/${project.path ?? ""}`;
+    let date = cache[key] && now - cache[key].at < DATES_TTL_MS ? cache[key].date : null;
+    if (!date) {
+      const query = `per_page=1${project.path ? `&path=${encodeURIComponent(project.path)}` : ""}`;
+      const response = await fetch(`https://api.github.com/repos/${project.repo}/commits?${query}`, { headers: { Accept: "application/vnd.github+json" } });
+      if (!response.ok) {
+        throw new Error(`GitHub ${response.status} for ${project.repo}`);
+      }
+      const commits = await response.json();
+      date = commits?.[0]?.commit?.committer?.date ?? null;
+      if (!isDate(date)) {
+        return;
+      }
+      cache[key] = { date, at: now };
+    }
+    project.updated = date;
+    showUpdated(project);
+  }));
+  try {
+    localStorage.setItem(DATES_KEY, JSON.stringify(cache));
+  } catch (error) {
+    // no storage: look the dates up again next visit
+  }
+}
+
 async function init() {
   ui.search.addEventListener("input", (event) => {
     state.query = event.target.value.trim().toLowerCase();
@@ -178,6 +244,7 @@ async function init() {
 
     state.allProjects = parsed.map(normalizeProject);
     render();
+    refreshDates();
   } catch (error) {
     console.error(error);
     showError();
