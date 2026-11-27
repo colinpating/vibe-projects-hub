@@ -24,11 +24,11 @@
   {
     "id": "dynasty-maxpf-projector",
     "title": "Dynasty MaxPF Projector",
-    "description": "Projects each team's Maximum Possible Fantasy Points over the regular season using Monte Carlo simulation, Sleeper API rosters, and Mike Clay's ESPN projections.",
+    "description": "Rookie-draft pick odds from MaxPF: Sleeper's banked points plus a simulation of the rest of the season, and next season projected with aging, retirements and rookies.",
     "url": "https://mtpxtkzrfnuo2qqgz5jghw.streamlit.app/",
     "tags": ["fantasy football", "simulation", "sports"],
     "status": "active",
-    "updated": "2026-05-03",
+    "updated": "2026-11-27",
     "repo": "colinpating/MaxPF",
     "group": "Fantasy football"
   },
