@@ -5,7 +5,8 @@
   --slate: #a3adc2;
   --rule: #2a3a60;
   --marigold: #f4c95d;
-  --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
 }
 
 *,
@@ -22,8 +23,8 @@ body {
   margin: 0;
   background: var(--ink);
   color: var(--paper);
-  font-family: var(--font);
-  font-size: 16px;
+  font-family: var(--sans);
+  font-size: 17px;
   line-height: 1.55;
   font-feature-settings: "kern", "liga";
 }
@@ -36,11 +37,12 @@ body {
 
 .intro h1 {
   margin: 0;
+  font-family: var(--serif);
+  font-optical-sizing: auto;
   font-size: 48px;
-  font-weight: 800;
-  font-stretch: 125%;
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
 }
 
 .intro p {
@@ -56,10 +58,10 @@ body {
 }
 
 .group-title {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
   color: var(--slate);
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.4;
 }
 
@@ -86,11 +88,12 @@ body {
 
 .project-title {
   margin: 0;
+  font-family: var(--serif);
+  font-optical-sizing: auto;
   font-size: 26px;
-  font-weight: 700;
-  font-stretch: 118%;
-  line-height: 1.12;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
   text-wrap: balance;
 }
 
@@ -107,7 +110,6 @@ body {
   margin: 10px 0 0;
   color: var(--slate);
   font-size: 14px;
-  font-stretch: 87.5%;
   font-variant-numeric: tabular-nums;
 }
 
@@ -135,6 +137,11 @@ body {
   margin-top: 48px;
   color: var(--slate);
   font-size: 14px;
+}
+
+.foot p {
+  max-width: 40em;
+  margin: 0;
 }
 
 .foot a {
@@ -169,11 +176,11 @@ body {
   }
 
   .intro h1 {
-    font-size: 72px;
+    font-size: 64px;
   }
 
   .project-title {
-    font-size: 36px;
+    font-size: 34px;
   }
 
   .project {

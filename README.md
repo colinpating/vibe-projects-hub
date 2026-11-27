@@ -6,7 +6,7 @@ A one-page index of Colin's projects, served by GitHub Pages at https://colinpat
 - Projects grouped by subject (`group`), each group ordered by its latest change, with "Other" last
 - Within a group, the most recently changed project first
 - Each project's last-changed date, in yellow when it is under two weeks old
-- Night mode only: deep blue background, Archivo type (wide for titles)
+- Night mode only: deep blue background; Source Serif 4 for the heading and project titles, Source Sans 3 for the rest
 
 ## Files
 - `index.html` - page structure
