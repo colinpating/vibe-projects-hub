@@ -48,11 +48,11 @@
     "status": "active"
   },
   {
-    "id": "dynasty-rookie-classes",
-    "title": "Dynasty Rookie Classes: 2027 vs 2028",
-    "description": "Every first-eligible college QB, RB, WR and TE scored a year before the draft on production, age and draft chance, to compare rookie classes without hindsight.",
-    "url": "https://colinpating.github.io/vibe-projects-hub/dynasty-rookie-classes/",
-    "tags": ["fantasy football", "sports", "visualization"],
+    "id": "nfl-prospect-model",
+    "title": "NFL Prospect Model",
+    "description": "Dynasty rookie projections for QBs, RBs, WRs and TEs from college production, age and draft capital: the 2027 board, class strength and rookie-draft depth.",
+    "url": "https://colinpating.github.io/vibe-projects-hub/nfl-prospect-model/",
+    "tags": ["fantasy football", "sports", "modeling"],
     "status": "active"
   },
   {
