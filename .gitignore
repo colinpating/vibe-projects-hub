@@ -1,3 +1,7 @@
 # Optional local cache/artifacts
 .DS_Store
 Thumbs.db
+
+# MaxPF page job
+_maxpf/
+__pycache__/

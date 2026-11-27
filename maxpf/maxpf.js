@@ -1,0 +1,182 @@
+// MaxPF draft order: renders the numbers the weekly GitHub Action writes to maxpf/data (latest.json, history.json).
+// Data is read from raw.githubusercontent.com first (it updates as soon as the Action commits, without waiting for
+// a Pages rebuild), then from the copy served next to this page.
+const RAW = 'https://raw.githubusercontent.com/colinpating/vibe-projects-hub/main/maxpf/data/';
+const KEY = 'maxpf-league';
+const state = { latest: null, history: {}, idx: 0, trend: 'now' };
+const $ = (id) => document.getElementById(id);
+
+async function getJSON(name) {
+  const bust = `?v=${Math.floor(Date.now() / 300000)}`;
+  for (const base of [RAW, 'data/']) {
+    try {
+      const r = await fetch(base + name + bust, { cache: 'no-store' });
+      if (r.ok) return await r.json();
+    } catch (e) { /* try the next copy */ }
+  }
+  throw new Error(`${name} didn't load`);
+}
+
+const pct = (p) => (p == null ? '—' : p >= 0.995 ? '>99%' : p >= 0.005 ? `${Math.round(p * 100)}%` : p > 0 ? '<1%' : '0%');
+const num = (x) => (x == null ? '—' : Math.round(x).toLocaleString('en-US'));
+const signed = (x) => (x == null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x)).toLocaleString('en-US')}`);
+const when = (iso) => (iso ? new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function table(el, cols, rows, me) {
+  const head = `<thead><tr>${cols.map((c) => `<th scope="col">${c.h}</th>`).join('')}</tr></thead>`;
+  const body = rows.map((r) => `<tr class="${r.i === me ? 'me' : ''}">${cols.map((c) => `<td>${c.f(r)}</td>`).join('')}</tr>`).join('');
+  el.innerHTML = `${head}<tbody>${body}</tbody>`;
+}
+
+function grid(el, L, block) {
+  const order = [...block.rows].sort((a, b) => a.exp_pick - b.exp_pick);
+  const T = L.teams.length;
+  const head = `<thead><tr><th scope="col">Team</th>${Array.from({ length: T }, (_, k) => `<th scope="col">${k + 1}</th>`).join('')}</tr></thead>`;
+  const body = order.map((r) => {
+    const cells = block.probs[r.i].map((p) => (p >= 0.005
+      ? `<td style="background: rgba(var(--blue), ${(0.1 + 0.85 * p).toFixed(2)})">${pct(p)}</td>` : '<td></td>')).join('');
+    return `<tr class="${r.i === L.me ? 'me' : ''}"><td>${esc(r.team)}</td>${cells}</tr>`;
+  }).join('');
+  el.innerHTML = `${head}<tbody>${body}</tbody>`;
+}
+
+function you(el, block, me) {
+  const r = me == null ? null : block.rows.find((x) => x.i === me);
+  if (!r) { el.innerHTML = ''; return; }
+  const stats = [[r.exp_pick.toFixed(1), 'Expected pick'], [pct(r.p1), 'Pick 1'], [pct(r.top3), 'Top 3'], [pct(r.playoffs), 'Playoffs']];
+  el.innerHTML = stats.map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}${k === 'Expected pick' ? ` · ${esc(r.team)}` : ''}</div></div>`).join('');
+}
+
+function render() {
+  const L = state.latest.leagues[state.idx];
+  const sw = $('switch');
+  sw.hidden = state.latest.leagues.length < 2;
+  sw.innerHTML = state.latest.leagues.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === state.idx}">${esc(x.name)}</button>`).join('');
+  sw.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    state.idx = Number(b.dataset.i);
+    try { localStorage.setItem(KEY, state.latest.leagues[state.idx].id); } catch (e) { /* no storage */ }
+    render();
+  }));
+  $('meta').textContent = L.updated ? `Updated ${when(L.updated)} · through week ${L.last_scored}` : '';
+  const err = $('league-error');
+  err.hidden = !L.error;
+  err.textContent = L.error ? `Couldn't refresh ${when(L.error_at)} (${L.error}). ${L.now ? 'Showing the last good numbers.' : ''}` : '';
+  if (!L.now) { ['now', 'next', 'trend'].forEach((s) => { $(s).hidden = true; }); return; }
+  ['now', 'next', 'trend'].forEach((s) => { $(s).hidden = false; });
+
+  // this season
+  $('now-h').textContent = `${L.season + 1} rookie draft`;
+  const left = L.reg_left || [];
+  $('now-sub').textContent = (left.length
+    ? `Banked through week ${L.last_scored}; weeks ${left[0]}–${left[left.length - 1]} and the playoffs simulated ${L.sims.toLocaleString('en-US')} times.`
+    : `Regular season over; the playoffs simulated ${L.sims.toLocaleString('en-US')} times.`)
+    + ` ${L.playoff_teams} playoff teams.${(L.notes || []).length ? ' ' + L.notes.join(' ') : ''}`;
+  you($('now-you'), L.now, L.me);
+  const owned = L.now.rows.some((r) => r.owner_1st);
+  table($('now-table'), [
+    { h: 'Team', f: (r) => esc(r.team) },
+    { h: 'Exp pick', f: (r) => r.exp_pick.toFixed(1) },
+    { h: 'Pick 1', f: (r) => pct(r.p1) },
+    { h: 'Top 3', f: (r) => pct(r.top3) },
+    { h: 'Playoffs', f: (r) => pct(r.playoffs) },
+    { h: 'Proj MaxPF', f: (r) => num(r.proj) },
+    { h: '80% range', f: (r) => `<span class="muted">${num(r.lo)}–${num(r.hi)}</span>` },
+    { h: 'So far', f: (r) => num(r.banked) },
+    { h: 'Record', f: (r) => esc(r.record) },
+    ...(owned ? [{ h: '1st owned by', f: (r) => esc(r.owner_1st || '') }] : []),
+  ], [...L.now.rows].sort((a, b) => a.exp_pick - b.exp_pick), L.me);
+  grid($('now-grid'), L, L.now);
+
+  // next season
+  const N = L.next || {};
+  $('next-h').textContent = `${L.season + 2} rookie draft`;
+  if (N.error || !N.rows) {
+    $('next-sub').textContent = `Next season couldn't be projected${N.error ? `: ${N.error}` : ''}.`;
+    ['next-you', 'next-table', 'next-grid'].forEach((id) => { $(id).innerHTML = ''; });
+  } else {
+    $('next-sub').textContent = `${L.season + 1} projected: rosters as they stand (no trades or pickups), a year older; ${N.note} `
+      + 'A year out the order is very uncertain, so read these as leans.';
+    you($('next-you'), N, L.me);
+    const owned2 = N.rows.some((r) => r.owner_1st);
+    table($('next-table'), [
+      { h: 'Team', f: (r) => esc(r.team) },
+      { h: 'Exp pick', f: (r) => r.exp_pick.toFixed(1) },
+      { h: 'Pick 1', f: (r) => pct(r.p1) },
+      { h: 'Top 3', f: (r) => pct(r.top3) },
+      { h: 'Playoffs', f: (r) => pct(r.playoffs) },
+      { h: 'Proj MaxPF', f: (r) => num(r.proj) },
+      { h: '80% range', f: (r) => `<span class="muted">${num(r.lo)}–${num(r.hi)}</span>` },
+      { h: 'vs league', f: (r) => signed(r.vs_league) },
+      ...(N.rows.some((r) => r.rookies != null) ? [{ h: 'From rookies', f: (r) => signed(r.rookies) }] : []),
+      ...(owned2 ? [{ h: '1st owned by', f: (r) => esc(r.owner_1st || '') }] : []),
+    ], [...N.rows].sort((a, b) => a.exp_pick - b.exp_pick), L.me);
+    grid($('next-grid'), L, N);
+  }
+
+  // trend
+  trend(L);
+
+  // check against Sleeper
+  const ck = L.check || {};
+  $('check').textContent = !ck.weeks ? '' : (ck.max_gap <= 1
+    ? `Check: rebuilding each team's best weekly lineups from Sleeper's player points matches Sleeper's Max PF for every team (largest gap ${ck.max_gap} over ${ck.weeks} weeks).`
+    : `Check: the rebuilt Max PF differs from Sleeper's by up to ${ck.max_gap} points over ${ck.weeks} weeks, so the lineup or IR/taxi rules may not match Sleeper's.`);
+}
+
+function trend(L) {
+  const H = (state.history[L.id] || []).filter((s) => s[state.trend]);
+  const el = $('trend-chart');
+  const which = state.trend === 'now' ? `${L.season + 1}` : `${L.season + 2}`;
+  const toggle = `<div class="seg" role="group" aria-label="Which draft">${[['now', `${L.season + 1} draft`], ['next', `${L.season + 2} draft`]]
+    .map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${state.trend === k}">${t}</button>`).join('')}</div>`;
+  if (H.length < 2) {
+    $('trend-sub').textContent = `Expected pick in the ${which} draft after each Tuesday refresh. It fills in week by week (${H.length} so far).`;
+    el.innerHTML = toggle;
+  } else {
+    $('trend-sub').textContent = `Expected pick in the ${which} draft after each refresh${L.me != null ? '; yours in yellow' : ''}.`;
+    const T = L.teams.length, W = 420, Hh = 280, pl = 26, pr = 74, pt = 10, pb = 26;   // close to a phone's width, so text stays readable
+    const x = (i) => pl + (i * (W - pl - pr)) / (H.length - 1);
+    const y = (v) => pt + ((v - 1) * (Hh - pt - pb)) / (T - 1);
+    let svg = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Expected pick over time">`;
+    for (let k = 1; k <= T; k += (T > 8 ? 2 : 1)) {
+      svg += `<line x1="${pl}" x2="${W - pr}" y1="${y(k)}" y2="${y(k)}" stroke="var(--rule)" stroke-width="1"/>`
+        + `<text x="${pl - 6}" y="${y(k) + 4}" fill="var(--slate)" font-size="12" text-anchor="end">${k}</text>`;
+    }
+    H.forEach((s, i) => {
+      if (H.length <= 6 || i % Math.ceil(H.length / 5) === 0 || i === H.length - 1) {
+        svg += `<text x="${x(i)}" y="${Hh - 6}" fill="var(--slate)" font-size="12" text-anchor="middle">wk ${s.week}</text>`;
+      }
+    });
+    const drawn = L.teams.map((t, i) => ({ t, i })).sort((a, b) => (a.i === L.me) - (b.i === L.me));
+    drawn.forEach(({ t, i }) => {
+      const pts = H.map((s, j) => (s[state.trend][t] ? [x(j), y(s[state.trend][t][0])] : null)).filter(Boolean);
+      if (pts.length < 2) return;
+      const mine = i === L.me;
+      svg += `<polyline fill="none" points="${pts.map((p) => p.join(',')).join(' ')}" stroke="${mine ? 'var(--marigold)' : 'var(--slate)'}"`
+        + ` stroke-opacity="${mine ? 1 : 0.35}" stroke-width="${mine ? 2.5 : 1.2}" stroke-linejoin="round"/>`;
+      if (mine) {
+        const [lx, ly] = pts[pts.length - 1];
+        svg += `<text x="${lx + 6}" y="${ly + 4}" fill="var(--marigold)" font-size="13" font-weight="600">${esc(t.length > 10 ? t.slice(0, 9) + '…' : t)}</text>`;
+      }
+    });
+    el.innerHTML = toggle + svg + '</svg>';
+  }
+  el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { state.trend = b.dataset.k; trend(L); }));
+}
+
+(async () => {
+  try {
+    const [latest, history] = await Promise.all([getJSON('latest.json'), getJSON('history.json').catch(() => ({}))]);
+    if (!latest.leagues || !latest.leagues.length) throw new Error('no leagues yet');
+    state.latest = latest; state.history = history || {};
+    let saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) { /* no storage */ }
+    const k = latest.leagues.findIndex((x) => x.id === saved);
+    state.idx = k >= 0 ? k : 0;
+    render();
+  } catch (e) {
+    $('meta').textContent = `The numbers didn't load (${e.message}). The first refresh may still be running; try again in a few minutes.`;
+    ['now', 'next', 'trend'].forEach((s) => { $(s).hidden = true; });
+  }
+})();

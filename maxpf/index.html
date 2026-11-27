@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MaxPF draft order</title>
+  <meta name="description" content="Where each team's rookie-draft pick lands in my dynasty leagues, from MaxPF.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#14213d">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="maxpf.css">
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="../">&larr; Projects</a>
+    <header class="intro">
+      <h1>MaxPF draft order</h1>
+      <p>Where each team&rsquo;s rookie-draft pick lands. Teams that miss the playoffs pick first, lowest MaxPF first;
+        playoff teams pick after them by finish. Points already scored come from Sleeper; the rest is simulated.
+        Refreshed every Tuesday morning.</p>
+      <p class="meta" id="meta">Loading&hellip;</p>
+    </header>
+
+    <div class="seg" id="switch" role="group" aria-label="League" hidden></div>
+    <p class="notice" id="league-error" hidden></p>
+
+    <section id="now" aria-labelledby="now-h">
+      <h2 id="now-h">This season&rsquo;s draft</h2>
+      <p class="sub" id="now-sub"></p>
+      <div class="you" id="now-you"></div>
+      <div class="tablewrap"><table id="now-table"></table></div>
+      <h3>Chance of each pick</h3>
+      <div class="tablewrap"><table class="grid" id="now-grid"></table></div>
+    </section>
+
+    <section id="next" aria-labelledby="next-h">
+      <h2 id="next-h">Next season&rsquo;s draft</h2>
+      <p class="sub" id="next-sub"></p>
+      <div class="you" id="next-you"></div>
+      <div class="tablewrap"><table id="next-table"></table></div>
+      <h3>Chance of each pick</h3>
+      <div class="tablewrap"><table class="grid" id="next-grid"></table></div>
+    </section>
+
+    <section id="trend" aria-labelledby="trend-h">
+      <h2 id="trend-h">How the odds have moved</h2>
+      <p class="sub" id="trend-sub"></p>
+      <div id="trend-chart"></div>
+    </section>
+
+    <section id="about" aria-labelledby="about-h">
+      <h2 id="about-h">How it works</h2>
+      <ul>
+        <li><b>Banked points.</b> Each team&rsquo;s Max PF, record and points for so far come straight from Sleeper.</li>
+        <li><b>Every player gets a level:</b> expected points per game when he plays, in the league&rsquo;s scoring. It starts from his
+          last three seasons (weighted by games, pulled toward average, adjusted for age) and blends in this season as games pile up.</li>
+        <li><b>Each simulated week</b> draws who plays (byes, the injury report, chances of missing and returning) and how each
+          player scores, from how real games scatter. MaxPF is the best lineup in hindsight; matchups use the lineup a manager would start.
+          Standings and the playoff bracket follow.</li>
+        <li><b>Next season:</b> rosters as they stand, a year older, each player with a chance of playing no games; each team&rsquo;s
+          picks become rookies down the NFL prospect model&rsquo;s board; random schedule and byes. A year out, read it as a lean.</li>
+        <li>Fitted and checked on 2012&ndash;2025 NFL seasons: in season, the 80% ranges held the real MaxPF 85&ndash;90% of the time.</li>
+      </ul>
+      <p class="sub" id="check"></p>
+      <p class="links"><a href="https://mtpxtkzrfnuo2qqgz5jghw.streamlit.app/">Interactive version (any league)</a> &middot;
+        <a href="https://github.com/colinpating/MaxPF/blob/master/docs/how_it_works.md">Method</a> &middot;
+        <a href="https://github.com/colinpating/MaxPF">Code</a></p>
+    </section>
+  </main>
+  <script src="maxpf.js" defer></script>
+</body>
+</html>
