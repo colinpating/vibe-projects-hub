@@ -27,11 +27,14 @@ h3 { margin: 26px 0 8px; font-size: 15px; font-weight: 600; color: var(--slate);
 .seg button { font: inherit; font-size: 15px; color: var(--paper); background: transparent; border: 1px solid var(--rule);
   border-radius: 999px; padding: 6px 14px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); font-weight: 600; }
-.you { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; }
+.you { margin: 16px 0 0; padding: 12px 14px 6px; background: var(--ink-2); border-top: 2px solid var(--marigold); }
 .you:empty { display: none; }
-.stat { padding: 10px 12px; background: var(--ink-2); border-top: 2px solid var(--marigold); }
-.stat .v { font-family: var(--serif); font-size: 26px; font-weight: 600; line-height: 1.1; }
-.stat .k { color: var(--slate); font-size: 13px; }
+.yourline { margin: 0; font-size: 15px; }
+.yourline b { color: var(--marigold); }
+.you .tablewrap { margin-top: 8px; border-top: 0; }
+.you th:first-child, .you td:first-child { background: var(--ink-2); }
+.you tr.first td { color: var(--marigold); font-weight: 600; }
+.you tr:last-child td { border-bottom: 0; }
 .tablewrap { margin: 16px 0 0; overflow-x: auto; -webkit-overflow-scrolling: touch; border-top: 1px solid var(--rule); }
 table { border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; width: 100%; }
 th, td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--rule); }
@@ -47,7 +50,6 @@ tr.me td:first-child { box-shadow: inset 3px 0 0 var(--marigold); }
 .links { margin-top: 18px; font-size: 15px; }
 @media (max-width: 560px) {
   .intro h1 { font-size: 32px; }
-  .you { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   table { font-size: 14px; }
   th, td { padding: 7px 8px; }
 }

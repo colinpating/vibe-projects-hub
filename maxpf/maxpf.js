@@ -41,11 +41,36 @@ function grid(el, L, block) {
   el.innerHTML = `${head}<tbody>${body}</tbody>`;
 }
 
+// "1, 2" or "1–4": rounds as short runs
+function rounds(rs) {
+  const out = [];
+  for (let i = 0; i < rs.length;) {
+    let j = i;
+    while (j + 1 < rs.length && rs[j + 1] === rs[j] + 1) j += 1;
+    out.push(j - i >= 2 ? `${rs[i]}–${rs[j]}` : rs.slice(i, j + 1).join(', '));
+    i = j + 1;
+  }
+  return out.join(', ');
+}
+
 function you(el, block, me) {
+  const m = block.mine;
   const r = me == null ? null : block.rows.find((x) => x.i === me);
-  if (!r) { el.innerHTML = ''; return; }
-  const stats = [[r.exp_pick.toFixed(1), 'Expected pick'], [pct(r.p1), 'Pick 1'], [pct(r.top3), 'Top 3'], [pct(r.playoffs), 'Playoffs']];
-  el.innerHTML = stats.map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}${k === 'Expected pick' ? ` · ${esc(r.team)}` : ''}</div></div>`).join('');
+  if (!m || !r) { el.innerHTML = ''; return; }
+  const own = m.own_1st_owner ? ` Your own 1st belongs to <b>${esc(m.own_1st_owner)}</b>.` : '';
+  const line = `<p class="yourline"><b>${esc(r.team)}</b>: playoffs ${pct(r.playoffs)}; draft slot ${r.exp_pick.toFixed(1)} on average.${own}</p>`;
+  if (!m.picks.length) { el.innerHTML = `${line}<p class="sub">You don't own a pick in this draft.</p>`; return; }
+  // one row per team the picks came from (in a linear draft a team's slot is the same every round)
+  const groups = [];
+  m.picks.forEach((p) => {
+    const g = groups.find((q) => q.from === p.from && q.exp === p.exp && q.p1 === p.p1 && q.top3 === p.top3);
+    if (g) g.rounds.push(p.round); else groups.push({ ...p, rounds: [p.round] });
+  });
+  groups.sort((a, b) => a.rounds[0] - b.rounds[0] || a.exp - b.exp);
+  const rows = groups.map((g) => `<tr class="${g.rounds[0] === 1 ? 'first' : ''}"><td>${g.own ? 'Your own' : `${esc(g.from)}&rsquo;s`}</td>`
+    + `<td>${rounds(g.rounds)}</td><td>${g.exp.toFixed(1)}</td><td>${pct(g.p1)}</td><td>${pct(g.top3)}</td></tr>`).join('');
+  el.innerHTML = `${line}<div class="tablewrap"><table class="mine"><thead><tr><th scope="col">Your picks</th><th scope="col">Rounds</th>`
+    + `<th scope="col">Exp pick</th><th scope="col">Pick 1</th><th scope="col">Top 3</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function render() {
