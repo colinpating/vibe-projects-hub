@@ -138,6 +138,28 @@ function render() {
     ], [...N.rows].sort((a, b) => a.exp_pick - b.exp_pick), L.me);
     grid($('next-grid'), L, N);
   }
+  // rookies for your roster: what each would add to your next season
+  const F = (N && !N.error && N.for_me) || {};
+  const FM = F.rows || [];
+  $('forme-h').style.display = FM.length ? '' : 'none';
+  $('forme-sub').textContent = FM.length
+    ? `What each rookie would add to ${L.teams[L.me]}'s ${L.season + 1} title odds and MaxPF if you drafted him, given your roster `
+      + `(with no rookie: ${pct(F.title0)} and ${num(F.maxpf0)}). His first season comes from his position and projected NFL draft `
+      + 'range, so players in the same range tie. Model value is his first three seasons on the prospect model, for comparison.'
+    : '';
+  if (FM.length) {
+    table($('forme-table'), [
+      { h: 'Player', f: (r) => esc(r.player) },
+      { h: 'Pos', f: (r) => esc(r.pos) },
+      { h: 'Consensus', f: (r) => r.board },
+      { h: 'Proj NFL pick', f: (r) => Math.round(r.nfl_pick) },
+      { h: 'Title odds', f: (r) => `${r.title < 0 ? '−' : '+'}${Math.abs(r.title * 100).toFixed(1)}%` },
+      { h: 'MaxPF', f: (r) => signed(r.maxpf) },
+      { h: 'Model value', f: (r) => (r.model == null ? '—' : num(r.model)) },
+    ], FM, -1);
+  } else {
+    $('forme-table').innerHTML = '';
+  }
 
   // trend
   trend(L);
