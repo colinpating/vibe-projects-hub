@@ -140,7 +140,9 @@ function render() {
   }
   // rookies for your roster: what each would add to your next season
   const F = (N && !N.error && N.for_me) || {};
-  const FM = F.rows || [];
+  const tiny = (x) => Math.abs(x) < 0.0015;             // a sim or two out of 2,000: no real change
+  const FM = [...(F.rows || [])].sort((a, b) => ((tiny(b.title) ? 0 : b.title) - (tiny(a.title) ? 0 : a.title))
+    || (b.maxpf - a.maxpf) || (a.board - b.board));
   $('forme-h').style.display = FM.length ? '' : 'none';
   $('forme-sub').textContent = FM.length
     ? `What each rookie would add to ${L.teams[L.me]}'s ${L.season + 1} title odds and MaxPF if you drafted him, given your roster `
@@ -153,7 +155,8 @@ function render() {
       { h: 'Pos', f: (r) => esc(r.pos) },
       { h: 'Consensus', f: (r) => r.board },
       { h: 'Proj NFL pick', f: (r) => Math.round(r.nfl_pick) },
-      { h: 'Title odds', f: (r) => `${r.title < 0 ? '−' : '+'}${Math.abs(r.title * 100).toFixed(1)}%` },
+      { h: 'Title odds', f: (r) => (tiny(r.title) ? '<span class="muted">≈0</span>'
+        : `${r.title < 0 ? '−' : '+'}${Math.abs(r.title * 100).toFixed(1)}%`) },
       { h: 'MaxPF', f: (r) => signed(r.maxpf) },
       { h: 'Model value', f: (r) => (r.model == null ? '—' : num(r.model)) },
     ], FM, -1);
