@@ -147,7 +147,8 @@ function render() {
   $('forme-sub').textContent = FM.length
     ? `What each rookie would add to ${L.teams[L.me]}'s ${L.season + 1} title odds and MaxPF if you drafted him, given your roster `
       + `(with no rookie: ${pct(F.title0)} and ${num(F.maxpf0)}). His first season comes from his position and projected NFL draft `
-      + 'range, so players in the same range tie. Model value is his first three seasons on the prospect model, for comparison.'
+      + 'range, so players in the same range tie. Model, 3 yrs is the title odds the NFL prospect model gives him on an average '
+      + 'team over his first three seasons (10% is a tenth of a title), for comparison.'
     : '';
   if (FM.length) {
     table($('forme-table'), [
@@ -158,7 +159,7 @@ function render() {
       { h: 'Title odds', f: (r) => (tiny(r.title) ? '<span class="muted">≈0</span>'
         : `${r.title < 0 ? '−' : '+'}${Math.abs(r.title * 100).toFixed(1)}%`) },
       { h: 'MaxPF', f: (r) => signed(r.maxpf) },
-      { h: 'Model value', f: (r) => (r.model == null ? '—' : num(r.model)) },
+      { h: 'Model, 3 yrs', f: (r) => (r.model_title != null ? `${(100 * r.model_title).toFixed(1)}%` : r.model == null ? '—' : num(r.model)) },
     ], FM, -1);
   } else {
     $('forme-table').innerHTML = '';
