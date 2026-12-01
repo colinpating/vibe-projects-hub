@@ -34,7 +34,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install
-        run: pip install --quiet numpy scipy pandas requests
+        run: pip install --quiet numpy scipy pandas requests pyarrow   # pyarrow: contracts for the next-season model
       - name: Run the projections
         run: python -I _maxpf/tools/publish.py maxpf/config.json maxpf/data
       - name: Commit the new numbers
