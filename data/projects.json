@@ -46,6 +46,18 @@
     "group": "Fantasy football"
   },
   {
+    "id": "ktc-redux",
+    "title": "KTC Redux",
+    "description": "A dynasty trade check for my two leagues: every rostered player and draft pick valued in title odds over 2027–31, from projections fitted on past seasons, with KeepTradeCut's values beside them. Refreshed every Wednesday.",
+    "url": "https://colinpating.github.io/vibe-projects-hub/ktc-redux/",
+    "tags": ["fantasy football", "trades", "sports"],
+    "status": "active",
+    "updated": "2026-12-01",
+    "repo": "colinpating/vibe-projects-hub",
+    "path": "ktc-redux",
+    "group": "Fantasy football"
+  },
+  {
     "id": "garlic-fry-club",
     "title": "Garlic Fry Club",
     "description": "The definitive garlic fry rankings list.",

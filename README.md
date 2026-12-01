@@ -15,6 +15,8 @@ A one-page index of Colin's projects, served by GitHub Pages at https://colinpat
 - `data/projects.json` - the projects
 - `nfl-prospect-model/` - a public copy of the NFL prospect model dashboard, built by `tools/build_public.py` in the
   private nfl-prospect-model repo
+- `ktc-redux/` - KTC Redux, the dynasty trade check: a copy of the page built by `fit/ktc/refresh.sh` in colinpating/MaxPF
+  (`fit/ktc/current/index.html`), copied here by the weekly trade-check refresh on Wednesday mornings
 - `maxpf/` - the MaxPF draft-order page; `.github/workflows/maxpf.yml` refreshes `maxpf/data/` every Tuesday (and on
   demand from the Actions tab) by running `tools/publish.py` from colinpating/MaxPF for the leagues in `maxpf/config.json`
 
