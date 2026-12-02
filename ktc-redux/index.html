@@ -156,8 +156,28 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
 .key i.pk{border-radius:1px;background:var(--turf)}
 .key i.ln{width:18px;height:2px;border-radius:0;background:var(--pylon)}
 .ch-n{margin:8px 0 0;color:var(--mute);font-size:14px;max-width:80ch}
+.lhead [hidden]{display:none!important}
+:root{--c-QB:light-dark(#257de0,#338ced);--c-RB:light-dark(#f47230,#e76624);--c-WR:light-dark(#00b894,#00a888);--c-TE:light-dark(#f2a600,#d28e05);--c-PICK:light-dark(#ee7fac,#e24d8b)}
+.tvh{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 16px}
+.tv{position:relative;margin-top:10px;max-width:980px}
+.tvr{display:grid;grid-template-columns:minmax(84px,150px) minmax(0,1fr);align-items:center;gap:10px;height:34px;border-radius:4px;outline:none}
+.tvr:focus-visible{box-shadow:0 0 0 2px var(--pylon)}
+.tvn{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;color:var(--mute)}
+.tvr.me .tvn{font-weight:700;color:var(--ink)}
+.tvb{display:flex;align-items:center;min-width:0}
+.tvf{display:flex;gap:2px;height:20px;flex:0 0 auto}
+.tvf i{display:block;height:100%;min-width:1px}
+.tvf i:last-child{border-radius:0 4px 4px 0}
+.tvr:hover .tvf i,.tvr:focus-visible .tvf i,.tvr.hot .tvf i{filter:brightness(1.1) saturate(1.08)}
+.tvv{margin-left:6px;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.key i.sw{width:12px;height:12px;border-radius:2px}
+.tip .lk{display:inline-block;width:12px;height:2px;margin-right:6px;vertical-align:middle}
+.tip .tr{color:var(--mute)}
+.tvt th,.tvt td{text-align:right;font-variant-numeric:tabular-nums}
+.tvt th.pl,.tvt td.pl{text-align:left}
+.tvt tr.me td{font-weight:700}
 @media(max-width:860px){.trade{grid-template-columns:minmax(0,1fr)}.net{border-left:0;padding-left:0;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.net p{margin:0}.cols{grid-template-columns:minmax(0,1fr);gap:8px}}
-@media(max-width:600px){.sides{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}th{font-size:13px}.box th,.box td{padding:6px 3px}.list .tm,.list .pos,.full{display:none}.list .add{width:38px}.add button{width:34px;height:34px;font-size:18px}.own,.pp,.short{display:inline}.big{font-size:56px}input[type=search]{width:100%}.lhead h2{width:100%}.net{justify-content:flex-start}}
+@media(max-width:600px){#tvYr button{padding:0 8px;font-size:14px}.sides{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}th{font-size:13px}.box th,.box td{padding:6px 3px}.list .tm,.list .pos,.full{display:none}.list .add{width:38px}.add button{width:34px;height:34px;font-size:18px}.own,.pp,.short{display:inline}.big{font-size:56px}input[type=search]{width:100%}.lhead h2{width:100%}.net{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){.bar,.tot{transition:none}}
 </style>
 </head>
@@ -213,7 +233,7 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
 <div class="wrap">
   <div class="lhead">
     <h2 id="plh">Players</h2>
-    <div class="seg" id="view" role="group" aria-label="View"><button type="button" data-view="table" aria-pressed="true">Table</button><button type="button" data-view="chart" aria-pressed="false">KTC chart</button></div>
+    <div class="seg" id="view" role="group" aria-label="View"><button type="button" data-view="table" aria-pressed="true">Table</button><button type="button" data-view="chart" aria-pressed="false">KTC chart</button><button type="button" data-view="teams" aria-pressed="false">Teams</button></div>
     <label class="sr" for="team">Team</label><select id="team"></select>
     <div class="seg" id="pos" role="group" aria-label="Position"><button type="button" data-pos="All" aria-pressed="true">All</button><button type="button" data-pos="QB" aria-pressed="false">QB</button><button type="button" data-pos="RB" aria-pressed="false">RB</button><button type="button" data-pos="WR" aria-pressed="false">WR</button><button type="button" data-pos="TE" aria-pressed="false">TE</button><button type="button" data-pos="PICK" aria-pressed="false">Picks</button></div>
     <label class="sr" for="q">Search players</label><input type="search" id="q" placeholder="Search players, picks or teams" autocomplete="off">
@@ -228,6 +248,16 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
     <div class="sc" id="sc"></div>
     <p class="key"><span><i></i>Player</span><span><i class="rk"></i>Rookie (not in the curve's fit)</span><span><i class="pk"></i>Pick (its tier's average)</span><span><i class="ln"></i>What KTC pays on average</span><span id="scOff"></span></p>
     <p class="ch-n">The orange curve is what KTC pays on average at each level of title odds, a smoothed average through the <span id="scN">364</span> veterans on KTC's list; a dot's height above or below it is the table's vs KTC. The title odds axis is stretched at the low end (a square-root scale), where most players are. The dashed lines are the middle of each axis. The position buttons filter the chart (RB, say, to spread it out); a team or a search highlights its players, named where there's room. Tap a dot for the numbers.</p>
+  </div>
+  <div id="teamsView" hidden>
+    <div class="tvh">
+      <div><h3 class="ch-t">Title odds by team</h3><p class="ch-s" id="tvS"></p></div>
+      <div class="seg" id="tvYr" role="group" aria-label="Seasons"></div>
+    </div>
+    <p class="key" id="tvKey"></p>
+    <div class="tv" id="tvWrap"><div id="tv" role="list"></div><div class="tip" id="tvTip" hidden></div></div>
+    <div class="scroll"><table class="list tvt" id="tvT"></table></div>
+    <p class="ch-n">Each team's title odds the way the trade box scores a trade: every season, the best lineup the league's slots allow from its players and picks, with its four best backups counting a quarter; 2027–31 adds the seasons up. (Adding up every player and pick would count deep benches in full.) KTC's view is the same lineups with each player and pick at what its KTC value means in title odds, read off the orange curve on the KTC chart and spread over the seasons like ours; players KTC doesn't list count at ours. Tap or hover a bar for its numbers.</p>
   </div>
 </div>
 </main>
@@ -514,14 +544,102 @@ function renderScatter() {
 }
 
 // the players section: the table, or the KTC chart
+// Title odds by team: teamValue's lineups (players and picks, every season), split by position, ours and KTC's.
+const TV_POS = ['QB', 'RB', 'WR', 'TE', 'PICK'], TV_LAB = {QB: 'QB', RB: 'RB', WR: 'WR', TE: 'TE', PICK: 'Picks'};
+let TV_ROWS = null;
+function teamParts(L, roster, v) {
+  const lu = L.lineup, parts = {QB: 0, RB: 0, WR: 0, TE: 0, PICK: 0, other: 0};
+  const add = (p, x) => { parts[TV_POS.includes(p.p) ? p.p : 'other'] += x; };
+  const pool = roster.slice().sort((a, b) => v(b) - v(a)), used = new Set();
+  const fill = (ok, n) => { for (const p of pool) { if (n <= 0) return; if (!used.has(p) && ok(p)) { used.add(p); add(p, v(p)); n--; } } };
+  fill(p => p.p === 'QB', lu.QB); fill(p => p.p === 'RB', lu.RB); fill(p => p.p === 'WR', lu.WR); fill(p => p.p === 'TE', lu.TE);
+  fill(p => p.p === 'RB' || p.p === 'WR' || p.p === 'TE' || p.p === 'PICK', lu.FLEX);
+  fill(() => true, lu.SFLEX);
+  let k = 0;
+  for (const p of pool) { if (used.has(p)) continue; if (k++ >= BENCH_N) break; add(p, BENCH_SHARE * v(p)); }
+  return parts;
+}
+const psum = P => Object.values(P).reduce((a, b) => a + b, 0);
+// the title odds over 2027-31 at which KTC pays k on average (the curve read backwards, as curveAt reads it)
+const curveInv = (L, k) => {
+  const gx = L.curve.x, gy = L.curve.y;
+  if (k <= gy[0]) return gx[0];
+  for (let i = 1; i < gx.length; i++) {
+    if (k <= gy[i] && gy[i] > gy[i - 1]) {
+      const u0 = Math.sqrt(gx[i - 1]), u1 = Math.sqrt(gx[i]), u = u0 + (u1 - u0) * (k - gy[i - 1]) / (gy[i] - gy[i - 1]);
+      return u * u;
+    }
+  }
+  return gx[gx.length - 1];
+};
+function teamRows(L) {
+  const H = L.years.length, kc = !!L.curve, kt = new Map();
+  if (kc) for (const p of L.players) {
+    if (p.k == null) continue;
+    const x = curveInv(L, p.k), t = p.t || [], t5 = p.t5 || 0;
+    kt.set(p, L.years.map((_, h) => t5 > 0 ? x * (t[h] || 0) / t5 : x / H));
+  }
+  return L.teams.map((name, ti) => {
+    const roster = L.players.filter(p => p.o === ti);
+    return {ti, name, by: L.years.map((_, h) => teamParts(L, roster, p => (p.t ? p.t[h] || 0 : 0))),
+            kv: kc ? L.years.map((_, h) => psum(teamParts(L, roster, p => kt.has(p) ? kt.get(p)[h] : (p.t ? p.t[h] || 0 : 0)))) : null};
+  });
+}
+function renderTeams(L) {
+  const yr = S.tvYr === 'all' || !(+S.tvYr >= 0 && +S.tvYr < L.years.length) ? 'all' : +S.tvYr;
+  const ylab = yr === 'all' ? `${L.years[0]}–${String(L.years[L.years.length - 1]).slice(2)}` : String(L.years[yr]);
+  $('tvYr').innerHTML = [['all', `${L.years[0]}–${String(L.years[L.years.length - 1]).slice(2)}`]].concat(L.years.map((y, h) => [String(h), String(y)]))
+    .map(([k, lab]) => `<button type="button" data-yr="${k}" aria-pressed="${String(k) === String(yr)}">${lab}</button>`).join('');
+  $('tvS').textContent = `Lineup title odds, ${ylab} · ${L.name}`;
+  $('tvKey').innerHTML = TV_POS.map(k => `<span><i class="sw" style="background:var(--c-${k})"></i>${TV_LAB[k]}</span>`).join('');
+  const rows = teamRows(L).map(r => {
+    const P = {QB: 0, RB: 0, WR: 0, TE: 0, PICK: 0, other: 0};
+    for (const [h, b] of r.by.entries()) if (yr === 'all' || h === yr) for (const k in b) P[k] += b[k];
+    return {...r, P, tot: psum(P), k: r.kv ? (yr === 'all' ? r.kv.reduce((a, b) => a + b, 0) : r.kv[yr]) : null};
+  }).sort((a, b) => b.tot - a.tot);
+  rows.forEach((r, i) => { r.rk = i + 1; });
+  if (rows[0].k != null) rows.slice().sort((a, b) => b.k - a.k).forEach((r, i) => { r.kr = i + 1; });
+  const mx = Math.max(...rows.map(r => r.tot), 1e-9);
+  $('tv').innerHTML = rows.map(r => {
+    const segs = TV_POS.filter(k => r.P[k] > 0.004).map(k => `<i style="flex:${r.P[k].toFixed(4)} 1 0;background:var(--c-${k})"></i>`).join('');
+    const parts = TV_POS.map(k => `${TV_LAB[k]} ${f1(r.P[k])}`).join(', ');
+    const lab = `${r.name}${r.ti === L.me ? ' (you)' : ''}: ${f1(r.tot)} title odds, ${ylab}, ${ordn(r.rk)} of ${rows.length}; ${parts}` + (r.k != null ? `; KTC's view ${f1(r.k)}, ${ordn(r.kr)}` : '');
+    return `<div class="tvr${r.ti === L.me ? ' me' : ''}" data-t="${r.ti}" tabindex="0" role="listitem" aria-label="${esc(lab)}"><span class="tvn">${esc(r.name)}</span>`
+      + `<div class="tvb"><div class="tvf" style="width:calc((100% - 52px) * ${(r.tot / mx).toFixed(4)})">${segs}</div><span class="tvv">${f1(r.tot)}</span></div></div>`;
+  }).join('');
+  $('tv').setAttribute('aria-label', `Title odds by team, ${ylab}`);
+  TV_ROWS = rows; tvHide();
+  const kc = rows[0].k != null;
+  $('tvT').innerHTML = `<thead><tr><th>#</th><th class="pl">Team</th><th>${esc(ylab)}</th>${TV_POS.map(k => `<th>${TV_LAB[k]}</th>`).join('')}${kc ? '<th>KTC’s view</th><th>Ours − KTC</th>' : ''}</tr></thead><tbody>`
+    + rows.map(r => `<tr class="${r.ti === L.me ? 'me' : ''}"><td>${r.rk}</td><td class="pl">${esc(r.name)}${r.ti === L.me ? ' (you)' : ''}</td><td>${f1(r.tot)}</td>${TV_POS.map(k => `<td>${f1(r.P[k])}</td>`).join('')}`
+      + (kc ? `<td>${f1(r.k)} <span class="tr">(${ordn(r.kr)})</span></td><td>${sg(r.tot - r.k)}</td>` : '') + '</tr>').join('') + '</tbody>';
+}
+function tvTip(row, x, y) {
+  const tip = $('tvTip'), r = TV_ROWS && TV_ROWS.find(q => String(q.ti) === row.dataset.t);
+  if (!tip || !r) return;
+  for (const e of $('tv').querySelectorAll('.tvr.hot')) e.classList.remove('hot');
+  row.classList.add('hot');
+  tip.innerHTML = `<b>${f1(r.tot)}</b> title odds · ${esc(r.name)}, ${ordn(r.rk)}<br>`
+    + TV_POS.map(k => `<span class="lk" style="background:var(--c-${k})"></span><b>${f1(r.P[k])}</b> ${TV_LAB[k]}`).join('<br>')
+    + (r.k != null ? `<br><span class="tr">KTC's view</span> <b>${f1(r.k)}</b> <span class="tr">(${ordn(r.kr)})</span>` : '');
+  tip.hidden = false;
+  const box = $('tvWrap').getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const left = Math.min(Math.max(0, x - box.left + 14), box.width - w), top = y - box.top + 14 + h > box.height ? y - box.top - h - 10 : y - box.top + 14;
+  tip.style.left = left + 'px'; tip.style.top = Math.max(0, top) + 'px';
+}
+const tvHide = () => { const t = $('tvTip'); if (t) t.hidden = true; for (const e of $('tv').querySelectorAll('.tvr.hot')) e.classList.remove('hot'); };
+
 function renderList(L) {
   const can = !!L.curve;
-  $('view').hidden = !can;
-  const chart = can && S.view === 'chart';
-  for (const b of $('view').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === (chart ? 'chart' : 'table')));
-  $('tableView').hidden = chart; $('chartView').hidden = !chart;
+  const view = S.view === 'teams' ? 'teams' : (can && S.view === 'chart' ? 'chart' : 'table');
+  $('view').querySelector('[data-view="chart"]').hidden = !can;
+  for (const b of $('view').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  $('tableView').hidden = view !== 'table'; $('chartView').hidden = view !== 'chart'; $('teamsView').hidden = view !== 'teams';
+  $('team').hidden = $('pos').hidden = $('q').hidden = view === 'teams';     // the filters are the players'
+  $('plh').textContent = view === 'teams' ? 'Teams' : 'Players';
   renderTable(L);
-  if (chart) renderScatter();
+  if (view === 'chart') renderScatter();
+  if (view === 'teams') renderTeams(L);
 }
 
 // the league's trades this season, newest first; one tap loads a trade as it happened
@@ -617,6 +735,12 @@ function wire() {
   $('pos').addEventListener('click', e => { const b = e.target.closest('button[data-pos]'); if (!b) return; S.pos = b.dataset.pos; renderList(LG[S.lg]); });
   $('q').addEventListener('input', e => { S.q = e.target.value; renderList(LG[S.lg]); });
   $('view').addEventListener('click', e => { const b = e.target.closest('button[data-view]'); if (!b) return; S.view = b.dataset.view; renderList(LG[S.lg]); saveLocal(); });
+  $('tvYr').addEventListener('click', e => { const b = e.target.closest('button[data-yr]'); if (!b) return; S.tvYr = b.dataset.yr; renderTeams(LG[S.lg]); saveLocal(); });
+  $('tv').addEventListener('pointermove', e => { const r = e.target.closest('.tvr'); if (r) tvTip(r, e.clientX, e.clientY); else tvHide(); });
+  $('tv').addEventListener('pointerdown', e => { const r = e.target.closest('.tvr'); if (r) tvTip(r, e.clientX, e.clientY); });
+  $('tv').addEventListener('pointerleave', tvHide);
+  $('tv').addEventListener('focusin', e => { const r = e.target.closest('.tvr'); if (!r) return; const b = r.querySelector('.tvf').getBoundingClientRect(); tvTip(r, b.right, b.top); });
+  $('tv').addEventListener('focusout', tvHide);
   $('toChart').addEventListener('click', () => {
     S.view = 'chart'; render();
     $('plh').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
@@ -635,7 +759,7 @@ function wire() {
 
 function start(saved) {
   const s = saved && saved.trade ? saved : (loadLocal() || {});
-  S = {lg: LG[s.lg] ? s.lg : KEYS[0], team: 'all', pos: 'All', q: '', sort: 't5', dir: -1, as: {}, trade: {}, example: {}, view: s.view === 'chart' ? 'chart' : 'table',
+  S = {lg: LG[s.lg] ? s.lg : KEYS[0], team: 'all', pos: 'All', q: '', sort: 't5', dir: -1, as: {}, trade: {}, example: {}, view: ['chart', 'teams'].includes(s.view) ? s.view : 'table', tvYr: typeof s.tvYr === 'string' ? s.tvYr : 'all',
        over: {}, loaded: {}, rtAll: false};
   if (['t5', 't1', 'k', 'gap', 'n'].includes(s.sort)) { S.sort = s.sort; S.dir = s.dir === 1 ? 1 : -1; }
   for (const k of KEYS) {
