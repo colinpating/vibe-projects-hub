@@ -122,8 +122,18 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
 .rtb[aria-pressed=true]{border-color:var(--pylon);box-shadow:inset 4px 0 0 var(--pylon)}
 .rtb .d{display:block;color:var(--mute);font-size:13px}
 .rtb b{font-weight:600}
+.tf-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+.tf-chk{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer}
+.tf-chk[aria-pressed=true]{background:var(--turf);border-color:var(--turf);color:#fff}
+.tf-chk[aria-pressed=true]::before{content:'✓ '}
+.tf-s{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.tf-s:empty{display:none}
+.rtb .g{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:2px;font-size:13px;color:var(--mute)}
+.rtb .g b{color:var(--ink)}
+.rtb .up{color:light-dark(#1b6a39,#7fd39b);font-weight:600}
+.rtb b span{font-weight:400;color:var(--mute)}
 .jump{margin:10px 0 0}
-.link{font:600 15px Barlow,sans-serif;color:var(--turf);background:none;border:0;padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.link{font:600 15px Barlow,sans-serif;color:light-dark(#1b6a39,#7fd39b);background:none;border:0;padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 :root[data-theme=dark] .link{color:#7fd39b}
 .ch-t{font:700 clamp(28px,4.4vw,40px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;font-style:italic;letter-spacing:-.01em;margin:6px 0 0}
 .ch-s{margin:6px 0 0;color:var(--mute);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
@@ -222,6 +232,17 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
     </div>
     <div class="boxw scroll"><table class="box" id="box"></table></div>
     <p class="warn" id="warn"></p>
+    <div class="rt" id="tfWrap" hidden>
+      <h3 class="rt-h">Trade finder <span>· deals KTC's calculator calls fair that add the most to your lineup</span></h3>
+      <div class="tf-ctl">
+        <label class="sr" for="tfTeam">Trade with</label><select id="tfTeam"></select>
+        <div class="seg" id="tfShape" role="group" aria-label="Shape"><button type="button" data-sh="all" aria-pressed="true">Any</button><button type="button" data-sh="11" aria-pressed="false">1 for 1</button><button type="button" data-sh="21" aria-pressed="false">2 for 1</button><button type="button" data-sh="12" aria-pressed="false">1 for 2</button></div>
+        <button type="button" class="tf-chk" id="tfBoth" aria-pressed="true">Only if it helps their lineup too</button>
+      </div>
+      <p class="tf-s" id="tfS"></p>
+      <div class="rt-list" id="tfList"></div>
+      <button type="button" class="link" id="tfMore" hidden>Show more</button>
+    </div>
     <div class="rt" id="rtWrap" hidden>
       <h3 class="rt-h">Recent trades in this league <span>· tap one to load it as it happened</span></h3>
       <div class="rt-list" id="rtList"></div>
@@ -269,6 +290,8 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
       <h3>What the number is</h3>
       <p>The percentage points a player adds to a team's chance of winning the title, in that league's lineup and scoring, from replays of the league. The table adds up 2027 to 2031, so 20 is about a fifth of a title, with each season after 2027 counted 8% less a year (2028 at 0.93, 2031 at 0.74): a title sooner is worth more than one later, and the league, the rosters and the projections are all less certain further out. The seasons in the trade box are shown that way too.</p>
       <p>A trade is scored through each team's lineup: every season, the best lineup the league's slots allow, before and after, with backups counting a quarter of their value for the weeks they fill in (the four best only). That is where a two-for-one shows: the team getting the best player opens a spot for its next man, and a second player who wouldn't start adds little. Adding up KTC values can't see this, because KTC's values climb steeply from a waiver-level player and then flatten: on average it pays <span id="kAt1">2,650</span> for a player with 1 point of title odds and <span id="kAt20">7,950</span> for one with 20 in superflex (<span id="kAt1q">3,600</span> and <span id="kAt20q">8,000</span> in 1QB), so three 1-point players add up to about one 20-point player. Title odds add up the way lineups do. The trade box also shows KTC's own trade calculator, whose value adjustment gives extra to the side getting the best piece in an uneven trade (from KTC's site code). It narrows that gap but doesn't close it, least of all in 1QB.</p>
+      <h3>Trade finder</h3>
+      <p>It tries every one-for-one, two-for-one and one-for-two between the team you trade as and each other team, among players and picks on KTC's list, with the rosters as they are now. It keeps a deal when KTC's own trade calculator says the other side doesn't lose: even by KTC's 5% rule, or ahead for them by at most a fifth. It leaves out throw-ins (in a side of two, each piece is worth at least 15% of the bigger one on KTC). Each deal is scored through both lineups the way the trade box scores a trade, best for your lineup first. By default it shows only deals that also help the other team's lineup, which is where a deal fills their weak spot; switch that off to see deals a manager who goes by KTC alone would take. It follows this page's values, so it finds where they and KTC disagree most: read a deal in the trade box before offering it.</p>
       <h3>Contenders</h3>
       <p>Replays that recorded each team's strength before the season found a modest contender edge: a team starting the season in the top four got 8–14% more title odds from the same points than an average team, mid-table teams about the same, and the two weakest 11–36% less. Big seasons carry no extra premium for contenders. Strength before a season predicts titles only loosely, which keeps the edge small. The line under a trade applies it to 2027 at your lineup's projected rank; the headline stays in an average team's terms, since strength further out is anyone's guess.</p>
       <h3>Draft picks</h3>
@@ -727,6 +750,108 @@ function loadTrade(L, i) {
   $('trade').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 }
 
+// The trade finder (Dec 4, 2026; Colin: "Yes" to a trade finder: deals KTC's calculator calls fair where your
+// lineup-adjusted title odds rise the most, with the partner's weak spots in view). Every 1-for-1, 2-for-1 and 1-for-2
+// between the team you trade as and each other team, among players and picks with a KTC value and title odds, on the
+// rosters as they are now. Kept when KTC's calculator says the other side doesn't lose: even by its 5% rule, or ahead
+// for them by at most 20% (past that you'd be giving away value KTC sees); a side of two leaves out throw-ins (each piece
+// at least 15% of the biggest piece's KTC value). Each deal is scored through both lineups as the trade box scores it;
+// sorted by your lineup's gain over 2027-31, at most two deals for the same piece you'd get, three for the same piece
+// you'd give and, across all teams, three with each team (pick a team to see all of its deals).
+const TF_STEP = 8, TF_FAIR = 1.2, TF_THROW = 0.15;
+const TF = {}, TF_RUN = {};
+function tfKey(L) { return L.key + '|' + S.as[L.key]; }
+// The search runs a team at a time, yielding between teams so the page stays responsive on a phone.
+function tfStart(L, key) {
+  if (TF_RUN[key]) return;
+  TF_RUN[key] = true;
+  const me = S.as[L.key], top = L.ktop, H = L.years.length;
+  const R = L.teams.map((_, t) => L.players.filter(p => p.o === t));
+  const ok = p => p.k != null && p.k > 0 && p.t5 != null;
+  const base = R.map(r => L.years.map((_, h) => teamValue(L, r, h)));
+  const gain = (t, out, inn) => {
+    const gone = new Set(out), after = R[t].filter(p => !gone.has(p)).concat(inn);
+    let s = 0; for (let h = 0; h < H; h++) s += teamValue(L, after, h) - base[t][h];
+    return s;
+  };
+  const pairs = a => { const r = []; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) {
+    const hi = Math.max(a[i].k, a[j].k), lo = Math.min(a[i].k, a[j].k); if (lo >= TF_THROW * hi) r.push([a[i], a[j]]); } return r; };
+  const mine = R[me].filter(ok), myPairs = pairs(mine), out = [];
+  const tryDeal = (t, give, get) => {
+    const kg = give.reduce((a, p) => a + p.k, 0), kr = get.reduce((a, p) => a + p.k, 0);
+    if (kg < 0.5 * kr || kg > 2 * kr) return;                      // nowhere near even: skip the calculator
+    const KC = ktcCalc(get.map(p => p.k), give.map(p => p.k), top);  // t1: what you get, t2: what you give, adjusted
+    if (!(ktcNear(KC.t1, KC.t2) || (KC.t2 > KC.t1 && KC.t2 <= TF_FAIR * KC.t1))) return;
+    const g = gain(me, give, get);
+    if (g < 0.05) return;
+    out.push({t, give, get, g, them: gain(t, get, give), kn: Math.round(KC.t2 - KC.t1), even: ktcNear(KC.t1, KC.t2),
+              sh: give.length === 1 && get.length === 1 ? '11' : give.length === 2 ? '21' : '12'});
+  };
+  let t = 0;
+  const step = () => {
+    const t0 = performance.now();
+    while (t < L.teams.length && performance.now() - t0 < 40) {
+      if (t !== me) {
+        const theirs = R[t].filter(ok);
+        for (const b of theirs) { for (const a of mine) tryDeal(t, [a], [b]); for (const pr of myPairs) tryDeal(t, pr, [b]); }
+        for (const pr of pairs(theirs)) for (const a of mine) tryDeal(t, [a], pr);
+      }
+      t++;
+    }
+    if (t < L.teams.length) {
+      if (tfKey(LG[S.lg]) === key) $('tfS').textContent = `Searching every 1-for-1, 2-for-1 and 1-for-2… ${Math.round(t / L.teams.length * 100)}%`;
+      setTimeout(step, 0); return;
+    }
+    out.sort((x, y) => y.g - x.g);
+    TF[key] = out; delete TF_RUN[key];
+    if (tfKey(LG[S.lg]) === key) renderFinder(LG[S.lg]);
+  };
+  setTimeout(step, 30);
+}
+function renderFinder(L) {
+  const kc = !!L.curve;
+  $('tfWrap').hidden = !kc;
+  if (!kc) return;
+  const me = S.as[L.key], key = tfKey(L);
+  if (S.tfTeam !== 'all' && (+S.tfTeam === me || !L.teams[+S.tfTeam])) S.tfTeam = 'all';
+  $('tfTeam').innerHTML = '<option value="all">With any team</option>' + L.teams.map((t, i) => i === me ? '' : `<option value="${i}"${String(i) === String(S.tfTeam) ? ' selected' : ''}>With ${esc(t)}</option>`).join('');
+  for (const b of $('tfShape').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.sh === S.tfShape));
+  $('tfBoth').setAttribute('aria-pressed', String(S.tfBoth));
+  if (!TF[key]) {
+    $('tfS').textContent = 'Searching every 1-for-1, 2-for-1 and 1-for-2…'; $('tfList').innerHTML = ''; $('tfMore').hidden = true;
+    tfStart(L, key);
+    return;
+  }
+  const seen = new Map(), used = new Map(), per = new Map(), big = a => a.reduce((x, p) => (p.k > x.k ? p : x)).id;
+  const rows = TF[key].filter(d => (S.tfTeam === 'all' || d.t === +S.tfTeam) && (S.tfShape === 'all' || d.sh === S.tfShape) && (!S.tfBoth || d.them > 0.05))
+    .filter(d => {                       // variety: at most two deals for the same piece you'd get, three for the same piece you'd give,
+      const k = big(d.get), g = big(d.give), n = seen.get(k) || 0, m = used.get(g) || 0, q = per.get(d.t) || 0;
+      if (n >= 2 || m >= 3 || (S.tfTeam === 'all' && q >= 3)) return false;      // and three with each team when it's any team
+      seen.set(k, n + 1); used.set(g, m + 1); per.set(d.t, q + 1); return true;
+    });
+  const n = Math.min(rows.length, S.tfN);
+  const nm = p => esc(p.n) + ` <span>${f1(p.t5)}</span>`;
+  $('tfS').textContent = rows.length
+    ? `${rows.length} deal${rows.length === 1 ? '' : 's'} for ${L.teams[me]}, best first. Tap one to load it in the trade box.`
+    : `No deal KTC's calculator calls fair adds to ${L.teams[me]}'s lineup${S.tfBoth ? ' and theirs' : ''} with these settings.`;
+  $('tfList').innerHTML = rows.slice(0, n).map((d, i) => {
+    const kt = d.even ? 'even by KTC\'s calculator' : `KTC's calculator: ${ks(d.kn)} for them`;
+    return `<button type="button" class="rtb" data-tf="${TF[key].indexOf(d)}"><span class="d">${{'11': '1 for 1', '21': '2 for 1', '12': '1 for 2'}[d.sh]} with ${esc(L.teams[d.t])}</span>`
+      + `You give ${d.give.map(p => `<b>${nm(p)}</b>`).join(', ')}<br>You get ${d.get.map(p => `<b>${nm(p)}</b>`).join(', ')}`
+      + `<span class="g"><span>Your lineup <span class="up">${sg(d.g)}</span></span><span>Theirs <b>${sg(d.them)}</b></span><span>${kt}</span></span></button>`;
+  }).join('');
+  $('tfMore').hidden = rows.length <= n;
+  $('tfMore').textContent = `Show ${Math.min(TF_STEP, rows.length - n)} more`;
+}
+function loadDeal(L, i) {
+  const d = TF[tfKey(L)][i];
+  if (!d) return;
+  S.trade[L.key] = d.give.concat(d.get).map(p => p.id);
+  S.over[L.key] = {}; S.loaded[L.key] = null; S.example[L.key] = false;
+  renderTrade(L); renderList(L); saveLocal();
+  $('trade').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
+
 function renderTable(L) {
   const kc = !!L.curve, me = S.as[L.key];
   if (!kc && (S.sort === 'k' || S.sort === 'gap')) { S.sort = 't5'; S.dir = -1; }
@@ -761,7 +886,7 @@ function render() {
   const L = LG[S.lg];
   $('lgs').innerHTML = KEYS.map(k => `<button type="button" data-lg="${k}" aria-pressed="${k === S.lg}">${esc(LG[k].name)}</button>`).join('');
   $('as').innerHTML = L.teams.map((t, i) => `<option value="${i}"${i === S.as[S.lg] ? ' selected' : ''}>${esc(t)}${i === L.me ? ' (you)' : ''}</option>`).join('');
-  renderTrade(L); renderList(L); saveLocal();
+  renderTrade(L); renderList(L); renderFinder(L); saveLocal();
 }
 
 function upSticky() {
@@ -786,6 +911,11 @@ function wire() {
   $('clear').addEventListener('click', () => { S.trade[S.lg] = []; S.example[S.lg] = false; S.over[S.lg] = {}; S.loaded[S.lg] = null; render(); });
   $('rtList').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) loadTrade(LG[S.lg], +b.dataset.i); });
   $('rtMore').addEventListener('click', () => { S.rtAll = !S.rtAll; renderTrades(LG[S.lg]); });
+  $('tfTeam').addEventListener('change', e => { S.tfTeam = e.target.value; S.tfN = TF_STEP; renderFinder(LG[S.lg]); });
+  $('tfShape').addEventListener('click', e => { const b = e.target.closest('button[data-sh]'); if (!b) return; S.tfShape = b.dataset.sh; S.tfN = TF_STEP; renderFinder(LG[S.lg]); });
+  $('tfBoth').addEventListener('click', () => { S.tfBoth = !S.tfBoth; S.tfN = TF_STEP; renderFinder(LG[S.lg]); });
+  $('tfMore').addEventListener('click', () => { S.tfN += TF_STEP; renderFinder(LG[S.lg]); });
+  $('tfList').addEventListener('click', e => { const b = e.target.closest('button[data-tf]'); if (b) loadDeal(LG[S.lg], +b.dataset.tf); });
   $('team').addEventListener('change', e => { S.team = e.target.value; renderList(LG[S.lg]); saveLocal(); });
   $('pos').addEventListener('click', e => { const b = e.target.closest('button[data-pos]'); if (!b) return; S.pos = b.dataset.pos; renderList(LG[S.lg]); });
   $('q').addEventListener('input', e => { S.q = e.target.value; renderList(LG[S.lg]); });
@@ -815,7 +945,7 @@ function wire() {
 function start(saved) {
   const s = saved && saved.trade ? saved : (loadLocal() || {});
   S = {lg: LG[s.lg] ? s.lg : KEYS[0], team: 'all', pos: 'All', q: '', sort: 't5', dir: -1, as: {}, trade: {}, example: {}, view: ['chart', 'teams'].includes(s.view) ? s.view : 'table', tvYr: typeof s.tvYr === 'string' ? s.tvYr : 'all',
-       over: {}, loaded: {}, rtAll: false};
+       over: {}, loaded: {}, rtAll: false, tfTeam: 'all', tfShape: 'all', tfBoth: true, tfN: TF_STEP};
   if (['t5', 't1', 'k', 'gap', 'n'].includes(s.sort)) { S.sort = s.sort; S.dir = s.dir === 1 ? 1 : -1; }
   for (const k of KEYS) {
     const L = LG[k];
