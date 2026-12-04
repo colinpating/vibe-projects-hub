@@ -216,6 +216,7 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
       <p id="netw">Even over 2027–31</p>
       <p class="np" id="np"></p>
       <p class="np" id="nt"></p>
+      <p class="np" id="nk"></p>
       <p class="np" id="ctd"></p>
       <p class="ex" id="ex">An example trade to start: tap players to change it.</p>
     </div>
@@ -267,7 +268,7 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
     <div>
       <h3>What the number is</h3>
       <p>The percentage points a player adds to a team's chance of winning the title, in that league's lineup and scoring, from replays of the league. The table adds up 2027 to 2031, so 20 is about a fifth of a title, with each season after 2027 counted 8% less a year (2028 at 0.93, 2031 at 0.74): a title sooner is worth more than one later, and the league, the rosters and the projections are all less certain further out. The seasons in the trade box are shown that way too.</p>
-      <p>A trade is scored through each team's lineup: every season, the best lineup the league's slots allow, before and after, with backups counting a quarter of their value for the weeks they fill in (the four best only). That is where a two-for-one shows: the team getting the best player opens a spot for its next man, and a second player who wouldn't start adds little. Adding up KTC values can't see this, because KTC's values climb steeply from a waiver-level player and then flatten: on average it pays <span id="kAt1">2,650</span> for a player with 1 point of title odds and <span id="kAt20">7,950</span> for one with 20 in superflex (<span id="kAt1q">3,600</span> and <span id="kAt20q">8,000</span> in 1QB), so three 1-point players add up to about one 20-point player. Title odds add up the way lineups do.</p>
+      <p>A trade is scored through each team's lineup: every season, the best lineup the league's slots allow, before and after, with backups counting a quarter of their value for the weeks they fill in (the four best only). That is where a two-for-one shows: the team getting the best player opens a spot for its next man, and a second player who wouldn't start adds little. Adding up KTC values can't see this, because KTC's values climb steeply from a waiver-level player and then flatten: on average it pays <span id="kAt1">2,650</span> for a player with 1 point of title odds and <span id="kAt20">7,950</span> for one with 20 in superflex (<span id="kAt1q">3,600</span> and <span id="kAt20q">8,000</span> in 1QB), so three 1-point players add up to about one 20-point player. Title odds add up the way lineups do. The trade box also shows KTC's own trade calculator, whose value adjustment gives extra to the side getting the best piece in an uneven trade (from KTC's site code). It narrows that gap but doesn't close it, least of all in 1QB.</p>
       <h3>Contenders</h3>
       <p>Replays that recorded each team's strength before the season found a modest contender edge: a team starting the season in the top four got 8–14% more title odds from the same points than an average team, mid-table teams about the same, and the two weakest 11–36% less. Big seasons carry no extra premium for contenders. Strength before a season predicts titles only loosely, which keeps the edge small. The line under a trade applies it to 2027 at your lineup's projected rank; the headline stays in an average team's terms, since strength further out is anyone's guess.</p>
       <h3>Draft picks</h3>
@@ -276,14 +277,14 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
     <div>
       <h3>How it's built</h3>
       <p>Each player starts from his points a game over his last three seasons (the latest counted most), each past season cut at week <span class="wk">12</span>, where 2026 is. A short run counts for less: his points a game are pulled toward the position's typical level by four games' weight, so Jonah Coleman's 14.9 over six games counts as about 12. For quarterbacks, receivers and tight ends, touchdowns count at what their usage would normally produce rather than what they actually scored, since touchdowns are the noisiest part of scoring (tested on 2016–20, that ranked players better in both leagues; running backs keep their actual touchdowns, which did better for them).</p>
-      <p>Every player is projected two ways, and the two are averaged. One is Marcel-style, after the simple baseball system that's famously hard to beat: for each season ahead, a straight-line fit on every player at the position since 2013 turns his level and age into points a game (pulling the very best and worst back toward the middle and taking off for age), and his share of games played, age and level into games. The other is a boosted tree model (hundreds of small decision trees, each correcting the ones before) that also sees his usage (targets, carries, air yards, expected points and his share of his team's), his draft pick, his contract (cap share, years left, rookie deal) and his team's scoring. Alone, each does about as well as the other; averaged, they miss less, because they miss in different places. Tested on 2014–20 against what players went on to produce, each version recalibrated its own way, the average put 86.7% of the value at stake between pairs of players on the right side in both leagues, against 85.8% and 85.9% for the page before (Marcel-style, with comparable backs for running backs), with errors about 4% smaller; most of the gain is in players' first two NFL seasons and at running back. Players hurt all of 2026 so far keep the Marcel-style projection alone. Points over the next five seasons are valued above each league's measured replacement level, in points a game, the same levels the prospect model and MaxPF use:</p>
+      <p>Every player is projected two ways, and the two are blended. One is Marcel-style, after the simple baseball system that's famously hard to beat: for each season ahead, a straight-line fit on every player at the position since 2013 turns his level and age into points a game (pulling the very best and worst back toward the middle and taking off for age), and his share of games played, age and level into games. The other is a boosted tree model (hundreds of small decision trees, each correcting the ones before) that also sees his usage (targets, carries, air yards, expected points and his share of his team's), his draft pick and his team's scoring. Alone, each does about as well as the other; blended, they miss less, because they miss in different places. Tested on 2014–20 against what players went on to produce, each version recalibrated its own way, half and half put 86.7% of the value at stake between pairs of players on the right side in both leagues, against 85.8% and 85.9% for the page before (Marcel-style, with comparable backs for running backs), with errors about 4% smaller; most of the gain is in players' first two NFL seasons and at running back. The boosted model's edge is mid-season, when its usage numbers know more than a partial season of points; once the season is complete the Marcel-style projection catches up (tested with every past season cut at weeks 3 through 17). So the blend is half and half through week 12, then the boosted share falls to a quarter by week 17 and stays there through the offseason: this week it is <span id="bShare">half</span>. Players hurt all of 2026 so far keep the Marcel-style projection alone. Points over the next five seasons are valued above each league's measured replacement level, in points a game, the same levels the prospect model and MaxPF use:</p>
       <table class="lv"><thead><tr><th></th><th>QB</th><th>RB</th><th>WR</th><th>TE</th></tr></thead><tbody><tr><td>Super Dynasty</td><td>14.8</td><td>9.0</td><td>9.8</td><td>9.1</td></tr><tr><td>Die Nasty</td><td>18.0</td><td>9.0</td><td>9.8</td><td>7.8</td></tr></tbody></table>
       <p>Replays of your leagues, 2015–25, turn points into title odds: 100 points above the level in a season is worth 7.1 points of title odds in Super Dynasty and 8.6 in Die Nasty. A curve that rises faster for big seasons fits single seasons' measured title odds a little better, but projected five seasons out and recalibrated it did no better than the straight line. The projections are then recalibrated to the title odds the replays measured for seasons they didn't see, the yardstick the prospect model's title odds use too: by position and age, and in a player's first two seasons by draft round instead, since early picks had been projected low and day-3 picks high.</p>
     </div>
     <div>
       <h3>Read with care</h3>
       <ul>
-        <li>Production, age, games, draft pick, usage, contract and team scoring: nothing on team or coaching changes, or on injuries beyond games missed. Age works through the fits, and later seasons are corrected by age group, since players past 28 fade faster than the fits alone suggest; running backs by their own, finer around 30, since backs past 28 had been projected about a third too high and those turning 30 about four times too high (Matt Forte, LeSean McCoy, DeMarco Murray); backs still going past 31 keep the broader correction, since the few who lasted that long beat their small projections. Smooth age curves by position were tested in place of the fits and lost; so did comparable players with points a game and games projected apart.</li>
+        <li>Production, age, games, draft pick, usage and team scoring: nothing on team or coaching changes, or on injuries beyond games missed. Age works through the fits, and later seasons are corrected by age group, since players past 28 fade faster than the fits alone suggest; running backs by their own, finer around 30, since backs past 28 had been projected about a third too high and those turning 30 about four times too high (Matt Forte, LeSean McCoy, DeMarco Murray); backs still going past 31 keep the broader correction, since the few who lasted that long beat their small projections. Smooth age curves by position were tested in place of the fits and lost; so did comparable players with points a game and games projected apart.</li>
         <li>The top is pulled in. Tested on 2014–20, five-season projections above about 15 ran high (the six highest each season went on to 0.71 of theirs in Super Dynasty, 0.83 in Die Nasty) and those below ran low. So the part of a five-season total above 15 counts at 0.41 (Die Nasty 0.61) and the rest at 1.10 (1.04), which brings the top six to 0.95 and 1.00 of what they produced, with nobody's order changed. Picks and rookies valued from the prospect model keep that model's own calibration.</li>
         <li>Rookies of the 2025 and 2026 classes with fewer than 4 NFL games are valued from the prospect model (college production, age and NFL draft slot), spread over 2027–31 the way past draftees' careers went at their position. From 4 games on they're valued from their NFL play, pulled toward a typical player and adjusted by draft round: easing from the prospect model to NFL play game by game was tested on past classes and didn't help. Older players with fewer than 4 games aren't valued.</li>
         <li>2027 picks rest on the prospect model and the consensus order before the NFL draft, so April's draft slots will move them. On past classes the model was about right on average and about 10% low on its highest projections. 2028 picks are averages over nine past classes, and their order rests on a projected 2027 season.</li>
@@ -310,7 +311,53 @@ const LG = {}, KEYS = [];
 for (const L of D.leagues) {
   L.ix = {};
   for (const p of L.players) { p.id = p.n + '|' + p.p; L.ix[p.id] = p; }
+  L.ktop = Math.max(...L.players.map(p => p.k || 0));
   LG[L.key] = L; KEYS.push(L.key);
+}
+
+// KTC's own trade calculator and its value adjustment (keeptradecut.com's site code as in use in Nov 2026: processVNew
+// / solveForX / adjustPackageNew, ported line for line by a public league site and checked there against KTC's
+// calculator; added Dec 4, 2026). Each asset gets a score that grows faster than its value and is highest for the
+// best piece in the trade; the gap between the two sides' scores is turned back into "a player worth X", which goes
+// to the side getting more. one / two: KTC values of what each side gets; top: KTC's #1 value. KTC calls a trade
+// even when the adjusted totals are within 5% of each other.
+const ktcNear = (x, y) => { x = Math.max(0, x); y = Math.max(0, y); return !(Math.round(10 * Math.min(100, Math.abs(x - y) / (x + y) * 100)) / 10 > 5); };
+function ktcCalc(one, two, top) {
+  const T1 = one.reduce((a, b) => a + b, 0), T2 = two.reduce((a, b) => a + b, 0);
+  let a1 = 0, a2 = 0;
+  if (one.length && two.length) {
+    const t = top + 100, r = Math.max(...one, ...two);
+    const pv = p => (0.1 * Math.pow(p / t, 1.4) + 0.7 * Math.pow(p / (1.05 * r), 1.25) + 0.2) * p;
+    const inv = s => {
+      let x = 5 * s;
+      for (let i = 0; i < 50; i++) {
+        const d = 0.24 * Math.pow(x / t, 1.4) + 1.575 * Math.pow(x / (1.05 * r), 1.25) + 0.2, n = x - (pv(x) - s) / d;
+        if (Math.abs(n - x) < 1e-8) return Math.round(n);
+        x = n;
+      }
+      return Math.round(x);
+    };
+    const e = one.reduce((a, p) => a + pv(p), 0), f = two.reduce((a, p) => a + pv(p), 0), c = Math.floor(Math.abs(e - f));
+    const toHigher = () => {
+      if (e > f) { const b = T2 + inv(c) - T1; if (b > 0) a1 = b; else a2 = -b; }
+      else if (f > e) { const b = T1 + inv(c) - T2; if (b > 0) a2 = b; else a1 = -b; }
+    };
+    if (ktcNear(T1, T2) && ktcNear(e, f)) toHigher();
+    else if (e / T1 > f / T2 ? e > f : f > e) toHigher();
+    else {
+      const g = T1 < T2 ? 1 : T2 < T1 ? 2 : -1, w = inv(Math.abs(e - f));
+      if (w > 0 && g > 0) {
+        if (e / T1 > f / T2) {
+          if (g === 2) a2 = w - (T1 - T2);
+          else { const T = w - (T2 - T1); if (T > 0) { if (T <= 1e4) a2 = T; } else a1 = -T; }
+        } else {
+          if (g === 1) a1 = w - (T2 - T1);
+          else { const T = w - (T1 - T2); if (T > 0) { if (T <= 1e4) a1 = T; } else a2 = -T; }
+        }
+      }
+    }
+  }
+  return {t1: Math.max(0, T1 + a1), t2: Math.max(0, T2 + a2), a1, a2};
 }
 const EX = {sf: ['Ashton Jeanty|RB', 'Chris Olave|WR', 'Puka Nacua|WR'], '1qb': ['Tetairoa McMillan|WR', 'Cam Skattebo|RB', "Ja'Marr Chase|WR"]};
 const STORE = 'tradecheck.v1';
@@ -413,10 +460,18 @@ function renderTrade(L) {
   }
   $('ctd').textContent = ctd;
   $('ex').hidden = !S.example[L.key];
+  // KTC's trade calculator on the same trade: one = what you get, two = what you give
+  const KC = kc && X.give.length && X.get.length && X.G.k != null && X.R.k != null ? ktcCalc(X.get.map(p => p.k), X.give.map(p => p.k), L.ktop) : null;
+  let nk = '';
+  if (KC) {
+    const kn = Math.round(KC.t1 - KC.t2), adj = Math.round(KC.a1 > 0 ? KC.a1 : KC.a2 > 0 ? KC.a2 : 0);
+    nk = `KTC's trade calculator: ${ks(kn)} for you${adj ? `, after its value adjustment adds ${kf(adj)} to ${KC.a1 > 0 ? 'what you get' : 'what you give'}` : ''}${ktcNear(KC.t1, KC.t2) ? ' (even by KTC\'s 5% rule)' : ''}`;
+  }
+  $('nk').textContent = nk;
   const N = {t: yrs.map((_, i) => X.R.t[i] - X.G.t[i]), t5: net, k: X.R.k != null && X.G.k != null ? X.R.k - X.G.k : null};
   const row = (lab, T) => `<tr><td>${lab}</td>${T.t.map(v => `<td>${f1(v)}</td>`).join('')}<td><b>${f1(T.t5)}</b></td>${kc ? `<td>${kf(T.k)}</td>` : ''}</tr>`;
   const lrow = (lab, d, cls) => `<tr class="${cls}"><td>${lab}</td>${d.map(v => `<td>${sg(v)}</td>`).join('')}<td>${sg(d.reduce((a, b) => a + b, 0))}</td>${kc ? '<td></td>' : ''}</tr>`;
-  $('box').innerHTML = `<thead><tr><th>Title odds</th>${yrs.map(y => `<th><span class="full">${y}</span><span class="short">’${String(y).slice(2)}</span></th>`).join('')}<th><span class="full">2027–31</span><span class="short">Total</span></th>${kc ? `<th><span class="full">${esc(L.ktc)}</span><span class="short">KTC</span></th>` : ''}</tr></thead><tbody>${row('You give', X.G)}${row('You get', X.R)}<tr><td>Players, net</td>${N.t.map(v => `<td>${sg(v)}</td>`).join('')}<td>${sg(N.t5)}</td>${kc ? `<td>${ks(N.k)}</td>` : ''}</tr>${lrow('Your lineup', dMe, 'lu')}${dP ? lrow('Their lineup', dP, '') : ''}</tbody>`;
+  $('box').innerHTML = `<thead><tr><th>Title odds</th>${yrs.map(y => `<th><span class="full">${y}</span><span class="short">’${String(y).slice(2)}</span></th>`).join('')}<th><span class="full">2027–31</span><span class="short">Total</span></th>${kc ? `<th><span class="full">${esc(L.ktc)}</span><span class="short">KTC</span></th>` : ''}</tr></thead><tbody>${row('You give', X.G)}${row('You get', X.R)}<tr><td>Players, net</td>${N.t.map(v => `<td>${sg(v)}</td>`).join('')}<td>${sg(N.t5)}</td>${kc ? `<td>${ks(N.k)}</td>` : ''}</tr>${KC ? `<tr><td>KTC calculator, net</td>${yrs.map(() => '<td></td>').join('')}<td></td><td>${ks(Math.round(KC.t1 - KC.t2))}</td></tr>` : ''}${lrow('Your lineup', dMe, 'lu')}${dP ? lrow('Their lineup', dP, '') : ''}</tbody>`;
   const all = [...X.give, ...X.get], w = [];
   const un = all.filter(p => p.t5 == null);
   if (un.length) w.push('Not valued, so counted as zero: ' + un.map(p => `${p.n} (${p.f === 'few' ? p.g + ' games over 2025–26' : 'no NFL games over 2025–26'})`).join(', ') + '.');
@@ -778,6 +833,7 @@ function start(saved) {
   if (D.asof) $('fRos').textContent = day(D.asof);
   if (D.built) $('fBuilt').textContent = day(D.built);
   if (D.week) document.querySelectorAll('.wk').forEach(e => { e.textContent = D.week; });
+  if (D.boost != null) $('bShare').textContent = D.boost === 0.5 ? 'half' : D.boost === 0.25 ? 'a quarter' : `${Math.round(D.boost * 100)}%`;
   wire(); render();
   let w0 = 0;
   new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (w && Math.abs(w - w0) > 4) { w0 = w; if (!$('chartView').hidden) requestAnimationFrame(renderScatter); } }).observe($('sc'));
