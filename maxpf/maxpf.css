@@ -49,6 +49,23 @@ tr.me td:first-child { box-shadow: inset 3px 0 0 var(--marigold); }
 .weeks th.proj, .weeks td.proj { color: var(--slate); font-style: italic; }
 .weeks th.tot, .weeks td.tot { border-left: 1px solid var(--rule); }
 .weeks .lv { display: block; font-size: 10px; font-style: normal; letter-spacing: 0.05em; text-transform: uppercase; }
+.stand tr.cut td { border-bottom: 2px solid var(--slate); }
+.stand th.who { text-align: left; }
+.stand td.left { text-align: left; white-space: normal; min-width: 12em; color: var(--slate); }
+.stand td.left b { color: var(--paper); font-weight: 400; }
+.po-pick { margin: 4px 0 0; font-size: 15px; color: var(--slate); }
+.po-pick select { font: inherit; font-size: 15px; color: var(--paper); background: var(--ink-2); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 5px 8px; margin-left: 6px; }
+#po-head { margin-top: 12px; }
+.path { margin: 12px 0 0; padding: 10px 14px 4px; background: var(--ink-2); border-left: 3px solid var(--rule); }
+.path.mine { border-left-color: var(--marigold); }
+.path-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 15px; padding-bottom: 6px; }
+.path-head .what { font-weight: 600; }
+.path-head .odds b { font-size: 19px; }
+.path .tablewrap { margin-top: 4px; border-top: 0; }
+.path th:first-child, .path td:first-child { background: var(--ink-2); }
+.path tr:last-child td { border-bottom: 0; }
+.path td.who, .path th.who { text-align: left; }
 .muted { color: var(--slate); }
 #trend-chart svg { width: 100%; height: auto; display: block; margin-top: 12px; }
 #about ul { margin: 12px 0 0; padding-left: 20px; color: var(--paper); font-size: 15px; }
@@ -56,6 +73,8 @@ tr.me td:first-child { box-shadow: inset 3px 0 0 var(--marigold); }
 .links { margin-top: 18px; font-size: 15px; }
 @media (max-width: 560px) {
   .intro h1 { font-size: 32px; }
+  .path { padding: 8px 10px 2px; }
+  .path th, .path td { padding: 7px 6px; }
   table { font-size: 14px; }
   th, td { padding: 7px 8px; }
 }

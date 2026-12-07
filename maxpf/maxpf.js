@@ -3,7 +3,7 @@
 // a Pages rebuild), then from the copy served next to this page.
 const RAW = 'https://raw.githubusercontent.com/colinpating/vibe-projects-hub/main/maxpf/data/';
 const KEY = 'maxpf-league';
-const state = { latest: null, history: {}, idx: 0, trend: 'now', weeks: 'week' };
+const state = { latest: null, history: {}, idx: 0, trend: 'now', weeks: 'week', po: {} };
 const $ = (id) => document.getElementById(id);
 
 async function getJSON(name) {
@@ -112,6 +112,7 @@ function render() {
     ...(owned ? [{ h: '1st owned by', f: (r) => esc(r.owner_1st || '') }] : []),
   ], [...L.now.rows].sort((a, b) => a.exp_pick - b.exp_pick), L.me);
   grid($('now-grid'), L, L.now);
+  scenarios(L);
   weeks(L);
 
   // next season
@@ -182,6 +183,91 @@ function render() {
         + `${ck.max_gap} points. The projections start from Sleeper's own Max PF either way.`
       : `${lead} differs from Sleeper's Max PF by up to ${ck.max_gap} points over ${ck.weeks} weeks, so the lineup or IR/taxi rules `
         + "may not match Sleeper's. The projections still start from Sleeper's own Max PF.";
+}
+
+// Playoff race and scenarios (latest.json's `scenarios`, from tools/publish.py and maxpf/report.py): the standings
+// as they stand, then for one team in the hunt each way its own games can go, how often and its playoff chance then,
+// and under each the other games that move that chance most. Ties in the standings go to points for, as in Sleeper.
+const pts = (x) => (x == null ? '—' : x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
+function scenarios(L) {
+  const S = L.scenarios;
+  const box = $('po');
+  if (!S || !S.standings || !S.games) { box.hidden = true; return; }
+  box.hidden = false;
+  const G = S.games;
+  const name = (i) => esc(L.teams[i]);
+  const live = S.live;
+  const P = L.playoff_teams;
+
+  // the standings
+  const cols = ['<th scope="col">Team</th>', '<th scope="col">Record</th>', '<th scope="col" title="Points for: breaks ties">PF</th>',
+    ...(live ? [`<th scope="col">Wk ${live} so far</th>`] : []), '<th scope="col" class="who">Still to play</th>', '<th scope="col">Playoffs</th>'];
+  const body = S.standings.map((r, n) => {
+    const left = r.left.map((x) => `wk ${x.week} <b>${name(x.opp)}</b>`).join(', ');
+    const cut = !S.divisions && n === P - 1 && n < S.standings.length - 1;
+    return `<tr class="${[r.i === L.me ? 'me' : '', cut ? 'cut' : ''].join(' ').trim()}"><td>${name(r.i)}</td><td>${esc(r.record)}</td>`
+      + `<td>${pts(r.pf)}</td>${live ? `<td>${pts(r.now)}</td>` : ''}<td class="left">${left || '—'}</td><td>${pct(r.playoffs)}</td></tr>`;
+  }).join('');
+  $('po-stand').innerHTML = `<thead><tr>${cols.join('')}</tr></thead><tbody>${body}</tbody>`;
+  const sb = [`In Sleeper's order: wins, then points for (PF), which breaks ties. The top ${P} make the playoffs`
+    + (S.divisions ? ', division winners first.' : ' (the line).')];
+  if (live) sb.push(`Record and PF are through week ${L.last_scored}; week ${live} so far counts its starters whose games are over.`);
+  if (S.median) sb.push('Each week also counts a win or loss against the league median.');
+  $('po-stand-sub').textContent = sb.join(' ');
+
+  // one team's scenarios: teams in the hunt, and yours either way
+  const hunt = S.standings.map((r) => r.i).filter((i) => S.teams[i] || i === L.me);
+  const sel = $('po-team');
+  let t = state.po[L.id];
+  if (!hunt.includes(t)) t = hunt.includes(L.me) ? L.me : hunt[0];
+  sel.innerHTML = hunt.map((i) => `<option value="${i}"${i === t ? ' selected' : ''}>${name(i)}</option>`).join('');
+  sel.onchange = () => { state.po[L.id] = Number(sel.value); scenarios(L); };
+  const T = S.teams[t];
+  const row = L.now.rows.find((r) => r.i === t);
+  if (!T) {
+    $('po-head').innerHTML = `<b>${name(t)}</b>: ${row && row.playoffs >= 0.5 ? 'in the playoffs' : 'out of the playoffs'} in every simulation.`;
+    ['po-own', 'po-sub'].forEach((id) => { $(id).textContent = ''; });
+    $('po-rows').innerHTML = '';
+    return;
+  }
+  $('po-head').innerHTML = `<b>${name(t)}</b>: playoffs ${pct(T.p)}${row ? ` (${esc(row.record)} now)` : ''}.`;
+  const opp = (g) => (G[g].a === t ? G[g].b : G[g].a);
+  const own = T.own.map((g) => {
+    const x = G[g];
+    let s = `wk ${x.week} vs ${name(opp(g))}`;
+    if (x.live) {
+      const [me, them, ml, tl] = x.a === t ? [x.live.a, x.live.b, x.live.a_left, x.live.b_left] : [x.live.b, x.live.a, x.live.b_left, x.live.a_left];
+      const plural = (k) => `${k} starter${k === 1 ? '' : 's'}`;
+      s += !ml && !tl ? ` (every starter has played: ${me > them ? 'won' : me < them ? 'lost' : 'tied'} ${pts(me)}–${pts(them)})`
+        : ` (under way: ${pts(me)}–${pts(them)}, ${ml === tl ? `${plural(ml)} left on each side` : `${plural(ml)} left against ${tl}`})`;
+    }
+    return s;
+  });
+  $('po-own').innerHTML = own.length ? `Games left: ${own.join('; ')}.` : '';
+  const what = (r) => (r.path
+    ? r.path.map((won, j) => `${won ? 'Win' : 'Lose'} wk ${G[T.own[j]].week}`).join(' · ')
+    : `Win ${r.wins} of ${r.of}`);
+  $('po-rows').innerHTML = T.rows.map((r) => {
+    const games = r.games.map((s) => {
+      const x = G[s.g];
+      const [good, bad, pg, pb] = s.p_a >= s.p_b ? [x.a, x.b, s.p_a, s.p_b] : [x.b, x.a, s.p_b, s.p_a];
+      return `<tr><td>${x.week}</td><td class="who">${name(good)}</td><td class="who">${name(bad)}</td><td>${pct(pg)}</td><td>${pct(pb)}</td></tr>`;
+    }).join('');
+    const tbl = games ? '<div class="tablewrap"><table><thead><tr><th scope="col">Wk</th><th scope="col" class="who">Root for</th>'
+      + `<th scope="col" class="who">Over</th><th scope="col">If they win</th><th scope="col">If not</th></tr></thead><tbody>${games}</tbody></table></div>` : '';
+    return `<div class="path${t === L.me ? ' mine' : ''}"><div class="path-head"><span class="what">${what(r)}</span>`
+      + `${r.record ? `<span>${esc(r.record)}</span>` : ''}<span class="odds"><b>${pct(r.p)}</b> playoffs</span>`
+      + `<span class="muted">${pct(r.share)} of simulations</span></div>${tbl}</div>`;
+  }).join('');
+  const bits = [`Each box is one way ${L.teams[t]}'s own games can go: its final record, its playoff chance then, and how often it`
+    + ` happens in the ${L.sims.toLocaleString('en-US')} simulated seasons.`];
+  if (T.rows.some((r) => r.games.length)) {
+    bits.push('Under it, the other games that move that chance most: the playoff chance if the team to root for wins, and if it loses.');
+  }
+  bits.push('Close races come down to points for, so a win can still miss and a loss can still get in.');
+  if (T.other >= 0.0005) bits.push(`Other ways, too rare to show: ${pct(T.other)} of simulations.`);
+  $('po-sub').textContent = bits.join(' ');
 }
 
 // MaxPF by week, by team: weeks played rebuilt from Sleeper's player points, weeks left the simulations' average

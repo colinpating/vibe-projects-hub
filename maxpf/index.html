@@ -33,6 +33,17 @@
       <div class="tablewrap"><table id="now-table"></table></div>
       <h3>Chance of each pick</h3>
       <div class="tablewrap"><table class="grid" id="now-grid"></table></div>
+      <div id="po" hidden>
+        <h3>Playoff race</h3>
+        <p class="sub" id="po-stand-sub"></p>
+        <div class="tablewrap"><table class="stand" id="po-stand"></table></div>
+        <h3>Playoff scenarios</h3>
+        <div class="po-pick"><label for="po-team">Scenarios for</label> <select id="po-team"></select></div>
+        <p class="yourline" id="po-head"></p>
+        <p class="sub" id="po-own"></p>
+        <div id="po-rows"></div>
+        <p class="sub" id="po-sub"></p>
+      </div>
       <div id="weeks" hidden>
         <h3>MaxPF by week</h3>
         <div class="seg weeks-seg" id="weeks-switch" role="group" aria-label="MaxPF by week"></div>
@@ -71,6 +82,10 @@
         <li><b>A week under way:</b> games already over (four hours after kickoff) count as Sleeper scored them, and the
           lineups as set decide the matchups; only the players still to play are simulated. A player dropped or traded after
           his game starts still counts for his old team that week, as Sleeper keeps him.</li>
+        <li><b>Playoff scenarios:</b> from the same simulated seasons. For each team still in the hunt, each way its own
+          games can go, how often that happens and its playoff chance then; under each, the other games that move that
+          chance most (only gaps bigger than simulation noise). Ties in the standings go to points for, as in Sleeper, so a
+          team can win and still miss.</li>
         <li><b>MaxPF by week:</b> Sleeper reports Max PF only as a season total, so each week already played is rebuilt
           from Sleeper&rsquo;s player points for that week (the best lineup the team could have set; the check below shows how
           closely they add up). Weeks still to play are the average of the simulated seasons.</li>
