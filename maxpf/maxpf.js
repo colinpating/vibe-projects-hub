@@ -226,12 +226,13 @@ function weeks(L) {
   const colT = [0, 1].map((c) => tots.map((t) => t[c] ?? 0));
   const fmt = (v) => (view === 'rank' ? String(v) : num(v));
   const head = '<thead><tr><th scope="col">Team</th>'
-    + W.weeks.map((w) => `<th scope="col" class="${played.has(w) ? '' : 'proj'}" title="Week ${w}${played.has(w) ? '' : ', projected'}">${w}</th>`).join('')
+    + W.weeks.map((w) => `<th scope="col" class="${played.has(w) ? '' : 'proj'}" title="Week ${w}${played.has(w) ? '' : w === W.live ? ', under way' : ', projected'}">`
+      + `${w}${w === W.live ? '<span class="lv">live</span>' : ''}</th>`).join('')
     + '<th scope="col" class="tot">So far</th><th scope="col">Proj</th></tr></thead>';
   const order = W.maxpf.map((_, i) => i).sort((a, b) => (row[a] ? row[a].proj : 0) - (row[b] ? row[b].proj : 0));
   const body = order.map((i) => {
     const cells = W.weeks.map((w, j) => `<td class="${played.has(w) ? '' : 'proj'}" style="${shade(colW[j], vals[i][j], view === 'rank')}"`
-      + ` title="${esc(L.teams[i])}, week ${w}${played.has(w) ? '' : ' (projected)'}: ${num(W.maxpf[i][j])} MaxPF">${fmt(vals[i][j])}</td>`).join('');
+      + ` title="${esc(L.teams[i])}, week ${w}${played.has(w) ? '' : w === W.live ? ' (under way)' : ' (projected)'}: ${num(W.maxpf[i][j])} MaxPF">${fmt(vals[i][j])}</td>`).join('');
     const t = tots[i].map((v, c) => `<td class="${c === 0 ? 'tot' : ''}" style="${v == null ? '' : shade(colT[c], v, false)}">${num(v)}</td>`).join('');
     return `<tr class="${i === L.me ? 'me' : ''}"><td>${esc(L.teams[i])}</td>${cells}${t}</tr>`;
   }).join('');
@@ -240,6 +241,7 @@ function weeks(L) {
   const bits = [];
   if (k) bits.push("Weeks played: the best lineup each team could have set, rebuilt from Sleeper's player points.");
   if (k < nw) bits.push('Weeks in grey italics are projected: the average simulated week, byes and injuries included.');
+  if (W.live) bits.push(`Week ${W.live} is under way: games already over count as scored, the rest is simulated.`);
   if (view === 'total' && k && k < nw) bits.push("Projected weeks run on from Sleeper's own total, as the pick odds do.");
   if (view === 'rank') bits.push("1 is the league's highest MaxPF that week.");
   bits.push('Darker is more MaxPF, compared within each column. Lowest projected MaxPF first.');
