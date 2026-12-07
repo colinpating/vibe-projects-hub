@@ -33,6 +33,12 @@
       <div class="tablewrap"><table id="now-table"></table></div>
       <h3>Chance of each pick</h3>
       <div class="tablewrap"><table class="grid" id="now-grid"></table></div>
+      <div id="weeks" hidden>
+        <h3>MaxPF by week</h3>
+        <div class="seg weeks-seg" id="weeks-switch" role="group" aria-label="MaxPF by week"></div>
+        <p class="sub" id="weeks-sub"></p>
+        <div class="tablewrap"><table class="weeks" id="weeks-table"></table></div>
+      </div>
     </section>
 
     <section id="next" aria-labelledby="next-h">
@@ -62,6 +68,9 @@
           and blends in this season as games pile up: recent games count more, and the points his targets, carries and throws
           usually produce count alongside what he scored, so touchdown luck counts for less. Sleeper&rsquo;s projection for the
           next game is blended in too (players without an injury tag), since it knows news and depth charts.</li>
+        <li><b>MaxPF by week:</b> Sleeper reports Max PF only as a season total, so each week already played is rebuilt
+          from Sleeper&rsquo;s player points for that week (the best lineup the team could have set; the check below shows how
+          closely they add up). Weeks still to play are the average of the simulated seasons.</li>
         <li><b>Each simulated week</b> draws who plays (byes, the injury report, chances of missing and returning) and how each
           player scores, from how real games scatter. MaxPF is the best lineup in hindsight; matchups use the lineup a manager would start.
           Standings and the playoff bracket follow.</li>

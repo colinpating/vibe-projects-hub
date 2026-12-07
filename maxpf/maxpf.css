@@ -43,6 +43,11 @@ th:first-child, td:first-child { text-align: left; position: sticky; left: 0; ba
 tr.me td { color: var(--marigold); font-weight: 600; }
 tr.me td:first-child { box-shadow: inset 3px 0 0 var(--marigold); }
 .grid td { min-width: 42px; }
+.weeks-seg { margin-top: 2px; }
+.weeks th, .weeks td { padding: 8px 7px; }
+.weeks td { min-width: 40px; }
+.weeks th.proj, .weeks td.proj { color: var(--slate); font-style: italic; }
+.weeks th.tot, .weeks td.tot { border-left: 1px solid var(--rule); }
 .muted { color: var(--slate); }
 #trend-chart svg { width: 100%; height: auto; display: block; margin-top: 12px; }
 #about ul { margin: 12px 0 0; padding-left: 20px; color: var(--paper); font-size: 15px; }
