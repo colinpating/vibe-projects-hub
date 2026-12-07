@@ -3,7 +3,7 @@
 // a Pages rebuild), then from the copy served next to this page.
 const RAW = 'https://raw.githubusercontent.com/colinpating/vibe-projects-hub/main/maxpf/data/';
 const KEY = 'maxpf-league';
-const state = { latest: null, history: {}, idx: 0, trend: 'now' };
+const state = { latest: null, history: {}, idx: 0, trend: 'now', weeks: 'week' };
 const $ = (id) => document.getElementById(id);
 
 async function getJSON(name) {
@@ -112,6 +112,7 @@ function render() {
     ...(owned ? [{ h: '1st owned by', f: (r) => esc(r.owner_1st || '') }] : []),
   ], [...L.now.rows].sort((a, b) => a.exp_pick - b.exp_pick), L.me);
   grid($('now-grid'), L, L.now);
+  weeks(L);
 
   // next season
   const N = L.next || {};
@@ -181,6 +182,72 @@ function render() {
         + `${ck.max_gap} points. The projections start from Sleeper's own Max PF either way.`
       : `${lead} differs from Sleeper's Max PF by up to ${ck.max_gap} points over ${ck.weeks} weeks, so the lineup or IR/taxi rules `
         + "may not match Sleeper's. The projections still start from Sleeper's own Max PF.";
+}
+
+// MaxPF by week, by team: weeks played rebuilt from Sleeper's player points, weeks left the simulations' average
+// (latest.json's `weekly`, from tools/publish.py). Three views: each week, the season total so far, the rank in the week.
+const WEEK_VIEWS = [['week', 'Each week'], ['total', 'Season total'], ['rank', 'Rank in the week']];
+
+function weeks(L) {
+  const W = L.weekly;
+  const box = $('weeks');
+  if (!W || !W.weeks || !W.weeks.length || !W.maxpf) { box.hidden = true; return; }
+  box.hidden = false;
+  const view = state.weeks;
+  const sw = $('weeks-switch');
+  sw.innerHTML = WEEK_VIEWS.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${view === k}">${t}</button>`).join('');
+  sw.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { state.weeks = b.dataset.k; weeks(L); }));
+
+  const played = new Set(W.played || []);
+  const k = (W.played || []).length;
+  const nw = W.weeks.length;
+  const row = Object.fromEntries(L.now.rows.map((r) => [r.i, r]));
+  // season total: weeks played add up; weeks left run on from Sleeper's own total, as the pick odds do
+  const vals = W.maxpf.map((r, i) => {
+    if (view !== 'total') return r.slice();
+    let s = 0;
+    return r.map((v, j) => { if (j === k) s = row[i] ? row[i].banked : s; s += v; return s; });
+  });
+  if (view === 'rank') {
+    for (let j = 0; j < nw; j += 1) {
+      const order = W.maxpf.map((r, i) => [r[j], i]).sort((a, b) => b[0] - a[0]);
+      order.forEach(([, i], n) => { vals[i][j] = n + 1; });
+    }
+  }
+  const tots = W.maxpf.map((_, i) => [row[i] ? row[i].banked : null, row[i] ? row[i].proj : null]);
+  // shading: darker = more MaxPF, compared within each column
+  const shade = (col, v, lowIsMore) => {
+    const lo = Math.min(...col), hi = Math.max(...col);
+    let f = hi > lo ? (v - lo) / (hi - lo) : 0.5;
+    if (lowIsMore) f = 1 - f;
+    return `background: rgba(var(--blue), ${(0.05 + 0.6 * f).toFixed(2)})`;
+  };
+  const colW = Array.from({ length: nw }, (_, j) => vals.map((r) => r[j]));
+  const colT = [0, 1].map((c) => tots.map((t) => t[c] ?? 0));
+  const fmt = (v) => (view === 'rank' ? String(v) : num(v));
+  const head = '<thead><tr><th scope="col">Team</th>'
+    + W.weeks.map((w) => `<th scope="col" class="${played.has(w) ? '' : 'proj'}" title="Week ${w}${played.has(w) ? '' : ', projected'}">${w}</th>`).join('')
+    + '<th scope="col" class="tot">So far</th><th scope="col">Proj</th></tr></thead>';
+  const order = W.maxpf.map((_, i) => i).sort((a, b) => (row[a] ? row[a].proj : 0) - (row[b] ? row[b].proj : 0));
+  const body = order.map((i) => {
+    const cells = W.weeks.map((w, j) => `<td class="${played.has(w) ? '' : 'proj'}" style="${shade(colW[j], vals[i][j], view === 'rank')}"`
+      + ` title="${esc(L.teams[i])}, week ${w}${played.has(w) ? '' : ' (projected)'}: ${num(W.maxpf[i][j])} MaxPF">${fmt(vals[i][j])}</td>`).join('');
+    const t = tots[i].map((v, c) => `<td class="${c === 0 ? 'tot' : ''}" style="${v == null ? '' : shade(colT[c], v, false)}">${num(v)}</td>`).join('');
+    return `<tr class="${i === L.me ? 'me' : ''}"><td>${esc(L.teams[i])}</td>${cells}${t}</tr>`;
+  }).join('');
+  $('weeks-table').innerHTML = `${head}<tbody>${body}</tbody>`;
+
+  const bits = [];
+  if (k) bits.push("Weeks played: the best lineup each team could have set, rebuilt from Sleeper's player points.");
+  if (k < nw) bits.push('Weeks in grey italics are projected: the average simulated week, byes and injuries included.');
+  if (view === 'total' && k && k < nw) bits.push("Projected weeks run on from Sleeper's own total, as the pick odds do.");
+  if (view === 'rank') bits.push("1 is the league's highest MaxPF that week.");
+  bits.push('Darker is more MaxPF, compared within each column. Lowest projected MaxPF first.');
+  const off = k ? ((L.check || {}).rows || []).filter((r) => Math.abs(r.gap) >= 0.5) : [];
+  if (off.length) {
+    bits.push(`Rebuilt weeks don't add up exactly to Sleeper's total for ${off.map((r) => `${r.team} (${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap).toFixed(1)})`).join(', ')}.`);
+  }
+  $('weeks-sub').textContent = bits.join(' ');
 }
 
 function trend(L) {
