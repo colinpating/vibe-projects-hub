@@ -14,7 +14,7 @@
    PICTURE each side's five-season title odds as a bar down a yard-lined strip of turf, split into seasons, the net figure large beside it
    COLOUR turf green field with chalk lines, near-black ink on white, pylon orange for what you get; at night the same field under lights
    TYPE Barlow Condensed 700 for titles and figures, Barlow for text and tables
-   LAYOUT laptop: title row with the league switch, the trade across the full width, then filters and the player table; phone: the same order stacked, with a slim net bar while the table scrolls */
+   LAYOUT laptop: title row with the league switch, the trade across the full width, then three cards: the player table with its filters, title odds by team, and the KTC chart; phone: the same order stacked, with a slim net bar while the table scrolls */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1711);--ink:light-dark(#121816,#eaf1ec);--mute:light-dark(#56625a,#a0b3a7);--rule:light-dark(#dbe3dd,#233a2c);--panel:light-dark(#f0f5f1,#12261b);--turf:light-dark(#1b6a39,#14512c);--turf2:light-dark(#20743f,#185a31);--pylon:#ff6a14;--chalk:#ffffff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -101,6 +101,9 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
 .own,.pp,.short{display:none}
 .cnt{margin:10px 0 0;color:var(--mute);font-size:14px}
 .notes{border-top:1px solid var(--rule);padding-bottom:88px}
+.card+.card{border-top:1px solid var(--rule)}
+.card .ch-s{margin:-6px 0 0}
+.lmore{margin-top:2px}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
 .cols p,.cols li{font-size:15px}
 .cols p{margin:0 0 10px}
@@ -252,37 +255,42 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
   </section>
 </div>
 </header>
-<main class="band">
+<main>
+<section class="band card" aria-labelledby="plh">
 <div class="wrap">
   <div class="lhead">
     <h2 id="plh">Players</h2>
-    <div class="seg" id="view" role="group" aria-label="View"><button type="button" data-view="table" aria-pressed="true">Table</button><button type="button" data-view="chart" aria-pressed="false">KTC chart</button><button type="button" data-view="teams" aria-pressed="false">Teams</button></div>
     <label class="sr" for="team">Team</label><select id="team"></select>
     <div class="seg" id="pos" role="group" aria-label="Position"><button type="button" data-pos="All" aria-pressed="true">All</button><button type="button" data-pos="QB" aria-pressed="false">QB</button><button type="button" data-pos="RB" aria-pressed="false">RB</button><button type="button" data-pos="WR" aria-pressed="false">WR</button><button type="button" data-pos="TE" aria-pressed="false">TE</button><button type="button" data-pos="PICK" aria-pressed="false">Picks</button></div>
     <label class="sr" for="q">Search players</label><input type="search" id="q" placeholder="Search players, picks or teams" autocomplete="off">
   </div>
-  <div id="tableView">
-    <div class="scroll"><table class="list" id="list"><thead id="lhd"></thead><tbody id="lbd"></tbody></table></div>
-    <p class="cnt" id="cnt"></p>
-  </div>
-  <div id="chartView" hidden>
-    <h3 class="ch-t">KTC vs. title odds</h3>
-    <p class="ch-s" id="chS"></p>
-    <div class="sc" id="sc"></div>
-    <p class="key"><span><i></i>Player</span><span><i class="rk"></i>Rookie (not in the curve's fit)</span><span><i class="pk"></i>Pick (its tier's average)</span><span><i class="ln"></i>What KTC pays on average</span><span id="scOff"></span></p>
-    <p class="ch-n">The orange curve is what KTC pays on average at each level of title odds, a smoothed average through the <span id="scN">364</span> veterans on KTC's list; a dot's height above or below it is the table's vs KTC. The title odds axis is stretched at the low end (a square-root scale), where most players are. The dashed lines are the middle of each axis. The position buttons filter the chart (RB, say, to spread it out); a team or a search highlights its players, named where there's room. Tap a dot for the numbers.</p>
-  </div>
-  <div id="teamsView" hidden>
-    <div class="tvh">
-      <div><h3 class="ch-t">Title odds by team</h3><p class="ch-s" id="tvS"></p></div>
-      <div class="seg" id="tvYr" role="group" aria-label="Seasons"></div>
-    </div>
-    <p class="key" id="tvKey"></p>
-    <div class="tv" id="tvWrap"><div id="tv" role="list"></div><div class="tip" id="tvTip" hidden></div></div>
-    <div class="scroll"><table class="list tvt" id="tvT"></table></div>
-    <p class="ch-n">Each team's title odds the way the trade box scores a trade: every season, the best lineup the league's slots allow from its players and picks, with its four best backups counting a quarter; 2027–31 adds the seasons up. (Adding up every player and pick would count deep benches in full.) KTC's view is the same lineups with each player and pick at what its KTC value means in title odds, read off the orange curve on the KTC chart and spread over the seasons like ours; players KTC doesn't list count at ours. Tap or hover a bar for its numbers.</p>
-  </div>
+  <div class="scroll"><table class="list" id="list"><thead id="lhd"></thead><tbody id="lbd"></tbody></table></div>
+  <p class="cnt" id="cnt"></p>
+  <button type="button" class="link lmore" id="lMore" hidden>Show all</button>
 </div>
+</section>
+<section class="band card" id="teamsCard" aria-labelledby="tvh2">
+<div class="wrap">
+  <div class="lhead">
+    <h2 id="tvh2">Title odds by team</h2>
+    <div class="seg" id="tvYr" role="group" aria-label="Seasons"></div>
+  </div>
+  <p class="ch-s" id="tvS"></p>
+  <p class="key" id="tvKey"></p>
+  <div class="tv" id="tvWrap"><div id="tv" role="list"></div><div class="tip" id="tvTip" hidden></div></div>
+  <div class="scroll"><table class="list tvt" id="tvT"></table></div>
+  <p class="ch-n">Each team's title odds the way the trade box scores a trade: every season, the best lineup the league's slots allow from its players and picks, with its four best backups counting a quarter; 2027–31 adds the seasons up. (Adding up every player and pick would count deep benches in full.) KTC's view is the same lineups with each player and pick at what its KTC value means in title odds, read off the orange curve on the KTC chart and spread over the seasons like ours; players KTC doesn't list count at ours. Tap or hover a bar for its numbers.</p>
+</div>
+</section>
+<section class="band card" id="chartCard" aria-labelledby="chh2">
+<div class="wrap">
+  <div class="lhead"><h2 id="chh2">KTC vs. title odds</h2></div>
+  <p class="ch-s" id="chS"></p>
+  <div class="sc" id="sc"></div>
+  <p class="key"><span><i></i>Player</span><span><i class="rk"></i>Rookie (not in the curve's fit)</span><span><i class="pk"></i>Pick (its tier's average)</span><span><i class="ln"></i>What KTC pays on average</span><span id="scOff"></span></p>
+  <p class="ch-n">The orange curve is what KTC pays on average at each level of title odds, a smoothed average through the <span id="scN">364</span> veterans on KTC's list; a dot's height above or below it is the table's vs KTC. The title odds axis is stretched at the low end (a square-root scale), where most players are. The dashed lines are the middle of each axis. The Players filters work here too: a position filters the chart (RB, say, to spread it out); a team or a search highlights its players, named where there's room. Tap a dot for the numbers.</p>
+</div>
+</section>
 </main>
 <section class="band notes" aria-label="How to read it">
 <div class="wrap">
@@ -294,7 +302,7 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
       <h3>Trade finder</h3>
       <p>It tries every one-for-one, two-for-one and one-for-two between the team you trade as and each other team, among players and picks on KTC's list, with the rosters as they are now. It keeps a deal when KTC's own trade calculator says the other side doesn't lose: even by KTC's 5% rule, or ahead for them by at most a fifth. It leaves out throw-ins (in a side of two, each piece is worth at least 15% of the bigger one on KTC). Each deal is scored through both lineups the way the trade box scores a trade, best for your lineup first. By default it shows only deals that also help the other team's lineup, which is where a deal fills their weak spot; switch that off to see deals a manager who goes by KTC alone would take. It follows this page's values, so it finds where they and KTC disagree most: read a deal in the trade box before offering it.</p>
       <h3>Contenders</h3>
-      <p>Replays that recorded each team's strength before the season found a modest contender edge: a team starting the season in the top four got 8–14% more title odds from the same points than an average team, mid-table teams about the same, and the two weakest 11–36% less. Big seasons carry no extra premium for contenders. Strength before a season predicts titles only loosely, which keeps the edge small. The line under a trade applies it to 2027 at your lineup's projected rank; the headline stays in an average team's terms, since strength further out is anyone's guess.</p>
+      <p>Replays that recorded each team's strength before the season found a modest contender edge: a team starting the season in the top four got 10–12% more title odds from the same points than an average team, mid-table teams about the same, and the two weakest 4–37% less. Big seasons carry no extra premium for contenders. Strength before a season predicts titles only loosely, which keeps the edge small. The line under a trade applies it to 2027 at your lineup's projected rank; the headline stays in an average team's terms, since strength further out is anyone's guess.</p>
       <h3>Draft picks</h3>
       <p>A 2027 pick is worth the prospect model's title odds over a player's first five seasons (its dashboard's, which count each season after the first 8% less, as here) for the players likely to be there in the consensus rookie order, spread over 2027–31 the way past rookies' value ran season by season at each position. A 2028 pick, with no class to project yet, is worth the title odds past rookies taken at that spot added, from rookie drafts rebuilt from the 2013–21 NFL classes in the order real rookie drafts give each position and NFL draft slot (learned from FantasyPros' rookie rankings, 2021–25). Only seasons inside 2027–31 count: five for a 2027 pick, four for a 2028 pick. Each pick's spot follows the MaxPF page's odds of where its team drafts.</p>
     </div>
@@ -302,14 +310,14 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
       <h3>How it's built</h3>
       <p>Each player starts from his points a game over his last three seasons (the latest counted most), each past season cut at week <span class="wk">12</span>, where 2026 is. A short run counts for less: his points a game are pulled toward the position's typical level by four games' weight, so Jonah Coleman's 14.9 over six games counts as about 12. For quarterbacks, receivers and tight ends, touchdowns count at what their usage would normally produce rather than what they actually scored, since touchdowns are the noisiest part of scoring (tested on 2016–20, that ranked players better in both leagues; running backs keep their actual touchdowns, which did better for them).</p>
       <p>Every player is projected two ways, and the two are blended. One is Marcel-style, after the simple baseball system that's famously hard to beat: for each season ahead, a straight-line fit on every player at the position since 2013 turns his level and age into points a game (pulling the very best and worst back toward the middle and taking off for age), and his share of games played, age and level into games. The other is a boosted tree model (hundreds of small decision trees, each correcting the ones before) that also sees his usage (targets, carries, air yards, expected points and his share of his team's), his draft pick and his team's scoring. Alone, each does about as well as the other; blended, they miss less, because they miss in different places. Tested on 2014–20 against what players went on to produce, each version recalibrated its own way, half and half put 86.7% of the value at stake between pairs of players on the right side in both leagues, against 85.8% and 85.9% for the page before (Marcel-style, with comparable backs for running backs), with errors about 4% smaller; most of the gain is in players' first two NFL seasons and at running back. The boosted model's edge is mid-season, when its usage numbers know more than a partial season of points; once the season is complete the Marcel-style projection catches up (tested with every past season cut at weeks 3 through 17). So the blend is half and half through week 12, then the boosted share falls to a quarter by week 17 and stays there through the offseason: this week it is <span id="bShare">half</span>. Players hurt all of 2026 so far keep the Marcel-style projection alone. Points over the next five seasons are valued above each league's measured replacement level, in points a game, the same levels the prospect model and MaxPF use:</p>
-      <table class="lv"><thead><tr><th></th><th>QB</th><th>RB</th><th>WR</th><th>TE</th></tr></thead><tbody><tr><td>Super Dynasty</td><td>14.8</td><td>9.0</td><td>9.8</td><td>9.1</td></tr><tr><td>Die Nasty</td><td>18.0</td><td>9.0</td><td>9.8</td><td>7.8</td></tr></tbody></table>
-      <p>Replays of your leagues, 2015–25, turn points into title odds: 100 points above the level in a season is worth 7.1 points of title odds in Super Dynasty and 8.6 in Die Nasty. A curve that rises faster for big seasons fits single seasons' measured title odds a little better, but projected five seasons out and recalibrated it did no better than the straight line. The projections are then recalibrated to the title odds the replays measured for seasons they didn't see, the yardstick the prospect model's title odds use too: by position and age, and in a player's first two seasons by draft round instead, since early picks had been projected low and day-3 picks high.</p>
+      <table class="lv"><thead><tr><th></th><th>QB</th><th>RB</th><th>WR</th><th>TE</th></tr></thead><tbody><tr><td>Super Dynasty</td><td>15.5</td><td>9.6</td><td>10.2</td><td>9.7</td></tr><tr><td>Die Nasty</td><td>18.6</td><td>9.6</td><td>10.2</td><td>8.4</td></tr></tbody></table>
+      <p>Replays of your leagues, 2015–25, with every team able to start a weekly waiver pickup about as often as your leagues' teams do, turn points into title odds: 100 points above the level in a season is worth 7.6 points of title odds in Super Dynasty and 9.4 in Die Nasty. A curve that rises faster for big seasons fits single seasons' measured title odds a little better, but projected five seasons out and recalibrated it did no better than the straight line. The projections are then recalibrated to the title odds the replays measured for seasons they didn't see, the yardstick the prospect model's title odds use too: by position and age, and in a player's first two seasons by draft round instead, since early picks had been projected low and day-3 picks high.</p>
     </div>
     <div>
       <h3>Read with care</h3>
       <ul>
         <li>Production, age, games, draft pick, usage and team scoring: nothing on team or coaching changes, or on injuries beyond games missed. Age works through the fits, and later seasons are corrected by age group, since players past 28 fade faster than the fits alone suggest; running backs by their own, finer around 30, since backs past 28 had been projected about a third too high and those turning 30 about four times too high (Matt Forte, LeSean McCoy, DeMarco Murray); backs still going past 31 keep the broader correction, since the few who lasted that long beat their small projections. Smooth age curves by position were tested in place of the fits and lost; so did comparable players with points a game and games projected apart.</li>
-        <li>The top is pulled in. Tested on 2014–20, five-season projections above about 15 ran high (the six highest each season went on to 0.71 of theirs in Super Dynasty, 0.83 in Die Nasty) and those below ran low. So the part of a five-season total above 15 counts at 0.41 (Die Nasty 0.61) and the rest at 1.10 (1.04), which brings the top six to 0.95 and 1.00 of what they produced, with nobody's order changed. Picks and rookies valued from the prospect model keep that model's own calibration.</li>
+        <li>The top is pulled in. Tested on 2014–20, five-season projections above about 15 ran high (the six highest each season went on to 0.69 of theirs in Super Dynasty, 0.82 in Die Nasty) and those below ran low. So the part of a five-season total above 15 counts at 0.36 (Die Nasty 0.51) and the rest at 1.10 (1.05), which brings the top six to 0.98 and 1.05 of what they produced, with nobody's order changed. Picks and rookies valued from the prospect model keep that model's own calibration.</li>
         <li>Rookies of the 2025 and 2026 classes with fewer than 4 NFL games are valued from the prospect model (college production, age and NFL draft slot), spread over 2027–31 the way past draftees' careers went at their position. From 4 games on they're valued from their NFL play, pulled toward a typical player and adjusted by draft round: easing from the prospect model to NFL play game by game was tested on past classes and didn't help. Older players with fewer than 4 games aren't valued.</li>
         <li>2027 picks rest on the prospect model and the consensus order before the NFL draft, so April's draft slots will move them. On past classes (2015–21, five seasons of your leagues' replays) the model was about right on average, but its highest projections ran high for WRs and TEs and low for QBs. 2028 picks are averages over nine past classes, and their order rests on a projected 2027 season.</li>
         <li>KTC is KTC's crowdsourced dynasty value from its full lists of <span id="kAsof">Nov 30, 2026</span>: superflex with one TE premium (KTC TE+) for Super Dynasty, 1QB for Die Nasty, players down to a value of about 450 in superflex and 200 in 1QB, and every pick tier for 2027–29. A page fetch of KTC's site shows only its top 50, so the lists come from a public scrape of all its pages, the values KTC's own. Picks are named KTC's way, by the expected spot in the round: Early 1–4, Mid 5–8, Late 9–12. KTC adds the TE premium in the browser, so the TE values here use the formula in KTC's own site code: the base value × 1.1, plus 50 to 300 (more further down its list).</li>
@@ -708,17 +716,15 @@ function tvTip(row, x, y) {
 }
 const tvHide = () => { const t = $('tvTip'); if (t) t.hidden = true; for (const e of $('tv').querySelectorAll('.tvr.hot')) e.classList.remove('hot'); };
 
+// Three cards since Dec 8, 2026 (Colin: "Maybe 3 separate cards"): the player table, title odds by team, and the KTC
+// chart, all on the page at once, in place of one card switching between them. The table and the chart share the
+// Players filters; title odds by team follows the league and its season buttons.
 function renderList(L) {
   const can = !!L.curve;
-  const view = S.view === 'teams' ? 'teams' : (can && S.view === 'chart' ? 'chart' : 'table');
-  $('view').querySelector('[data-view="chart"]').hidden = !can;
-  for (const b of $('view').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
-  $('tableView').hidden = view !== 'table'; $('chartView').hidden = view !== 'chart'; $('teamsView').hidden = view !== 'teams';
-  $('team').hidden = $('pos').hidden = $('q').hidden = view === 'teams';     // the filters are the players'
-  $('plh').textContent = view === 'teams' ? 'Teams' : 'Players';
+  $('chartCard').hidden = !can;
+  $('toChart').hidden = !can;
   renderTable(L);
-  if (view === 'chart') renderScatter();
-  if (view === 'teams') renderTeams(L);
+  if (can) renderScatter();
 }
 
 // the league's trades this season, newest first; one tap loads a trade as it happened
@@ -867,7 +873,8 @@ function renderTable(L) {
   const th = (k, lab, cls) => `<th class="${cls || ''}"${S.sort === k ? ` aria-sort="${S.dir < 0 ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort="${k}">${lab}${S.sort === k ? (S.dir < 0 ? ' ↓' : ' ↑') : ''}</button></th>`;
   $('lhd').innerHTML = `<tr><th class="add"><span class="sr">In the trade</span></th>${th('n', 'Player', 'pl')}<th class="pos">Pos</th><th class="tm pl">Team</th>${th('t1', '<span class="full">2027</span><span class="short">’27</span>')}${th('t5', '<span class="full">2027–31</span><span class="short">5 yrs</span>')}${kc ? th('k', `<span class="full">${esc(L.ktc)}</span><span class="short">KTC</span>`) + th('gap', 'vs KTC') : ''}</tr>`;
   const inT = new Set(S.trade[L.key]);
-  $('lbd').innerHTML = rows.length ? rows.map(p => {
+  const LIST_N = matchMedia('(max-width:600px)').matches ? 25 : 50, cut = !S.listAll && rows.length > LIST_N + 10;   // the rest a tap away, so the cards below stay near
+  $('lbd').innerHTML = rows.length ? (cut ? rows.slice(0, LIST_N) : rows).map(p => {
     const on = inT.has(p.id), side = own(L, p) === me ? 'give' : 'get';
     const pick = p.p === 'PICK';
     const sub = pick ? `projected pick ${p.x}${p.lo !== p.hi ? ` (${p.lo} to ${p.hi})` : ''}`
@@ -880,14 +887,16 @@ function renderTable(L) {
       + `<td class="pos">${pick ? 'Pick' : esc(p.p)}</td><td class="tm pl">${team}</td><td>${p.t ? f1(p.t[0]) : '—'}</td><td><b>${v5}</b></td>`
       + (kc ? `<td>${kf(p.k)}</td><td>${ks(p.gap)}</td>` : '') + '</tr>';
   }).join('') : '<tr><td></td><td class="pl dim" colspan="7">No players match.</td></tr>';
-  $('cnt').textContent = `${rows.length} of ${L.players.length} rostered players and draft picks in ${L.name}, sorted by ${{t5: '2027–31 title odds', t1: '2027 title odds', k: L.ktc, gap: 'gap to what KTC pays', n: 'name'}[S.sort]}.`;
+  $('cnt').textContent = `${cut ? `The first ${LIST_N} of ${rows.length}` : `${rows.length} of ${L.players.length}`} rostered players and draft picks in ${L.name}, sorted by ${{t5: '2027–31 title odds', t1: '2027 title odds', k: L.ktc, gap: 'gap to what KTC pays', n: 'name'}[S.sort]}.`;
+  $('lMore').hidden = rows.length <= LIST_N + 10;
+  $('lMore').textContent = S.listAll ? `Show the first ${LIST_N}` : `Show all ${rows.length}`;
 }
 
 function render() {
   const L = LG[S.lg];
   $('lgs').innerHTML = KEYS.map(k => `<button type="button" data-lg="${k}" aria-pressed="${k === S.lg}">${esc(LG[k].name)}</button>`).join('');
   $('as').innerHTML = L.teams.map((t, i) => `<option value="${i}"${i === S.as[S.lg] ? ' selected' : ''}>${esc(t)}${i === L.me ? ' (you)' : ''}</option>`).join('');
-  renderTrade(L); renderList(L); renderFinder(L); saveLocal();
+  renderTrade(L); renderList(L); renderTeams(L); renderFinder(L); saveLocal();
 }
 
 function upSticky() {
@@ -920,16 +929,15 @@ function wire() {
   $('team').addEventListener('change', e => { S.team = e.target.value; renderList(LG[S.lg]); saveLocal(); });
   $('pos').addEventListener('click', e => { const b = e.target.closest('button[data-pos]'); if (!b) return; S.pos = b.dataset.pos; renderList(LG[S.lg]); });
   $('q').addEventListener('input', e => { S.q = e.target.value; renderList(LG[S.lg]); });
-  $('view').addEventListener('click', e => { const b = e.target.closest('button[data-view]'); if (!b) return; S.view = b.dataset.view; renderList(LG[S.lg]); saveLocal(); });
   $('tvYr').addEventListener('click', e => { const b = e.target.closest('button[data-yr]'); if (!b) return; S.tvYr = b.dataset.yr; renderTeams(LG[S.lg]); saveLocal(); });
   $('tv').addEventListener('pointermove', e => { const r = e.target.closest('.tvr'); if (r) tvTip(r, e.clientX, e.clientY); else tvHide(); });
   $('tv').addEventListener('pointerdown', e => { const r = e.target.closest('.tvr'); if (r) tvTip(r, e.clientX, e.clientY); });
   $('tv').addEventListener('pointerleave', tvHide);
   $('tv').addEventListener('focusin', e => { const r = e.target.closest('.tvr'); if (!r) return; const b = r.querySelector('.tvf').getBoundingClientRect(); tvTip(r, b.right, b.top); });
   $('tv').addEventListener('focusout', tvHide);
+  $('lMore').addEventListener('click', () => { S.listAll = !S.listAll; renderTable(LG[S.lg]); });
   $('toChart').addEventListener('click', () => {
-    S.view = 'chart'; render();
-    $('plh').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    $('chartCard').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   });
   $('lhd').addEventListener('click', e => {
     const b = e.target.closest('button[data-sort]'); if (!b) return;
@@ -945,7 +953,7 @@ function wire() {
 
 function start(saved) {
   const s = saved && saved.trade ? saved : (loadLocal() || {});
-  S = {lg: LG[s.lg] ? s.lg : KEYS[0], team: 'all', pos: 'All', q: '', sort: 't5', dir: -1, as: {}, trade: {}, example: {}, view: ['chart', 'teams'].includes(s.view) ? s.view : 'table', tvYr: typeof s.tvYr === 'string' ? s.tvYr : 'all',
+  S = {lg: LG[s.lg] ? s.lg : KEYS[0], team: 'all', pos: 'All', q: '', sort: 't5', dir: -1, as: {}, trade: {}, example: {}, listAll: false, tvYr: typeof s.tvYr === 'string' ? s.tvYr : 'all',
        over: {}, loaded: {}, rtAll: false, tfTeam: 'all', tfShape: 'all', tfBoth: true, tfN: TF_STEP};
   if (['t5', 't1', 'k', 'gap', 'n'].includes(s.sort)) { S.sort = s.sort; S.dir = s.dir === 1 ? 1 : -1; }
   for (const k of KEYS) {
@@ -967,7 +975,7 @@ function start(saved) {
   if (D.boost != null) $('bShare').textContent = D.boost === 0.5 ? 'half' : D.boost === 0.25 ? 'a quarter' : `${Math.round(D.boost * 100)}%`;
   wire(); render();
   let w0 = 0;
-  new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (w && Math.abs(w - w0) > 4) { w0 = w; if (!$('chartView').hidden) requestAnimationFrame(renderScatter); } }).observe($('sc'));
+  new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (w && Math.abs(w - w0) > 4) { w0 = w; if (!$('chartCard').hidden) requestAnimationFrame(renderScatter); } }).observe($('sc'));
 }
 
 window.claude?.hot?.snapshot?.(() => S);
