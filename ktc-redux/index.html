@@ -279,7 +279,7 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
   <p class="key" id="tvKey"></p>
   <div class="tv" id="tvWrap"><div id="tv" role="list"></div><div class="tip" id="tvTip" hidden></div></div>
   <div class="scroll"><table class="list tvt" id="tvT"></table></div>
-  <p class="ch-n">Each team's title odds the way the trade box scores a trade: every season, the best lineup the league's slots allow from its players and picks, with its four best backups counting a quarter; 2027–31 adds the seasons up. (Adding up every player and pick would count deep benches in full.) KTC's view is the same lineups with each player and pick at what its KTC value means in title odds, read off the orange curve on the KTC chart and spread over the seasons like ours; players KTC doesn't list count at ours. Tap or hover a bar for its numbers.</p>
+  <p class="ch-n">Each team's title odds the way the trade box scores a trade: every season, the best lineup the league's slots allow from its players and picks (in Super Dynasty the superflex spot goes to a starting QB first, as lineups are set), with its four best backups counting a quarter; 2027–31 adds the seasons up. (Adding up every player and pick would count deep benches in full.) KTC's view is the same lineups with each player and pick at what its KTC value means in title odds, read off the orange curve on the KTC chart and spread over the seasons like ours; players KTC doesn't list count at ours. Tap or hover a bar for its numbers.</p>
 </div>
 </section>
 <section class="band card" id="chartCard" aria-labelledby="chh2">
@@ -298,7 +298,7 @@ tr.on.get .add button{background:var(--pylon);color:#141414;border-color:var(--p
     <div>
       <h3>What the number is</h3>
       <p>The percentage points a player adds to a team's chance of winning the title, in that league's lineup and scoring, from replays of the league. The table adds up 2027 to 2031, so 20 is about a fifth of a title, with each season after 2027 counted 8% less a year (2028 at 0.93, 2031 at 0.74): a title sooner is worth more than one later, and the league, the rosters and the projections are all less certain further out. The seasons in the trade box are shown that way too.</p>
-      <p>A trade is scored through each team's lineup: every season, the best lineup the league's slots allow, before and after, with backups counting a quarter of their value for the weeks they fill in (the four best only). That is where a two-for-one shows: the team getting the best player opens a spot for its next man, and a second player who wouldn't start adds little. Adding up KTC values can't see this, because KTC's values climb steeply from a waiver-level player and then flatten: on average it pays <span id="kAt1">2,650</span> for a player with 1 point of title odds and <span id="kAt20">7,950</span> for one with 20 in superflex (<span id="kAt1q">3,600</span> and <span id="kAt20q">8,000</span> in 1QB), so three 1-point players add up to about one 20-point player. Title odds add up the way lineups do. The trade box also shows KTC's own trade calculator, whose value adjustment gives extra to the side getting the best piece in an uneven trade (from KTC's site code). It narrows that gap but doesn't close it, least of all in 1QB.</p>
+      <p>A trade is scored through each team's lineup: every season, the best lineup the league's slots allow, before and after (in Super Dynasty the superflex spot goes to a starting QB first, as lineups are set, though a QB's title odds are measured against the QB line), with backups counting a quarter of their value for the weeks they fill in (the four best only). That is where a two-for-one shows: the team getting the best player opens a spot for its next man, and a second player who wouldn't start adds little. Adding up KTC values can't see this, because KTC's values climb steeply from a waiver-level player and then flatten: on average it pays <span id="kAt1">2,650</span> for a player with 1 point of title odds and <span id="kAt20">7,950</span> for one with 20 in superflex (<span id="kAt1q">3,600</span> and <span id="kAt20q">8,000</span> in 1QB), so three 1-point players add up to about one 20-point player. Title odds add up the way lineups do. The trade box also shows KTC's own trade calculator, whose value adjustment gives extra to the side getting the best piece in an uneven trade (from KTC's site code). It narrows that gap but doesn't close it, least of all in 1QB.</p>
       <h3>Trade finder</h3>
       <p>It tries every one-for-one, two-for-one and one-for-two between the team you trade as and each other team, among players and picks on KTC's list, with the rosters as they are now. It keeps a deal when KTC's own trade calculator says the other side doesn't lose: even by KTC's 5% rule, or ahead for them by at most a fifth. It leaves out throw-ins (in a side of two, each piece is worth at least 15% of the bigger one on KTC). Each deal is scored through both lineups the way the trade box scores a trade, best for your lineup first. By default it shows only deals that also help the other team's lineup, which is where a deal fills their weak spot; switch that off to see deals a manager who goes by KTC alone would take. It follows this page's values, so it finds where they and KTC disagree most: read a deal in the trade box before offering it.</p>
       <h3>Contenders</h3>
@@ -427,8 +427,18 @@ function bar(el, lab, T, mx, side) {
 }
 
 // A trade through each team's lineup: every season, the best lineup the league's slots allow, before and after.
-// Backups count a quarter of their value (the weeks they fill in), the four best only.
-const BENCH_SHARE = 0.25, BENCH_N = 4;
+// Backups count a quarter of their value (the weeks they fill in), the four best only. Since Dec 8, 2026 the superflex
+// spot goes first to the best QB left who starts (at least SF_START points of title odds that season), as lineups are
+// really set: a player's title odds are measured against his own position's line, so a second QB just over the QB line
+// had been losing the spot to a back or a pick (Colin's lineup: picks took it every season). On MaxPF's superflex
+// replays the rule tracks teams' title odds as well as before (fit/ktc/sflex_test.py: rank correlation 0.6454 v
+// 0.6452, 8% of teams scored differently).
+const BENCH_SHARE = 0.25, BENCH_N = 4, SF_START = 0.1;
+function fillSuper(fill, used, v, n) {
+  const n0 = used.size;
+  fill(p => p.p === 'QB' && v(p) >= SF_START, n);
+  fill(() => true, n - (used.size - n0));
+}
 function teamValue(L, roster, h) {
   const lu = L.lineup, v = p => (p.t ? p.t[h] : 0);
   const pool = roster.slice().sort((a, b) => v(b) - v(a)), used = new Set();
@@ -436,7 +446,7 @@ function teamValue(L, roster, h) {
   const fill = (ok, n) => { for (const p of pool) { if (n <= 0) return; if (!used.has(p) && ok(p)) { used.add(p); start += v(p); n--; } } };
   fill(p => p.p === 'QB', lu.QB); fill(p => p.p === 'RB', lu.RB); fill(p => p.p === 'WR', lu.WR); fill(p => p.p === 'TE', lu.TE);
   fill(p => p.p === 'RB' || p.p === 'WR' || p.p === 'TE' || p.p === 'PICK', lu.FLEX);
-  fill(() => true, lu.SFLEX);
+  fillSuper(fill, used, v, lu.SFLEX);
   let bench = 0, k = 0;
   for (const p of pool) { if (used.has(p)) continue; if (k++ >= BENCH_N) break; bench += v(p); }
   return start + BENCH_SHARE * bench;
@@ -641,7 +651,7 @@ function teamParts(L, roster, v) {
   const fill = (ok, n) => { for (const p of pool) { if (n <= 0) return; if (!used.has(p) && ok(p)) { used.add(p); add(p, v(p)); n--; } } };
   fill(p => p.p === 'QB', lu.QB); fill(p => p.p === 'RB', lu.RB); fill(p => p.p === 'WR', lu.WR); fill(p => p.p === 'TE', lu.TE);
   fill(p => p.p === 'RB' || p.p === 'WR' || p.p === 'TE' || p.p === 'PICK', lu.FLEX);
-  fill(() => true, lu.SFLEX);
+  fillSuper(fill, used, v, lu.SFLEX);
   let k = 0;
   for (const p of pool) { if (used.has(p)) continue; if (k++ >= BENCH_N) break; add(p, BENCH_SHARE * v(p)); }
   return parts;
