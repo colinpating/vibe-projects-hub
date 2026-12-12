@@ -112,6 +112,8 @@ function render() {
     ...(owned ? [{ h: '1st owned by', f: (r) => esc(r.owner_1st || '') }] : []),
   ], [...L.now.rows].sort((a, b) => a.exp_pick - b.exp_pick), L.me);
   grid($('now-grid'), L, L.now);
+  board(L);
+  tank(L, 'now');
   scenarios(L);
   weeks(L);
 
@@ -140,6 +142,7 @@ function render() {
     ], [...N.rows].sort((a, b) => a.exp_pick - b.exp_pick), L.me);
     grid($('next-grid'), L, N);
   }
+  tank(L, 'next');
   // rookies for your roster: what each would add to your next season
   const F = (N && !N.error && N.for_me) || {};
   const tiny = (x) => Math.abs(x) < 0.0015;             // a sim or two out of 2,000: no real change
@@ -183,6 +186,125 @@ function render() {
         + `${ck.max_gap} points. The projections start from Sleeper's own Max PF either way.`
       : `${lead} differs from Sleeper's Max PF by up to ${ck.max_gap} points over ${ck.weeks} weeks, so the lineup or IR/taxi rules `
         + "may not match Sleeper's. The projections still start from Sleeper's own Max PF.";
+}
+
+// Who's likely there at your picks in the coming rookie draft (latest.json's now.board, from maxpf/board.py in
+// colinpating/MaxPF): each simulated draft order played out pick by pick, the other teams by the consensus of rookie
+// rankings and mocks, you by the NFL prospect model's board.
+const overall = (o, T) => { const k = Math.round(o) - 1; return `${Math.floor(k / T) + 1}.${String((k % T) + 1).padStart(2, '0')}`; };
+const ROUND = { 1: '1st', 2: '2nd', 3: '3rd' };
+
+function board(L) {
+  const B = L.now && L.now.board;
+  const box = $('board');
+  if (!B || !B.picks || !B.picks.length || L.me == null) { box.hidden = true; return; }
+  box.hidden = false;
+  const T = L.teams.length;
+  $('board-sub').textContent = `The ${B.season} rookie draft played out on each of this season's ${B.n.toLocaleString('en-US')} simulated draft orders: `
+    + "the other teams take the best player left in the consensus of published rookie rankings and mocks for this league, and you take "
+    + "the best left on the NFL prospect model's board for it. Model: the model's place and its title odds for a player over his first "
+    + 'five seasons (each after the first counting 8% less). Usually goes and 80% there by: where the consensus takes him when nobody '
+    + "follows the model. A player who usually goes after your pick is there if you trade back; one who's only 80% there by a pick "
+    + 'ahead of yours needs a trade up.';
+  $('board-picks').innerHTML = B.picks.map((P) => {
+    const fav = P.rows.find((r) => r.player === P.fav) || null;
+    const bits = [];
+    if (fav) {
+      bits.push(`The model's board takes <b>${esc(P.fav)}</b> here ${pct(P.fav_share)} of the time.`);
+      const l4 = P.fav_later['4'], l2 = P.fav_later['2'];
+      if (l4 >= 0.6) bits.push(`Four picks later the consensus has still left him ${pct(l4)} of the time: room to trade back.`);
+      else if (l2 >= 0.6) bits.push(`Two picks later the consensus has still left him ${pct(l2)} of the time.`);
+      const up = P.rows.find((r) => r.model_rank != null && fav.model_rank != null && r.model_rank < fav.model_rank && r.avail < 0.35);
+      if (up) bits.push(`To be fairly sure of <b>${esc(up.player)}</b> (the model's No. ${up.model_rank}), you'd need to pick by ${esc(up.sure)}.`);
+    }
+    const rows = P.rows.map((r) => `<tr class="${r.player === P.fav ? 'fav' : ''}"><td>${esc(r.player)} <span class="muted">${esc(r.pos)}</span></td>`
+      + `<td>No. ${r.model_rank ?? '—'}</td><td>${r.model_title != null ? `${(100 * r.model_title).toFixed(1)}%` : '—'}</td>`
+      + `<td>No. ${r.consensus}</td><td>${esc(r.goes)}</td><td>${esc(r.sure)}</td><td>${pct(r.avail)}</td><td>${pct(r.took)}</td></tr>`).join('');
+    const head = `<div class="pk-head"><b>${overall(P.exp, T)}</b><span>${P.own ? 'Your own' : `${esc(P.from)}&rsquo;s`} ${ROUND[P.round] || `${P.round}th`}</span>`
+      + `<span class="muted">lands ${esc(P.range[0])}${P.range[1] !== P.range[0] ? `&ndash;${esc(P.range[1])}` : ''}</span></div>`;
+    const tbl = '<div class="tablewrap"><table><thead><tr><th scope="col">Player</th><th scope="col">Model</th><th scope="col">Title odds</th>'
+      + '<th scope="col">Consensus</th><th scope="col">Usually goes</th><th scope="col">80% there by</th><th scope="col">At your pick</th>'
+      + `<th scope="col">You take him</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const inner = `${head}<p class="sub">${bits.join(' ')}</p>${tbl}`;
+    return P.round <= 2 ? `<div class="pk">${inner}</div>`
+      : `<details class="pk"><summary>${head}</summary><p class="sub">${bits.join(' ')}</p>${tbl}</details>`;
+  }).join('');
+}
+
+// Tank or contend (latest.json's now.tank and next.tank, from maxpf/tank.py in colinpating/MaxPF): each of your players
+// sold on his own, then a ladder selling them together, cheapest for your real lineup first.
+const f1 = (x) => (x == null ? '—' : (Math.abs(x) < 0.05 ? '0.0' : x.toFixed(1)));
+const sg1 = (x) => (x == null ? '—' : Math.abs(x) < 0.05 ? '0.0' : `${x > 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}`);
+const neg = (x) => (Math.round(x) === 0 ? '0' : `−${num(x)}`);
+const sgn2 = (x) => (Math.abs(x) < 0.005 ? '0.00' : `${x > 0 ? '+' : '−'}${Math.abs(x).toFixed(2)}`);
+const pm = (x, se) => `${sg1(x)}<span class="muted"> ±${(2 * se).toFixed(1)}</span>`;
+
+function tank(L, which) {
+  const blk = which === 'now' ? L.now : (L.next || {});
+  const K = blk && blk.tank;
+  const box = $(`${which}-tank`);
+  if (!K || !K.base || L.me == null) { box.hidden = true; return; }
+  box.hidden = false;
+  const T = L.teams.length, B = K.base, lad = K.ladder || [], yr = K.season - 1;
+  const when = which === 'now' ? 'this season' : `in ${yr}`;
+  $(`${which}-tank-h`).textContent = `Tank or contend ${which === 'now' ? 'this season' : yr}`;
+  const owned = K.owned.map((p) => `${p.own ? 'your own' : `${p.from}&rsquo;s`} ${ROUND[p.round] || `${p.round}th`}`);
+  const away = (K.own_elsewhere || []).map((p) => `your ${ROUND[p.round] || `${p.round}th`} belongs to <b>${esc(p.owner)}</b>`);
+  const out = [];
+  out.push(`<p class="yourline">As your roster stands ${when}: playoffs ${pct(B.playoffs)}, title ${f1(B.title)}%, and your own pick in the `
+    + `${K.season} draft lands at ${overall(B.exp_pick, T)} on average (first overall ${pct(B.p1)}).</p>`);
+  const v = [];
+  const full = lad[lad.length - 1];
+  if (full) {
+    const verdict = full.net - 2 * full.net_se > 0 ? `Counting ${which === 'now' ? 'this season' : yr} alone, a full tank comes out ahead of contending.`
+      : full.net + 2 * full.net_se < 0 ? `Counting ${which === 'now' ? 'this season' : yr} alone, contending comes out ahead of a full tank.` : `Counting ${which === 'now' ? 'this season' : yr} alone, tanking and contending come out about even.`;
+    v.push(`<b>${verdict}</b> Selling all ${lad.length} players on the ladder below moves your pick to ${overall(full.exp_pick, T)} on average `
+      + `(first overall ${pct(full.p1)}): the picks you own gain ${f1(full.gain)} points of title odds and you give up ${f1(full.lost)} `
+      + `of your ${f1(B.title)} ${when}, net ${sg1(full.net)} (±${(2 * full.net_se).toFixed(1)}).`);
+    const one = Object.fromEntries((K.rows || []).map((r) => [r.player, r]));
+    let k = 0;
+    while (k < lad.length && one[lad[k].add] && one[lad[k].add].pf < 10) k += 1;
+    if (k >= 2 && k < lad.length) {
+      const s = lad[k - 1];
+      v.push(`The first ${k} are players who rarely start for you (each sale costs your real lineup under 10 points a season): `
+        + `they alone move your pick to ${overall(s.exp_pick, T)}, net ${sg1(s.net)}, at a cost of ${f1(s.lost)} title odds.`);
+    }
+    if (full.later_sold != null) {
+      v.push(`The whole ladder also sells ${f1(full.later_sold)} points of title odds from later seasons (KTC Redux), so a tank pays only if `
+        + 'what you get back covers those: check each sale in KTC Redux&rsquo;s trade box.');
+    }
+  }
+  const W = K.skip_waivers;
+  if (W) v.push(`Skipping waiver pickups at QB, RB, WR and TE ${when} cuts MaxPF by ${num(W.maxpf)}, net ${sg1(W.net)}.`);
+  v.push(`Picks counted: ${owned.join(', ') || 'none'}${away.length ? `; ${away.join(', ')}, so a tank moves their pick, not yours` : ''}.`);
+  out.push(`<p class="sub">${v.join(' ')}</p>`);
+  if (lad.length) {
+    const r0 = `<tr><td>As it stands</td><td></td><td></td><td>${overall(B.exp_pick, T)}</td><td>${pct(B.p1)}</td><td>${pct(B.playoffs)}</td>`
+      + `<td>${f1(B.title)}%</td><td></td><td></td></tr>`;
+    const rs = lad.map((s, i) => `<tr><td>${i + 1}. ${esc(s.add)} <span class="muted">${esc(s.pos)}</span></td><td>${neg(s.maxpf_cut)}</td>`
+      + `<td>${neg(s.pf_cut)}</td><td>${overall(s.exp_pick, T)}</td><td>${pct(s.p1)}</td><td>${pct(s.playoffs)}</td><td>${f1(s.title)}%</td>`
+      + `<td>${pm(s.net, s.net_se)}</td><td>${s.later_sold != null ? f1(s.later_sold) : '—'}</td></tr>`).join('');
+    out.push('<p class="sub">The ladder: each row sells one more player on top of the ones above it.</p>'
+      + '<div class="tablewrap"><table class="tankt"><thead><tr><th scope="col">Sell</th><th scope="col">MaxPF</th><th scope="col">Real points</th>'
+      + '<th scope="col">Your pick</th><th scope="col">First overall</th><th scope="col">Playoffs</th><th scope="col">Title</th>'
+      + `<th scope="col">Net</th><th scope="col">Later seasons sold</th></tr></thead><tbody>${r0}${rs}</tbody></table></div>`);
+  }
+  const rows = [...(K.rows || [])].sort((a, b) => (Math.max(a.pf, 0) / Math.max(a.maxpf, 0.1)) - (Math.max(b.pf, 0) / Math.max(b.maxpf, 0.1)) || b.maxpf - a.maxpf);
+  if (rows.length) {
+    const noise = (r) => Math.abs(r.net) < 2 * r.net_se;
+    const body = rows.map((r) => `<tr><td>${esc(r.player)} <span class="muted">${esc(r.pos)}</span></td><td>${neg(r.maxpf)}</td><td>${neg(r.pf)}</td>`
+      + `<td>${sgn2(r.slot)}</td>
+<td>${sg1(r.gain)}</td><td>${sg1(-r.lost)}</td>`
+      + `<td class="${noise(r) ? 'muted' : ''}">${pm(r.net, r.net_se)}</td><td>${r.later != null ? f1(r.later) : '—'}</td></tr>`).join('');
+    out.push('<p class="sub">One sale at a time, the ones that cost your real lineup least per point of MaxPF first. Pick value: title odds the picks '
+      + `you own in the ${K.season} draft gain (KTC Redux&rsquo;s value for each spot, later seasons counting 8% less a year). Title odds ${when}, in `
+      + 'percentage points. ± is twice the simulation error; nets within it are grey. Later seasons: his KTC Redux title odds after '
+      + `${which === 'now' ? 'this season' : yr}, what a fair return has to cover.</p>`
+      + '<div class="tablewrap"><table class="tankt"><thead><tr><th scope="col">Sell only</th><th scope="col">MaxPF</th><th scope="col">Real points</th>'
+      + '<th scope="col">Your pick moves</th><th scope="col">Pick value</th><th scope="col">Title odds</th><th scope="col">Net</th>'
+      + `<th scope="col">Later seasons</th></tr></thead><tbody>${body}</tbody></table></div>`);
+  }
+  $(`${which}-tank-body`).innerHTML = out.join('');
 }
 
 // Playoff race and scenarios (latest.json's `scenarios`, from tools/publish.py and maxpf/report.py): the standings
