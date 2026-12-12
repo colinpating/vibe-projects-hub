@@ -22,7 +22,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60   # the tank sell list adds about 10 minutes (Dec 12)
     steps:
       - uses: actions/checkout@v4
       - name: Get the MaxPF model

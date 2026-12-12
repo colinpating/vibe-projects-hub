@@ -78,3 +78,18 @@ tr.me td:first-child { box-shadow: inset 3px 0 0 var(--marigold); }
   table { font-size: 14px; }
   th, td { padding: 7px 8px; }
 }
+.pk { margin: 14px 0 0; padding: 10px 14px 4px; background: var(--ink-2); border-left: 3px solid var(--rule); }
+.pk-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 15px; }
+.pk-head b { font-family: var(--serif); font-size: 21px; color: var(--marigold); }
+details.pk summary { cursor: pointer; list-style: none; }
+details.pk summary::-webkit-details-marker { display: none; }
+details.pk summary .pk-head::after { content: "Show"; margin-left: auto; color: var(--slate); font-size: 13px; }
+details.pk[open] summary .pk-head::after { content: "Hide"; }
+.pk .sub { margin-top: 6px; }
+.pk .tablewrap { margin-top: 8px; border-top: 0; }
+.pk th:first-child, .pk td:first-child { background: var(--ink-2); }
+.pk tr:last-child td { border-bottom: 0; }
+.pk tr.fav td { color: var(--marigold); font-weight: 600; }
+.tank .yourline { margin-top: 4px; }
+.tank .sub b { color: var(--paper); }
+.tankt td .muted { font-weight: 400; }
