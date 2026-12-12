@@ -34,6 +34,16 @@
       <div class="tablewrap"><table id="now-table"></table></div>
       <h3>Chance of each pick</h3>
       <div class="tablewrap"><table class="grid" id="now-grid"></table></div>
+      <div id="board" hidden>
+        <h3>Who&rsquo;s likely there at your picks</h3>
+        <p class="sub" id="board-sub"></p>
+        <div id="board-picks"></div>
+        <p class="sub">How strong the class is at each pick against a typical class, for every position: <a href="../nfl-prospect-model/#rookie-picks">the NFL prospect model's pick-by-pick chart</a>.</p>
+      </div>
+      <div id="now-tank" hidden>
+        <h3 id="now-tank-h">Tank or contend</h3>
+        <div class="tank" id="now-tank-body"></div>
+      </div>
       <div id="po" hidden>
         <h3>Playoff race</h3>
         <p class="sub" id="po-stand-sub"></p>
@@ -60,6 +70,10 @@
       <div class="tablewrap"><table id="next-table"></table></div>
       <h3>Chance of each pick</h3>
       <div class="tablewrap"><table class="grid" id="next-grid"></table></div>
+      <div id="next-tank" hidden>
+        <h3 id="next-tank-h">Tank or contend</h3>
+        <div class="tank" id="next-tank-body"></div>
+      </div>
       <h3 id="forme-h">Rookies for your roster</h3>
       <p class="sub" id="forme-sub"></p>
       <div class="tablewrap"><table id="forme-table"></table></div>
@@ -101,6 +115,21 @@
         <li><b>Rookies for your roster:</b> what each top rookie would add to your next season if you drafted him, given your
           roster: title odds and MaxPF with him against without him, on the same simulated seasons. Beside it, the NFL
           prospect model's title odds for him on an average team over his first five seasons, each after the first counting 8% less.</li>
+        <li><b>Who&rsquo;s likely there at your picks:</b> each simulated season&rsquo;s draft order played out pick by pick.
+          The other teams take the best player left in the consensus of published rookie rankings and mocks for the league
+          (with the same shuffle the next-season projection uses, since managers rank differently), and you take the best
+          left on the NFL prospect model&rsquo;s board. <i>Usually goes</i> and <i>80% there by</i> are where the consensus
+          takes a player when nobody follows the model, which is what tells you whether you can trade back or need to trade up.
+          Until the NFL draft in April the consensus and the model both work from projected NFL draft slots.</li>
+        <li><b>Tank or contend:</b> MaxPF counts your best possible lineup, so benching players doesn&rsquo;t lower it; only a
+          roster without them does. Each player is taken off your roster and the season simulated again on the same random
+          draws, so the two runs differ only by him. A sale moves your MaxPF and your real (started) points, the slots of the
+          draft, what the picks you own in it are worth (KTC Redux&rsquo;s title odds for each spot) and your title odds that
+          season. <i>Net</i> is the pick value gained minus the title odds lost: it prices only the season he&rsquo;d miss,
+          assuming you get back his later seasons&rsquo; value in picks or prospects that don&rsquo;t score that season. The ladder
+          sells players together, the ones whose sale costs your real lineup least per point of MaxPF first, and simulates
+          each step again, since a team out of contention has little title odds left to lose. Other teams&rsquo; rosters stay
+          as they are. Kickers and defenses are left out.</li>
         <li>Fitted and checked on 2012&ndash;2025 NFL seasons: in season, the 80% ranges held the real MaxPF 83&ndash;86% of the time,
           and the pick and playoff odds landed close to how often they came true. Replayed on these leagues&rsquo; own past
           seasons (Die Nasty 2023&ndash;2025, Super Dynasty 2025), the pick and playoff odds held up too.</li>
