@@ -111,8 +111,10 @@
           often they get hurt, so each simulated season draws a player&rsquo;s own injury rate, and one who has kept playing this
           season is less likely to miss a game than one who has been in and out. Deep-bench backs, receivers and tight ends play
           as often as the role Sleeper&rsquo;s projection gives them. A game counts when the player records a stat, as in the
-          data the model is fitted on, not for a special-teams snap alone. MaxPF is the best lineup in hindsight; matchups use
-          the lineup a manager would start. Standings and the playoff bracket follow.</li>
+          data the model is fitted on, not for a special-teams snap alone. Some seasons score more than others across the whole
+          NFL, so each simulated season also draws one swing in scoring for everyone (about 4% before the season, less as weeks
+          are played). MaxPF is the best lineup in hindsight; matchups use the lineup a manager would start. Standings and the
+          playoff bracket follow.</li>
         <li><b>Next season:</b> rosters as they stand, a year older, each player with a chance of playing no games; each team&rsquo;s
           picks become rookies in the order of a consensus of published dynasty rookie rankings and mock drafts (superflex or
           1QB, to match the league), except yours, which go down the NFL prospect model's board for the league; each rookie
@@ -136,11 +138,10 @@
           each step again, since a team out of contention has little title odds left to lose. Other teams&rsquo; rosters stay
           as they are. Kickers and defenses are left out.</li>
         <li>Fitted and checked on 2012&ndash;2025 NFL seasons: the pick and playoff odds landed close to how often they came
-          true. The MaxPF ranges match how much a team&rsquo;s MaxPF varies within a season but leave out swings in scoring across
-          the whole NFL from one season to the next (about 4% preseason), which move every team together and don&rsquo;t change
-          the draft order, so the 80% ranges held the real MaxPF 73&ndash;77% of the time in season. Replayed on these
-          leagues&rsquo; own past seasons (Die Nasty 2023&ndash;2025, Super Dynasty 2025), the pick and playoff odds held up too,
-          and MaxPF for the rosters as they stood came within about 13 points a team preseason and 21 after week 6.</li>
+          true, and the 80% MaxPF ranges held the real MaxPF 77&ndash;79% of the time (80% for next season, projected a year
+          ahead, which ran about 2% low on average). Replayed on these leagues&rsquo; own past seasons (Die Nasty
+          2023&ndash;2025, Super Dynasty 2025), the pick and playoff odds held up too, and MaxPF for the rosters as they stood
+          came within about 12 points a team preseason and 22 after week 6.</li>
       </ul>
       <p class="sub" id="check"></p>
       <p class="links"><a href="https://mtpxtkzrfnuo2qqgz5jghw.streamlit.app/">Interactive version (any league)</a> &middot;
