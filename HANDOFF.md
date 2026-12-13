@@ -1,11 +1,10 @@
 # Projects hub handoff
 
-## Last checked 2026-12-13
+## Last checked 2026-12-13 (evening)
 
-- **Baseline** · `main` at `eeb8c2d` includes [#8](https://github.com/colinpating/vibe-projects-hub/pull/8). The checked-in MaxPF snapshot was generated on December 12.
-- **Linked change** · [Hub #9](https://github.com/colinpating/vibe-projects-hub/pull/9) was open for the explanatory text at this checkpoint. Check [MaxPF #11](https://github.com/colinpating/MaxPF/pull/11) first. Its model should land before the matching page change.
-- **Next check** · After the engine update, verify the data refresh for both leagues and check that the displayed explanation and numbers come from the same model. See [release map](PLAN.md).
-- **Checks on the baseline** · JavaScript syntax passed for the index and MaxPF. Six project IDs were unique. Both leagues had 12 current rows and no recorded current or next-season error. This was a file check only.
+- **Baseline** · `main` with [#9](https://github.com/colinpating/vibe-projects-hub/pull/9) (MaxPF page explanation), merged right after [MaxPF #11](https://github.com/colinpating/MaxPF/pull/11) (`c285eb3`) on Colin's approval.
+- **Refresh** · The **MaxPF page** workflow is dispatched after the merge so the numbers come from the merged engine. Check both leagues' current and next-season rows in [latest](maxpf/data/latest.json) for errors before calling the page current.
+- **Checks on #9** · JavaScript syntax (index, MaxPF) and `data/projects.json` passed; the page loaded at phone and desktop widths with the new text, no overflow and no console errors (local server, checked-in snapshot).
 
 ## Next handoff
 

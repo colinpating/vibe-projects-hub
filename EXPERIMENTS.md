@@ -6,6 +6,7 @@ Record changes to the published experience here. Keep model fitting results in t
 | --- | --- | --- |
 | 2026-12-12 | [#8](https://github.com/colinpating/vibe-projects-hub/pull/8) followed the preseason role update in [MaxPF #10](https://github.com/colinpating/MaxPF/pull/10). | Page explanation updated. The weekly data refresh runs separately. |
 | 2026-12-13 | At `eeb8c2d`, checked index IDs, HTTPS URL format, statuses, JavaScript syntax and the two league records in the December 12 snapshot. | Six distinct IDs. Both leagues reported 12 current rows and no errors. Browser behavior and live deployment were outside this check. |
+| 2026-12-13 | [#9](https://github.com/colinpating/vibe-projects-hub/pull/9) follows [MaxPF #11](https://github.com/colinpating/MaxPF/pull/11) (squash `c285eb3`): MaxPF page "How it works" text (game scatter, own injury rates, deep-bench roles, stat-line games, season-wide swing, players coming back from a miss, reserve lists; ranges 76–82% in season, replay 12 / 15 points). Checked `node --check` (index, MaxPF), `data/projects.json`, and the page at 390 px and 1280 px: new text present, no horizontal overflow, no console errors. | Merged after MaxPF #11; MaxPF page workflow dispatched for the numbers. |
 
 ## For a new change
 
