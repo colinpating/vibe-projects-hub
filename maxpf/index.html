@@ -109,7 +109,9 @@
         <li><b>Each simulated week</b> draws who plays (byes, the injury report, chances of missing and returning) and how each
           player scores, from how real games scatter for players that good, averaging exactly his level. Players differ in how
           often they get hurt, so each simulated season draws a player&rsquo;s own injury rate, and one who has kept playing this
-          season is less likely to miss a game than one who has been in and out. Deep-bench backs, receivers and tight ends play
+          season is less likely to miss a game. A player with no injury tag who missed his team&rsquo;s last games has been cleared
+          and usually plays the next one; one on injured reserve often doesn&rsquo;t play again that season. Deep-bench backs,
+          receivers and tight ends play
           as often as the role Sleeper&rsquo;s projection gives them. A game counts when the player records a stat, as in the
           data the model is fitted on, not for a special-teams snap alone. Some seasons score more than others across the whole
           NFL, so each simulated season also draws one swing in scoring for everyone (about 4% before the season, less as weeks
@@ -138,10 +140,10 @@
           each step again, since a team out of contention has little title odds left to lose. Other teams&rsquo; rosters stay
           as they are. Kickers and defenses are left out.</li>
         <li>Fitted and checked on 2012&ndash;2025 NFL seasons: the pick and playoff odds landed close to how often they came
-          true, and the 80% MaxPF ranges held the real MaxPF 77&ndash;79% of the time (80% for next season projected a year
+          true, and the 80% MaxPF ranges held the real MaxPF 76&ndash;82% of the time (80% for next season projected a year
           ahead, which came within about 1% on average outside 2018&rsquo;s high-scoring season). Replayed on these leagues&rsquo; own past seasons (Die Nasty
           2023&ndash;2025, Super Dynasty 2025), the pick and playoff odds held up too, and MaxPF for the rosters as they stood
-          came within about 12 points a team preseason and 22 after week 6.</li>
+          came within about 12 points a team preseason and 15 after week 6.</li>
       </ul>
       <p class="sub" id="check"></p>
       <p class="links"><a href="https://mtpxtkzrfnuo2qqgz5jghw.streamlit.app/">Interactive version (any league)</a> &middot;
