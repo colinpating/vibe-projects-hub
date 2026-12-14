@@ -200,22 +200,26 @@ function board(L) {
   if (!B || !B.picks || !B.picks.length || L.me == null) { box.hidden = true; return; }
   box.hidden = false;
   const T = L.teams.length;
-  $('board-sub').textContent = `The ${B.season} rookie draft played out on each of this season's ${B.n.toLocaleString('en-US')} simulated draft orders: `
-    + "the other teams take the best player left in the consensus of published rookie rankings and mocks for this league, and you take "
-    + "the best left on the NFL prospect model's board for it. Model: the model's place and its title odds for a player over his first "
-    + 'five seasons (each after the first counting 8% less). Usually goes and 80% there by: where the consensus takes him when nobody '
-    + "follows the model. A player who usually goes after your pick is there if you trade back; one who's only 80% there by a pick "
-    + 'ahead of yours needs a trade up.';
+  const hasTradeBack = B.picks.some((p) => p.fav_if_available);
+  $('board-sub').textContent = `In ${B.n.toLocaleString('en-US')} simulations of the ${B.season} draft, you take the highest remaining `
+    + "five-year title value for your league. Each season after the first counts 8% less. Other teams follow public rankings with some variation. "
+    + "Usually goes and 80% there by assume everyone follows those rankings."
+    + (hasTradeBack ? " Trade-back odds keep the picks already made and assume the intervening picks follow public rankings." : '');
   $('board-picks').innerHTML = B.picks.map((P) => {
     const fav = P.rows.find((r) => r.player === P.fav) || null;
     const bits = [];
+    if (P.fav) {
+      bits.push(`You take <b>${esc(P.fav)}</b> in ${pct(P.fav_share)} of simulations.`);
+      const later = [2, 4].flatMap((d) => {
+        const estimate = P.fav_if_available?.[d];
+        if (!estimate?.n || !Number.isFinite(estimate.p)) return [];
+        return [`<b>${pct(estimate.p)}</b> after ${d} picks (${num(estimate.n)} drafts)`];
+      });
+      if (later.length) bits.push(`If he’s available here and you trade back, his chance of lasting is ${later.join(' or ')}.`);
+    }
     if (fav) {
-      bits.push(`The model's board takes <b>${esc(P.fav)}</b> here ${pct(P.fav_share)} of the time.`);
-      const l4 = P.fav_later['4'], l2 = P.fav_later['2'];
-      if (l4 >= 0.6) bits.push(`Four picks later the consensus has still left him ${pct(l4)} of the time: room to trade back.`);
-      else if (l2 >= 0.6) bits.push(`Two picks later the consensus has still left him ${pct(l2)} of the time.`);
       const up = P.rows.find((r) => r.model_rank != null && fav.model_rank != null && r.model_rank < fav.model_rank && r.avail < 0.35);
-      if (up) bits.push(`To be fairly sure of <b>${esc(up.player)}</b> (the model's No. ${up.model_rank}), you'd need to pick by ${esc(up.sure)}.`);
+      if (up) bits.push(`The model ranks <b>${esc(up.player)}</b> No. ${up.model_rank}. He reaches this pick in ${pct(up.avail)} of drafts.`);
     }
     const rows = P.rows.map((r) => `<tr class="${r.player === P.fav ? 'fav' : ''}"><td>${esc(r.player)} <span class="muted">${esc(r.pos)}</span></td>`
       + `<td>No. ${r.model_rank ?? '—'}</td><td>${r.model_title != null ? `${(100 * r.model_title).toFixed(1)}%` : '—'}</td>`
