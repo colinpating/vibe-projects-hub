@@ -9,7 +9,7 @@
 ## Rookie draft display · Dec 13, 2026
 
 - Branch `codex/rookie-draft-consistency` pairs with [MaxPF #13](https://github.com/colinpating/MaxPF/pull/13). Merge the engine first, then this display, then run **MaxPF page**. The existing snapshot still loads, with the new percentages hidden until a refresh supplies `fav_if_available`. Leave the scheduled job unchanged.
-- Tested the renderer and league switching with the published Dec 13 JSON and local mock output for both formats. Both snapshots matched the underlying pick data. JavaScript and index JSON syntax passed. A full browser preview was unavailable.
+- The keys in the unchanged league configuration are sorted to trigger the existing MaxPF page workflow on merge. No simulation settings changed.
 - After refresh verify both leagues, the timestamp, first-round trade-back percentages and next-season results. Check phone and desktop layouts. No generated data was edited.
 
 ## Next handoff
