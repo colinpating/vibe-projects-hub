@@ -48,11 +48,11 @@
   {
     "id": "ktc-redux",
     "title": "KTC Redux",
-    "description": "A dynasty trade check for my two leagues: every rostered player and draft pick valued in title odds over 2027–31, from projections fitted on past seasons, with KeepTradeCut's values beside them, plus your contend-or-rebuild window and team needs. Refreshed every Wednesday.",
+    "description": "Compare dynasty trades in both leagues. See how players and picks change lineup value and rank from 2027 to 2031, compare KeepTradeCut prices, and check MaxPF’s simulated playoff and title chances before the trade. Refreshed every Wednesday.",
     "url": "https://colinpating.github.io/vibe-projects-hub/ktc-redux/",
     "tags": ["fantasy football", "trades", "sports"],
     "status": "active",
-    "updated": "2026-12-12",
+    "updated": "2026-12-15",
     "repo": "colinpating/vibe-projects-hub",
     "path": "ktc-redux",
     "group": "Fantasy football"

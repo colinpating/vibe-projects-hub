@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## KTC Redux · Dec 15, 2026
+
+- The [source branch](https://github.com/colinpating/MaxPF/tree/codex/lineup-strength-and-trades) owns the view. The hub card distinguishes the annual lineup index, value points and simulated chances. Land the source before the hub. The [optional trade runner](https://github.com/colinpating/MaxPF/pull/16) stays in draft.
+- [Browser verification](https://github.com/colinpating/MaxPF/actions/runs/49541941064) passed for both leagues at 390 and 1280 pixels on the initial build. Local checks covered the final date labels and odds, both paired results, the project catalog, scripts and page paths. The updated browser preview was unavailable.
+- Check the PR for snapshot status. Confirm the generated page matches the approved MaxPF build before merging, especially if a weekly refresh arrives first. Scheduled jobs are unchanged.
+
 ## Last checked 2026-12-13 (evening)
 
 - **Baseline** · `main` with [#9](https://github.com/colinpating/vibe-projects-hub/pull/9) (MaxPF page explanation), merged right after [MaxPF #11](https://github.com/colinpating/MaxPF/pull/11) (`c285eb3`) on Colin's approval.
