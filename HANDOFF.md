@@ -1,10 +1,9 @@
 # Projects hub handoff
 
-## KTC Redux · Dec 15, 2026
+## KTC Redux · December 16, 2026
 
-- The [source branch](https://github.com/colinpating/MaxPF/tree/codex/lineup-strength-and-trades) owns the view. The hub card distinguishes the annual lineup index, value points and simulated chances. Land the source before the hub. The [optional trade runner](https://github.com/colinpating/MaxPF/pull/16) stays in draft.
-- [Browser verification](https://github.com/colinpating/MaxPF/actions/runs/49541941064) passed for both leagues at 390 and 1280 pixels on the initial build. Local checks covered the final date labels and odds, both paired results, the project catalog, scripts and page paths. The updated browser preview was unavailable.
-- Check the PR for snapshot status. Confirm the generated page matches the approved MaxPF build before merging, especially if a weekly refresh arrives first. Scheduled jobs are unchanged.
+- [MaxPF #17](https://github.com/colinpating/MaxPF/pull/17) separates the annual lineup index, discounted trade points and pre-trade championship odds. The optional [five-season simulator](https://github.com/colinpating/MaxPF/pull/16) remains experimental.
+- The source keeps the December 9 lineup and market data. Only the odds section uses the [December 16 hub snapshot](https://github.com/colinpating/vibe-projects-hub/blob/e9b7d493689191beab000b34fb7b4b98a6086622/maxpf/data/latest.json). The page shows both dates. Use [hub #13](https://github.com/colinpating/vibe-projects-hub/pull/13) to publish the identical build after the source lands. The source PR records verification.
 
 ## Last checked 2026-12-13 (evening)
 
