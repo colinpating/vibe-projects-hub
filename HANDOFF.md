@@ -3,7 +3,7 @@
 ## KTC Redux · December 16, 2026
 
 - [MaxPF #17](https://github.com/colinpating/MaxPF/pull/17) separates the annual lineup index, discounted trade points and pre-trade championship odds. The optional [five-season simulator](https://github.com/colinpating/MaxPF/pull/16) remains experimental.
-- The source keeps the December 9 lineup and market data. Only the odds section uses the [December 16 hub snapshot](https://github.com/colinpating/vibe-projects-hub/blob/e9b7d493689191beab000b34fb7b4b98a6086622/maxpf/data/latest.json). The page shows both dates. Use [hub #13](https://github.com/colinpating/vibe-projects-hub/pull/13) to publish the identical build after the source lands. The source PR records verification.
+- The tested preview uses December 9 valuations and the [December 16 simulation](https://github.com/colinpating/vibe-projects-hub/blob/e9b7d493689191beab000b34fb7b4b98a6086622/maxpf/data/latest.json). It passed both league views at 390 and 1280 pixels. That preview is **not published**. The generated files on the branches are older. Confirm permission to publish embedded league data, check for newer inputs, rebuild and verify identical copies. Land the source before [hub #13](https://github.com/colinpating/vibe-projects-hub/pull/13).
 
 ## Last checked 2026-12-13 (evening)
 
