@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## KTC Redux · December 17, 2026
+
+- Veterans now use one aging method for every position (MaxPF `fit/ktc/one_method.py`). The page is a copy of MaxPF's `fit/ktc/current/index.html`, rebuilt December 17 on Week 14 data. Picks are unchanged. Evidence and how to go back: MaxPF `fit/ktc/README.md`.
+
 ## KTC Redux · December 16, 2026
 
 - [MaxPF #17](https://github.com/colinpating/MaxPF/pull/17) separates the annual lineup index, discounted trade points and pre-trade championship odds. The optional [five-season simulator](https://github.com/colinpating/MaxPF/pull/16) remains experimental.
