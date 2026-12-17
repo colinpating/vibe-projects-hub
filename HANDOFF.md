@@ -2,7 +2,7 @@
 
 ## KTC Redux · December 17, 2026
 
-- Veterans now use one aging method for every position (MaxPF `fit/ktc/one_method.py`). The page is a copy of MaxPF's `fit/ktc/current/index.html`, rebuilt December 17 on Week 14 data. Picks are unchanged. Evidence and how to go back: MaxPF `fit/ktc/README.md`.
+- Veterans now use one aging method for every position, with a discount on low-value seasons (MaxPF `fit/ktc/one_method.py`). The page is a copy of MaxPF's `fit/ktc/current/index.html`, rebuilt December 17 on Week 14 data. Picks are unchanged. Evidence and how to go back: MaxPF `fit/ktc/README.md`.
 
 ## KTC Redux · December 16, 2026
 
