@@ -1,10 +1,20 @@
 # Projects hub handoff
 
-## Season rollover · December 18, 2026
+## Season rollover • December 18
 
-Draft [#17](https://github.com/colinpating/vibe-projects-hub/pull/17) now includes main through [#18](https://github.com/colinpating/vibe-projects-hub/pull/18) in the local branch. Keep #18's annual prices, snapshots and generated pages. The tank label still derives the first discounted year from the league season. Land [MaxPF #27](https://github.com/colinpating/MaxPF/pull/27) first, after the January 6 scoring and Colin’s approval. No publication in this check.
+Local draft [#17](https://github.com/colinpating/vibe-projects-hub/pull/17) incorporates main through #19. Retain the published Week 14 pages and December 16 simulation. The tank text uses the year after the league season. Land [MaxPF #27](https://github.com/colinpating/MaxPF/pull/27) first and wait for the January 6 score and Colin’s approval. No fixture or new forecast is published here.
 
-Rechecked MaxPF syntax and both league values against the December 16 snapshot and a simulated 2027 opener, with Chromium at 390 and 1280 pixels. Links, labels, navigation and console passed. The Redux page matches the engine snapshot.
+Both league views passed Chromium at 390 and 1280 px with the published Week 14 snapshot and a simulated opener. Redux matches the engine HTML byte for byte.
+
+## Super Dynasty at 1.00 per TE catch · December 18, 2026
+
+Published with hub #19, MaxPF #31 and prospect #12. Redux matches MaxPF `5db9b4f`. The prospect snapshot uses its companion branch, with the TE switch linked to the selected league. The MaxPF simulation is still dated December 16. Only the linked SF player prices and ladder in the next-season sell list were updated. Die Nasty data is unchanged. Neither draft rollover nor the locked forecast scorer was released.
+
+## Annual prospect pricing · December 18, 2026
+
+Local `codex/prospect-par` prepares the [prospect board](nfl-prospect-model/index.html), [Redux](ktc-redux/index.html) and two later-value annotations in the [MaxPF snapshot](maxpf/data/latest.json). Nothing published. The December 16 simulation used the older draft order and stays dated to that run. December 18 Redux uses Week 14, December 16 rosters and December 17 market values. Both formats passed at 390 and 1280 px. Redux matches the engine HTML blob `1129c6d`. All 22 prospect datasets passed the export check with no additional rows or private inputs.
+
+After approval update the source first, then MaxPF `6d232f1`, then this branch. Rebuild on fresh data. Preserve newer simulations and recheck the tank annotations. Coordinate any date and template overlap with rollover drafts MaxPF #27 and hub #17. Verify the deployed pages after release. No workflow changes.
 
 ## MaxPF · December 18, 2026
 
