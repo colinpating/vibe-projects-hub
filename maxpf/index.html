@@ -118,7 +118,9 @@
           NFL, so each simulated season also draws one swing in scoring for everyone (about 4% before the season, less as weeks
           are played). MaxPF is the best lineup in hindsight; matchups use the lineup a manager would start. Standings and the
           playoff bracket follow.</li>
-        <li><b>Next season</b> starts from today&rsquo;s rosters. Players age a year and can miss some or all games.
+        <li><b>Next season</b> starts from today&rsquo;s rosters. For veterans, MaxPF blends recent scoring adjusted
+          for age and touchdown opportunities with a boosted model. It separately estimates the chance of missing
+          the whole season and games played if active.
           Drafted rookies join the team that owns each pick. Projected NFL draft position sets each rookie&rsquo;s
           starting level. The league schedule and bye weeks are simulated.</li>
         <li><b>Rookies for your roster:</b> what each top rookie would add to your next season if you drafted him, given your
@@ -133,8 +135,10 @@
         <li><b>Tank or contend:</b> MaxPF counts your best possible lineup, so benching players doesn&rsquo;t lower it; only a
           roster without them does. Each player is taken off your roster and the season simulated again on the same random
           draws, so the two runs differ only by him. A sale moves your MaxPF and your real (started) points, the slots of the
-          draft, what the picks you own in it are worth (KTC Redux&rsquo;s title odds for each spot) and your title odds that
-          season. <i>Net</i> is the pick value gained minus the title odds lost: it prices only the season he&rsquo;d miss,
+          draft, what the picks you own in it are worth (KTC Redux&rsquo;s value points for each spot) and your title odds that
+          season. KTC Redux estimates later seasons separately with one aging method fitted to each position.
+          It discounts low-value veteran seasons where past estimates ran high. <i>Net</i> is the pick value
+          gained minus the title odds lost: it prices only the season he&rsquo;d miss,
           assuming you get back his later seasons&rsquo; value in picks or prospects that don&rsquo;t score that season. The ladder
           sells players together, the ones whose sale costs your real lineup least per point of MaxPF first, and simulates
           each step again, since a team out of contention has little title odds left to lose. Other teams&rsquo; rosters stay
