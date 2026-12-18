@@ -1,10 +1,15 @@
 """Offline release gate. Run python3 tools/check_desk.py with assertions enabled."""
+import argparse
 import gzip
 import json
 import math
 import re
 from pathlib import Path
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--prospects-only", action="store_true",
+                    help="Validate public prospect files during the Tuesday to Wednesday gap")
+options = parser.parse_args()
 ROOT = Path(__file__).resolve().parents[1]
 IDS = {"sf": "1312929287795400704", "1qb": "1312235232723730432"}
 if not __debug__:
@@ -47,12 +52,31 @@ tables = json.JSONDecoder().raw_decode(html.split("const FILES = ")[1])[0]
 assert len(tables) == 22 and all("picks" not in row for row in tables["rookie_mocks"])
 assert all(set(r) == {"stat", "adds", "lo", "hi", "players"} and isinstance(r["players"], int)
            for r in tables["qb_pff_tests"])
+for key in IDS:
+    board = chunk("nfl-prospect-model/board", key, 20000)
+    assert set(board) == {"league", "season", "board", "snapshot", "schema", "consensus"}
+    assert board["season"] == 2027 and len(board["board"]) >= 60
+    fmt = "superflex" if key == "sf" else "1qb"
+    mocks = sorted((r for r in tables["rookie_mocks"] if r["format"] == fmt and r["cls"] == board["season"]),
+                   key=lambda r: r["n"])
+    assert len(mocks) == len(board["board"])
+    for (player, pos, value), rank in zip(board["board"], mocks):
+        assert player == rank["player"] and pos == rank["pos"]
+        values = [r for r in tables[pos.lower()+"_players"] if r["player"] == player and r["draft_class"] == board["season"]]
+        title = "title_tep_superflex" if pos == "TE" and key == "sf" else "title_" + fmt
+        prediction = values[0][title] if values else None
+        assert value == (round(100 * prediction, 4) if prediction is not None else None)
+    assert board["snapshot"] in html
+    print(key, "public consensus rows", len(mocks))
+if options.prospects_only:
+    raise SystemExit(0)
+
 redux = json.loads((ROOT / "ktc-redux/index.html").read_text().split('id="data">')[1].split("</script>")[0])
 latest = read("maxpf/data/latest.json")
 history = read("maxpf/data/history.json")
 config = read("maxpf/config.json")
-assert latest["username"] == config["username"] == "cpdodger" and config["dynasty_desk"]
-assert set(config["leagues"]) == set(history) == set(IDS.values()) == {x["id"] for x in latest["leagues"]}
+assert latest["username"] == config["username"] == "cpdodger"
+assert set(read("maxpf/desk.json")["leagues"]) == set(history) == set(IDS.values()) == {x["id"] for x in latest["leagues"]}
 assert len(latest["leagues"]) == len(redux["leagues"]) == 2
 shell = ["dynasty/" + f for f in ("index.html", "app.js", "style.css")]
 assert sum((ROOT / p).stat().st_size for p in shell) <= 75000
@@ -78,24 +102,13 @@ for key, lid in IDS.items():
     for period in ("now", "next"):
         rows = lg[period]["rows"]
         assert [r["team"] for r in rows] == names
-        known = set(names) | ({"kittkaneko"} if key == "sf" else set())
-        assert all(set(x.get(period, {})) <= known for x in history[lid])
+        # Past labels may differ after a team renames. MaxPF preserves only
+        # exact previously published snapshots for the same league.
+        assert set(history[lid][-1][period]) == set(names)
+        assert all(len(x.get(period, {})) <= len(names) for x in history[lid])
         for field, total in (("playoffs", lg["playoff_teams"]), ("title", 1)):
             assert abs(sum(r[field] for r in rows) - total) < .007
             assert season[period][field] == rows[lg["me"]][field]
-    board = chunk("nfl-prospect-model/board", key, 20000)
-    assert set(board) == {"league", "season", "board", "snapshot", "schema", "consensus"}
-    assert board["season"] == lg["season"] + 1 and len(board["board"]) >= 60
-    fmt = "superflex" if key == "sf" else "1qb"
-    mocks = sorted((r for r in tables["rookie_mocks"] if r["format"] == fmt and r["cls"] == board["season"]),
-                   key=lambda r: r["n"])
-    assert len(mocks) == len(board["board"])
-    for (player, pos, value), rank in zip(board["board"], mocks):
-        assert player == rank["player"] and pos == rank["pos"]
-        values = [r for r in tables[pos.lower()+"_players"] if r["player"] == player and r["draft_class"] == board["season"]]
-        title = "title_tep_superflex" if pos == "TE" and key == "sf" else "title_" + fmt
-        prediction = values[0][title] if values else None
-        assert value == (round(100 * prediction, 4) if prediction is not None else None)
     cards = chunk("ktc-redux/insights", key, 12000)
     needs = chunk("ktc-redux/needs", key, 30000)
     trades = chunk("ktc-redux/trades", key, 120000)

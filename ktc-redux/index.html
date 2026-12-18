@@ -508,6 +508,33 @@ function teamValue(L, roster, h) {
   for (const p of pool) { if (used.has(p)) continue; if (k++ >= BENCH_N) break; bench += v(p); }
   return start + BENCH_SHARE * bench;
 }
+function upgradeRoles(L,rosters,me,years) {
+  const roles = [
+    ['QB', 1],
+    ['RB', 2],
+    ['WR', 2],
+    ['TE', 1],
+  ];
+  if (L.lineup.SFLEX) roles.push(['QB', 2]);
+  return roles.map(([pos, depth]) => {
+    const t = years.map((_, j) => {
+      const points = rosters
+        .map(
+          (r) =>
+            r
+              .filter((p) => p.p === pos)
+              .map((p) => p.t?.[j] || 0)
+              .sort((a, b) => b - a)[depth - 1] || 0,
+        )
+        .sort((a, b) => a - b);
+      return (points[5] + points[6]) / 2;
+    });
+    const current = rosters[me];
+    const extended = current.concat([{p:pos,t}]);
+    const delta = years.map((_,j) => teamValue(L,extended,j) - teamValue(L,current,j));
+    return {role:pos+depth,pos,delta};
+  });
+}
 
 const EX = {sf: ['Ashton Jeanty|RB', 'Chris Olave|WR', 'Puka Nacua|WR'], '1qb': ['Tetairoa McMillan|WR', 'Cam Skattebo|RB', "Ja'Marr Chase|WR"]};
 const STORE = 'tradecheck.v1';
@@ -980,53 +1007,35 @@ async function importResult(e) {
   }
 }
 
-// Needs (Dec 12, 2026; Colin: "what needs are and how team could be improved"): for the team you trade as, each
-// position's rank in the league (the lineup value points its players supply, flex spots included), and what adding a
-// typical starter there would add to its lineup each season (the median starter at that position's own slots across the
-// league, put through teamValue, so a hole shows up wherever the lineup would use him). Depth you could trade from:
-// players whose own values are well above what the lineup loses without them.
-const NEED_POS = ['QB', 'RB', 'WR', 'TE'];
+// Shared with the Desk. Rank remains position-wide, while upgrades are by role.
 function renderNeeds(L) {
-  const t = S.as[L.key], H = L.years.length, T = L.teams.length, lu = L.lineup;
+  const t = S.as[L.key], H = L.years.length, T = L.teams.length;
   const R = L.teams.map((_, i) => L.players.filter(p => p.o === i));
   const v = (p, h) => (p.t ? p.t[h] || 0 : 0);
-  // the median starter at each position's own slots, each season
-  const typ = {};
-  for (const pos of NEED_POS) typ[pos] = L.years.map((_, h) => {
-    const xs = [];
-    for (const r of R) xs.push(...r.filter(p => p.p === pos).map(p => v(p, h)).sort((a, b) => b - a).slice(0, lu[pos]));
-    xs.sort((a, b) => a - b);
-    const k = xs.length >> 1;
-    return xs.length ? (xs.length % 2 ? xs[k] : (xs[k - 1] + xs[k]) / 2) : 0;
-  });
+  const fmt = n => (Math.round((n + 1e-9) * 100) / 100).toFixed(2);
   const base = L.years.map((_, h) => teamValue(L, R[t], h));
   const parts = R.map(r => L.years.map((_, h) => teamParts(L, r, p => v(p, h))));
-  const rows = NEED_POS.map(pos => {
-    const x = {p: pos, n: 'typical ' + pos, t: typ[pos]};
-    const add = L.years.map((_, h) => teamValue(L, R[t].concat([x]), h) - base[h]);
+  const rows = upgradeRoles(L,R,t,L.years).map(({role,pos,delta:add}) => {
     const rank = L.years.map((_, h) => 1 + parts.filter((P, i) => i !== t && P[h][pos] > parts[t][h][pos]).length);
-    return {pos, add, add5: add.reduce((a, b) => a + b, 0), rank};
-  }).sort((a, b) => b.add5 - a.add5);
+    return {role,pos,add,add5:add.reduce((a,b)=>a+b,0),rank};
+  }).sort((a,b)=>b.add5-a.add5);
   $('needS').textContent = `${L.teams[t]}${t === L.me ? ' (you)' : ''} · ${L.name} · by position`;
-  const need = rows[0], strong = rows.slice().sort((a, b) => a.rank[0] - b.rank[0])[0];
-  let txt = `<b>Biggest need: ${need.pos}</b>, ${ordn(need.rank[0])} in the league in ${L.years[0]}: a typical starting ${need.pos} would add ${f1(need.add[0])} to ${t === L.me ? 'your' : 'its'} ${L.years[0]} lineup and ${f1(need.add5)} over ${L.years[0]}–${String(L.years[H - 1]).slice(2)}.`;
-  if (rows[1] && rows[1].add5 > 0.6 * need.add5) txt += ` Next: ${rows[1].pos} (${f1(rows[1].add5)}).`;
-  if (strong && strong.pos !== need.pos && strong.rank[0] <= 3) txt += ` Strength: ${strong.pos}, ${ordn(strong.rank[0])} in ${L.years[0]}, where a typical starter would add only ${f1(strong.add5)} over ${L.years[0]}–${String(L.years[H - 1]).slice(2)}.`;
-  $('needV').innerHTML = txt;
-  $('needT').innerHTML = `<thead><tr><th class="pl">Position</th>${L.years.map(y => `<th>Rank ${y}</th>`).join('')}<th>A typical starter adds, ${L.years[0]}</th><th>${L.years[0]}–${String(L.years[H - 1]).slice(2)}</th><th></th></tr></thead><tbody>`
-    + rows.map((r, i) => `<tr class="${i === 0 ? 'me' : ''}"><td class="pl">${r.pos}</td>${r.rank.map((k, h) => `<td>${ordn(k)}<small>${f1(parts[t][h][r.pos])}</small></td>`).join('')}<td>${sg(r.add[0])}</td><td><b>${sg(r.add5)}</b></td>`
+  const need = rows[0];
+  $('needV').innerHTML = `<b>Biggest upgrade · ${need.role}</b> adds ${fmt(need.add[0])} lineup points in ${L.years[0]} and ${fmt(need.add5)} over ${H} years before trade costs.`;
+  $('needT').innerHTML = `<thead><tr><th class="pl">Role</th>${L.years.map(y => `<th>Rank ${y}</th>`).join('')}<th>A typical starter adds, ${L.years[0]}</th><th>${L.years[0]}–${String(L.years[H - 1]).slice(2)}</th><th></th></tr></thead><tbody>`
+    + rows.map((r, i) => `<tr class="${i === 0 ? 'me' : ''}"><td class="pl">${r.role}</td>${r.rank.map((k, h) => `<td>${ordn(k)}<small>${f1(parts[t][h][r.pos])}</small></td>`).join('')}<td>${fmt(r.add[0])}</td><td><b>${fmt(r.add5)}</b></td>`
       + `<td>${L.curve ? `<button type="button" data-need="${r.pos}">Find ${r.pos} deals</button>` : ''}</td></tr>`).join('') + '</tbody>';
   // depth: what the lineup loses without each player, against his own value points
-  const sur = R[t].filter(p => p.p !== 'PICK' && p.t5 != null && p.t5 >= 1).map(p => {
+  const sur = R[t].filter(p => p.p !== 'PICK' && p.t && p.k > 0 && Number.isFinite(p.gap) && p.t.reduce((a,b)=>a+b,0) >= 1).map(p => {
     const without = R[t].filter(q => q !== p);
     const loss = L.years.reduce((a, _, h) => a + base[h] - teamValue(L, without, h), 0);
-    return {p, loss, spare: p.t5 - loss};
-  }).filter(z => z.loss <= 0.6 * z.p.t5).sort((a, b) => b.spare - a.spare).slice(0, 6);
+    return {p, loss, value: p.t.reduce((a,b)=>a+b,0)};
+  }).filter(z => z.loss <= 0.6 * z.value).sort((a,b)=>b.value-a.value).slice(0, 5);
   const kc = !!L.curve;
   $('surT').innerHTML = sur.length ? `<thead><tr><th class="pl">Player</th><th>Pos</th><th>Value points, ${L.years[0]}–${String(L.years[H - 1]).slice(2)}</th><th>Your lineup loses</th>${kc ? `<th>${esc(L.ktc)}</th><th>vs KTC</th>` : ''}</tr></thead><tbody>`
-    + sur.map(z => `<tr data-id="${esc(z.p.id)}"><td class="pl"><b>${esc(z.p.n)}</b></td><td>${esc(z.p.p)}</td><td>${f1(z.p.t5)}</td><td>${f1(z.loss)}</td>${kc ? `<td>${kf(z.p.k)}</td><td>${ks(z.p.gap)}</td>` : ''}</tr>`).join('') + '</tbody>'
+    + sur.map(z => `<tr data-id="${esc(z.p.id)}"><td class="pl"><b>${esc(z.p.n)}</b></td><td>${esc(z.p.p)}</td><td>${f1(z.p.t5)}</td><td>${fmt(z.loss)}</td>${kc ? `<td>${kf(z.p.k)}</td><td>${ks(z.p.gap)}</td>` : ''}</tr>`).join('') + '</tbody>'
     : '<tbody><tr><td class="pl dim">No player is worth much more than he adds to this lineup.</td></tr></tbody>';
-  $('needN').textContent = `Rank: where the value points ${t === L.me ? 'your' : 'its'} players at the position supply to the lineup (flex spots included, backups at a quarter) place among the ${T} teams, the value beside it. A typical starter is the median starter at that position's own lineup spots across the league that season; adding one is put through the lineup like a trade, so a hole shows wherever he would play. Depth: players whose own values are well above what the lineup loses without them (at most 60% of their value; each on his own, so selling two at once can cost more), the currency for a trade that fills a need. Find deals opens the trade finder on deals that bring back that position.`;
+  $('needN').textContent = `Rank: where the value points ${t === L.me ? 'your' : 'its'} players at the position supply to the lineup (flex spots included, backups at a quarter) place among the ${T} teams, the value beside it. Ranks cover the whole position. Upgrades use the league median for each roster spot. WR2 means each team’s second-best receiver. Depth: players whose own values are well above what the lineup loses without them (at most 60% of their value; each on his own, so selling two at once can cost more), the currency for a trade that fills a need. Find deals opens the trade finder on deals that bring back that position.`;
 }
 
 // 2027 or 2028 picks (Dec 12, 2026; Colin: yes to a 2027-vs-2028 comparison that corrects for 2027 picks being valued

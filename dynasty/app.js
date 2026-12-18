@@ -62,25 +62,57 @@ const short = (s) =>
     day: 'numeric',
     timeZone: 'UTC',
   });
-const dates = () => short(d.market);
+const dates = () => short(d.market || season.run);
 const pick = (i) => Math.ceil(i / 12) + '.' + String(((i - 1) % 12) + 1).padStart(2, '0');
 const overall = (p) => (p.round - 1) * 12 + Math.round(p.exp);
 const first = () => season.picks[0];
 const closed = () => season.deadline && season.week >= season.deadline;
 const cost = () => Math.round(100 * d.haircut) + '%';
 const tooOld = (s) => !Number.isFinite(Date.parse(s)) || Date.now() - Date.parse(s) > 8 * 86400000;
-const matched = () => season.next && d.run === season.run && !tooOld(d.market) && !tooOld(d.run);
-const caution = () =>
-  `<p class="note">New results are due. Comparisons are paused until the rosters, prices and season report match.</p>`;
-const method = `<p>Our goal is the highest average lifetime winnings. We discount future prizes by 8% a year. We judge a gamble by its average payout. In tests so far, five years worked better than three or four years or adding a career estimate. We’ll revisit that shortcut as more careers finish.</p>
+// The prospect builder labels calendar days in English. Avoid shifting them
+// back a day in browsers east of UTC when displaying the other UTC timestamps.
+function snapshotDate(value) {
+  if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
+  const parsed = new Date(value + ' 12:00:00 UTC');
+  return Number.isFinite(+parsed) ? parsed.toISOString().slice(0, 10) : '';
+}
+const weekApart = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) >= 7 * 86400000;
+const priced = () => Boolean(d.market && !tooOld(d.market) && !tooOld(d.run) && !tooOld(d.built));
+const matched = () => priced() && d.run === season.run && !weekApart(d.market, season.run.slice(0, 10));
+function caution() {
+  const msg = !d.market
+    ? 'The price report is unavailable.'
+    : d.run !== season.run
+      ? 'The trade report uses an earlier roster snapshot.'
+      : 'The prices or roster estimates need a refresh.';
+  return `<p class="note">${msg} Comparisons are paused until the next trade update. ${d.market ? `Prices from ${short(d.market)}. ` : ''}Team data from ${short(season.run)}.</p>`;
+}
+function freshness() {
+  const day = season.run.slice(0, 10);
+  if (page === 'draft') {
+    const boardDate = snapshotDate(d.snapshot);
+    if (!boardDate) return '<p class="note">Check the date of this practice board.</p>';
+    if (weekApart(day, boardDate) || tooOld(boardDate))
+      return `<p class="note">Practice only. Picks from ${short(day)} and rankings from ${d.snapshot} were updated separately. Check the full board for changes.</p>`;
+    return day === boardDate
+      ? ''
+      : `<small>Pick ownership from ${short(day)} · Board from ${short(boardDate)}</small>`;
+  }
+  if (!matched()) return '';
+  const dates = [day, d.market, d.built];
+  return new Set(dates).size > 1
+    ? `<small>Rosters ${short(day)} · Prices ${short(d.market)} · Projections ${short(d.built)}</small>`
+    : '';
+}
+const method = `<p>Our goal is the highest average lifetime winnings. We discount future prizes by 8% a year. We compare choices by their average payout. So far, five seasons beat shorter windows of three or four seasons and estimates for the rest of a career. We’ll revisit that shortcut as more careers finish.</p>
 <p>Market prices never enter player projections. Lineup points count starters in full and four backups at a quarter each. Later years already count less. They aren’t dollars or championship odds.</p>
 <p>First pays $3,700, second $1,250 and third $500. The weekly high pays $40 in the regular season only. Payout estimates and rebuild advice are coming after validation.</p>`;
 const change = (n) => (n > 0 ? '+' : '') + n.toFixed(2);
 function cards() {
   const p = first(),
     trade = d.trade;
-  const price = d.tiers.find((x) => x.n === `${season.season + 1} Mid 2nd`);
-  const mean = Math.round(d.qbs.reduce((n, q) => n + q[1], 0) / d.qbs.length);
+  const price = d.tiers?.find((x) => x.n === `${season.season + 1} Mid 2nd`);
+  const mean = !d.qbs?.length ? 0 : Math.round(d.qbs.reduce((n, q) => n + q[1], 0) / d.qbs.length);
   const filters = ['all', 'mine', 'market'];
   return `<div class="top"><div><h1>Insights</h1><small>cpdodger · Week ${season.week} · Comparisons only</small></div>
  <div class="tabs" role="group" aria-label="Filter insights">${filters.map((f, i) => `<a href="${url('insights', f)}" ${filter === f ? 'aria-current="true"' : ''}>${['All', 'My team', 'Market'][i]}</a>`).join('')}</div></div>
@@ -92,7 +124,7 @@ function cards() {
      : `<article class="hero">${$('#art').innerHTML}${tag('draft', `${season.season + 1} draft`)}
  <h2>${!p ? 'No picks left' : p.fixed ? 'Who could <span>fall to you?</span>' : 'Plan for your <span>first pick</span>'}</h2>
  ${p ? big(pick(overall(p)), p.fixed ? 'locked in' : 'projected') : ''}
- <p>${p?.fixed ? 'Your slot is set. Change who goes before you to see who’s left.' : p ? `This pick came from ${p.from}. Their finish decides where you draft.` : 'You can still try a draft at any slot.'}</p>
+ <p>${p?.fixed ? 'Your slot is set. Change who goes before you to see who’s left.' : p ? `${p.own ? 'Your finish sets this slot.' : 'From ' + p.from + '. Their finish sets the slot.'} The projection rounds to the nearest pick.` : 'You can still try a draft at any slot.'}</p>
  <div class="foot">${meta('draft', short(season.run))}${button('draft', 'Try the draft board')}</div></article>
  ${
    !matched()
@@ -106,27 +138,27 @@ function cards() {
      ? ''
      : `<article class="draft">${tag('trades', closed() ? 'Example · Trades closed' : 'Trade comparison')}
  <h2>${trade.send} for ${trade.receive}?</h2>
- ${big(num(trade.floor), 'KTC minimum')}
- <p>Allow ${cost()} off your adjusted market price to find a buyer. This return ${trade.get >= trade.floor ? 'clears' : 'falls below'} that level.</p>
+ ${big(num(trade.floor), 'minimum KTC return')}
+ <p>After ${cost()} off for a quick sale, this return ${trade.get >= trade.floor ? 'meets' : 'misses'} your minimum.${trade.other < 0 ? ' Their lineup would get weaker.' : ''}</p>
  <div class="foot">${meta('trade')}${link('trades', 'Compare both sides')}</div></article>`
  }`
  }`
  }
  ${
-   filter === 'mine' || !matched()
+   filter === 'mine' || !priced()
      ? ''
      : `${
          d.qbs.length === 6
            ? `<article class="market">${tag('market', 'Market · Quarterbacks')}
- <h2>Top QBs ${mean > 0 ? 'carry a premium' : 'trail comparable veterans'}</h2>
- ${big(gap(mean), 'KTC points')}<p>That’s the average gap versus veterans with similar projections. Price alone can’t tell us who will outperform.</p>
+ <h2>Top QBs ${mean > 0 ? 'cost more' : mean < 0 ? 'cost less' : 'match the market'}</h2>
+ ${big(gap(mean), 'KTC points')}<p>The six most expensive QBs compared with veterans of similar projected value. Price alone can’t tell us who will outperform.</p>
  <div class="foot">${meta('qb')}${why('qb', 'Check the quarterbacks')}</div></article>`
            : ''
        }
  ${
    price
-     ? `<article class="picks">${tag('picks', 'Market · Draft picks')}<h2>Mid seconds look ${price.gap < 0 ? 'cheaper' : 'pricier'}</h2>
- ${big(gap(price.gap), 'KTC points')}<p>Next year’s mid second costs ${price.gap < 0 ? 'less' : 'more'} than veterans projected to help just as much.</p>
+     ? `<article class="picks">${tag('picks', 'Market · Draft picks')}<h2>${season.season + 1} mid seconds ${price.gap < 0 ? 'cost less' : price.gap > 0 ? 'cost more' : 'match the market'}</h2>
+ ${big(gap(price.gap), 'KTC points')}<p>That’s the price gap for picks 2.05 to 2.08 compared with veterans projected to help just as much.</p>
  <div class="foot">${meta('picks')}${why('picks', 'Compare rounds and years')}</div></article>`
      : ''
  }`
@@ -141,12 +173,12 @@ function evidence(id) {
       `<p>MaxPF ran ${season.run.slice(0, 10)} through Week ${season.week}. ${num(season.sims)} simulations per league.</p>`,
     ],
     needs: [
-      'Why this position?',
+      'How we compare upgrades',
       `<p>We add the league’s median starter at each spot, then refill your lineup and bench. The second receiver is the typical second-best receiver on a roster. Superflex also tests a second QB.</p><p>A fit means the receiving team gains at least 0.05 points more than the sender loses. We show the best fit per position coming in and per player going out. For swaps we check one player each way. Both lineups must gain at least 0.05 points for a match. We flag depth when removing a player costs at most 60% of his projected value.</p><p>Withdraw after a roster move, injury or price shift. No test yet shows these swaps earn more money.</p>`,
     ],
     trade: [
       'What counts as market?',
-      `<p>We compare players who are close by the KTC calculator’s 5% rule. The minimum return is your adjusted price less ${d.haircut ? cost() : 'the displayed allowance'} for the difficulty of finding a buyer. We chose a small concession to make a quick sale easier. That allowance is untested.</p><p>We compare one player each way among priced players worth at least one lineup point before roster fit. The price gap compares KTC to veterans at the same projected value. A similar price doesn’t promise acceptance. Recheck both roles, health and the adjusted prices before acting. Drop the comparison if the prices drift apart.</p>`,
+      `<p>We compare players who are close by the KTC calculator’s 5% rule. Your minimum is the adjusted price minus ${d.haircut ? cost() : 'the displayed allowance'} for the difficulty of finding a buyer. We chose a small concession to make a quick sale easier. That allowance is untested.</p><p>We compare one player each way among priced players worth at least one lineup point before roster fit. The price gap compares KTC to veterans at the same projected value. A similar price doesn’t promise acceptance. Recheck both roles, health and the adjusted prices before acting. Drop the comparison if the prices drift apart.</p>`,
     ],
     draft: [
       'Who might last?',
@@ -194,7 +226,7 @@ function quote(q) {
  ${q.status.some(Boolean) ? `<p class="note">${q.status.map((s, i) => (s ? `${i ? q.receive : q.send} · ${s}` : '')).join(' ')}</p>` : ''}</div>`;
 }
 function trades() {
-  const q = d.comparisons[swap];
+  const q = d.comparisons?.[swap];
   return (
     `<div class="top"><h1>Compare a trade</h1>${meta('trade')}</div>` +
     (!matched()
@@ -202,26 +234,26 @@ function trades() {
       : !q
         ? '<p>No similarly priced swaps this week.</p>'
         : `<div class="pair">
- <section class="panel">${tag('trades', 'At market')}
+ <section class="panel">${tag('trades', 'Market comparison')}
  <label>Send<select class="wide" id="send">${[...new Set(d.comparisons.map((x) => x.send))].map((n) => `<option ${q.send === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
  <label>Receive<select class="wide" id="target">${d.comparisons.map((x, i) => (x.send === q.send ? `<option value="${i}" ${i === swap ? 'selected' : ''}>${x.receive}</option>` : '')).join('')}</select></label>
- ${row('Raw KTC send / get', q.raw.map(num).join(' / '))}
+ ${row('KTC before adjustment', q.raw.map(num).join(' / '))}
  <h3>How do the prices compare?</h3>
  <p>Extra KTC points versus players with the same projected value. A minus sign means cheaper.</p>
- ${row('Sell · ' + q.send, gap(q.gaps[0]))}${row('Buy · ' + q.receive, gap(q.gaps[1]))}
+ ${row('Send · ' + q.send, gap(q.gaps[0]))}${row('Get · ' + q.receive, gap(q.gaps[1]))}
  <p>After KTC’s adjustment, allow ${cost()} less for a quick sale. This swap ${q.get >= q.floor ? 'meets' : 'misses'} your minimum by ${num(Math.abs(q.get - q.floor))} points.</p>
  <p class="note">${closed() ? 'Trading is closed. Check again when it reopens.' : 'This is a price comparison only.'}</p></section>
  <section class="panel"><h2>Who gains over ${d.years.length} seasons?</h2>${quote(q)}
- <p>${q.other < 0 ? 'Their lineup gets weaker. Expect pushback.' : q.mine < 0 ? 'You give up more lineup value than you gain.' : 'Both lineups hold or improve at this price.'}</p>
+ <p>${q.mine < 0 && q.other < 0 ? 'Both lineups get weaker.' : q.other < 0 ? 'Their lineup gets weaker. They may want more.' : q.mine < 0 ? 'You give up more lineup value than you gain.' : 'Both lineups hold or improve at this price.'}</p>
  ${link('team', 'Check team needs')}</section></div>`)
   );
 }
-function fits(items) {
+function fits(items, outgoing = false) {
   return (
     items
       .map(
         (x) =>
-          `<div class="fit">${row(x.name + ' · ' + x.pos, num(x.price) + ' KTC')}<small>${x.team} · Gain +${x.gain.toFixed(2)} / cost to seller −${x.loss.toFixed(2)}</small></div>`,
+          `<div class="fit">${row(x.name + ' · ' + x.pos, num(x.price) + ' KTC')}<small>${outgoing ? 'To' : 'From'} ${x.team} · ${outgoing ? 'They gain' : 'You gain'} ${x.gain.toFixed(2)} · ${outgoing ? 'You lose' : 'They lose'} ${x.loss.toFixed(2)}</small></div>`,
       )
       .join('') || '<p>No clear fit at this horizon.</p>'
   );
@@ -232,7 +264,7 @@ function team() {
   return `<div class="top"><h1>My team</h1>${meta('needs')}</div>
  <section class="panel season">${tag('team', `cpdodger · ${season.season + 1} outlook`)}
  ${next ? `<div class="stats"><div><b class="big">${pct(next.playoffs)}</b>Playoffs</div><div><b class="big">${pct(next.title)}</b>Title</div></div>` : '<p>Next season is unavailable.</p>'}
- <p>MaxPF · ${short(season.run)} · Before trades. Payouts and rebuild advice are coming after validation.</p></section><br>
+ <p>MaxPF · ${short(season.run)} · With your draft picks, before trades. Payouts and rebuild advice are coming after validation.</p></section><br>
  ${
    !matched() || !a
      ? caution()
@@ -248,12 +280,17 @@ function team() {
  <h3>What could you spare?</h3><p>Lineup points lost if you move one player at a time.</p>
  ${a.depth.map(([n, v]) => row(n, v.toFixed(2))).join('') || '<p>No clear surplus.</p>'}</section>
  <section class="panel">${tag('trades', closed() ? 'Examples · Trades closed' : 'Potential matches')}
- <h2>Who could help you?</h2><p>These teams could spare a player. Compare the lineup gain with what the seller loses, before any return. Prices are raw KTC.</p>
+ <h2>Who could help you?</h2><p>Lineup points gained and lost before any return. Prices are KTC before adjustments.</p>
  ${fits(a.incoming)}
- <h3>Who could use your depth?</h3>${fits(a.outgoing)}
- <h3>Swaps that work both ways</h3><p>Cheapest fit per position among KTC matches that clear your minimum and help both sides.</p>
+ <h3>Who could use your depth?</h3>${fits(a.outgoing, true)}
+ <h3>Swaps that help both lineups</h3><p>Lowest cost by position among close swaps that meet your minimum after ${cost()} off.</p>
  ${a.targets.map(quote).join('') || '<p>No qualifying player swap at this price.</p>'}
- <h3>Swaps using your depth</h3>${a.reverse.map(quote).join('') || '<p>No matching return cleared both lineups and your minimum.</p>'}
+ <h3>Swaps using your depth</h3>${
+   a.reverse
+     .filter((x) => !a.targets.some((t) => x.send === t.send && x.receive === t.receive))
+     .map(quote)
+     .join('') || '<p>No additional swaps meet both teams’ needs.</p>'
+ }
  ${link('trades', 'Compare other trades')}</section></div>`
  }`;
 }
@@ -264,8 +301,8 @@ function draft() {
  <h2>Your picks</h2>
  <p>Tap any pick to try it. Projected slots use the average finish in MaxPF.</p>
  <div class="row">${season.picks.map((p) => `<button class="slot" data-slot="${overall(p)}" aria-pressed="${overall(p) === slot}">${pick(overall(p))} · ${p.fixed ? 'fixed' : 'projected'}<br><small>${p.own ? 'Your own' : p.from}</small></button>`).join('') || 'No owned picks'}</div>
- <label class="row spread"><b>Try a slot</b><select id="slot">${Array.from({ length: Math.min(60, d.board.length) }, (_, i) => `<option value="${i + 1}" ${slot === i + 1 ? 'selected' : ''}>${pick(i + 1)}${season.picks.some((p) => p.fixed && overall(p) === i + 1) ? ' · Yours' : ' · What if'}</option>`).join('')}</select></label>
- <div id="answer" class="panel" aria-live="polite"></div><p>This board covers players in the consensus rankings. We skip anyone without a projection. Consensus through ${d.consensus}.</p></section>
+ <label class="row spread"><b>Try a slot</b><select id="slot">${Array.from({ length: Math.min(60, d.board.length) }, (_, i) => `<option value="${i + 1}" ${slot === i + 1 ? 'selected' : ''}>${pick(i + 1)}${season.picks.some((p) => p.fixed && overall(p) === i + 1) ? ' · Yours' : season.picks.some((p) => overall(p) === i + 1) ? ' · Projected' : ' · What if'}</option>`).join('')}</select></label>
+ <div id="answer" class="panel" aria-live="polite"></div><p>This board covers players in the consensus rankings. We skip anyone without a projection. Consensus through ${short(d.consensus)}, ${d.consensus.slice(0, 4)}.</p></section>
  <section class="panel"><div class="row spread"><h2>Off the board</h2><button class="reset">Reset order</button></div>
  <p>Tap a name to mark a player taken or available. Reset to consensus for this slot.</p>
  <div class="row spread"><small>Consensus · Player</small><small>Value points · Taken</small></div>
@@ -315,6 +352,7 @@ function display() {
     page === 'insights'
       ? content
       : `<div class="detail"><a class="back" href="${url('insights')}">${icon('back')} All insights</a>${content}</div>`;
+  $('#app').insertAdjacentHTML('afterbegin', freshness());
   if (tooOld(season.run))
     $('#app').insertAdjacentHTML(
       'afterbegin',
@@ -378,7 +416,13 @@ async function render() {
   const path =
     page === 'draft' ? 'nfl-prospect-model/board' : 'ktc-redux/' + (page === 'team' ? 'needs' : page);
   try {
-    const [sim, payload] = await Promise.all([load('maxpf/data/desk', lg), load(path, lg)]);
+    const [sim, payload] = await Promise.all([
+      load('maxpf/data/desk', lg),
+      load(path, lg).catch((e) => {
+        if (page === 'draft' || page === 'trades') throw e;
+        return {};
+      }),
+    ]);
     if (ticket !== revision) return;
     if (
       sim.failed ||
@@ -397,7 +441,15 @@ async function render() {
         : first()
           ? overall(first())
           : 1;
-    $('.date').innerHTML = `${season.season} · ${short(season.run)} ${icon('info')}`;
+    const stamp =
+      page === 'draft' ? snapshotDate(d.snapshot) : page === 'trades' && d.market ? d.market : season.run;
+    const humanDate = new Date(stamp).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    $('.date').innerHTML = `Data from ${humanDate} ${icon('info')}`;
     $('.date').disabled = false;
     display();
   } catch (e) {

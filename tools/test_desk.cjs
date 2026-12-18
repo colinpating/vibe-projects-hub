@@ -47,8 +47,32 @@ const errors = [];
         const check = async (name) => {
           const o = await page.evaluate(() => document.body.scrollWidth - innerWidth);
           assert(o <= 1, name + ' overflow ' + o);
-          if (!i && process.env.SCREENSHOTS)
-            await page.screenshot({ path: process.env.SCREENSHOTS + '/' + name + width + '.png' });
+          assert.match(await page.innerText('.context'), /Data from [A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4}/);
+          const rawDate =
+            name === 'draft'
+              ? read('nfl-prospect-model/board-' + lg + '.json').snapshot + ' 12:00 UTC'
+              : name === 'trades'
+                ? d.market
+                : s.run;
+          const expected = new Date(rawDate).toLocaleDateString('en-US', {
+            timeZone: 'UTC',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          });
+          assert((await page.innerText('.context')).includes(expected));
+          if (width === 390 && process.env.SCREENSHOTS) {
+            const dir = process.env.SCREENSHOTS;
+            const file = lg + '-' + name + '.png';
+            fs.mkdirSync(dir + '/full', { recursive: true });
+            await page.screenshot({ path: dir + '/' + file });
+            // Use the full height for the second capture so the fixed phone
+            // navigation sits at the bottom instead of covering a card.
+            const height = await page.evaluate(() => document.documentElement.scrollHeight);
+            await page.setViewportSize({ width, height });
+            await page.screenshot({ path: dir + '/full/' + file });
+            await page.setViewportSize({ width, height: 844 });
+          }
         };
         await check('insights');
         for (let k of ['needs', 'draft', 'picks', 'qb', 'trade', 'method', 'dates']) {
@@ -72,6 +96,11 @@ const errors = [];
           await check(tab);
           if (tab === 'trades') {
             assert.equal(await page.locator('#send').inputValue(), d.trade.send);
+            const result = await page.innerText('#app');
+            for (const n of [d.trade.give, d.trade.get, d.trade.floor])
+              assert(result.includes(n.toLocaleString('en-US')));
+            for (const n of [d.trade.mine, d.trade.other]) assert(result.includes(n.toFixed(2)));
+            assert(result.includes(Math.round(d.haircut * 100) + '%'));
             await page.selectOption('#send', { index: 1 });
             assert(await page.locator('#target').inputValue());
           } else if (tab === 'team') {
@@ -116,6 +145,23 @@ const errors = [];
               i ? 'off' : 'on',
             );
           } else assert.equal(await page.innerText(sel + ' [aria-pressed=true]'), league.name);
+          if (sel === '#lgs') {
+            const rows = await page.locator('#needT tbody tr').allTextContents();
+            const roles = read('ktc-redux/needs-' + lg + '.json').needs['5'].roles;
+            for (const [role, add] of roles)
+              assert(
+                rows.some((r) => r.startsWith(role) && r.includes(add.toFixed(2))),
+                role + ' mismatch',
+              );
+          }
+          if (sel === '#switch') {
+            const selectors = ['#next-you', '#next-tank .yourline', '#next-tank tbody tr:first-child'];
+            for (const selector of selectors) {
+              const txt = await page.locator(selector).first().textContent();
+              for (const k of ['title', 'playoffs'])
+                assert(txt.includes((s.next[k] * 100).toFixed(1) + '%'), selector + ' ' + k);
+            }
+          }
           const back = sel === '#rookie' ? '#desk-return' : '#desk';
           assert((await page.getAttribute(back, 'href')).includes('/' + lg + '/'));
           await page.click(back);
@@ -127,7 +173,7 @@ const errors = [];
       }
       await page.route('**/needs-1qb.json', async (r) => {
         let data = read('ktc-redux/needs-1qb.json');
-        data.run = '2001-01-01';
+        data.run = new Date(Date.parse(data.run) - 7 * 86400000).toISOString();
         await r.fulfill({ json: data });
       });
       await page.click('nav a[href$="/team"]');
@@ -142,6 +188,23 @@ const errors = [];
       await page.unroute('**/desk-1qb.json');
       await page.click('#retry');
       await page.waitForSelector('#best');
+      await page.route('**/board-sf.json', (r) =>
+        r.fulfill({
+          json: {
+            ...read('nfl-prospect-model/board-sf.json'),
+            snapshot: new Date(Date.parse(read('maxpf/data/latest.json').generated) - 8 * 86400000)
+              .toISOString()
+              .slice(0, 10),
+          },
+        }),
+      );
+      await page.selectOption('#league', 'sf');
+      await page.getByText(/updated separately/).waitFor();
+      await page.waitForSelector('#best');
+      await page.route('**/insights-sf.json', (r) => r.fulfill({ json: { schema: 0 } }));
+      await page.click('nav a[href$="/insights"]');
+      await page.waitForSelector('article.hero');
+      await page.getByText(/Comparisons are paused/).waitFor();
       await page.close();
     }
     assert.deepEqual(errors, []);

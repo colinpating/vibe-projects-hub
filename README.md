@@ -77,10 +77,17 @@ In the MaxPF checkout, use `python3 -I tools/copy_redux.py ../vibe-projects-hub`
 after the weekly build. This copies the legacy page, its six reports and
 matching tank price labels. The public prospect builder writes the dashboard
 and two boards directly here. Never copy raw source data. Serve the dated
-outlook while waiting for Redux. Suppress price comparisons when timestamps
-disagree or a feed is older than eight days. The existing config trigger
-will start a new run when this hub change lands. Pair that run with a new
-Redux build before announcing the site.
+outlook and current picks while waiting for Redux. Pause personal comparisons
+when the roster run differs or prices are a week apart. A dated market
+snapshot can stand alone for eight days. The draft flags a week-old mismatch.
+The hub keeps the original config unchanged. The existing Tuesday action
+reads `maxpf/desk.json` from the same folder through the updated publisher.
+Do not drop this file. It restricts publishing to the two approved leagues.
+The hub card's date follows changes to the shell. Each tab shows data dates.
+
+After the prospect build use `python3 tools/check_desk.py --prospects-only`
+and include both board files with the dashboard, even during the Tuesday
+to Wednesday gap.
 
 Run `python3 tools/check_desk.py` on a paired release. It checks the public
 assets, embedded rows, odds, rights, price arithmetic and cold-load budgets
