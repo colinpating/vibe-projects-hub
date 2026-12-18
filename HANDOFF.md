@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## Annual prospect pricing · December 18, 2026
+
+Local `codex/prospect-par` prepares the [prospect board](nfl-prospect-model/index.html), [Redux](ktc-redux/index.html) and two later-value annotations in the [MaxPF snapshot](maxpf/data/latest.json). Nothing published. The December 16 simulation used the older draft order and stays dated to that run. December 18 Redux uses Week 14, December 16 rosters and December 17 market values. Both formats passed at 390 and 1280 px. Redux matches the engine HTML blob `1129c6d`. All 22 prospect datasets passed the export check with no additional rows or private inputs.
+
+After approval update the source first, then MaxPF `6d232f1`, then this branch. Rebuild on fresh data. Preserve newer simulations and recheck the tank annotations. Coordinate any date and template overlap with rollover drafts MaxPF #27 and hub #17. Verify the deployed pages after release. No workflow changes.
+
 ## MaxPF · December 18, 2026
 
 Local `codex/consistency-maxpf` from `ea108f6`. Land MaxPF `codex/consistency-method` (`73ad850`) first. Its `tools/refresh_tank_values.py` joined the December 17 Redux build to the December 16 run. Only the tank report's later values, related player fields and source date changed. If a newer simulation lands, preserve it and recheck its Redux date. No workflow change or deployment.
