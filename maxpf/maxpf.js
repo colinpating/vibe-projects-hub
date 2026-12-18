@@ -257,14 +257,17 @@ function tank(L, which) {
   const out = [];
   out.push(`<p class="yourline">As your roster stands ${when}: playoffs ${pct(B.playoffs)}, title ${f1(B.title)}%, and your own pick in the `
     + `${K.season} draft lands at ${overall(B.exp_pick, T)} on average (first overall ${pct(B.p1)}).</p>`);
+  if (K.ktc_asof) {
+    out.push(`<p class="sub">Later seasons use <a href="../ktc-redux/">KTC Redux</a> values from ${esc(K.ktc_asof)}. A dash means there is no estimate.</p>`);
+  }
   const v = [];
   const full = lad[lad.length - 1];
   if (full) {
     const verdict = full.net - 2 * full.net_se > 0 ? `Counting ${which === 'now' ? 'this season' : yr} alone, a full tank comes out ahead of contending.`
       : full.net + 2 * full.net_se < 0 ? `Counting ${which === 'now' ? 'this season' : yr} alone, contending comes out ahead of a full tank.` : `Counting ${which === 'now' ? 'this season' : yr} alone, tanking and contending come out about even.`;
     v.push(`<b>${verdict}</b> Selling all ${lad.length} players on the ladder below moves your pick to ${overall(full.exp_pick, T)} on average `
-      + `(first overall ${pct(full.p1)}): the picks you own gain ${f1(full.gain)} points of title odds and you give up ${f1(full.lost)} `
-      + `of your ${f1(B.title)} ${when}, net ${sg1(full.net)} (±${(2 * full.net_se).toFixed(1)}).`);
+      + `(first overall ${pct(full.p1)}): the picks you own gain ${f1(full.gain)} value points. Your title chance falls by ${f1(full.lost)} `
+      + `percentage points from ${f1(B.title)}% ${when}. The net is ${sg1(full.net)} (±${(2 * full.net_se).toFixed(1)}).`);
     const one = Object.fromEntries((K.rows || []).map((r) => [r.player, r]));
     let k = 0;
     while (k < lad.length && one[lad[k].add] && one[lad[k].add].pf < 10) k += 1;
@@ -274,7 +277,7 @@ function tank(L, which) {
         + `they alone move your pick to ${overall(s.exp_pick, T)}, net ${sg1(s.net)}, at a cost of ${f1(s.lost)} title odds.`);
     }
     if (full.later_sold != null) {
-      v.push(`The whole ladder also sells ${f1(full.later_sold)} points of title odds from later seasons (KTC Redux), so a tank pays only if `
+      v.push(`The whole ladder also sells ${f1(full.later_sold)} KTC Redux value points from later seasons, so a tank pays only if `
         + 'what you get back covers those: check each sale in KTC Redux&rsquo;s trade box.');
     }
   }
@@ -300,10 +303,11 @@ function tank(L, which) {
       + `<td>${sgn2(r.slot)}</td>
 <td>${sg1(r.gain)}</td><td>${sg1(-r.lost)}</td>`
       + `<td class="${noise(r) ? 'muted' : ''}">${pm(r.net, r.net_se)}</td><td>${r.later != null ? f1(r.later) : '—'}</td></tr>`).join('');
-    out.push('<p class="sub">One sale at a time, the ones that cost your real lineup least per point of MaxPF first. Pick value: title odds the picks '
-      + `you own in the ${K.season} draft gain (KTC Redux&rsquo;s value for each spot, later seasons counting 8% less a year). Title odds ${when}, in `
-      + 'percentage points. ± is twice the simulation error; nets within it are grey. Later seasons: his KTC Redux title odds after '
-      + `${which === 'now' ? 'this season' : yr}, what a fair return has to cover.</p>`
+    out.push('<p class="sub">Each row shows one sale. Players who cost your real lineup the least per point of MaxPF come first. '
+      + `Pick value shows how much your ${K.season} picks gain in KTC Redux value points, discounted at 8% annually after 2027. `
+      + `Title odds show the change ${when} in percentage points. The ± range is twice the simulation error. Nets within it are grey. `
+      + `Later seasons shows the player&rsquo;s discounted value after ${which === 'now' ? 'this season' : yr}, `
+      + 'which a fair return needs to cover.</p>'
       + '<div class="tablewrap"><table class="tankt"><thead><tr><th scope="col">Sell only</th><th scope="col">MaxPF</th><th scope="col">Real points</th>'
       + '<th scope="col">Your pick moves</th><th scope="col">Pick value</th><th scope="col">Title odds</th><th scope="col">Net</th>'
       + `<th scope="col">Later seasons</th></tr></thead><tbody>${body}</tbody></table></div>`);
