@@ -304,7 +304,7 @@ function tank(L, which) {
 <td>${sg1(r.gain)}</td><td>${sg1(-r.lost)}</td>`
       + `<td class="${noise(r) ? 'muted' : ''}">${pm(r.net, r.net_se)}</td><td>${r.later != null ? f1(r.later) : '—'}</td></tr>`).join('');
     out.push('<p class="sub">Each row shows one sale. Players who cost your real lineup the least per point of MaxPF come first. '
-      + `Pick value shows how much your ${K.season} picks gain in KTC Redux value points, discounted at 8% annually after 2027. `
+      + `Pick value shows how much your ${K.season} picks gain in KTC Redux value points, discounted at 8% annually after ${Number(L.season) + 1}. `
       + `Title odds show the change ${when} in percentage points. The ± range is twice the simulation error. Nets within it are grey. `
       + `Later seasons shows the player&rsquo;s discounted value after ${which === 'now' ? 'this season' : yr}, `
       + 'which a fair return needs to cover.</p>'

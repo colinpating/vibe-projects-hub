@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## Season rollover · December 18, 2026
+
+Local `codex/season-rollover` pairs with MaxPF’s branch of the same name. The tank table names the first undiscounted year from the league season. The current Redux HTML is byte-identical, so leave it and the snapshots in place. Copy only the verified page produced by the first approved post-scoring refresh. Hold for January 6 scoring and Colin’s approval. Land MaxPF first.
+
+Checked the December 16 snapshot against history and both leagues against the source values in Chromium at 390 and 1280 pixels. A simulated 2027 opener showed the 2028 discount base in both leagues. Node syntax passed. No data, page snapshot or schedule changed.
+
 ## MaxPF · December 18, 2026
 
 Local `codex/consistency-maxpf` from `ea108f6`. Land MaxPF `codex/consistency-method` (`73ad850`) first. Its `tools/refresh_tank_values.py` joined the December 17 Redux build to the December 16 run. Only the tank report's later values, related player fields and source date changed. If a newer simulation lands, preserve it and recheck its Redux date. No workflow change or deployment.
