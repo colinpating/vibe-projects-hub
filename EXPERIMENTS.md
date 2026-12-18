@@ -1,5 +1,7 @@
 # Hub validation log
 
+December 18 · local payout pricing. MaxPF 9917179 records paired dollar tests in fit/money. The class intervals include zero in both leagues. Carry the payout prices without the extra tier correction. The [prospect snapshot](nfl-prospect-model/index.html) excludes source mock picks and private annual fields. The [trade page](ktc-redux/index.html) matches its source.
+
 Record changes to the published experience here. Keep model fitting results in the source project.
 
 | Date | Check or decision | Result |

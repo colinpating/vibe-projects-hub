@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## Money-weighted pricing · December 18, 2026
+
+Local review on `codex/moneyweighted`. Publish the private prospect exports 947ed2f first and MaxPF 9917179 second. This hub copy includes the public dashboard build and the matching Week 14 Redux file. Refresh both if source data advances. The MaxPF simulation is still the December 16 run. Only linked values for the sell list and ladder changed. Older simulations retain the original title labels. The next payout-board simulation uses five-season value points. One point is $37. The tank cost remains first prize only.
+
+Browser checks at 390 and 1280 covered both leagues and the new unit flag. Keep workflow dates and actual odds. Coordinate with rollover drafts #17 and MaxPF #27 before combining snapshots. Nothing pushed or published.
+
 ## Super Dynasty at 1.00 per TE catch · December 18, 2026
 
 Local review, `codex/sf-te-2028-rules` in all three projects. Redux matches MaxPF `5db9b4f`. The prospect snapshot uses its companion branch, with the TE switch linked to the selected league. Publish all three together. The MaxPF simulation is still dated December 16. Only the linked SF player prices and ladder in the next-season sell list were updated. Die Nasty data is unchanged. Neither draft rollover nor the locked forecast scorer was released.
