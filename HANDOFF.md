@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## Super Dynasty at 1.00 per TE catch · December 18, 2026
+
+Local review, `codex/sf-te-2028-rules` in all three projects. Redux matches MaxPF `5db9b4f`. The prospect snapshot uses its companion branch, with the TE switch linked to the selected league. Publish all three together. The MaxPF simulation is still dated December 16. Only the linked SF player prices and ladder in the next-season sell list were updated. Die Nasty data is unchanged. Neither draft rollover nor the locked forecast scorer was released.
+
 ## Annual prospect pricing · December 18, 2026
 
 Local `codex/prospect-par` prepares the [prospect board](nfl-prospect-model/index.html), [Redux](ktc-redux/index.html) and two later-value annotations in the [MaxPF snapshot](maxpf/data/latest.json). Nothing published. The December 16 simulation used the older draft order and stays dated to that run. December 18 Redux uses Week 14, December 16 rosters and December 17 market values. Both formats passed at 390 and 1280 px. Redux matches the engine HTML blob `1129c6d`. All 22 prospect datasets passed the export check with no additional rows or private inputs.
