@@ -16,7 +16,21 @@ window.dash = { colors: ['#2f6fdf', '#e0821f', '#3aa776', '#b0479e'],
   onData: () => {} };
 window.addEventListener('load', () => { const names = new Set([...document.querySelectorAll('[data-draw]')].map((e) => e.getAttribute('data-draw'))); names.forEach((n) => dash.draw(n)); });
 window.dash.colors = ['#5b8ff0', '#f0973a', '#46c08a', '#d064bd'];
-</script></head><body><div class="pub-bar"><a href="../">&larr; All projects</a><span>Snapshot of December 18, 2026. Built with Claude from public college and NFL data.</span></div><div id="dash-root"><meta name="dash-one-writer">
+</script></head><body><script>
+(() => {
+  const key = new URLSearchParams(location.search).get('league');
+  if (key === 'sf' || key === '1qb') {
+    window.deskLeague = key === 'sf' ? 'superflex' : '1qb';
+    window.deskTep = key === 'sf' ? 'on' : 'off';
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const a = document.getElementById('desk-return');
+    const sync = () => a.href = '../dynasty/#/' + (window.POSSTATE?.lg() === '1qb' ? '1qb' : 'sf') + '/draft';
+    sync();
+    document.addEventListener('click', sync);
+  });
+})();
+</script><div class="pub-bar"><a href="../">&larr; All projects</a><a id="desk-return" href="../dynasty/">Dynasty Desk</a><span>Snapshot of December 18, 2026. Built with Claude from public college and NFL data.</span></div><div id="dash-root"><meta name="dash-one-writer">
 <style>  .wr { display: flex; flex-direction: column; gap: var(--cds-gap-xl); color: var(--color-fg); font-family: var(--font-anthropic-sans); }
   .wr h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
   .wr h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
@@ -4891,6 +4905,7 @@ for (const [name, k] of [['rb-nfl-week', 'nfl_through_week'], ['rb-cfb-week', 'c
   // its own NFL results (held out by class, from its real NFL picks), what its players produced (over five seasons for
   // classes drafted by 2021, so far after that) and, for 2021 to 2025, FantasyPros' late-August rookie rankings
   const CLASSES = [BOARD, ...d3.range(LAST_DRAFTED, FIRST - 1, -1)];
+  if (window.deskLeague) { LG = window.deskLeague; TEP = window.deskTep; }
   let CLS = BOARD;
   const isPast = () => CLS !== BOARD;
   const clsWord = () => (isPast() ? `${CLS} class` : '2027 board');
@@ -5735,6 +5750,7 @@ for (const [name, k] of [['rb-nfl-week', 'nfl_through_week'], ['rb-cfb-week', 'c
   let LG = readLg();
   const readTep = () => { try { const v = localStorage.getItem('rk-tep'); if (v === 'on' || v === 'off') return v; } catch (e) { /* no storage */ } return 'on'; };
   let TEP = readTep();      // tight ends: catches at 1.00 (on, the superflex league's TE premium) or 0.5 (off)
+  if (window.deskLeague) { LG = window.deskLeague; TEP = window.deskTep; }
   window.POSSTATE = { lg: () => LG, tep: () => TEP };      // for classes.js
   const BOARD = '2027', FIRST = 50;
   const TIER_RANK = { 'Top 6': 5, 'Top 12': 4, 'Top 24': 3, 'Full season only': 2, None: 1 };

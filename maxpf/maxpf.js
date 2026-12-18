@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 
 async function getJSON(name) {
   const bust = `?v=${Math.floor(Date.now() / 300000)}`;
-  for (const base of [RAW, 'data/']) {
+  for (const base of (location.hostname === 'colinpating.github.io' && !location.search ? [RAW, 'data/'] : ['data/'])) {
     try {
       const r = await fetch(base + name + bust, { cache: 'no-store' });
       if (r.ok) return await r.json();
@@ -75,6 +75,9 @@ function you(el, block, me) {
 
 function render() {
   const L = state.latest.leagues[state.idx];
+  const key = L.slots?.includes('superflex') ? 'sf' : '1qb';
+  $('desk').href = '../dynasty/#/' + key + '/team';
+  $('rookies').href = '../nfl-prospect-model/?league=' + key + '#rookie-picks';
   const sw = $('switch');
   sw.hidden = state.latest.leagues.length < 2;
   sw.innerHTML = state.latest.leagues.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === state.idx}">${esc(x.name)}</button>`).join('');
@@ -516,7 +519,9 @@ function trend(L) {
     state.latest = latest; state.history = history || {};
     let saved = null;
     try { saved = localStorage.getItem(KEY); } catch (e) { /* no storage */ }
-    const k = latest.leagues.findIndex((x) => x.id === saved);
+    const key = new URLSearchParams(location.search).get('league');
+    const k = latest.leagues.findIndex(x => ['sf', '1qb'].includes(key)
+      ? (x.slots?.includes('superflex') ? 'sf' : '1qb') === key : x.id === saved);
     state.idx = k >= 0 ? k : 0;
     render();
   } catch (e) {
