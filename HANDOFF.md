@@ -1,5 +1,8 @@
 # Projects hub handoff
 
+## December 18 · Dynasty Desk
+Local `claude/dynasty-desk` pairs with both source branches of that name. Land the prospect builder and MaxPF before the hub. The trigger file is unchanged. Tuesday reads maxpf/desk.json beside it. Include the slim boards in the Wednesday prospect commit and use [the matching copy step](README.md#dynasty-desk). No scheduled workflow edits. The December 18 rerun, public boards and both leagues are staged together. Dollar and rebuild advice remain pending validation.
+
 ## Super Dynasty at 1.00 per TE catch · December 18, 2026
 
 Local review, `codex/sf-te-2028-rules` in all three projects. Redux matches MaxPF `5db9b4f`. The prospect snapshot uses its companion branch, with the TE switch linked to the selected league. Publish all three together. The MaxPF simulation is still dated December 16. Only the linked SF player prices and ladder in the next-season sell list were updated. Die Nasty data is unchanged. Neither draft rollover nor the locked forecast scorer was released.
