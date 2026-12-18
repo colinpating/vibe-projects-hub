@@ -13,3 +13,4 @@ Record changes to the published experience here. Keep model fitting results in t
 ## For a new change
 
 Record the question, source version, page, build date, evidence before and after, and the release decision. For a data change include a representative comparison and the checks for stale data. For a layout change include the viewports tested. Link the PR or workflow run and leave any outstanding verification in [HANDOFF.md](HANDOFF.md).
+| 2026-12-18 | Super Dynasty SF scoring review. Compared the public and preview prospect pages, [Redux](ktc-redux/index.html) and [MaxPF](maxpf/index.html) at 390 and 1280 px in Chromium. | Both leagues passed. Standard KTC SF prices, 22 dashboard datasets with per-source mock picks and annual streams excluded, synchronized TE rule controls, unchanged simulation and dates. |
