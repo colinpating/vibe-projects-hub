@@ -2,9 +2,9 @@
 
 ## Season rollover · December 18, 2026
 
-Local `codex/season-rollover` pairs with MaxPF’s branch of the same name. The tank table names the first undiscounted year from the league season. The current Redux HTML is byte-identical, so leave it and the snapshots in place. Copy only the verified page produced by the first approved post-scoring refresh. Hold for January 6 scoring and Colin’s approval. Land MaxPF first.
+Draft [#17](https://github.com/colinpating/vibe-projects-hub/pull/17) now includes main through [#18](https://github.com/colinpating/vibe-projects-hub/pull/18) in the local branch. Keep #18's annual prices, snapshots and generated pages. The tank label still derives the first discounted year from the league season. Land [MaxPF #27](https://github.com/colinpating/MaxPF/pull/27) first, after the January 6 scoring and Colin’s approval. No publication in this check.
 
-Checked the December 16 snapshot against history and both leagues against the source values in Chromium at 390 and 1280 pixels. A simulated 2027 opener showed the 2028 discount base in both leagues. Node syntax passed. No data, page snapshot or schedule changed.
+Rechecked MaxPF syntax and both league values against the December 16 snapshot and a simulated 2027 opener, with Chromium at 390 and 1280 pixels. Links, labels, navigation and console passed. The Redux page matches the engine snapshot.
 
 ## MaxPF · December 18, 2026
 
