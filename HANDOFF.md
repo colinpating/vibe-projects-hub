@@ -1,12 +1,8 @@
 # Projects hub handoff
 
-## Prospect trade prices · December 18, 2026
+## Prospect pricing review · December 18, 2026
 
-Local `codex/prospect-par` from `fe9487c`, ready for review. After approval, land the prospect source and MaxPF `d7b70f5` before the hub. No release or workflow change. Keep [rollover #17](https://github.com/colinpating/vibe-projects-hub/pull/17) separate and refresh the generated copies from the approved engine if inputs move. Preserve any newer simulation.
-
-The December 18 public board adds Trade PAR, with no new player rows or individual mock picks. The two league prices and two corrected replay observations changed. The 22 datasets were checked against source and previous public rows. Redux matches MaxPF HTML blob `d951d7a`. Its Week 14 snapshot uses December 16 rosters, December 17 KTC lists and the existing veteran forecasts. The saved simulation keeps the manager’s prior draft rankings. Rejoining Redux changed only Adam Randall’s two later-value fields. The draft report and the trade check have different purposes.
-
-Prospect preview and hub tabs, board prices, Redux trades and MaxPF league views passed locally at 390 and 1280 px. Both leagues have 12 current and next-season rows without errors. History ends at the simulation timestamp. Verify the deployed version only after an approved release.
+Withdraw the proposed split between trade and draft prices. Local `codex/prospect-par` restores all three snapshots byte for byte to `fe9487c`. No publication or workflow change. Keep rollover #17 separate. The original December 16 prospect and MaxPF snapshots and December 17 Redux page passed local checks at 390 and 1280 px in both formats.
 
 ## MaxPF · December 18, 2026
 
