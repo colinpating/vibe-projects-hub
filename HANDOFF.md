@@ -1,8 +1,10 @@
 # Projects hub handoff
 
-## Prospect pricing review · December 18, 2026
+## Annual prospect pricing · December 18, 2026
 
-Withdraw the proposed split between trade and draft prices. Local `codex/prospect-par` restores all three snapshots byte for byte to `fe9487c`. No publication or workflow change. Keep rollover #17 separate. The original December 16 prospect and MaxPF snapshots and December 17 Redux page passed local checks at 390 and 1280 px in both formats.
+Local `codex/prospect-par` prepares the [prospect board](nfl-prospect-model/index.html), [Redux](ktc-redux/index.html) and two later-value annotations in the [MaxPF snapshot](maxpf/data/latest.json). Nothing published. The December 16 simulation used the older draft order and stays dated to that run. December 18 Redux uses Week 14, December 16 rosters and December 17 market values. Both formats passed at 390 and 1280 px. Redux matches the engine HTML blob `1129c6d`. All 22 prospect datasets passed the export check with no additional rows or private inputs.
+
+After approval update the source first, then MaxPF `6d232f1`, then this branch. Rebuild on fresh data. Preserve newer simulations and recheck the tank annotations. Coordinate any date and template overlap with rollover drafts MaxPF #27 and hub #17. Verify the deployed pages after release. No workflow changes.
 
 ## MaxPF · December 18, 2026
 
