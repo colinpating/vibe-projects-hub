@@ -74,6 +74,11 @@ function you(el, block, me) {
     + `<th scope="col">Exp pick</th><th scope="col">Pick 1</th><th scope="col">Top 3</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+// Keep saved title forecasts in their original units until a new simulation uses payout prices.
+function boardValue(L, x) {
+  return (100 * x).toFixed(1) + (L.board_unit === 'payout37' ? '' : '%');
+}
+
 function render() {
   const L = state.latest.leagues[state.idx];
   const key = L.slots?.includes('superflex') ? 'sf' : '1qb';
@@ -156,8 +161,11 @@ function render() {
   $('forme-sub').textContent = FM.length
     ? `What each rookie would add to ${L.teams[L.me]}'s ${L.season + 1} title odds and MaxPF if you drafted him, given your roster `
       + `(with no rookie: ${pct(F.title0)} and ${num(F.maxpf0)}). His first season comes from his position and projected NFL draft `
-      + 'range, so players in the same range tie. Model, 5 yrs is the title odds the NFL prospect model gives him on an average '
-      + 'team over his first five seasons, each after the first counting 8% less (10% is a tenth of a title), for comparison.'
+      + 'range, so players in the same range tie. '
+      + (L.board_unit === 'payout37'
+        ? 'Model, 5 yrs is discounted payout value for an average team over five seasons. One point is $37.'
+        : 'Model, 5 yrs is the title odds the NFL prospect model gives him on an average '
+      + 'team over his first five seasons, each after the first counting 8% less (10% is a tenth of a title), for comparison.')
     : '';
   if (FM.length) {
     table($('forme-table'), [
@@ -168,7 +176,7 @@ function render() {
       { h: 'Title odds', f: (r) => (tiny(r.title) ? '<span class="muted">≈0</span>'
         : `${r.title < 0 ? '−' : '+'}${Math.abs(r.title * 100).toFixed(1)}%`) },
       { h: 'MaxPF', f: (r) => signed(r.maxpf) },
-      { h: 'Model, 5 yrs', f: (r) => (r.model_title != null ? `${(100 * r.model_title).toFixed(1)}%` : r.model == null ? '—' : num(r.model)) },
+      { h: 'Model, 5 yrs', f: (r) => (r.model_title != null ? boardValue(L, r.model_title) : r.model == null ? '—' : num(r.model)) },
     ], FM, -1);
   } else {
     $('forme-table').innerHTML = '';
@@ -206,7 +214,8 @@ function board(L) {
   const T = L.teams.length;
   const hasTradeBack = B.picks.some((p) => p.fav_if_available);
   $('board-sub').textContent = `In ${B.n.toLocaleString('en-US')} simulations of the ${B.season} draft, you take the highest remaining `
-    + "five-year title value for your league. Each season after the first counts 8% less. Other teams follow public rankings with some variation. "
+    + (L.board_unit === 'payout37' ? 'five-year payout value for your league. One point is $37. ' : 'five-year title value for your league. ')
+    + "Each season after the first counts 8% less. Other teams follow public rankings with some variation. "
     + "Usually goes and 80% there by assume everyone follows those rankings."
     + (hasTradeBack ? " Trade-back odds keep the picks already made and assume the intervening picks follow public rankings." : '');
   $('board-picks').innerHTML = B.picks.map((P) => {
@@ -226,11 +235,11 @@ function board(L) {
       if (up) bits.push(`The model ranks <b>${esc(up.player)}</b> No. ${up.model_rank}. He reaches this pick in ${pct(up.avail)} of drafts.`);
     }
     const rows = P.rows.map((r) => `<tr class="${r.player === P.fav ? 'fav' : ''}"><td>${esc(r.player)} <span class="muted">${esc(r.pos)}</span></td>`
-      + `<td>No. ${r.model_rank ?? '—'}</td><td>${r.model_title != null ? `${(100 * r.model_title).toFixed(1)}%` : '—'}</td>`
+      + `<td>No. ${r.model_rank ?? '—'}</td><td>${r.model_title != null ? boardValue(L, r.model_title) : '—'}</td>`
       + `<td>No. ${r.consensus}</td><td>${esc(r.goes)}</td><td>${esc(r.sure)}</td><td>${pct(r.avail)}</td><td>${pct(r.took)}</td></tr>`).join('');
     const head = `<div class="pk-head"><b>${overall(P.exp, T)}</b><span>${P.own ? 'Your own' : `${esc(P.from)}&rsquo;s`} ${ROUND[P.round] || `${P.round}th`}</span>`
       + `<span class="muted">lands ${esc(P.range[0])}${P.range[1] !== P.range[0] ? `&ndash;${esc(P.range[1])}` : ''}</span></div>`;
-    const tbl = '<div class="tablewrap"><table><thead><tr><th scope="col">Player</th><th scope="col">Model</th><th scope="col">Title odds</th>'
+    const tbl = '<div class="tablewrap"><table><thead><tr><th scope="col">Player</th><th scope="col">Model</th><th scope="col">' + (L.board_unit === 'payout37' ? 'Value points' : 'Title odds') + '</th>'
       + '<th scope="col">Consensus</th><th scope="col">Usually goes</th><th scope="col">80% there by</th><th scope="col">At your pick</th>'
       + `<th scope="col">You take him</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     const inner = `${head}<p class="sub">${bits.join(' ')}</p>${tbl}`;
@@ -311,6 +320,7 @@ function tank(L, which) {
       + `<td class="${noise(r) ? 'muted' : ''}">${pm(r.net, r.net_se)}</td><td>${r.later != null ? f1(r.later) : '—'}</td></tr>`).join('');
     out.push('<p class="sub">Each row shows one sale. Players who cost your real lineup the least per point of MaxPF come first. '
       + `Pick value shows how much your ${K.season} picks gain in KTC Redux value points, discounted at 8% annually after 2027. `
+      + (L.board_unit === 'payout37' ? 'Pick values include all prizes. The cost counts only the chance of first place, at $37 per percentage point. ' : '')
       + `Title odds show the change ${when} in percentage points. The ± range is twice the simulation error. Nets within it are grey. `
       + `Later seasons shows the player&rsquo;s discounted value after ${which === 'now' ? 'this season' : yr}, `
       + 'which a fair return needs to cover.</p>'

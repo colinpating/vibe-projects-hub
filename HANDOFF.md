@@ -1,7 +1,8 @@
 # Projects hub handoff
 
-## December 18 · Dynasty Desk
-Local `claude/dynasty-desk` pairs with both source branches of that name. Land the prospect builder and MaxPF before the hub. The trigger file is unchanged. Tuesday reads maxpf/desk.json beside it. Include the slim boards in the Wednesday prospect commit and use [the matching copy step](README.md#dynasty-desk). No scheduled workflow edits. The December 18 rerun, public boards and both leagues are staged together. Dollar and rebuild advice remain pending validation.
+## December 19 · money-weighted Dynasty Desk
+
+Local `codex/moneyweighted` includes main a04837e. Both prospect boards and the public dashboard were generated together. The December 18 Week 14 simulation and historical board units are preserved. MaxPF tools/copy_redux.py copied the new page and all six Desk reports and rejoined the sale annotations. Regenerating the two MaxPF Desk files produced identical bytes. Recheck the [paired copy procedure](README.md#dynasty-desk) before publishing if the snapshot advances. Land prospect and MaxPF before this checkout. No push or workflow change.
 
 ## Super Dynasty at 1.00 per TE catch · December 18, 2026
 
