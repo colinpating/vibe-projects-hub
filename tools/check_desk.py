@@ -49,10 +49,25 @@ assert len(projects) == len({p["id"] for p in projects})
 assert sum(p.get("path") == "dynasty" for p in projects) == 1
 html = (ROOT / "nfl-prospect-model/index.html").read_text()
 tables = json.JSONDecoder().raw_decode(html.split("const FILES = ")[1])[0]
+display = json.JSONDecoder().raw_decode(html.split("window.PAYOUT_DISPLAY=")[1])[0]
+assert set(display) == set(IDS)
+drafted = {f"{r['draft_class']}-{int(r['pick'])}": r for pos in ("qb", "rb", "wr", "te")
+           for r in tables[pos + "_players"] if r.get("pick") and r["draft_class"] < 2027}
 assert len(tables) == 22 and all("picks" not in row for row in tables["rookie_mocks"])
 assert all(set(r) == {"stat", "adds", "lo", "hi", "players"} and isinstance(r["players"], int)
            for r in tables["qb_pff_tests"])
 for key in IDS:
+    extra = display[key]
+    assert set(extra) == {"week", "built", "flags", "blends", "levels"}
+    assert set(extra["levels"]) == {"QB", "RB", "WR", "TE"}
+    assert all(0 < x < 40 for x in extra["levels"].values())
+    assert 1 <= extra["week"] <= 18 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", extra["built"])
+    assert extra["blends"] and extra["blends"].keys() <= drafted.keys()
+    assert all(math.isfinite(n) and n >= 0 for n in extra["blends"].values())
+    for pick, flag in extra["flags"].items():
+        rb = drafted[pick]
+        assert rb in tables["rb_players"] and rb["draft_class"] in (2025, 2026)
+        assert flag == ("low" if rb["draft_round"] <= 3 else "high")
     board = chunk("nfl-prospect-model/board", key, 20000)
     assert set(board) == {"league", "season", "board", "snapshot", "schema", "consensus"}
     assert board["season"] == 2027 and len(board["board"]) >= 60
@@ -116,6 +131,21 @@ for key, lid in IDS.items():
         assert part["run"] == season["run"] and part["market"] == redux["ktc_asof"]
         assert part["built"] == redux["built"] and part["rosters"] == redux["asof"]
         assert part["discount"] == .08 and part["years"] == model["years"][:len(part["years"])] and 0 <= part["haircut"] < .1
+    assert cards["rbFlags"] == needs["rbFlags"] == trades["rbFlags"]
+    assert needs["levels"] == display[key]["levels"]
+    assert all(re.fullmatch(r"20[0-9]{2}-[0-9]{1,3}", k) and math.isfinite(v) and v >= 0
+               for k, v in needs["blends"].items())
+    # The scheduled prospect build can briefly predate the latest Redux copy.
+    if needs["built"] == display[key]["built"] and needs["week"] == display[key]["week"]:
+        assert {k:v for k,v in needs["blends"].items() if k in drafted} == display[key]["blends"]
+    for r in model["players"]:
+        if r.get("src") == "blend":
+            assert needs["blends"][f"{r['cls']}-{r['pick']}"] == r["t5"]
+    for name, flag in needs["rbFlags"].items():
+        player, = [p for p in model["players"] if p["n"] == name and p["p"] == "RB"]
+        assert flag in ("low", "high")
+        if player.get("src") == "blend":
+            assert display[key]["flags"][f"{player['cls']}-{player['pick']}"] == flag
     assert cards["lead"] == needs["needs"][str(len(cards["years"]))]["roles"][0]
     assert cards["trade"] == next(iter(trades["comparisons"]), None)
     assert cards["tiers"] == [{k: r[k] for k in ("n", "k", "t5", "gap")} for r in model["ktc_picks"]]

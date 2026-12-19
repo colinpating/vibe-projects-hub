@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 19 · Desk metrics
+
+Local `codex/desk-metrics` pairs the MaxPF export with the prospect dashboard. Stage the source changes and this snapshot together. The same six reports now supply RB flags and the blend display. Both slim boards, the legacy Redux page and the saved simulation are unchanged. See [refresh and browser checks](README.md#dynasty-desk). No deployment or workflow changes.
+
 ## December 19 · draft forecasts after NFL evidence
 
 Local `codex/prospect-blend` follows the published hybrid. Pair the Week 14 Redux page and all six Desk reports with the same MaxPF update. The saved simulation and draft prices remain fixed. Only linked comparison prices change in MaxPF data. The rebuilt public prospect dashboard was byte-identical. Publish the MaxPF source before this copy.

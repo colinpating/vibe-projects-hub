@@ -56,6 +56,20 @@ Then open `http://localhost:8000`.
 
 ## Dynasty Desk
 
+The source exports in `codex/desk-metrics` preserve the existing file list.
+Copy the paired MaxPF reports first for the initial build. Each report
+includes per-league RB cautions. Needs carries the live replacement levels
+and current blend prices by NFL class and overall pick. The public prospect
+builder includes a dated copy with its own RB classifications. Over HTTP
+the dashboard also checks the subsequent Wednesday Needs reports, keeping
+the old date if new prices cannot be read. Older fantasy comparisons are
+under Legacy. Trade PAR, payout points and dollars are separate units.
+
+Run `node tools/test_metrics.cjs` against the local preview in addition to
+the Desk checks. Set `METRIC_SCREENSHOTS` to a directory outside the hub
+to save both widths. The checks cover repeat league changes, TE prices,
+draft and current values, the three rounds, flag membership and links.
+
 Open `dynasty/#/sf/insights` or `dynasty/#/1qb/draft/6`. The league and tab
 are in the link. Only the preferred league is saved locally. All views,
 including cpdodger's roster strategy, are public by owner choice.

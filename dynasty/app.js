@@ -138,6 +138,7 @@ function cards() {
      ? ''
      : `<article class="draft">${tag('trades', closed() ? 'Example · Trades closed' : 'Trade comparison')}
  <h2>${trade.send} for ${trade.receive}?</h2>
+ ${rbNote(trade.send)}${rbNote(trade.receive)}
  ${big(num(trade.floor), 'minimum KTC return')}
  <p>After ${cost()} off for a quick sale, this return ${trade.get >= trade.floor ? 'meets' : 'misses'} your minimum.${trade.other < 0 ? ' Their lineup would get weaker.' : ''}</p>
  <div class="foot">${meta('trade')}${link('trades', 'Compare both sides')}</div></article>`
@@ -219,10 +220,31 @@ function evidence(id) {
   $('dialog').showModal();
   $('dialog').scrollTop = 0;
 }
-function quote(q) {
+// These cautions describe model errors in old draft classes. They never
+// enter the trade filter, market gap, minimum return or lineup calculation.
+function rbNote(name) {
+  const flag = d.rbFlags?.[name];
+  if (flag !== 'low' && flag !== 'high') return '';
+  const low = flag === 'low';
+  const study = 'https://github.com/colinpating/MaxPF/blob/ca41e5889898aacb2b92e93885afd8014dc7fb24/fit/';
+  const why = low
+    ? `Round 1–3 backs earned about ${sf ? '$87' : '$85'} more than projected in years 2–3.`
+    : `Strong late picks were priced ${sf ? '$64 high across 11 backs' : '$149 high across 7 backs'}. Small sample.`;
+  const range = low ? (sf ? '−$160 to −$12' : '−$166 to −$5') : (sf ? '−$57 to +$182' : '+$17 to +$290');
+  return `<details class="rb-note" data-flag="${flag}">
+    <summary><strong>${name} · ${low ? 'Model likely low' : 'Model may run high'}</strong>
+    <span>${why}</span></summary>
+    <p>Model caution only. Prices are unchanged. We compared Week 14 rookie prices with actual payouts in years 2–3 for the 2016–23 classes. The 95% range for price minus earnings was ${range}${low ? ' across 55 backs' : ''}.</p>
+    ${low ? '' : '<p>Round four or later, including undrafted players. At least eight games with recorded stats and positive total points above replacement through rookie Week 14 in this league.</p>'}
+    <p>Less certain entering year three. This doesn’t tell us what another team will pay.</p>
+    <a href="${study}rb_retention/RESULTS4.md#what-is-mispriced" target="_blank" rel="noopener">Price study ↗</a> ·
+    <a href="${study}market/rb_capital/RESULTS.md" target="_blank" rel="noopener">Draft history ↗</a></details>`;
+}
+function quote(q, showNotes = true) {
   return `<div class="panel"><h3>${q.partner}</h3>${row('Send ' + q.send, num(q.give))}${row('Get ' + q.receive, num(q.get))}
  <p>Adjusted KTC · Minimum ${num(q.floor)} after ${cost()} off</p>
  <div class="stats"><div><b class="big">${change(q.mine)}</b>Your lineup</div><div><b class="big">${change(q.other)}</b>Theirs</div></div>
+ ${showNotes ? rbNote(q.send) + rbNote(q.receive) : ''}
  ${q.status.some(Boolean) ? `<p class="note">${q.status.map((s, i) => (s ? `${i ? q.receive : q.send} · ${s}` : '')).join(' ')}</p>` : ''}</div>`;
 }
 function trades() {
@@ -237,13 +259,14 @@ function trades() {
  <section class="panel">${tag('trades', 'Market comparison')}
  <label>Send<select class="wide" id="send">${[...new Set(d.comparisons.map((x) => x.send))].map((n) => `<option ${q.send === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
  <label>Receive<select class="wide" id="target">${d.comparisons.map((x, i) => (x.send === q.send ? `<option value="${i}" ${i === swap ? 'selected' : ''}>${x.receive}</option>` : '')).join('')}</select></label>
+ ${rbNote(q.send)}${rbNote(q.receive)}
  ${row('KTC before adjustment', q.raw.map(num).join(' / '))}
  <h3>How do the prices compare?</h3>
  <p>Extra KTC points versus players with the same projected value. A minus sign means cheaper.</p>
  ${row('Send · ' + q.send, gap(q.gaps[0]))}${row('Get · ' + q.receive, gap(q.gaps[1]))}
  <p>After KTC’s adjustment, allow ${cost()} less for a quick sale. This swap ${q.get >= q.floor ? 'meets' : 'misses'} your minimum by ${num(Math.abs(q.get - q.floor))} points.</p>
  <p class="note">${closed() ? 'Trading is closed. Check again when it reopens.' : 'This is a price comparison only.'}</p></section>
- <section class="panel"><h2>Who gains over ${d.years.length} seasons?</h2>${quote(q)}
+ <section class="panel"><h2>Who gains over ${d.years.length} seasons?</h2>${quote(q, false)}
  <p>${q.mine < 0 && q.other < 0 ? 'Both lineups get weaker.' : q.other < 0 ? 'Their lineup gets weaker. They may want more.' : q.mine < 0 ? 'You give up more lineup value than you gain.' : 'Both lineups hold or improve at this price.'}</p>
  ${link('team', 'Check team needs')}</section></div>`)
   );
@@ -253,7 +276,7 @@ function fits(items, outgoing = false) {
     items
       .map(
         (x) =>
-          `<div class="fit">${row(x.name + ' · ' + x.pos, num(x.price) + ' KTC')}<small>${outgoing ? 'To' : 'From'} ${x.team} · ${outgoing ? 'They gain' : 'You gain'} ${x.gain.toFixed(2)} · ${outgoing ? 'You lose' : 'They lose'} ${x.loss.toFixed(2)}</small></div>`,
+          `<div class="fit">${row(x.name + ' · ' + x.pos, num(x.price) + ' KTC')}<small>${outgoing ? 'To' : 'From'} ${x.team} · ${outgoing ? 'They gain' : 'You gain'} ${x.gain.toFixed(2)} · ${outgoing ? 'You lose' : 'They lose'} ${x.loss.toFixed(2)}</small>${rbNote(x.name)}</div>`,
       )
       .join('') || '<p>No clear fit at this horizon.</p>'
   );
@@ -278,17 +301,17 @@ function team() {
  <p>Extra lineup points before trade costs, starting in ${d.years[0]}.</p>
  ${a.roles.map(([label, v]) => `<div><div class="row spread"><span>${roles[label]}</span><strong>${change(v)}</strong></div><div class="bar"><i style="width:${(100 * v) / (a.roles[0][1] || 1)}%"></i></div></div>`).join('')}
  <h3>What could you spare?</h3><p>Lineup points lost if you move one player at a time.</p>
- ${a.depth.map(([n, v]) => row(n, v.toFixed(2))).join('') || '<p>No clear surplus.</p>'}</section>
+ ${a.depth.map(([n, v]) => row(n, v.toFixed(2)) + rbNote(n)).join('') || '<p>No clear surplus.</p>'}</section>
  <section class="panel">${tag('trades', closed() ? 'Examples · Trades closed' : 'Potential matches')}
  <h2>Who could help you?</h2><p>Lineup points gained and lost before any return. Prices are KTC before adjustments.</p>
  ${fits(a.incoming)}
  <h3>Who could use your depth?</h3>${fits(a.outgoing, true)}
  <h3>Swaps that help both lineups</h3><p>Lowest cost by position among close swaps that meet your minimum after ${cost()} off.</p>
- ${a.targets.map(quote).join('') || '<p>No qualifying player swap at this price.</p>'}
+ ${a.targets.map((q) => quote(q)).join('') || '<p>No qualifying player swap at this price.</p>'}
  <h3>Swaps using your depth</h3>${
    a.reverse
      .filter((x) => !a.targets.some((t) => x.send === t.send && x.receive === t.receive))
-     .map(quote)
+     .map((q) => quote(q))
      .join('') || '<p>No additional swaps meet both teams’ needs.</p>'
  }
  ${link('trades', 'Compare other trades')}</section></div>`
@@ -305,7 +328,7 @@ function draft() {
  <div id="answer" class="panel" aria-live="polite"></div><p>This board covers players in the consensus rankings. We skip anyone without a projection. Consensus through ${short(d.consensus)}, ${d.consensus.slice(0, 4)}.</p></section>
  <section class="panel"><div class="row spread"><h2>Off the board</h2><button class="reset">Reset order</button></div>
  <p>Tap a name to mark a player taken or available. Reset to consensus for this slot.</p>
- <div class="row spread"><small>Consensus · Player</small><small>Value points · Taken</small></div>
+ <div class="row spread"><small>Consensus · Player</small><small>Payout pts · Taken</small></div>
  <div id="feedback" aria-live="polite"></div><div class="list"></div></section></div>`;
 }
 
@@ -326,7 +349,7 @@ function board(reset) {
       ? `<h3>${delta > 0 ? 'Mark' : 'Restore'} ${Math.abs(delta)} more to match this slot.</h3>`
       : !choices.length
         ? 'No projections left. Reset the order to start again.'
-        : `<h2 id="best">${choices[0].n}</h2><em>Highest projection left</em>${choices.map((r) => row(r.n + ' · ' + r.p, r.v.toFixed(2))).join('')}<small>Five-year value points · ${d.snapshot}</small>`);
+        : `<h2 id="best">${choices[0].n}</h2><em>Highest projection left</em>${choices.map((r) => row(r.n + ' · ' + r.p, r.v.toFixed(2))).join('')}<small>Career-adjusted payout points · ${d.snapshot}<br>Five discounted seasons plus the adjustment for years 6–10. Each point is worth $37.</small>`);
   list.innerHTML = d.board
     .map(
       ([n, p, v], i) =>

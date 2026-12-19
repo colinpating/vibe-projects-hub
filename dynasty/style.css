@@ -872,3 +872,35 @@ dialog .subrow strong {
 .fit small {
   line-height: 1.6;
 }
+
+.rb-note {
+  border: 1px solid #674f32;
+  border-radius: 12px;
+  background: #29251f;
+  font-size: 13px;
+  color: #e6dac7;
+  padding: 11px 13px;
+  line-height: 1.5;
+}
+.rb-note summary {
+  cursor: pointer;
+  color: #ffd193;
+}
+.rb-note summary span {
+  display: block;
+  margin-top: 3px;
+  color: #efe4d2;
+}
+.rb-note p {
+  font-size: inherit;
+  color: inherit;
+  margin: 9px 0;
+}
+.rb-note a {
+  color: #acd1ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fit .rb-note {
+  margin-top: 9px;
+}
