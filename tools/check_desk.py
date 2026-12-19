@@ -111,7 +111,9 @@ if options.prospects_only:
 sys.path.insert(0,str(ROOT/"tools"))
 sys.dont_write_bytecode=True
 from trade_study import sync
+from position_study import sync as check_positions
 sync()
+check_positions()
 redux = json.loads((ROOT / "ktc-redux/index.html").read_text().split('id="data">')[1].split("</script>")[0])
 lineup = (ROOT / "ktc-redux/lineup.js").read_text()
 assert "function teamValue(" in lineup and lineup in (ROOT / "ktc-redux/index.html").read_text()

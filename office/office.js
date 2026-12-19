@@ -81,6 +81,7 @@
   toggle.addEventListener('click', () => {
     paint(theme === 'light' ? 'dark' : 'light');
     sync(current, true);
+    document.dispatchEvent(new CustomEvent('office-theme', { detail: theme }));
   });
   function active(tab) {
     bar.querySelectorAll('[data-tab]').forEach((a) => {

@@ -34,6 +34,11 @@ function read(path) {
 async function load(k, section, view) {
   const tab = (dir, file) => read('../' + dir + '/' + file + '-' + k + '.json');
   const market = (file) => tab('ktc-redux', file);
+  if (section === 'insights' && view === 'positions') {
+    const [history, ui] = await Promise.all([tab('dynasty', 'positional'), import('./positions.mjs')]);
+    if (history.format !== k) throw Error('Position study format mismatch');
+    return { priceStudy: history, ui };
+  }
   if (section === 'insights') return { research: await tab('dynasty', 'research') };
   if (section === 'trades' && view === 'history') return { study: await tab('dynasty', 'trades') };
   const [v, c, s, board, deals, latest] = await Promise.all([
@@ -104,7 +109,7 @@ async function load(k, section, view) {
   return model;
 }
 function sourceNote() {
-  if (data.study || data.research) return '';
+  if (data.study || data.research || data.priceStudy) return '';
   const labels = [];
   if (data.market !== data.built) labels.push('KTC ' + shortDate(data.market));
   if (data.rosters !== data.built) labels.push('Rosters ' + shortDate(data.rosters));
@@ -1285,6 +1290,7 @@ function teamSheet(o) {
   );
 }
 function insights() {
+  if (data.priceStudy) return title('Position prices') + '<div id="prices"></div>';
   const confirmed = data.research.leads.filter((x) => ['Medium', 'High'].includes(x.grade)),
     leads = data.research.leads.filter((x) => !confirmed.includes(x));
   const card = (x) =>
@@ -1303,6 +1309,7 @@ function insights() {
     '</span></div></article>';
   return (
     title('Insights', data.research.asof) +
+    head('Market history', link('insights/positions', 'Position prices')) +
     head('Medium and high confidence') +
     (confirmed.map(card).join('') || hint('No result has cleared this bar in your league.')) +
     head('Leads we’re testing', leads.length + ' leads') +
@@ -1365,6 +1372,7 @@ function render(top = false) {
     sourceNote() +
     { desk, players, trades: trade, draft, league, insights }[page]() +
     (more ? hint(fullLink(...more)) : '');
+  if (data.priceStudy) data.ui.mount($('#prices'), data.priceStudy);
   document.title = $('h1').textContent + ' | Dynasty Desk';
   if (top) {
     window.scrollTo(0, 0);
@@ -1384,7 +1392,7 @@ async function route() {
     history.replaceState(null, '', '#' + k);
   }
   page = sections.includes(k) ? k : 'desk';
-  sub = { trades: ['finder', 'history'], draft: ['rookies', 'values'], league: ['window', 'standings'] }[
+  sub = { insights: ['positions'], trades: ['finder', 'history'], draft: ['rookies', 'values'], league: ['window', 'standings'] }[
     page
   ]?.includes(v)
     ? v
@@ -1399,7 +1407,7 @@ async function route() {
     if (version !== ticket) return;
     init(leagueKey, model);
     if (['trades', 'draft'].includes(page)) state[page] = 0;
-    date = model.study
+    date = model.priceStudy ? shortDate(model.priceStudy.asOf) : model.study
       ? shortDate(model.study.asOf)
       : model.research?.asof ||
         (page === 'league' && model.season
