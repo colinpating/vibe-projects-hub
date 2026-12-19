@@ -5,12 +5,28 @@ const { chromium } = require('playwright');
 const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
 const stamp = require('../maxpf/data/latest.json').generated;
 const pages = {
-  projects: '.project',
   desk: '.home',
   trades: '#list tbody tr',
   season: '#now-table tbody tr',
   prospects: '#rookie .mp-entry',
 };
+// The general landing page has its own data, dates and theme. Verify its
+// production links before redirecting just the football destinations locally.
+const projects = require('../data/projects.json');
+const production = 'https://colinpating.github.io/vibe-projects-hub/';
+async function checkProjects(page) {
+  await page.waitForSelector('.project');
+  assert.equal(await page.textContent('h1'), 'Projects');
+  assert.equal(await page.locator('[data-office], #theme, #league').count(), 0);
+  assert.equal(await page.locator('.group').count(), new Set(projects.map((p) => p.group)).size);
+  const links = await page.locator('.project').evaluateAll((nodes) => nodes.map((a) => a.href));
+  assert.deepEqual(links.sort(), projects.map((p) => p.url).sort());
+  assert.match(
+    await page.locator('#group-fantasy-football + ul .project-meta').first().innerText(),
+    /20\d\d/,
+  );
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+}
 async function check(page, dest, key) {
   await page.waitForSelector(pages[dest]);
   assert.equal(await page.locator('[data-office]').getAttribute('data-office'), dest);
@@ -58,6 +74,13 @@ async function check(page, dest, key) {
         return r.fulfill({ json: [] });
       });
       await page.route('https://cdn.jsdelivr.net/**', (r) => r.fulfill({ status: 204, body: '' }));
+      await page.route('https://fonts.googleapis.com/**', (r) =>
+        r.fulfill({ contentType: 'text/css', body: '' }),
+      );
+      await page.route(production + '**', (r) => {
+        const path = r.request().url().slice(production.length);
+        return r.fulfill({ status: 302, headers: { location: root + path } });
+      });
       if (width === 390)
         await page.addInitScript(() => {
           Object.defineProperty(window, 'localStorage', {
@@ -67,37 +90,36 @@ async function check(page, dest, key) {
           });
         });
       await page.goto(root);
-      await check(page, 'projects', 'sf');
-      assert.equal(await page.locator('.project').count(), require('../data/projects.json').length);
-      assert.equal(await page.locator('.group').count(), 3);
-      assert.match(
-        await page.locator('#group-fantasy-football + ul .project-meta').first().innerText(),
-        /20\d\d/,
-      );
+      await checkProjects(page);
+      await page.waitForLoadState('networkidle');
       for (const path of ['dynasty', 'maxpf', 'ktc-redux', 'nfl-prospect-model'])
         assert(queries.includes(path));
+      await page.click('.project[href*="/dynasty/"]');
+      await check(page, 'desk', 'sf');
       await page.selectOption('#league', '1qb');
       for (const theme of ['light', 'dark', 'light']) {
         await page.click('#theme');
-        const cards = await page.locator('.project[href*="league="]').evaluateAll(nodes => nodes.map(a => a.href));
-        assert.equal(cards.length, 4);
-        for (const href of cards) {
-          const query = new URL(href).searchParams;
-          assert.equal(query.get('theme'), theme);
-          assert.equal(query.get('league'), '1qb');
-        }
+        assert.equal(await page.getAttribute('html', 'data-theme'), theme);
+        const href = await page.locator('[data-dest="projects"]').evaluate((a) => a.href);
+        assert.equal(new URL(href).searchParams.get('theme'), theme);
+        assert.equal(new URL(href).searchParams.get('league'), '1qb');
       }
-      await page.click('.project[href*="/dynasty/"]');
-      assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-      await check(page, 'desk', '1qb');
       for (const dest of ['prospects', 'season', 'trades', 'desk']) {
         await page.click('[data-dest="projects"]');
-        await check(page, 'projects', '1qb');
-        const path = { prospects: 'nfl-prospect-model', season: 'maxpf', trades: 'ktc-redux', desk: 'dynasty' }[
-          dest
-        ];
+        await checkProjects(page);
+        const path = {
+          prospects: 'nfl-prospect-model',
+          season: 'maxpf',
+          trades: 'ktc-redux',
+          desk: 'dynasty',
+        }[dest];
         await page.click('.project[href*="/' + path + '/"]');
+        // Project links have no Desk params. With storage disabled these
+        // default to SF. Check explicit links independently in both cases.
+        await check(page, dest, width === 390 ? 'sf' : '1qb');
+        await page.goto(root + path + '/?league=1qb&theme=light');
         await check(page, dest, '1qb');
+        assert.equal(await page.getAttribute('html', 'data-theme'), 'light');
         await page.selectOption('#league', 'sf');
 
         await check(page, dest, 'sf');

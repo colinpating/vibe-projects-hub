@@ -884,8 +884,8 @@ function finder() {
 // Margins belong to the named receiving side. Preserve negative replay dollars.
 const categories = {
   consolidation: [
-    'Top asset',
-    'Package',
+    'One player or pick',
+    'Two or three',
     'One asset priced above each of the two or three assets on the other side.',
   ],
   picks: [
@@ -902,30 +902,34 @@ const categories = {
   ],
   rb: ['RBs', 'WRs', 'Only running backs for only wide receivers. No picks.'],
   contender: [
-    'Top third',
+    'Top third in standings',
     'Bottom third',
     'Standings at the time of the deal, after at least four full weeks.',
   ],
   drop: [
-    'Bought dip',
+    'Bought after drop',
     'Other side',
     'Only one side got a player whose DynastyProcess price fell at least 20% in 30 days. He had to start in the top 180.',
   ],
-  disagree: ['Model', 'Market', 'The first-season model and market prices favored opposite packages.'],
+  disagree: [
+    'Model favorite',
+    'Market favorite',
+    'The first-season model and market prices favored opposite packages.',
+  ],
 };
 const signedCash = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + val(Math.abs(x), 1);
 const range = (arr) => arr.map(signedCash).join(' to ');
 function completed() {
   const list = Object.entries(data.study.types).filter(([, r]) => r.n);
   return (
-    head('First full season', 'All provisional') +
+    head('Payouts in the first full season', 'Unconfirmed') +
     hint(
-      'Completed trades from ' +
+      'We replayed trades from ' +
         num(data.study.availability.pairedHistories) +
-        ' league histories, replayed under your rules. A future pick earns $0 until the rookie enters the NFL. One season favors immediate help.',
+        ' league histories under your rules. A plus means the first side earned more prize money. A future pick counts as $0 until its rookie enters the NFL. Resale and later seasons are excluded.',
     ) +
     table(
-      ['Side', 'Deals', 'Margin', '95% by season'],
+      ['Trade', 'Deals', 'Extra payout', '95% range'],
       list.map(([k, r]) =>
         row([
           action(categories[k][0] + '<small>vs ' + categories[k][1] + '</small>', 'study:' + k, 'text study'),
@@ -937,7 +941,7 @@ function completed() {
       'results',
     ) +
     hint(
-      'Margin is the first side minus the second. Tap for both payouts and ranges. A trade can count in several rows.',
+      'Extra payout is the average difference per trade. The range shows how it varied when we resampled seasons. Tap a trade type for both payouts. A trade can count in several rows.',
     ) +
     head('Anonymous deals', data.study.examples.length + ' examples') +
     data.study.examples
@@ -977,8 +981,8 @@ function studySheet(k) {
         ['First full season', a, b],
         [
           pair('Forecast', r.sides.first),
-          pair('Replay', r.sides.real),
-          row(['Net margin', signedCash(r.margin), signedCash(-r.margin)]),
+          pair('Replay payout', r.sides.real),
+          row(['Extra payout', signedCash(r.margin), signedCash(-r.margin)]),
         ],
       ) +
       hint(
@@ -987,7 +991,7 @@ function studySheet(k) {
           '%, counting ties as half. Dollars estimate extra prizes from the assets under your rules. They exclude trading costs and later deals.',
       ) +
       table(
-        ['95% ranges', 'First side’s margin'],
+        ['95% ranges', 'First side’s extra payout'],
         [
           ['Season', r.season95],
           ['League', r.league95],
@@ -999,7 +1003,7 @@ function studySheet(k) {
       ) +
       (k === 'picks' && r.entered?.n
         ? hint(
-            'If all picks were entering the NFL by that season, the margin was ' +
+            'If all picks were entering the NFL by that season, the extra payout was ' +
               signedCash(r.entered.margin) +
               ' across ' +
               r.entered.n +
@@ -1289,72 +1293,149 @@ function teamSheet(o) {
       '</div>',
   );
 }
+// The dollar net is descriptive. Evidence retains both original tests and ranges.
+const delta = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(2);
+const bounds = (a, format) => a.map(format).join(' to ');
+const band = (a) => bounds(a, (x) => (Math.abs(x) < 1 ? delta(x) : (x > 0 ? '+' : '−') + usd(Math.abs(x))));
+const isPair = (l) => l.id === 'H1' || l.id === 'H3';
+function sample(l) {
+  const noun = isPair(l) ? 'comparisons' : l.month === 'August' ? 'player seasons' : 'pick slots';
+  return (
+    esc(l.month.slice(0, 3)) + ' ' + esc(l.period) + ' · ' +
+    l.payout.n + ' ' + noun + ' for prizes, ' + l.market.n + ' for resale'
+  );
+}
+function leadNumbers(l) {
+  const pick = l.month !== 'August';
+  const first = isPair(l)
+    ? 'Payout that NFL season'
+    : pick
+      ? 'Rookie payout after cost'
+      : 'That season’s payout after cost';
+  const amount = (label, number, interval) =>
+    '<p>' +
+    label +
+    ' <b>' +
+    delta(number) +
+    '</b><br><small>95% range by season ' +
+    band(interval) +
+    '</small></p>';
+  return (
+    (pick ? '<p><b>' + esc(l.month) + ' purchase</b></p>' : '') +
+    amount(first, l.payout.value, l.payout.seasons) +
+    amount('Trade value one year later', l.resale, l.range) +
+    '<p><b>Net ' +
+    delta(l.net) +
+    '</b></p><p><small>' +
+    sample(l) +
+    '</small></p>'
+  );
+}
 function insights() {
   if (data.priceStudy) return title('Position prices') + '<div id="prices"></div>';
-  const confirmed = data.research.leads.filter((x) => ['Medium', 'High'].includes(x.grade)),
-    leads = data.research.leads.filter((x) => !confirmed.includes(x));
-  const card = (x) =>
-    '<article class="lead"><h3>' +
-    esc(x.title) +
-    '</h3><p><b>' +
-    esc(x.value) +
-    '</b> ' +
-    esc(x.unit) +
-    '<span>' +
-    esc(x.grade) +
-    '</span></p><div>' +
-    action('Evidence', 'lead:' + data.research.leads.indexOf(x), 'text') +
-    '<span>Recheck ' +
-    esc(x.recheck) +
-    '</span></div></article>';
+  const leads = data.research.leads;
+  const card = (x, i) => {
+    const l = x.lines[0];
+    const comparison = isPair(l)
+      ? '<p>' +
+        usd(l.payout.sides[0]) +
+        ' in estimated prizes versus ' +
+        usd(l.payout.sides[1]) +
+        ' for ' +
+        (x.id === 'older' ? 'the younger option. Age is relative to each position.' : 'the other player.') +
+        ' Neither price was deducted.</p>'
+      : '';
+    return (
+      '<article class="lead"><h3>' +
+      esc(x.title) +
+      '</h3>' +
+      comparison +
+      x.lines.map(leadNumbers).join('') +
+      '<p><b>What it means</b><br>' +
+      esc(x.meaning) +
+      '</p>' +
+      '<p><small>Not confirmed yet. We’ll check 2026 payouts on Jan 31, 2027.</small></p>' +
+      '<div>' +
+      action('Evidence', 'lead:' + i, 'text') +
+      '</div></article>'
+    );
+  };
   return (
     title('Insights', data.research.asof) +
     head('Market history', link('insights/positions', 'Position prices')) +
-    head('Medium and high confidence') +
-    (confirmed.map(card).join('') || hint('No result has cleared this bar in your league.')) +
     head('Leads we’re testing', leads.length + ' leads') +
-    hint('Historical comparisons before trading costs. Resale changes use percentage points (pp).') +
+    hint(
+      'A plus means the group did better. Net adds the prize and resale differences before rounding. It doesn’t measure profit. “Market” means the top 180 players. “After cost” deducts one season’s share of the price from each side.',
+    ) +
     '<div class="leads">' +
-    batch(leads, 4).map(card).join('') +
-    '</div>' +
-    pager(leads.length, 4)
+    leads.map(card).join('') +
+    '</div>'
   );
 }
 function leadSheet(x) {
-  const market = x.claim === 'Market value';
-  openSheet(
-    esc(x.title),
-    '<div class="prose"><p><b>' +
-      esc(x.value) +
-      ' ' +
-      esc(x.unit) +
-      '</b> (' +
-      esc(x.grade) +
-      ')</p><p>' +
-      esc(x.detail) +
-      '</p><p>' +
-      esc(x.caveat) +
-      '</p><p>' +
-      (market
-        ? 'We compared the change in resale price over a year with the top 180 players.'
-        : 'We replayed a season with this league’s scoring and prizes.') +
-      ' ' +
-      (x.id.startsWith('prior-')
-        ? 'The two starting prices differed by at most 5%.'
-        : market
-          ? ''
-          : 'We subtracted the estimated purchase cost and compared the result with the top 180 players.') +
-      ' We removed trading costs after seeing the initial results.</p></div>' +
+  const percent = (n) => sign(n, 2) + '%';
+  function evidence(t, market) {
+    const format = market ? percent : delta;
+    return (
       table(
-        ['DynastyProcess', esc(x.period)],
+        [market ? 'Trade value over one year' : 'Season payouts', esc(t.grade)],
         [
-          row(['Sample', esc(x.count)]),
-          row(['Seasons with a gain', x.positive + ' of ' + x.years]),
-          row(['95% range by season', esc(x.seasons)]),
-          row(['95% range by player', esc(x.players)]),
+          row(['Original difference', format(t.value)]),
+          row(['95% range by season', bounds(t.seasons, format)]),
+          row(['95% range by player', bounds(t.players, format)]),
+          row(['Years with a gain', t.positive + ' of ' + t.years]),
         ],
+      ) + (t.context ? hint('Included for context. This result did not qualify as a separate lead.') : '')
+    );
+  }
+  function details(l) {
+    const [a, b] = l.payout.sides;
+    const how = isPair(l)
+      ? 'Prices were within 5%. We compared ' +
+        usd(a) +
+        ' and ' +
+        usd(b) +
+        ' in replay prizes. The trade test measured the change in their price gap as a percentage of the second player’s starting price.'
+      : 'We estimated one season’s cost from prices and the previous December’s forecasts. After that cost, this group earned ' +
+        delta(a) +
+        ' compared with ' +
+        delta(b) +
+        ' for the top 180. The average price change was ' +
+        percent(l.market.sides[0]) +
+        ' for this group and ' +
+        percent(l.market.sides[1]) +
+        ' for the top 180. The table shows the difference between those percentages.';
+    return (
+      head(esc(l.month) + ' prices', esc(l.period)) +
+      hint(sample(l) + '. ' + how) +
+      evidence(l.payout, false) +
+      evidence(l.market, true) +
+      hint(
+        'On the ' +
+          l.common +
+          ' observations with both results, the estimated net was ' +
+          delta(l.joint) +
+          '. Each line on the card uses all available results, even if the other measurement was missing.',
+      )
+    );
+  }
+  openSheet(
+    'How we compared them',
+    '<div class="prose"><h3>' +
+      esc(x.title) +
+      '</h3><p>' +
+      esc(x.detail) +
+      '</p></div>' +
+      x.lines.map(details).join('') +
+      hint(
+        'We replayed prizes under your league’s rules. Trade values are DynastyProcess quotes. A manager might offer less. We priced each change in market share at the opening date’s dollar rate before averaging, so an expensive player’s move counts more in dollars.',
       ) +
-      hint('Recheck ' + esc(x.recheck) + '. Drop the lead if it fails to repeat on new data.'),
+      hint(
+        'Each year counts equally. Ranges show how estimates varied when we resampled seasons or players. Grades apply to the original tests only. We removed trading costs after seeing the results.',
+      ) +
+      hint(
+        'Check 2026 payouts on Jan 31, 2027 and trade values on Aug 31, 2027. Drop the lead if new results fail to repeat it.',
+      ),
   );
 }
 function fullLink(dest, label) {

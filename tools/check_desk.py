@@ -111,9 +111,11 @@ if options.prospects_only:
 sys.path.insert(0,str(ROOT/"tools"))
 sys.dont_write_bytecode=True
 from trade_study import sync
+from research_study import sync as check_leads
 from position_study import sync as check_positions
 sync()
 check_positions()
+check_leads()
 redux = json.loads((ROOT / "ktc-redux/index.html").read_text().split('id="data">')[1].split("</script>")[0])
 lineup = (ROOT / "ktc-redux/lineup.js").read_text()
 assert "function teamValue(" in lineup and lineup in (ROOT / "ktc-redux/index.html").read_text()
@@ -205,10 +207,12 @@ for key, lid in IDS.items():
     assert research["leads"] and research["asof"]
     assert len({r["id"] for r in research["leads"]}) == len(research["leads"])
     for lead in research["leads"]:
-        assert lead["grade"] in {"Low", "Provisional"}
-        assert lead["claim"] in {"Winning", "Market value"}
-        assert all(lead[k] for k in ("caveat", "recheck", "value", "seasons", "players", "detail"))
-        assert 0 <= lead["positive"] <= lead["years"]
+        assert all(lead[k] for k in ("title", "meaning", "detail", "lines"))
+        for line in lead["lines"]:
+            for test in (line["payout"], line["market"]):
+                assert test["grade"] in {"Low", "Provisional"}
+                assert 0 <= test["positive"] <= test["years"] <= test["n"]
+                assert len(test["players"]) == len(test["seasons"]) == 2
     entry = shell + [f"ktc-redux/values-{key}.json", f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
     assert sum(map(size, entry)) <= 75000
     print(key, "cold bytes / gzip", sum((ROOT / f).stat().st_size for f in entry), sum(map(size, entry)),

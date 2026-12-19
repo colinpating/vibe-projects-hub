@@ -200,9 +200,31 @@ async function run() {
             await p.keyboard.press('Escape');
           }
           if (view === 'insights') {
-            await tap('.lead button');
-            assert.match(await p.innerText('dialog'), /95% range/);
-            await p.keyboard.press('Escape');
+            const { leads } = read('dynasty/research-' + key + '.json');
+            assert.equal(await p.locator('.lead').count(), leads.length);
+            const money = (n) => (n < 0 ? '−' : '+') + '$' + Math.abs(n).toFixed(2);
+            for (const [i, lead] of leads.entries()) {
+              const card = p.locator('.lead').nth(i);
+              assert.equal(await card.locator('h3').textContent(), lead.title);
+              const summary = await card.innerText();
+              assert.match(summary, /What it means/);
+              assert.match(summary, /Not confirmed yet/);
+              assert.doesNotMatch(summary, /per swap|average player|\bpp\b/);
+              for (const line of lead.lines) {
+                assert(summary.includes(money(line.payout.value)));
+                assert(summary.includes(money(line.resale)));
+                assert(summary.includes('Net ' + money(line.payout.value + line.resale)));
+              }
+              await card.locator('button').click();
+              const detail = await p.innerText('dialog');
+              assert.match(detail, /95% range by player/);
+              for (const line of lead.lines) {
+                assert(detail.includes(line.payout.grade) && detail.includes(line.market.grade));
+              }
+              assert(await p.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+              if (small) await audit(key + ' evidence ' + lead.id);
+              await p.keyboard.press('Escape');
+            }
           }
         }
         await tap('#theme');

@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## Dec 19 · Clearer Insights
+
+Local `codex/clear-insights` follows MaxPF `51e48e2`. [Desk research leads](README.md#desk-research-leads) now pair payout and resale results. Review with Colin before publishing. The front page stays separate. The office test checks the catalog and follows its published football links through a loopback redirect.
+
 ## December 19 position history
 
 Local `codex/positional-insights` adds [Position prices](dynasty/index.html#insights/positions) under Insights. Review the two source PRs first. Confirm the two aggregates with `python3 tools/position_study.py ../maxpf/fit/market/v2`. This is a December 18 study, independent of weekly player prices. The Projects cards now rebuild their links after a theme toggle, including with browser storage blocked. The two embedded dashboards changed only in the shared office script. Show Colin before publication.

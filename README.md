@@ -129,8 +129,18 @@ Each side receives the listed assets. The signed margin is the first side's simu
 
 The Insights page reads `dynasty/research-{sf,1qb}.json` independently of the trade study. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
 
-The checked-in data come from MaxPF `481903f`, under `fit/market/v2/no_cost`. The owner removed trading costs after reviewing the original research. Keep the disclosure and the study flag together. The separate offer calculator still uses its existing allowance. With those reviewed aggregates and the hub as working directory, run `python3 "$MAXPF/fit/market/v2/export_leads.py" "$PWD"`. Then run `python3 tools/check_desk.py` and the three browser checks above. The checks cover lead fields, grade and the evidence view. Do not roll review dates forward until another study is complete.
+MaxPF `51e48e2` combines the zero-cost results from `481903f` by subject. Prices for the two August comparisons were within 5%. The other comparisons deduct a one-season cost and use the top 180 players as the benchmark. Net adds the two differences before rounding. It has no separate grade. The owner removed trading costs after seeing results. The offer calculator retains its own allowance.
 
+Review MaxPF’s `fit/market/v2/no_cost/CLEAR.md` and both exports before updating the digests in `tools/research_study.py`. With `MAXPF` pointing to the paired worktree, run these from the hub.
+
+```sh
+python3 "$MAXPF/fit/market/v2/export_leads.py" --check
+python3 -I tools/research_study.py "$MAXPF/fit/market/v2" --copy
+python3 -I tools/research_study.py "$MAXPF/fit/market/v2"
+python3 -I tools/check_desk.py
+```
+
+Repeat the three browser checks above. The Desk check covers every lead, the net arithmetic, grades and the evidence view. Keep review dates fixed until the next study.
 
 ### Position history
 
