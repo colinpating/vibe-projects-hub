@@ -1,9 +1,9 @@
-// Run on a local preview with AXE_PATH, FONT_DIR and optionally POS_SHOTS.
+// Run on a local preview with AXE_PATH, optionally POS_SHOTS.
 const { chromium } = require('playwright'),
   assert = require('node:assert/strict'),
   path = require('node:path');
 const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
-const { AXE_PATH, FONT_DIR, POS_SHOTS } = process.env;
+const { AXE_PATH, POS_SHOTS } = process.env;
 async function main() {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   const errors = [];
@@ -21,14 +21,9 @@ async function main() {
         p.on('console', (m) => {
           if (['error', 'warning'].includes(m.type())) errors.push(m.text());
         });
-        if (FONT_DIR)
-          await p.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/@fontsource\//, (r) =>
-            r.fulfill({
-              path: path.join(FONT_DIR, path.basename(r.request().url())),
-              headers: { 'access-control-allow-origin': '*' },
-              contentType: 'font/woff2',
-            }),
-          );
+        p.on('request', r => {
+          if (r.resourceType() === 'font') errors.push('Unexpected font request ' + r.url());
+        });
         await p.goto(base + 'dynasty/?league=' + lg + '&theme=dark#insights');
         await p.click('a[href="#insights/positions"]');
         await p.waitForSelector('#prices svg path');

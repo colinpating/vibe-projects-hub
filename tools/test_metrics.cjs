@@ -24,19 +24,9 @@ async function fits(page) {
         hasTouch: width < 500,
       });
       page.setDefaultTimeout(6500);
-      // For offline checks, serve the same Fontsource WOFF2s from a local cache.
-      if (process.env.FONT_DIR) {
-        await page.route('https://cdn.jsdelivr.net/npm/@fontsource/**', (r) =>
-          r.fulfill({
-            path: require('node:path').join(
-              process.env.FONT_DIR,
-              new URL(r.request().url()).pathname.split('/').pop(),
-            ),
-            headers: { 'access-control-allow-origin': '*' },
-            contentType: 'font/woff2',
-          }),
-        );
-      }
+      page.on('request', r => {
+          if (r.resourceType() === 'font') errors.push('Unexpected font request ' + r.url());
+        });
       page.on('pageerror', (e) => errors.push(String(e)));
       page.on('console', (m) => {
         if (m.type() === 'error') errors.push(m.text());
@@ -186,12 +176,12 @@ async function fits(page) {
           const index = trades.comparisons.findIndex((x) =>
             [x.send, x.receive].some((n) => trades.rbFlags[n] === kind),
           );
-          if (index < 0) continue;
+          if (index < 0 && !Object.values(trades.rbFlags).includes(kind)) continue;
           const p = Object.keys(trades.rbFlags).find((n) => trades.rbFlags[n] === kind);
           await page.fill('#find', p);
           await page.locator('.identity').first().click();
           const note = page.locator('dialog .warning');
-          assert((await note.innerText()).includes(kind === 'low' ? 'Model likely low' : 'Model may run high'));
+          assert((await note.innerText()).includes(kind === 'low' ? 'Early-drafted RBs have sometimes beaten our forecasts' : 'Model may run high'));
           if (lg === 'sf') {
             await page.evaluate(() => document.activeElement.blur());
             await capture(page, 'desk-' + kind);

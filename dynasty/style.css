@@ -256,18 +256,17 @@ input[type='checkbox'] {
   align-items: center;
   min-height: 34px;
 }
-.wordmark,
 h1,
 h2,
 h3 {
-  font: 800 21px/1.12 var(--heading);
+  font: 700 17px/1.22 var(--heading);
   letter-spacing: 0;
 }
 h1 {
-  font-size: 25px;
+  font-size: 21px;
 }
 h3 {
-  font-size: 19px;
+  font-size: 15px;
 }
 b,
 strong {
@@ -499,7 +498,7 @@ tbody td {
   text-align: left;
 }
 .move b {
-  width: 57px;
+  width: 63px;
   font-weight: 500;
   color: var(--sub);
   flex-shrink: 0;
@@ -937,9 +936,6 @@ dialog::backdrop {
   .mast {
     gap: 7px;
   }
-  .wordmark {
-    font-size: 22px;
-  }
   #league {
     width: 35%;
     font-size: 12px;
@@ -996,14 +992,14 @@ dialog::backdrop {
     height: 60px;
   }
   h1 {
-    font-size: 29px;
+    font-size: 22px;
   }
   .tools {
     padding-top: 16px;
     gap: 12px;
   }
   .lead h3 {
-    font-size: 21px;
+    font-size: 16px;
   }
   .home figure {
     padding-block: 12px;
@@ -1102,7 +1098,7 @@ dialog::backdrop {
   }
   .section h2,
   figcaption h2 {
-    font-size: 24px;
+    font-size: 22px;
   }
   .home figure {
     padding-block: 12px 8px;
@@ -1174,13 +1170,13 @@ dialog::backdrop {
   font-weight: 600;
 }
 .home .hint {
-  padding: 7px var(--s) 9px;
+  padding: 4px var(--s) 5px;
 }
 .home figure {
-  padding-block: 5px;
+  padding-block: 2px;
 }
 .home .section {
-  min-height: 41px;
+  min-height: 38px;
 }
 .rank.rook thead th {
   padding-block: 7px;

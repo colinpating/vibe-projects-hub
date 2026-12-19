@@ -27,7 +27,7 @@ python3 tools/check_desk.py
 
 The two source repos keep byte-identical local copies for standalone builds. Commit those copies with their respective builders. Coordinate the two sources and the paired hub before another refresh. Routine data updates use their normal commands. The two builders inline their local assets. The copy step and public builder reject a mismatch with the destination hub. The hub-only check is `python3 tools/office.py --hub-only`.
 
-With a loopback preview running, run `node tools/test_office.cjs`, `node tools/test_desk.cjs` and `node tools/test_metrics.cjs`. Set `DESK_URL` to the base with a trailing slash. The office test also covers unavailable browser storage, missing GitHub metadata and system fonts. The metrics test accepts `FONT_DIR` pointing to a local cache of the six WOFF2 files named in the stylesheet.
+With a loopback preview running, run `node tools/test_office.cjs`, `node tools/test_desk.cjs` and `node tools/test_metrics.cjs`. Set `DESK_URL` to the base with a trailing slash. The office test also covers unavailable browser storage, missing GitHub metadata and system fonts. The football pages use system fonts. The Desk, metrics and position tests reject font downloads.
 
 ## Files
 - `index.html` - page structure
@@ -77,7 +77,7 @@ Then open `http://localhost:8000`.
 
 ## Dynasty Desk
 
-Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobile header links to Insights above five bottom tabs. All six sections share the desktop navigation. The league and theme persist when storage is available. The full tools keep their old URLs. Everything on Pages is public, including cpdodger's strategy. Other team labels follow sorted roster order.
+Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobile header links to Insights above five bottom tabs. All six sections share the desktop navigation. The league and theme persist when storage is available. The full tools keep their old URLs. Everything on Pages is public, including cpdodger's strategy. Colin approved Sleeper team and owner display names for Super Dynasty and Die Nasty only. Team names follow roster order, including historical odds. All other leagues in the trade study remain anonymous.
 
 | View | Data loaded as needed |
 | --- | --- |
@@ -85,7 +85,7 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 | Players | The same files, including the RB cautions and up to four prior KTC quotes. Current model estimates include the years-six-and-later adjustment. |
 | Trades | Shared Redux lineup and market calculations. Finder adds the one-for-one comparisons. Completed trades load a separate research export. |
 | Draft | Both years of picks and values. The selected league's board supplies public 2027 rankings. The pick scenario assumes earlier selections follow consensus. |
-| League | Full MaxPF snapshot on demand. The five-year lineup chart compares with the sixth-best rival, separately from the simulated odds. |
+| League | Full MaxPF snapshot on demand. Desk and League rank all 12 lineups for each season. A team sheet compares that lineup with its sixth-best rival. MaxPF simulates odds separately. |
 | Insights | Dated research leads and [Position prices](dynasty/index.html#insights/positions) with model, KTC and realized payout shares. No current trading rule clears the confirmation threshold. |
 
 ### Refresh ownership
@@ -93,7 +93,7 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 | Paths | Producer |
 | --- | --- |
 | `maxpf/data/{desk-sf,desk-1qb,latest,history}.json` | The existing Tuesday Action runs MaxPF's publisher. Keep the two-league allowlist in `maxpf/desk.json` alongside the unchanged config. |
-| `ktc-redux/{index.html,lineup.js}` and `{values,insights,needs,trades}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies live replacement levels and blend prices to Prospects. |
+| `ktc-redux/{index.html,lineup.js}` and `{values,insights,needs,trades}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
 | `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json}` | Wednesday prospect public builder. Commit all three together after the scoped check. |
 | `dynasty/positional-*.json` | Reviewed aggregate studies from MaxPF. Copy and verify as described below. |
 | `dynasty/trades-*.json`, `dynasty/research-*.json` | Separate reviewed studies. Keep their own dates. |
@@ -111,7 +111,7 @@ python3 -I tools/copy_redux.py "$HUB"
 )
 ```
 
-The full check compares the embedded prices, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files, excluding fonts. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for the three browser checks above. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
+The full check compares the embedded prices, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for the three browser checks above. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
 
 ### Trades that happened
 
@@ -127,10 +127,24 @@ Each side receives the listed assets. The signed margin is the first side's simu
 
 ## Desk research leads
 
-The Insights page reads `dynasty/research-{sf,1qb}.json` independently of the trade study. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
+Insights loads the compact `dynasty/research-{sf,1qb}.json` export. The close calls come from the lifetime comparisons. The position chart uses the default scoring and KTC rows from Position prices. The three completed-trade categories have the largest absolute first-season margins among categories with deals. The copy check verifies these summaries against the full studies.
 
-The checked-in data come from MaxPF `481903f`, under `fit/market/v2/no_cost`. The owner removed trading costs after reviewing the original research. Keep the disclosure and the study flag together. The separate offer calculator still uses its existing allowance. With those reviewed aggregates and the hub as working directory, run `python3 "$MAXPF/fit/market/v2/export_leads.py" "$PWD"`. Then run `python3 tools/check_desk.py` and the three browser checks above. The checks cover lead fields, grade and the evidence view. Do not roll review dates forward until another study is complete.
+For your team uses the selected league’s paired weekly Redux values and MaxPF summary. Matching players and picks come from the source export. A projected gap is model career dollars minus the mean for qualifying rivals within 5% of the KTC quote. These are current price comparisons. The older historical lead is never added to a forecast. For receivers, the example considers available price matches improving both the first season and the five-year lineup, then shows the best five-year result for the other side. It is an illustration, never an accepted offer. If the roster dates diverge, hide the personal rows until the next matching copy. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
 
+MaxPF `4756628` follows the lifetime plan committed at `62da855`. Each purchase is matched within 5% on a dated DynastyProcess board. Count replay prizes through 2025 and use the August 2026 market quote for remaining value. Discount both 8% per year to purchase and subtract each side’s own cost. The dollar gap is the difference between these choices. A negative comparison need not imply losing the entire price. The research assumes zero trading costs. The offer calculator retains its separate allowance.
+
+All seven cards remain provisional because seasons overlap previous work. The evidence view includes both types of 95% range, prizes alone, return per $100, influential players and related studies. Position prices show a separate December model comparison. Actual deals cover one full season only. Neither is a new lifetime confirmation.
+
+Review MaxPF’s `fit/market/v2/LIFETIME-RESULTS.md` and both exports before updating the digests in `tools/research_study.py`. With `MAXPF` pointing to the paired worktree, run these from the hub.
+
+```sh
+python3 "$MAXPF/fit/market/v2/export_leads.py" --check
+python3 -I tools/research_study.py "$MAXPF/fit/market/v2" --copy
+python3 -I tools/research_study.py "$MAXPF/fit/market/v2"
+python3 -I tools/check_desk.py
+```
+
+Repeat the three browser checks above. The Desk check covers every lead, the net arithmetic, grades and the evidence view. Keep review dates fixed until the next study.
 
 ### Position history
 
@@ -145,4 +159,4 @@ python3 tools/check_desk.py
 node tools/test_positions.cjs
 ```
 
-The browser check takes the same DESK_URL, AXE_PATH and FONT_DIR as the Desk test. POS_SHOTS optionally saves the 390 and 1280 px screenshots. Check both scoring scenarios, both formats, both themes and the return to Insights.
+The browser check takes the same DESK_URL, and AXE_PATH as the Desk test. POS_SHOTS optionally saves the 390 and 1280 px screenshots. Check both scoring scenarios, both formats, both themes and the return to Insights.
