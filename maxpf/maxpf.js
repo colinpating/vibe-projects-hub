@@ -163,7 +163,7 @@ function render() {
       + `(with no rookie: ${pct(F.title0)} and ${num(F.maxpf0)}). His first season comes from his position and projected NFL draft `
       + 'range, so players in the same range tie. '
       + (L.board_unit === 'payout37'
-        ? 'Model, 5 yrs is discounted payout value for an average team over five seasons. One point is $37.'
+        ? 'Model, 5 yrs starts with five discounted seasons of payouts in $37 units and adjusts for later earnings by age and position.'
         : 'Model, 5 yrs is the title odds the NFL prospect model gives him on an average '
       + 'team over his first five seasons, each after the first counting 8% less (10% is a tenth of a title), for comparison.')
     : '';
@@ -214,7 +214,7 @@ function board(L) {
   const T = L.teams.length;
   const hasTradeBack = B.picks.some((p) => p.fav_if_available);
   $('board-sub').textContent = `In ${B.n.toLocaleString('en-US')} simulations of the ${B.season} draft, you take the highest remaining `
-    + (L.board_unit === 'payout37' ? 'five-year payout value for your league. One point is $37. ' : 'five-year title value for your league. ')
+    + (L.board_unit === 'payout37' ? 'career-adjusted payout value for your league, based on five seasons in $37 units. ' : 'five-year title value for your league. ')
     + "Each season after the first counts 8% less. Other teams follow public rankings with some variation. "
     + "Usually goes and 80% there by assume everyone follows those rankings."
     + (hasTradeBack ? " Trade-back odds keep the picks already made and assume the intervening picks follow public rankings." : '');
