@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 19 · draft forecasts after NFL evidence
+
+Local `codex/prospect-blend` follows the published hybrid. Pair the Week 14 Redux page and all six Desk reports with the same MaxPF update. The saved simulation and draft prices remain fixed. Only linked comparison prices change in MaxPF data. The rebuilt public prospect dashboard was byte-identical. Publish the MaxPF source before this copy.
+
 ## December 19 · annual transitions and career prices
 
 Local `codex/longrun-final` pairs the four refreshed prospect datasets and both boards with the December 18 Week 14 Redux and Desk reports. Publish the prospect source and MaxPF first. The historical MaxPF simulation retains its original board and date. Only its linked tank figures use refreshed prices. Regenerate the paired copy if the source snapshot advances.
