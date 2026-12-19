@@ -260,6 +260,13 @@ function tank(L, which) {
   const blk = which === 'now' ? L.now : (L.next || {});
   const K = blk && blk.tank;
   const box = $(`${which}-tank`);
+  if (blk.pending_draft_prices === L.season + 1 && !K?.base) {
+    box.hidden = false;
+    $(`${which}-tank-h`).textContent = 'Tank comparison pending';
+    $(`${which}-tank-body`).textContent =
+      `The simulation needs ${L.season + 1} and ${L.season + 2} draft prices. Check back after MaxPF runs with the new Redux window.`;
+    return;
+  }
   if (!K || !K.base || L.me == null) { box.hidden = true; return; }
   box.hidden = false;
   const T = L.teams.length, B = K.base, lad = K.ladder || [], yr = K.season - 1;
@@ -319,7 +326,7 @@ function tank(L, which) {
 <td>${sg1(r.gain)}</td><td>${sg1(-r.lost)}</td>`
       + `<td class="${noise(r) ? 'muted' : ''}">${pm(r.net, r.net_se)}</td><td>${r.later != null ? f1(r.later) : '—'}</td></tr>`).join('');
     out.push('<p class="sub">Each row shows one sale. Players who cost your real lineup the least per point of MaxPF come first. '
-      + `Pick value shows how much your ${K.season} picks gain in KTC Redux value points, discounted at 8% annually after 2027. `
+      + `Pick value shows how much your ${K.season} picks gain in KTC Redux value points, discounted at 8% annually after ${Number(L.season) + 1}. `
       + (L.board_unit === 'payout37' ? 'Pick values include all prizes. The cost counts only the chance of first place, at $37 per percentage point. ' : '')
       + `Title odds show the change ${when} in percentage points. The ± range is twice the simulation error. Nets within it are grey. `
       + `Later seasons shows the player&rsquo;s discounted value after ${which === 'now' ? 'this season' : yr}, `

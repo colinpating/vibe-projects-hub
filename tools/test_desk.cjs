@@ -14,7 +14,7 @@ const errors = [];
         isMobile: width < 500,
         hasTouch: width < 500,
       });
-      page.setDefaultTimeout(9000);
+      page.setDefaultTimeout(Number(process.env.DESK_TIMEOUT || 9000));
       // Replay this release at its snapshot time even when testing an archived build.
       await page.clock.setFixedTime(new Date(read('maxpf/data/latest.json').generated));
       page.on('pageerror', (e) => errors.push(String(e)));
@@ -92,6 +92,11 @@ const errors = [];
           ['draft', '#best'],
         ]) {
           await page.click('nav a[href$="/' + tab + '"]');
+          if (tab === 'draft' && read('nfl-prospect-model/board-' + lg + '.json').season !== s.season + 1) {
+            assert((await page.innerText('#board-year')).includes(String(s.season + 1)));
+            assert.equal(await page.locator('.slot').count(), 0);
+            continue;
+          }
           await page.waitForSelector(selector);
           await check(tab);
           if (tab === 'trades') {
@@ -105,6 +110,7 @@ const errors = [];
             assert(await page.locator('#target').inputValue());
           } else if (tab === 'team') {
             const r = league.next.rows[league.me];
+            if (s.noRookieBoard) assert((await page.innerText('#app')).includes('Rookies are excluded'));
             for (let k of ['playoffs', 'title'])
               assert((await page.innerText('#app')).includes((100 * r[k]).toFixed(1) + '%'));
             for (const n of [1, 3, 5]) {
@@ -155,7 +161,11 @@ const errors = [];
               );
           }
           if (sel === '#switch') {
-            const selectors = ['#next-you', '#next-tank .yourline', '#next-tank tbody tr:first-child'];
+            const selectors = ['#next-you'];
+            if (league.next.pending_draft_prices) {
+              assert((await page.innerText('#next-tank-body')).includes(String(s.season + 2)));
+              assert.equal(await page.locator('#next-tank tbody').count(), 0);
+            } else selectors.push('#next-tank .yourline', '#next-tank tbody tr:first-child');
             for (const selector of selectors) {
               const txt = await page.locator(selector).first().textContent();
               for (const k of ['title', 'playoffs'])
@@ -171,6 +181,15 @@ const errors = [];
         }
         console.log('ok', width, lg);
       }
+      // A prior class cannot supply practice choices against next year's picks.
+      const season = read('maxpf/data/desk-1qb.json').season;
+      await page.route('**/board-1qb.json', (r) =>
+        r.fulfill({ json: { ...read('nfl-prospect-model/board-1qb.json'), season } }),
+      );
+      await page.click('nav a[href$="/draft"]');
+      assert((await page.innerText('#board-year')).includes(String(season + 1)));
+      assert.equal(await page.locator('.slot').count(), 0);
+      await page.unroute('**/board-1qb.json');
       await page.route('**/needs-1qb.json', async (r) => {
         let data = read('ktc-redux/needs-1qb.json');
         data.run = new Date(Date.parse(data.run) - 7 * 86400000).toISOString();
@@ -179,6 +198,19 @@ const errors = [];
       await page.click('nav a[href$="/team"]');
       await page.getByText(/Comparisons are paused/).waitFor();
       assert.equal(await page.locator('[data-h]').count(), 0);
+      // A Tuesday with a new season can land before the first Wednesday report.
+      await page.unroute('**/needs-1qb.json');
+      await page.route('**/insights-1qb.json', (r) => {
+        const old = read('ktc-redux/insights-1qb.json');
+        return r.fulfill({ json: { ...old, years: old.years.map((y) => y - 1) } });
+      });
+      await page.click('nav a[href$="/insights"]');
+      // Both the old team tab and the new insights tab can show the pause text.
+      await page.locator('article.hero').waitFor();
+      await page.getByText(/Comparisons are paused/).waitFor();
+      assert.equal(await page.locator('article.picks').count(), 0);
+      assert.equal(await page.locator('article.hero').count(), 1);
+      await page.unroute('**/insights-1qb.json');
       await page.route('**/desk-1qb.json', (r) =>
         r.fulfill({ json: { schema: 1, league: '1qb', failed: true } }),
       );
@@ -187,6 +219,11 @@ const errors = [];
       assert.equal(await page.locator('.slot').count(), 0);
       await page.unroute('**/desk-1qb.json');
       await page.click('#retry');
+      if (read('nfl-prospect-model/board-1qb.json').season !== season + 1) {
+        await page.waitForSelector('#board-year');
+        await page.close();
+        continue;
+      }
       await page.waitForSelector('#best');
       await page.route('**/board-sf.json', (r) =>
         r.fulfill({

@@ -264,7 +264,7 @@ function team() {
   return `<div class="top"><h1>My team</h1>${meta('needs')}</div>
  <section class="panel season">${tag('team', `cpdodger · ${season.season + 1} outlook`)}
  ${next ? `<div class="stats"><div><b class="big">${pct(next.playoffs)}</b>Playoffs</div><div><b class="big">${pct(next.title)}</b>Title</div></div>` : '<p>Next season is unavailable.</p>'}
- <p>MaxPF · ${short(season.run)} · With your draft picks, before trades. Payouts and rebuild advice are coming after validation.</p></section><br>
+ <p>MaxPF · ${short(season.run)} · ${season.noRookieBoard ? 'Rookies are excluded until the new board is available.' : 'With your draft picks, before trades.'} Payouts and rebuild advice are coming after validation.</p></section><br>
  ${
    !matched() || !a
      ? caution()
@@ -424,14 +424,20 @@ async function render() {
       }),
     ]);
     if (ticket !== revision) return;
-    if (
-      sim.failed ||
-      !sim.run ||
-      sim.run !== sim.attempted ||
-      (payload.season && payload.season !== sim.season + 1)
-    )
-      throw Error('No compatible report');
-    d = payload;
+    if (sim.failed || !sim.run || sim.run !== sim.attempted) throw Error('No compatible report');
+    if (page === 'draft' && payload.season !== sim.season + 1) {
+      $('.date').textContent = 'Waiting for the draft board';
+      $('#app').innerHTML =
+        '<section class="panel"><h1>Draft board pending</h1>' +
+        '<p id="board-year"></p><button class="button" id="retry">Retry</button></section>';
+      $('#board-year').textContent =
+        `Your picks are for ${sim.season + 1}. The available practice board covers ${payload.season}. Check back after the new class is published.`;
+      return;
+    }
+    const staleWindow = payload.years && payload.years[0] !== sim.season + 1;
+    if (staleWindow && page === 'trades') throw Error('Wrong price window');
+    // At the opener the Tuesday simulation can lead the first Wednesday price report.
+    d = staleWindow ? {} : payload;
     season = sim;
     swap = 0;
     horizon = d.years?.length;

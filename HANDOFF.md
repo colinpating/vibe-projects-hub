@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## Season rollover · December 19
+
+Local draft [#17](https://github.com/colinpating/vibe-projects-hub/pull/17) includes main 78accf6 (#23). Keep the December 18 simulation, dashboard, price files and history unchanged. Wait for the January 6 scoring and Colin’s approval. Land [MaxPF #27](https://github.com/colinpating/MaxPF/pull/27) before publishing this copy. No changes to the Tuesday action or the Wednesday schedules.
+
+Check the active Sleeper IDs and allowlists at renewal. A new season can reach MaxPF before Redux or a new board. Keep the projection dated and label omitted rookies. Withhold prior-year comparisons and practice choices. A missing price window leaves tank values pending until MaxPF runs again with new Redux prices. Follow the [paired refresh procedure](README.md#dynasty-desk).
+
 ## December 19 · draft forecasts after NFL evidence
 
 Local `codex/prospect-blend` follows the published hybrid. Pair the Week 14 Redux page and all six Desk reports with the same MaxPF update. The saved simulation and draft prices remain fixed. Only linked comparison prices change in MaxPF data. The rebuilt public prospect dashboard was byte-identical. Publish the MaxPF source before this copy.
@@ -14,7 +20,7 @@ Local `codex/moneyweighted` includes main a04837e. Both prospect boards and the 
 
 ## Super Dynasty at 1.00 per TE catch · December 18, 2026
 
-Local review, `codex/sf-te-2028-rules` in all three projects. Redux matches MaxPF `5db9b4f`. The prospect snapshot uses its companion branch, with the TE switch linked to the selected league. Publish all three together. The MaxPF simulation is still dated December 16. Only the linked SF player prices and ladder in the next-season sell list were updated. Die Nasty data is unchanged. Neither draft rollover nor the locked forecast scorer was released.
+Published with hub #19, MaxPF #31 and prospect #12. Redux matches MaxPF `5db9b4f`. The prospect snapshot uses its companion branch, with the TE switch linked to the selected league. The MaxPF simulation is still dated December 16. Only the linked SF player prices and ladder in the next-season sell list were updated. Die Nasty data is unchanged. Neither draft rollover nor the locked forecast scorer was released.
 
 ## Annual prospect pricing · December 18, 2026
 

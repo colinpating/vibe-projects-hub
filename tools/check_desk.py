@@ -34,7 +34,7 @@ def chunk(prefix, key, budget):
 # Scan whole shipped files, including inlined HTML, JS, CSS and all JSON.
 suspect = re.compile(rb'github_pat_|gh[pousr]_[\w]{20}|AKIA[0-9A-Z]{16}|Bearer [\w.-]{12}|'
                      rb'-----BEGIN [^\n]*PRIVATE KEY|claude\.ai/(?:artifact|chat)|'
-                     rb'api[_-]?key["\x27 ]*[:=] *["\x27][\w-]{12}|title_points_|dynasty_mocks_2027', re.I)
+                     rb'api[_-]?key["\x27 ]*[:=] *["\x27][\w-]{12}|title_points_|dynasty_mocks_\d{4}', re.I)
 files = [p for p in ROOT.rglob("*") if p.is_file() and p.relative_to(ROOT).parts[0] not in
          (".git", ".github", "tools", "_maxpf") and p.suffix != ".md"]
 for path in files:
@@ -55,7 +55,7 @@ assert all(set(r) == {"stat", "adds", "lo", "hi", "players"} and isinstance(r["p
 for key in IDS:
     board = chunk("nfl-prospect-model/board", key, 20000)
     assert set(board) == {"league", "season", "board", "snapshot", "schema", "consensus"}
-    assert board["season"] == 2027 and len(board["board"]) >= 60
+    assert board["season"] == max(r["cls"] for r in tables["rookie_mocks"]) and len(board["board"]) >= 60
     fmt = "superflex" if key == "sf" else "1qb"
     mocks = sorted((r for r in tables["rookie_mocks"] if r["format"] == fmt and r["cls"] == board["season"]),
                    key=lambda r: r["n"])
@@ -88,9 +88,22 @@ for key, lid in IDS.items():
     assert not lg["error"] and lg["updated"] == latest["generated"] == history[lid][-1]["at"]
     assert not any(k.endswith("_error") for d in (lg, lg["now"], lg["next"]) for k in d)
     assert "unavailable" not in str(lg["notes"]) + lg["next"]["note"]
-    assert lg["next"]["tank"]["ktc_asof"] == redux["built"]
+    if "pending_draft_prices" in lg["next"]:
+        assert lg["next"]["pending_draft_prices"] == lg["season"] + 1 and lg["next"]["tank"] == {}
+        print(key, "First simulation needs the new draft prices. Run MaxPF again after Redux.")
+    else:
+        assert lg["next"]["tank"]["ktc_asof"] == redux["built"]
+        assert lg["next"]["tank"]["season"] == lg["season"] + 2
     season = chunk("maxpf/data/desk", key, 10000)
     assert not season["failed"] and season["run"] == latest["generated"]
+    assert season["season"] == lg["season"] and season["week"] == lg["last_scored"]
+    assert season.get("noRookieBoard", False) == (lg["next"]["board"] is None)
+    first = lg["season"] + 1
+    assert model["years"] == list(range(first, first + 5)) and model["maxpf_next"]["season"] == first
+    assert {p["season"] for p in model["players"] if p["p"] == "PICK"} == {first, first + 1}
+    board = read(f"nfl-prospect-model/board-{key}.json")
+    if board["season"] != first:
+        print(key, "Practice board unavailable for", first)
     assert season["owner"] == lg["me"] and season["sims"] == config["sims"]
     rights = {(p["round"], p["from"]) for p in lg["pick_owners"]
               if p["owner"] == lg["me"] and p["season"] == lg["season"] + 1}
@@ -115,6 +128,7 @@ for key, lid in IDS.items():
     for part in (cards, needs, trades):
         assert part["run"] == season["run"] and part["market"] == redux["ktc_asof"]
         assert part["built"] == redux["built"] and part["rosters"] == redux["asof"]
+        assert part["week"] == redux["week"]
         assert part["discount"] == .08 and part["years"] == model["years"][:len(part["years"])] and 0 <= part["haircut"] < .1
     assert cards["lead"] == needs["needs"][str(len(cards["years"]))]["roles"][0]
     assert cards["trade"] == next(iter(trades["comparisons"]), None)

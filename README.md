@@ -83,6 +83,12 @@ snapshot can stand alone for eight days. The draft flags a week-old mismatch.
 The hub keeps the original config unchanged. The existing Tuesday action
 reads `maxpf/desk.json` from the same folder through the updated publisher.
 Do not drop this file. It restricts publishing to the two approved leagues.
+Review renewed Sleeper IDs in that file, the MaxPF publisher and Desk exporter,
+and this hub's release check before the first Tuesday of the new season.
+Keep only approved IDs. After the new window opens, refresh Redux against that
+Tuesday's run. If the tank comparison is pending, rerun MaxPF with the new
+prices and repeat the Redux copy against that run. The Desk withholds old
+practice boards and identifies simulations without incoming rookies.
 The hub card's date follows changes to the shell. Each tab shows data dates.
 
 After the prospect build use `python3 tools/check_desk.py --prospects-only`
