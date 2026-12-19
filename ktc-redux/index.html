@@ -127,8 +127,8 @@ tr.on.get .add button{background:var(--pylon);color:var(--night);border-color:va
 .rtb b span{font-weight:400;color:var(--mute)}
 .jump{margin:10px 0 0}
 .link{font:600 15px var(--body);color:var(--ice);background:none;border:0;padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.ch-t{font:700 clamp(28px,4.4vw,40px)/1 var(--score);text-transform:uppercase;font-style:italic;letter-spacing:-.01em;margin:6px 0 0}
-.ch-s{margin:6px 0 0;color:var(--mute);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.ch-t{font:700 clamp(28px,4.4vw,40px)/1 var(--score);margin:6px 0 0}
+.ch-s{margin:6px 0 0;color:var(--mute);font-size:12px;font-weight:600;letter-spacing:normal}
 .sc{position:relative;margin-top:10px;max-width:980px}
 .sc svg{display:block;overflow:visible}
 .sc .gr{stroke:var(--rule);stroke-width:1}
@@ -282,49 +282,7 @@ button.clear, .seg, .tf-chk, .band select, .band input, .band .add button, .band
  .band table {font-size:14px}
 }
 </style>
-<style>@font-face {
-  font-family: 'Big Shoulders Display';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-800-normal.woff2')
-    format('woff2');
-  font-weight: 800;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fira Sans';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-400-normal.woff2')
-    format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fira Sans';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-500-normal.woff2')
-    format('woff2');
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fira Sans';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-600-normal.woff2')
-    format('woff2');
-  font-weight: 600;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fira Sans';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-700-normal.woff2')
-    format('woff2');
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fira Sans';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-800-normal.woff2')
-    format('woff2');
-  font-weight: 800;
-  font-display: swap;
-}
-:root {
+<style>:root {
   color-scheme: dark;
   --bg: #18191c;
   --sheet: #202226;
@@ -370,8 +328,8 @@ button.clear, .seg, .tf-chk, .band select, .band input, .band .add button, .band
   --pick: #6434ad;
 }
 :root {
-  --heading: 'Big Shoulders Display', sans-serif;
-  --body: 'Fira Sans', sans-serif;
+  --heading: var(--body);
+  --body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --bottom: calc(62px + env(safe-area-inset-bottom));
   --bar: 54px;
 }
@@ -400,19 +358,21 @@ body:not(.desk-app) {
 }
 body:not(.desk-app) :is(h1, h2, h3) {
   font-family: var(--heading);
-  font-weight: 800;
+  font-stretch: normal;
+  text-transform: none;
+  font-weight: 700;
   letter-spacing: 0;
   line-height: 1.15;
 }
 body:not(.desk-app) h1 {
-  font-size: 30px;
+  font-size: 24px;
   margin: 0;
 }
 body:not(.desk-app) h2 {
-  font-size: 23px;
+  font-size: 19px;
 }
 body:not(.desk-app) h3 {
-  font-size: 19px;
+  font-size: 16px;
 }
 body:not(.desk-app) a {
   color: var(--brand);
@@ -445,7 +405,9 @@ html {
 }
 [data-office] .mast .wordmark {
   font-family: var(--heading);
-  font-weight: 800;
+  font-stretch: normal;
+  text-transform: none;
+  font-weight: 700;
   color: white;
 }
 [data-office] .mast .research {
@@ -485,11 +447,11 @@ html {
   max-width: 1090px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
   padding: 0 var(--s);
 }
 .wordmark {
-  font-size: 26px;
+  font-size: 17px;
   line-height: 40px;
   color: #fff;
   white-space: nowrap;
@@ -566,7 +528,7 @@ html {
     gap: 20px;
   }
   .wordmark {
-    font-size: 29px;
+    font-size: 21px;
   }
   [data-office] nav {
     position: static;
@@ -597,7 +559,7 @@ html {
     padding-inline: 10px;
   }
   [data-office] .wordmark {
-    font-size: 22px;
+    font-size: 15px;
   }
   [data-office] #league {
     width: 35%;
@@ -622,10 +584,12 @@ html {
     display: none;
   }
 }
-
-[data-office] .mast .wordmark{font:800 26px/40px var(--heading)}
-@media(min-width:910px){[data-office] .mast .wordmark{font-size:29px}}
-@media(max-width:370px){[data-office] .mast .wordmark{font-size:22px}}
+body :is(table, svg text, input, button, select, .mast, .mp-entry) {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 909px) {
+  [data-office] .mast .research { font-size: 13px; }
+}
 </style>
 </head>
 <body>
@@ -1089,6 +1053,19 @@ function teamValue(L, roster, h, parts = null) {
   for (const p of pool) { if (used.has(p)) continue; if (k++ >= BENCH_N) break; bench += v(p); if (parts) parts[p.p] += BENCH_SHARE * v(p); }
   return start + BENCH_SHARE * bench;
 }
+// Rank all rosters on the calculator basis. Annual values are already above
+// replacement, so a freely available starter adds exactly zero. Include only
+// positive projections, then supply enough replacement bodies for every slot.
+// Pick forecasts can play flex from their entry season, never a fixed position.
+function windowValue(L, roster, h, parts = null) {
+  const pool = roster.filter(p => p.t?.[h] > 0 && (p.p !== 'PICK' || p.season <= L.years[h]));
+  const lu = L.lineup;
+  for (const p of ['QB', 'RB', 'WR', 'TE']) {
+    const n = lu[p] + (p === 'RB' ? lu.FLEX : 0) + (p === 'QB' ? lu.SFLEX : 0);
+    for (let i = 0; i < n; i++) pool.push({p});
+  }
+  return teamValue(L, pool, h, parts);
+}
 function upgradeRoles(L,rosters,me,years) {
   const roles = [
     ['QB', 1],
@@ -1448,7 +1425,7 @@ const CONTEND = 4;
 function windowRows(L, rosterOf) {
   const v = L.teams.map((_, i) => {
     const roster = rosterOf(i);
-    return L.years.map((_, h) => teamValue(L, roster, h));
+    return L.years.map((_, h) => windowValue(L, roster, h));
   });
   const mean = L.years.map((_, h) => v.reduce((s, row) => s + row[h], 0) / v.length);
   const index = v.map(row => row.map((x,h) => mean[h] > 0 ? 100 * x / mean[h] : null));

@@ -1,5 +1,5 @@
 // Run with DESK_URL pointing at the Pages base, including the trailing slash.
-// Test both fallback fonts and storage denial without real GitHub requests.
+// Test both system fonts and storage denial without real GitHub requests.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
@@ -29,6 +29,13 @@ async function checkProjects(page) {
 }
 async function check(page, dest, key) {
   await page.waitForSelector(pages[dest]);
+  const type = await page.locator('[data-office]').evaluate((el) => {
+    const css = getComputedStyle(el);
+    return [css.fontFamily, css.fontVariantNumeric, document.fonts.size];
+  });
+  assert.match(type[0], /^system-ui/);
+  assert.match(type[1], /tabular-nums/);
+  assert.equal(type[2], 0);
   assert.equal(await page.locator('[data-office]').getAttribute('data-office'), dest);
   assert.equal(await page.locator('#league').count(), 1);
   assert.equal(await page.inputValue('#league'), key);
@@ -62,6 +69,9 @@ async function check(page, dest, key) {
     for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
       page.setDefaultTimeout(8000);
+      page.on('request', (r) => {
+        if (r.resourceType() === 'font' && page.url() !== root) errors.push('Font request ' + r.url());
+      });
       page.on('popup', (p) => errors.push('Extra tab ' + p.url()));
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => {

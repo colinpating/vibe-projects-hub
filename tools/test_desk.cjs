@@ -1,5 +1,5 @@
-// Run with DESK_URL pointing to a locally served Pages root. Optional FONT_DIR,
-// AXE_PATH and DESK_SHOTS supply cached Fontsource files, axe and a capture dir.
+// Run with DESK_URL pointing to a locally served Pages root. Optional
+// AXE_PATH and DESK_SHOTS supply axe and a capture dir.
 const { chromium } = require('playwright'),
   assert = require('node:assert/strict'),
   fs = require('node:fs'),
@@ -34,14 +34,9 @@ async function run() {
         if (['error', 'warning'].includes(m.type())) failures.push(m.text());
       });
       p.on('popup', () => failures.push('unexpected new tab'));
-      if (process.env.FONT_DIR)
-        await p.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/@fontsource\//, (r) =>
-          r.fulfill({
-            path: path.join(process.env.FONT_DIR, path.basename(r.request().url())),
-            headers: { 'access-control-allow-origin': '*' },
-            contentType: 'font/woff2',
-          }),
-        );
+      p.on('request', r => {
+          if (r.resourceType() === 'font') failures.push('Unexpected font request ' + r.url());
+        });
       const goto = async (view) => {
         await p.evaluate((v) => {
           location.hash = v;
@@ -97,6 +92,9 @@ async function run() {
         assert.equal(await p.locator('.strip button').count(), season.picks.length);
         assert((await p.innerText('.record')).includes((season.next.playoffs * 100).toFixed(1) + '%'));
         const team = key === 'sf' ? 'sf' : '1qb';
+        const deskRanks = await p.locator('#window svg text.strong').evaluateAll(nodes =>
+          nodes.map(n => +n.textContent));
+        assert.equal(deskRanks.length, 5);
         for (const view of views) {
           await goto(view);
           await capture(key + '-' + view);
@@ -104,6 +102,20 @@ async function run() {
           if (view === 'league') {
             const names = await p.locator('.teamname').allTextContents();
             assert.deepEqual(names.sort(), [...prices.teams].sort());
+          }
+          if (view === 'league/window') {
+            // Compare every displayed season to the original Redux lineup calculator.
+            const rows = await p.locator('.windowtable tbody tr').evaluateAll(nodes =>
+              nodes.map(tr => [tr.querySelector('button').dataset.do, ...[...tr.cells].slice(1).map(c => +c.textContent)]));
+            const scores = await p.evaluate(({teams, assets, lineup}) =>
+              teams.map((_, o) => [0,1,2,3,4].map(i =>
+                teamValue({lineup}, assets.filter(p => p.o === o), i))), prices);
+            assert.equal(rows.length, scores.length);
+            for (const [id, ...ranks] of rows) {
+              const o = Number(id.split(':')[1]);
+              assert.deepEqual(ranks, scores[o].map((v, i) => 1 + scores.filter(s => s[i] > v + 1e-9).length));
+              if (o === prices.me) assert.deepEqual(ranks, deskRanks);
+            }
           }
           if (view === 'desk') {
             await tap('.move');
@@ -123,6 +135,10 @@ async function run() {
             await tap('.identity');
             const a = prices.assets.find((x) => x.n === 'Ashton Jeanty');
             assert((await p.innerText('dialog')).includes('$' + Math.round(a.t.reduce((a, b) => a + b) * 37)));
+            const note = await p.innerText('dialog');
+            assert.doesNotMatch(note, /Early-drafted RBs/);
+            assert.match(note, /Already priced as our RB2/);
+            if (small && shots) await p.screenshot({ path: path.join(shots, key + '-jeanty-390.png') });
             await tap('#career .graph');
             assert(await p.isVisible('dialog .tip'));
             await audit('Jeanty');

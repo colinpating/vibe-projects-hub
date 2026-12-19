@@ -204,31 +204,28 @@ function init(k, model) {
   assets = data.assets;
   ranked = assets.filter((p) => p.p !== 'PICK').sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
   ranked.forEach((p, i) => (p.rank = p.t ? i + 1 : '—'));
-  const contributions = data.teams.map(() => ({ QB: 0, RB: 0, WR: 0, TE: 0, PICK: 0 }));
-  const scores = data.teams.map((_, o) =>
-    yrs.map((_, i) =>
-      teamValue(
-        data,
-        assets.filter((p) => p.o === o),
-        i,
-        contributions[o],
-      ),
-    ),
-  );
+  const contributions = data.teams.map(() =>
+    yrs.map(() => ({ QB: 0, RB: 0, WR: 0, TE: 0, PICK: 0 })));
+  const scores = data.teams.map((_, o) => {
+    const roster = assets.filter(p => p.o === o);
+    return yrs.map((_, i) => windowValue({ ...data, years: yrs }, roster, i, contributions[o][i]));
+  });
   windows = scores.map((s, o) =>
     s.map((v, h) => {
       const rivals = scores
         .filter((_, i) => i !== o)
         .map((a) => a[h])
         .sort((a, b) => b - a);
-      return { me: v, rank: 1 + rivals.filter((x) => x > v).length, cut: rivals[5] };
+      const positionRanks = ['QB', 'RB', 'WR', 'TE'].map(pos => ({
+        pos, rank: 1 + contributions.filter(t => t[h][pos] > contributions[o][h][pos] + 1e-9).length,
+      })).sort((a, b) => a.rank - b.rank);
+      return { me: v, rank: 1 + rivals.filter((x) => x > v + 1e-9).length, cut: rivals[5], positionRanks };
     }),
   );
-  data.positions = Object.keys(contributions[me]).map((pos) => ({
-    pos,
-    me: contributions[me][pos],
-    median: median(contributions.map((a) => a[pos])),
-  }));
+  data.positions = Object.keys(contributions[me][0]).map((pos) => {
+    const totals = contributions.map(team => add(team, season => season[pos]));
+    return { pos, me: totals[me], median: median(totals) };
+  });
   if (selected) return;
   state = {
     pos: 'All',
@@ -319,7 +316,7 @@ function openSheet(h, s) {
   sheet.scrollTop = 0;
 }
 function flagText(p) {
-  return p.flag === 'low' ? 'Model likely low' : 'Model may run high';
+  return p.flag === 'low' ? 'Early-drafted RBs have sometimes beaten our forecasts' : 'Model may run high';
 }
 // Gross gain before the other side of a trade is specified.
 function rosterImpact(p) {
@@ -483,7 +480,7 @@ function needs() {
 function method() {
   openSheet(
     'Reading the prices',
-    '<div class="prose"><h3>Model dollars</h3><p>These estimate the extra prizes a player could earn for an average roster. One payout point is $37. Prices discount five seasons at 8% a year and include an adjustment for later years. Your lineup fit can change the result. First pays $3,700, second $1,250 and third $500. The weekly high score pays $40 in the regular season only.</p><h3>KTC gap</h3><p>We compare KeepTradeCut (KTC) with the usual KTC price of veterans at the same model value. A minus sign means cheaper. A plus sign means pricier. Neither proves the market is wrong.</p><h3>Offseason watchlist</h3><p>Buy shows the largest discount that adds at least one lineup point over five seasons before trade costs. This cutoff is a browsing aid. Sell shows the largest premium on your roster. We only count players with at least $37 in value, a market quote and no listed injury or other status. For a quick sale, the calculator allows a 3% discount on the adjusted KTC price. That allowance is untested.</p><p>Top need tests adding a league median starter for 2027–31. The trade calculator checks the actual cost to each lineup.</p><p>Market ' +
+    '<div class="prose"><h3>Model dollars</h3><p>These estimate the extra prizes a player could earn for an average roster. One payout point is $37. Prices discount five seasons at 8% a year and include an adjustment for later years. Your lineup fit can change the result. First pays $3,700, second $1,250 and third $500. The weekly high score pays $40 in the regular season only.</p><h3>KTC gap</h3><p>We compare KeepTradeCut (KTC) with the usual KTC price of veterans at the same model value. A minus sign means cheaper. A plus sign means pricier. Neither proves the market is wrong.</p><h3>RB flags</h3><p>These describe past forecast errors. We hide the early-round note when the usual KTC quote for a player’s model value is at least 20% above his market price. This is a display choice.</p><h3>Offseason watchlist</h3><p>Buy shows the largest discount that adds at least one lineup point over five seasons before trade costs. This cutoff is a browsing aid. Sell shows the largest premium on your roster. We only count players with at least $37 in value, a market quote and no listed injury or other status. For a quick sale, the calculator allows a 3% discount on the adjusted KTC price. That allowance is untested.</p><p>Top need tests adding a league median starter for 2027–31. The trade calculator checks the actual cost to each lineup.</p><p>Market ' +
       shortDate(data.market) +
       '. Rosters ' +
       shortDate(data.rosters) +
@@ -496,6 +493,8 @@ function playerSheet(p) {
     low = flag === 'low',
     sf = key === 'sf';
   const study = 'https://github.com/colinpating/MaxPF/blob/ca41e5889898aacb2b92e93885afd8014dc7fb24/fit/';
+  const jeanty = p.n === 'Ashton Jeanty' && p.p === 'RB' && p.value != null &&
+    ranked.filter(a => a.p === 'RB' && a.value > p.value).length === 1;
   const caution = flag
     ? '<div class="warning"><b>' +
       flagText(p) +
@@ -503,7 +502,7 @@ function playerSheet(p) {
       (low
         ? 'In years two and three, backs drafted in rounds 1–3 earned about ' +
           (sf ? '$87' : '$85') +
-          ' more than projected on average.'
+          ' more than projected on average. That’s forecast error, not a comparison with KTC.'
         : 'Late or undrafted backs with strong rookie years earned ' +
           (sf
             ? '$64 less on average. Only 11 backs qualified and the range includes zero.'
@@ -513,7 +512,7 @@ function playerSheet(p) {
         ? (sf ? '−$160 to −$12' : '−$166 to −$5') + ' across 55 backs.'
         : (sf ? '−$57 to +$182.' : '+$17 to +$290.') +
           ' A strong rookie had at least eight games with stats and positive total points above replacement by Week 14.') +
-      ' Less certain entering year three. This flag says nothing about market demand.</p><a href="' +
+      ' We hide the early-round note when the usual KTC quote for our model value is at least 20% above the actual market quote. Less certain entering year three. This flag says nothing about market demand.</p><a href="' +
       study +
       'rb_retention/RESULTS4.md#what-is-mispriced">Price study</a> / <a href="' +
       study +
@@ -558,6 +557,7 @@ function playerSheet(p) {
       '</span>' +
       action('Start trade', 'start:' + p.id, 'primary') +
       '</div>' +
+      (jeanty ? '<div class="warning">Already priced as our RB2. His receiving workload supports that price, but there\'s limited evidence for another increase.</div>' : '') +
       caution +
       table(['Model value', 'KTC', 'KTC gap'], [row([price(p.value), fmt(p.k), gap(p.gap)])]) +
       hint(
@@ -1256,7 +1256,7 @@ function league() {
         'windowtable',
       ) +
       hint(
-        'Tap a team for its projected points against the sixth-best rival. These ranks use current rosters and picks. MaxPF simulates playoff odds separately.',
+        windowBasis() + ' Bold ranks are top six. Tap a team for its gap to sixth. MaxPF simulates odds separately.',
       )
     );
   }
@@ -1294,7 +1294,7 @@ function teamSheet(o) {
         windows[o].map((v, i) => row([yrs[i], v.rank, val(v.me), sign(v.me - v.cut, 2)])),
       ) +
       hint(
-        'The line follows the sixth-best other team each year. Rosters and picks stay with today’s owners. Gaps use unrounded scores.',
+        'Gap compares this lineup with the sixth-best rival. Points are above replacement, discounted 8% a year. Later totals shrink with that discount and the risk of losing roles. Each team counts four backups at 25%. Picks can fill flex or bench slots from their draft year. Empty slots add zero above replacement. We exclude kickers and defenses. No later drafts, waiver upgrades or trades.',
       ) +
       '<div class="section">' +
       action('Full roster', 'roster:' + o, 'text') +

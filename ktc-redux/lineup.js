@@ -55,3 +55,16 @@ function teamValue(L, roster, h, parts = null) {
   for (const p of pool) { if (used.has(p)) continue; if (k++ >= BENCH_N) break; bench += v(p); if (parts) parts[p.p] += BENCH_SHARE * v(p); }
   return start + BENCH_SHARE * bench;
 }
+// Rank all rosters on the calculator basis. Annual values are already above
+// replacement, so a freely available starter adds exactly zero. Include only
+// positive projections, then supply enough replacement bodies for every slot.
+// Pick forecasts can play flex from their entry season, never a fixed position.
+function windowValue(L, roster, h, parts = null) {
+  const pool = roster.filter(p => p.t?.[h] > 0 && (p.p !== 'PICK' || p.season <= L.years[h]));
+  const lu = L.lineup;
+  for (const p of ['QB', 'RB', 'WR', 'TE']) {
+    const n = lu[p] + (p === 'RB' ? lu.FLEX : 0) + (p === 'QB' ? lu.SFLEX : 0);
+    for (let i = 0; i < n; i++) pool.push({p});
+  }
+  return teamValue(L, pool, h, parts);
+}

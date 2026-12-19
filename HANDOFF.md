@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## December 19 lineup ranks and system fonts
+
+The local Desk and League windows rank 12 lineups each year against the same Redux basis. Current players, owned 2027–28 picks and replacement fill count. The sheet explains the gap to the sixth-best rival. The 2027 simulated probabilities are separate. Both 390 and 1280 checks compare every displayed rank with Redux. System styles are shared with the two standalone builds.
+
+Land MaxPF and the prospect source before this hub change between refreshes. The standard trade copy carries the early-round RB warning exclusions in needs. The prospect build embeds public draft keys and the hosted dashboard checks for a later list. Rebuild both paired pages if changing office assets. Keep the hub front page independent.
+
 ## December 19 roster follow-up
 
 The local Insights preview includes the same [lifetime leads](README.md#desk-research-leads) plus roster matches, close calls and two study summaries. Weekly roster data and the dated research update independently. Keep both league-specific name lists in sync with MaxPF and keep trade research anonymous. The public team names supersede the previous numbered labels in this handoff. No changes to the project index, non-football pages or schedules.

@@ -67,12 +67,13 @@ assert all(set(r) == {"stat", "adds", "lo", "hi", "players"} and isinstance(r["p
            for r in tables["qb_pff_tests"])
 for key in IDS:
     extra = display[key]
-    assert set(extra) == {"week", "built", "flags", "blends", "levels"}
+    assert set(extra) == {"week", "built", "flags", "blends", "levels", "hiddenRB"}
     assert set(extra["levels"]) == {"QB", "RB", "WR", "TE"}
     assert all(0 < x < 40 for x in extra["levels"].values())
     assert 1 <= extra["week"] <= 18 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", extra["built"])
     assert extra["blends"] and extra["blends"].keys() <= drafted.keys()
     assert all(math.isfinite(n) and n >= 0 for n in extra["blends"].values())
+    assert all(extra["flags"].get(pick) == "low" for pick in extra["hiddenRB"])
     for pick, flag in extra["flags"].items():
         rb = drafted[pick]
         assert rb in tables["rb_players"] and rb["draft_class"] in (2025, 2026)
@@ -184,6 +185,7 @@ for key, lid in IDS.items():
                for k, v in needs["blends"].items())
     # The scheduled prospect build can briefly predate the latest Redux copy.
     if needs["built"] == display[key]["built"] and needs["week"] == display[key]["week"]:
+        assert display[key]["hiddenRB"] == [k for k in needs["hiddenRB"] if k in drafted]
         assert {k:v for k,v in needs["blends"].items() if k in drafted} == display[key]["blends"]
     for r in model["players"]:
         if r.get("src") == "blend":
@@ -191,6 +193,8 @@ for key, lid in IDS.items():
     for name, flag in needs["rbFlags"].items():
         player, = [p for p in model["players"] if p["n"] == name and p["p"] == "RB"]
         assert flag in ("low", "high")
+        if flag == "low" and player.get("gap") is not None:
+            assert -player["gap"] * 5 < player["k"]
         if player.get("src") == "blend":
             assert display[key]["flags"][f"{player['cls']}-{player['pick']}"] == flag
     assert cards["lead"] == needs["needs"][str(len(cards["years"]))]["roles"][0]

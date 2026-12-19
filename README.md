@@ -27,7 +27,7 @@ python3 tools/check_desk.py
 
 The two source repos keep byte-identical local copies for standalone builds. Commit those copies with their respective builders. Coordinate the two sources and the paired hub before another refresh. Routine data updates use their normal commands. The two builders inline their local assets. The copy step and public builder reject a mismatch with the destination hub. The hub-only check is `python3 tools/office.py --hub-only`.
 
-With a loopback preview running, run `node tools/test_office.cjs`, `node tools/test_desk.cjs` and `node tools/test_metrics.cjs`. Set `DESK_URL` to the base with a trailing slash. The office test also covers unavailable browser storage, missing GitHub metadata and system fonts. The metrics test accepts `FONT_DIR` pointing to a local cache of the six WOFF2 files named in the stylesheet.
+With a loopback preview running, run `node tools/test_office.cjs`, `node tools/test_desk.cjs` and `node tools/test_metrics.cjs`. Set `DESK_URL` to the base with a trailing slash. The office test also covers unavailable browser storage, missing GitHub metadata and system fonts. The football pages use system fonts. The Desk, metrics and position tests reject font downloads.
 
 ## Files
 - `index.html` - page structure
@@ -85,7 +85,7 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 | Players | The same files, including the RB cautions and up to four prior KTC quotes. Current model estimates include the years-six-and-later adjustment. |
 | Trades | Shared Redux lineup and market calculations. Finder adds the one-for-one comparisons. Completed trades load a separate research export. |
 | Draft | Both years of picks and values. The selected league's board supplies public 2027 rankings. The pick scenario assumes earlier selections follow consensus. |
-| League | Full MaxPF snapshot on demand. The five-year lineup chart compares with the sixth-best rival, separately from the simulated odds. |
+| League | Full MaxPF snapshot on demand. Desk and League rank all 12 lineups for each season. A team sheet compares that lineup with its sixth-best rival. MaxPF simulates odds separately. |
 | Insights | Dated research leads and [Position prices](dynasty/index.html#insights/positions) with model, KTC and realized payout shares. No current trading rule clears the confirmation threshold. |
 
 ### Refresh ownership
@@ -93,7 +93,7 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 | Paths | Producer |
 | --- | --- |
 | `maxpf/data/{desk-sf,desk-1qb,latest,history}.json` | The existing Tuesday Action runs MaxPF's publisher. Keep the two-league allowlist in `maxpf/desk.json` alongside the unchanged config. |
-| `ktc-redux/{index.html,lineup.js}` and `{values,insights,needs,trades}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies live replacement levels and blend prices to Prospects. |
+| `ktc-redux/{index.html,lineup.js}` and `{values,insights,needs,trades}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
 | `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json}` | Wednesday prospect public builder. Commit all three together after the scoped check. |
 | `dynasty/positional-*.json` | Reviewed aggregate studies from MaxPF. Copy and verify as described below. |
 | `dynasty/trades-*.json`, `dynasty/research-*.json` | Separate reviewed studies. Keep their own dates. |
@@ -111,7 +111,7 @@ python3 -I tools/copy_redux.py "$HUB"
 )
 ```
 
-The full check compares the embedded prices, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files, excluding fonts. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for the three browser checks above. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
+The full check compares the embedded prices, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for the three browser checks above. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
 
 ### Trades that happened
 
@@ -159,4 +159,4 @@ python3 tools/check_desk.py
 node tools/test_positions.cjs
 ```
 
-The browser check takes the same DESK_URL, AXE_PATH and FONT_DIR as the Desk test. POS_SHOTS optionally saves the 390 and 1280 px screenshots. Check both scoring scenarios, both formats, both themes and the return to Insights.
+The browser check takes the same DESK_URL, and AXE_PATH as the Desk test. POS_SHOTS optionally saves the 390 and 1280 px screenshots. Check both scoring scenarios, both formats, both themes and the return to Insights.
