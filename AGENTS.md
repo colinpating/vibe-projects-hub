@@ -1,5 +1,7 @@
 # Projects hub work instructions
 
+Read [Colin’s football principles](https://github.com/colinpating/MaxPF/blob/master/PRINCIPLES.md) first. In sibling worktrees use `../maxpf/PRINCIPLES.md`.
+
 ## Start or resume
 
 - Read [HANDOFF.md](HANDOFF.md) and the relevant section of [PLAN.md](PLAN.md). Check the requested PR's **current** head, checks, open review threads and local changes. A dated note may be stale.
@@ -24,3 +26,12 @@
 - Verify that project IDs are unique and URLs and assets work under the GitHub Pages subpath. Preserve the project grouping, dark theme, scoped update dates and fallback when GitHub is unavailable.
 - Trace numbers and explanatory claims back to the correct model version. Flag stale successful data presented as a fresh run. Check per-league errors, next-season errors and history as well as the page timestamp.
 - Public snapshots must exclude private source files, access tokens and restricted data. Check the embedded data as well as visible page text. Keep scheduled jobs and access permissions unchanged unless their behavior is part of the task.
+
+### Football sense
+
+For every research result, model change and PR review, raise these questions without waiting for Colin to ask.
+
+- **NFL context.** Why is the player here? Was he injured, blocked, benched or moved into a new scheme? What changed in coaching, contract, free agency or team investment? Would a scout or beat writer recognize this role and find the price plausible?
+- **Manager psychology.** Could recency, rookie fever, name value, fear of age or a preference for consolidating explain the market price? What does the other manager gain, and would a leaguemate accept this offer?
+- **Usefulness.** Which offseason or draft decision changes for Colin? What single sentence would belong on Dynasty Desk?
+- **Surprises.** Which few player prices and recommended trades are hardest to believe? Show them before and after. Is each a real insight, missing information, a model flaw or a bug? Where the model disagrees with intuition, what evidence explains why?
