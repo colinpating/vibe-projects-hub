@@ -85,7 +85,7 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 | Trades | Shared Redux lineup and market calculations. Finder adds the one-for-one comparisons. Completed trades load a separate research export. |
 | Draft | Both years of picks and values. The selected league's board supplies public 2027 rankings. The pick scenario assumes earlier selections follow consensus. |
 | League | Full MaxPF snapshot on demand. The five-year lineup chart compares with the sixth-best rival, separately from the simulated odds. |
-| Insights | Dated research leads. No current trading rule clears the confirmation threshold. |
+| Insights | Dated research leads and [Position prices](dynasty/index.html#insights/positions) with model, KTC and realized payout shares. No current trading rule clears the confirmation threshold. |
 
 ### Refresh ownership
 
@@ -94,6 +94,7 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 | `maxpf/data/{desk-sf,desk-1qb,latest,history}.json` | The existing Tuesday Action runs MaxPF's publisher. Keep the two-league allowlist in `maxpf/desk.json` alongside the unchanged config. |
 | `ktc-redux/{index.html,lineup.js}` and `{values,insights,needs,trades}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies live replacement levels and blend prices to Prospects. |
 | `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json}` | Wednesday prospect public builder. Commit all three together after the scoped check. |
+| `dynasty/positional-*.json` | Reviewed aggregate studies from MaxPF. Copy and verify as described below. |
 | `dynasty/trades-*.json`, `dynasty/research-*.json` | Separate reviewed studies. Keep their own dates. |
 
 The MaxPF update can land before the trade refresh. Show the new rights and dated odds, keep comparisons explicitly dated and pause the watchlist and finder when runs differ or the roster and market dates differ by a week. Check the public prospect build independently with `python3 -I tools/check_desk.py --prospects-only` in the hub.
@@ -128,3 +129,19 @@ Each side receives the listed assets. The signed margin is the first side's simu
 The Insights page reads `dynasty/research-{sf,1qb}.json` independently of the trade study. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
 
 The checked-in data come from MaxPF `481903f`, under `fit/market/v2/no_cost`. The owner removed trading costs after reviewing the original research. Keep the disclosure and the study flag together. The separate offer calculator still uses its existing allowance. With those reviewed aggregates and the hub as working directory, run `python3 "$MAXPF/fit/market/v2/export_leads.py" "$PWD"`. Then run `python3 tools/check_desk.py` and the three browser checks above. The checks cover lead fields, grade and the evidence view. Do not roll review dates forward until another study is complete.
+
+
+### Position history
+
+The December 18 snapshot loads on demand under Insights. Rule selection applies to every model and realized point. The archive uses generic pick slots and includes a separate check against published prices. The 95% bands vary roster composition. Keep this descriptive view separate from trade grades.
+
+Review MaxPF’s `fit/market/v2/POSITION-REVIEW.md` and the aggregate exports before updating the digests in `tools/position_study.py`. Run these from the hub, using the corresponding source worktree. The regular Desk check also validates the installed copies without a sibling checkout.
+
+```sh
+python3 tools/position_study.py ../maxpf/fit/market/v2 --copy
+python3 tools/position_study.py ../maxpf/fit/market/v2
+python3 tools/check_desk.py
+node tools/test_positions.cjs
+```
+
+The browser check takes the same DESK_URL, AXE_PATH and FONT_DIR as the Desk test. POS_SHOTS optionally saves the 390 and 1280 px screenshots. Check both scoring scenarios, both formats, both themes and the return to Insights.

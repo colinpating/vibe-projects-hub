@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 19 position history
+
+Local `codex/positional-insights` adds [Position prices](dynasty/index.html#insights/positions) under Insights. Review the two source PRs first. Confirm the two aggregates with `python3 tools/position_study.py ../maxpf/fit/market/v2`. This is a December 18 study, independent of weekly player prices. The Projects cards now rebuild their links after a theme toggle, including with browser storage blocked. The two embedded dashboards changed only in the shared office script. Show Colin before publication.
+
 ## December 19 integration
 
 Local `codex/publish-dec19` combines the football review rules with the reviewed Desk. The two producers regenerated the public snapshots. The reviewed trade aggregates match MaxPF byte for byte. The December 18 prices and odds are unchanged. The standings, historical odds and projected picks use roster labels. All current trade categories remain provisional because a first-season replay can understate a future pick's contribution.

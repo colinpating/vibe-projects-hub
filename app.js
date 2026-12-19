@@ -167,3 +167,4 @@ async function init() {
 init();
 
 document.addEventListener("office-league", render);
+document.addEventListener("office-theme", render);

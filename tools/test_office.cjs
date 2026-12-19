@@ -77,7 +77,18 @@ async function check(page, dest, key) {
       for (const path of ['dynasty', 'maxpf', 'ktc-redux', 'nfl-prospect-model'])
         assert(queries.includes(path));
       await page.selectOption('#league', '1qb');
+      for (const theme of ['light', 'dark', 'light']) {
+        await page.click('#theme');
+        const cards = await page.locator('.project[href*="league="]').evaluateAll(nodes => nodes.map(a => a.href));
+        assert.equal(cards.length, 4);
+        for (const href of cards) {
+          const query = new URL(href).searchParams;
+          assert.equal(query.get('theme'), theme);
+          assert.equal(query.get('league'), '1qb');
+        }
+      }
       await page.click('.project[href*="/dynasty/"]');
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
       await check(page, 'desk', '1qb');
       for (const dest of ['prospects', 'season', 'trades', 'desk']) {
         await page.click('[data-dest="projects"]');
