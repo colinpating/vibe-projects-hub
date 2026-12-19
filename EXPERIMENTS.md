@@ -1,5 +1,7 @@
 # Hub validation log
 
+December 19 · Dynasty Desk on money-weighted pricing. Rebuilt both prospect boards, all six Redux reports and the MaxPF Desk files against the same Week 14 snapshot. Both leagues passed the release checks at 390 and 1280 px. Keep legacy simulation units until the next run.
+
 December 18 · local payout pricing. MaxPF 9917179 records paired dollar tests in fit/money. The class intervals include zero in both leagues. Carry the payout prices without the extra tier correction. The [prospect snapshot](nfl-prospect-model/index.html) excludes source mock picks and private annual fields. The [trade page](ktc-redux/index.html) matches its source.
 
 Record changes to the published experience here. Keep model fitting results in the source project.

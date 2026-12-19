@@ -1,10 +1,8 @@
 # Projects hub handoff
 
-## Money-weighted pricing · December 18, 2026
+## December 19 · money-weighted Dynasty Desk
 
-Local review on `codex/moneyweighted`. Publish the private prospect exports 947ed2f first and MaxPF 9917179 second. This hub copy includes the public dashboard build and the matching Week 14 Redux file. Refresh both if source data advances. The MaxPF simulation is still the December 16 run. Only linked values for the sell list and ladder changed. Older simulations retain the original title labels. The next payout-board simulation uses five-season value points. One point is $37. The tank cost remains first prize only.
-
-Browser checks at 390 and 1280 covered both leagues and the new unit flag. Keep workflow dates and actual odds. Coordinate with rollover drafts #17 and MaxPF #27 before combining snapshots. Nothing pushed or published.
+Local `codex/moneyweighted` includes main a04837e. Both prospect boards and the public dashboard were generated together. The December 18 Week 14 simulation and historical board units are preserved. MaxPF tools/copy_redux.py copied the new page and all six Desk reports and rejoined the sale annotations. Regenerating the two MaxPF Desk files produced identical bytes. Recheck the [paired copy procedure](README.md#dynasty-desk) before publishing if the snapshot advances. Land prospect and MaxPF before this checkout. No push or workflow change.
 
 ## Super Dynasty at 1.00 per TE catch · December 18, 2026
 
