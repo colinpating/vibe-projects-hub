@@ -1,5 +1,15 @@
 # Hub validation log
 
+December 19 · [season rollover draft](https://github.com/colinpating/MaxPF/pull/27). Rehearsed both Wednesday exports in disposable directories on main 78accf6. The prospect run reproduced both public practice boards except the snapshot date. Verified the exact Redux page, six price reports, updated tank joins and preserved simulation rows. Both leagues passed at 390 and 1280 pixels, including the new-season tests with an older practice board, outdated price window, pending sale estimates and missing simulation rookies. Rechecked the current snapshot, completed 2026, the 2027 opener and a separate first-Tuesday case. Chromium showed no console errors. The stale-window assertion now waits for the insight card because the outgoing tab also has a pause message. Current data remain unchanged. Coordinate with [hub #17](https://github.com/colinpating/vibe-projects-hub/pull/17) after the January 6 score.
+
+December 19 · [Redux](ktc-redux/index.html) updates annual draft forecasts with games and elapsed NFL time. Copied with MaxPF's Redux and Desk tools. Checked both leagues at 390 and 1280 pixels, including the prospect preview, the same input dates and unchanged pick values. The source study is in MaxPF under `fit/blend`.
+
+December 19 · career prices from annual transitions. Rebuilt the dashboard, slim boards and all six Redux reports against the December 18 Week 14 snapshot. Verified both leagues at 390 and 1280 px in Redux, Dynasty Desk, MaxPF and the dashboard. Only the linked tank values changed in the saved simulation. The age limit applies at fixed production and playing time.
+
+December 19 · Dynasty Desk on money-weighted pricing. Rebuilt both prospect boards, all six Redux reports and the MaxPF Desk files against the same Week 14 snapshot. Both leagues passed the release checks at 390 and 1280 px. Keep legacy simulation units until the next run.
+
+December 18 · local payout pricing. MaxPF 9917179 records paired dollar tests in fit/money. The class intervals include zero in both leagues. Carry the payout prices without the extra tier correction. The [prospect snapshot](nfl-prospect-model/index.html) excludes source mock picks and private annual fields. The [trade page](ktc-redux/index.html) matches its source.
+
 Record changes to the published experience here. Keep model fitting results in the source project.
 
 | Date | Check or decision | Result |

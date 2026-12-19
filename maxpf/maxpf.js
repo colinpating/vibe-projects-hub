@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 
 async function getJSON(name) {
   const bust = `?v=${Math.floor(Date.now() / 300000)}`;
-  for (const base of [RAW, 'data/']) {
+  for (const base of (location.hostname === 'colinpating.github.io' && !location.search ? [RAW, 'data/'] : ['data/'])) {
     try {
       const r = await fetch(base + name + bust, { cache: 'no-store' });
       if (r.ok) return await r.json();
@@ -17,6 +17,7 @@ async function getJSON(name) {
   throw new Error(`${name} didn't load`);
 }
 
+const odds = (p) => p == null ? '—' : (100 * p).toFixed(1) + '%';
 const pct = (p) => (p == null ? '—' : p >= 0.995 ? '>99%' : p >= 0.005 ? `${Math.round(p * 100)}%` : p > 0 ? '<1%' : '0%');
 const num = (x) => (x == null ? '—' : Math.round(x).toLocaleString('en-US'));
 const signed = (x) => (x == null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x)).toLocaleString('en-US')}`);
@@ -58,7 +59,7 @@ function you(el, block, me) {
   const r = me == null ? null : block.rows.find((x) => x.i === me);
   if (!m || !r) { el.innerHTML = ''; return; }
   const own = m.own_1st_owner ? ` Your own 1st belongs to <b>${esc(m.own_1st_owner)}</b>.` : '';
-  const line = `<p class="yourline"><b>${esc(r.team)}</b>: playoffs ${pct(r.playoffs)}; draft slot ${r.exp_pick.toFixed(1)} on average.${own}</p>`;
+  const line = `<p class="yourline"><b>${esc(r.team)}</b>: playoffs ${odds(r.playoffs)}, title ${odds(r.title)}. Draft slot ${r.exp_pick.toFixed(1)} on average.${own}</p>`;
   if (!m.picks.length) { el.innerHTML = `${line}<p class="sub">You don't own a pick in this draft.</p>`; return; }
   // one row per team the picks came from (in a linear draft a team's slot is the same every round)
   const groups = [];
@@ -73,8 +74,16 @@ function you(el, block, me) {
     + `<th scope="col">Exp pick</th><th scope="col">Pick 1</th><th scope="col">Top 3</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+// Keep saved title forecasts in their original units until a new simulation uses payout prices.
+function boardValue(L, x) {
+  return (100 * x).toFixed(1) + (L.board_unit === 'payout37' ? '' : '%');
+}
+
 function render() {
   const L = state.latest.leagues[state.idx];
+  const key = L.slots?.includes('superflex') ? 'sf' : '1qb';
+  $('desk').href = '../dynasty/#/' + key + '/team';
+  $('rookies').href = '../nfl-prospect-model/?league=' + key + '#rookie-picks';
   const sw = $('switch');
   sw.hidden = state.latest.leagues.length < 2;
   sw.innerHTML = state.latest.leagues.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === state.idx}">${esc(x.name)}</button>`).join('');
@@ -104,7 +113,7 @@ function render() {
     { h: 'Exp pick', f: (r) => r.exp_pick.toFixed(1) },
     { h: 'Pick 1', f: (r) => pct(r.p1) },
     { h: 'Top 3', f: (r) => pct(r.top3) },
-    { h: 'Playoffs', f: (r) => pct(r.playoffs) },
+    { h: 'Playoffs', f: (r) => odds(r.playoffs) },
     { h: 'Proj MaxPF', f: (r) => num(r.proj) },
     { h: '80% range', f: (r) => `<span class="muted">${num(r.lo)}–${num(r.hi)}</span>` },
     { h: 'So far', f: (r) => num(r.banked) },
@@ -133,7 +142,7 @@ function render() {
       { h: 'Exp pick', f: (r) => r.exp_pick.toFixed(1) },
       { h: 'Pick 1', f: (r) => pct(r.p1) },
       { h: 'Top 3', f: (r) => pct(r.top3) },
-      { h: 'Playoffs', f: (r) => pct(r.playoffs) },
+      { h: 'Playoffs', f: (r) => odds(r.playoffs) },
       { h: 'Proj MaxPF', f: (r) => num(r.proj) },
       { h: '80% range', f: (r) => `<span class="muted">${num(r.lo)}–${num(r.hi)}</span>` },
       { h: 'vs league', f: (r) => signed(r.vs_league) },
@@ -152,8 +161,11 @@ function render() {
   $('forme-sub').textContent = FM.length
     ? `What each rookie would add to ${L.teams[L.me]}'s ${L.season + 1} title odds and MaxPF if you drafted him, given your roster `
       + `(with no rookie: ${pct(F.title0)} and ${num(F.maxpf0)}). His first season comes from his position and projected NFL draft `
-      + 'range, so players in the same range tie. Model, 5 yrs is the title odds the NFL prospect model gives him on an average '
-      + 'team over his first five seasons, each after the first counting 8% less (10% is a tenth of a title), for comparison.'
+      + 'range, so players in the same range tie. '
+      + (L.board_unit === 'payout37'
+        ? 'Model, 5 yrs starts with five discounted seasons of payouts in $37 units and adjusts for later earnings by age and position.'
+        : 'Model, 5 yrs is the title odds the NFL prospect model gives him on an average '
+      + 'team over his first five seasons, each after the first counting 8% less (10% is a tenth of a title), for comparison.')
     : '';
   if (FM.length) {
     table($('forme-table'), [
@@ -164,7 +176,7 @@ function render() {
       { h: 'Title odds', f: (r) => (tiny(r.title) ? '<span class="muted">≈0</span>'
         : `${r.title < 0 ? '−' : '+'}${Math.abs(r.title * 100).toFixed(1)}%`) },
       { h: 'MaxPF', f: (r) => signed(r.maxpf) },
-      { h: 'Model, 5 yrs', f: (r) => (r.model_title != null ? `${(100 * r.model_title).toFixed(1)}%` : r.model == null ? '—' : num(r.model)) },
+      { h: 'Model, 5 yrs', f: (r) => (r.model_title != null ? boardValue(L, r.model_title) : r.model == null ? '—' : num(r.model)) },
     ], FM, -1);
   } else {
     $('forme-table').innerHTML = '';
@@ -202,7 +214,8 @@ function board(L) {
   const T = L.teams.length;
   const hasTradeBack = B.picks.some((p) => p.fav_if_available);
   $('board-sub').textContent = `In ${B.n.toLocaleString('en-US')} simulations of the ${B.season} draft, you take the highest remaining `
-    + "five-year title value for your league. Each season after the first counts 8% less. Other teams follow public rankings with some variation. "
+    + (L.board_unit === 'payout37' ? 'career-adjusted payout value for your league, based on five seasons in $37 units. ' : 'five-year title value for your league. ')
+    + "Each season after the first counts 8% less. Other teams follow public rankings with some variation. "
     + "Usually goes and 80% there by assume everyone follows those rankings."
     + (hasTradeBack ? " Trade-back odds keep the picks already made and assume the intervening picks follow public rankings." : '');
   $('board-picks').innerHTML = B.picks.map((P) => {
@@ -222,11 +235,11 @@ function board(L) {
       if (up) bits.push(`The model ranks <b>${esc(up.player)}</b> No. ${up.model_rank}. He reaches this pick in ${pct(up.avail)} of drafts.`);
     }
     const rows = P.rows.map((r) => `<tr class="${r.player === P.fav ? 'fav' : ''}"><td>${esc(r.player)} <span class="muted">${esc(r.pos)}</span></td>`
-      + `<td>No. ${r.model_rank ?? '—'}</td><td>${r.model_title != null ? `${(100 * r.model_title).toFixed(1)}%` : '—'}</td>`
+      + `<td>No. ${r.model_rank ?? '—'}</td><td>${r.model_title != null ? boardValue(L, r.model_title) : '—'}</td>`
       + `<td>No. ${r.consensus}</td><td>${esc(r.goes)}</td><td>${esc(r.sure)}</td><td>${pct(r.avail)}</td><td>${pct(r.took)}</td></tr>`).join('');
     const head = `<div class="pk-head"><b>${overall(P.exp, T)}</b><span>${P.own ? 'Your own' : `${esc(P.from)}&rsquo;s`} ${ROUND[P.round] || `${P.round}th`}</span>`
       + `<span class="muted">lands ${esc(P.range[0])}${P.range[1] !== P.range[0] ? `&ndash;${esc(P.range[1])}` : ''}</span></div>`;
-    const tbl = '<div class="tablewrap"><table><thead><tr><th scope="col">Player</th><th scope="col">Model</th><th scope="col">Title odds</th>'
+    const tbl = '<div class="tablewrap"><table><thead><tr><th scope="col">Player</th><th scope="col">Model</th><th scope="col">' + (L.board_unit === 'payout37' ? 'Value points' : 'Title odds') + '</th>'
       + '<th scope="col">Consensus</th><th scope="col">Usually goes</th><th scope="col">80% there by</th><th scope="col">At your pick</th>'
       + `<th scope="col">You take him</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     const inner = `${head}<p class="sub">${bits.join(' ')}</p>${tbl}`;
@@ -247,18 +260,27 @@ function tank(L, which) {
   const blk = which === 'now' ? L.now : (L.next || {});
   const K = blk && blk.tank;
   const box = $(`${which}-tank`);
+  if (blk.pending_draft_prices === L.season + 1 && !K?.base) {
+    box.hidden = false;
+    $(`${which}-tank-h`).textContent = 'Tank comparison pending';
+    $(`${which}-tank-body`).textContent =
+      `The simulation needs ${L.season + 1} and ${L.season + 2} draft prices. Check back after MaxPF runs with the new Redux window.`;
+    return;
+  }
   if (!K || !K.base || L.me == null) { box.hidden = true; return; }
   box.hidden = false;
   const T = L.teams.length, B = K.base, lad = K.ladder || [], yr = K.season - 1;
+  const baseline = blk.rows.find(r => r.i === L.me);
+  const title = baseline?.title == null ? f1(B.title) : (100 * baseline.title).toFixed(1);
   const when = which === 'now' ? 'this season' : `in ${yr}`;
   $(`${which}-tank-h`).textContent = `Tank or contend ${which === 'now' ? 'this season' : yr}`;
-  const owned = K.owned.map((p) => `${p.own ? 'your own' : `${p.from}&rsquo;s`} ${ROUND[p.round] || `${p.round}th`}`);
+  const owned = K.owned.map((p) => `${p.own ? 'your own' : `${esc(p.from)}&rsquo;s`} ${ROUND[p.round] || `${p.round}th`}`);
   const away = (K.own_elsewhere || []).map((p) => `your ${ROUND[p.round] || `${p.round}th`} belongs to <b>${esc(p.owner)}</b>`);
-  const out = [];
-  out.push(`<p class="yourline">As your roster stands ${when}: playoffs ${pct(B.playoffs)}, title ${f1(B.title)}%, and your own pick in the `
+  const out = ['<p class="sub">A one-season comparison of draft value and title chances. We’re still testing how these moves affect long-term winnings.</p>'];
+  out.push(`<p class="yourline">As your roster stands ${when}: playoffs ${odds(B.playoffs)}, title ${title}%, and your own pick in the `
     + `${K.season} draft lands at ${overall(B.exp_pick, T)} on average (first overall ${pct(B.p1)}).</p>`);
   if (K.ktc_asof) {
-    out.push(`<p class="sub">Later seasons use <a href="../ktc-redux/">KTC Redux</a> values from ${esc(K.ktc_asof)}. A dash means there is no estimate.</p>`);
+    out.push(`<p class="sub">Later seasons use <a href="../ktc-redux/?league=${L.slots.includes('superflex')?'sf':'1qb'}">KTC Redux</a> values from ${esc(K.ktc_asof)}. A dash means there is no estimate.</p>`);
   }
   const v = [];
   const full = lad[lad.length - 1];
@@ -267,7 +289,7 @@ function tank(L, which) {
       : full.net + 2 * full.net_se < 0 ? `Counting ${which === 'now' ? 'this season' : yr} alone, contending comes out ahead of a full tank.` : `Counting ${which === 'now' ? 'this season' : yr} alone, tanking and contending come out about even.`;
     v.push(`<b>${verdict}</b> Selling all ${lad.length} players on the ladder below moves your pick to ${overall(full.exp_pick, T)} on average `
       + `(first overall ${pct(full.p1)}): the picks you own gain ${f1(full.gain)} value points. Your title chance falls by ${f1(full.lost)} `
-      + `percentage points from ${f1(B.title)}% ${when}. The net is ${sg1(full.net)} (±${(2 * full.net_se).toFixed(1)}).`);
+      + `percentage points from ${title}% ${when}. The net is ${sg1(full.net)} (±${(2 * full.net_se).toFixed(1)}).`);
     const one = Object.fromEntries((K.rows || []).map((r) => [r.player, r]));
     let k = 0;
     while (k < lad.length && one[lad[k].add] && one[lad[k].add].pf < 10) k += 1;
@@ -286,10 +308,10 @@ function tank(L, which) {
   v.push(`Picks counted: ${owned.join(', ') || 'none'}${away.length ? `; ${away.join(', ')}, so a tank moves their pick, not yours` : ''}.`);
   out.push(`<p class="sub">${v.join(' ')}</p>`);
   if (lad.length) {
-    const r0 = `<tr><td>As it stands</td><td></td><td></td><td>${overall(B.exp_pick, T)}</td><td>${pct(B.p1)}</td><td>${pct(B.playoffs)}</td>`
-      + `<td>${f1(B.title)}%</td><td></td><td></td></tr>`;
+    const r0 = `<tr><td>As it stands</td><td></td><td></td><td>${overall(B.exp_pick, T)}</td><td>${pct(B.p1)}</td><td>${odds(B.playoffs)}</td>`
+      + `<td>${title}%</td><td></td><td></td></tr>`;
     const rs = lad.map((s, i) => `<tr><td>${i + 1}. ${esc(s.add)} <span class="muted">${esc(s.pos)}</span></td><td>${neg(s.maxpf_cut)}</td>`
-      + `<td>${neg(s.pf_cut)}</td><td>${overall(s.exp_pick, T)}</td><td>${pct(s.p1)}</td><td>${pct(s.playoffs)}</td><td>${f1(s.title)}%</td>`
+      + `<td>${neg(s.pf_cut)}</td><td>${overall(s.exp_pick, T)}</td><td>${pct(s.p1)}</td><td>${odds(s.playoffs)}</td><td>${f1(s.title)}%</td>`
       + `<td>${pm(s.net, s.net_se)}</td><td>${s.later_sold != null ? f1(s.later_sold) : '—'}</td></tr>`).join('');
     out.push('<p class="sub">The ladder: each row sells one more player on top of the ones above it.</p>'
       + '<div class="tablewrap"><table class="tankt"><thead><tr><th scope="col">Sell</th><th scope="col">MaxPF</th><th scope="col">Real points</th>'
@@ -305,6 +327,7 @@ function tank(L, which) {
       + `<td class="${noise(r) ? 'muted' : ''}">${pm(r.net, r.net_se)}</td><td>${r.later != null ? f1(r.later) : '—'}</td></tr>`).join('');
     out.push('<p class="sub">Each row shows one sale. Players who cost your real lineup the least per point of MaxPF come first. '
       + `Pick value shows how much your ${K.season} picks gain in KTC Redux value points, discounted at 8% annually after ${Number(L.season) + 1}. `
+      + (L.board_unit === 'payout37' ? 'Pick values include all prizes. The cost counts only the chance of first place, at $37 per percentage point. ' : '')
       + `Title odds show the change ${when} in percentage points. The ± range is twice the simulation error. Nets within it are grey. `
       + `Later seasons shows the player&rsquo;s discounted value after ${which === 'now' ? 'this season' : yr}, `
       + 'which a fair return needs to cover.</p>'
@@ -337,7 +360,7 @@ function scenarios(L) {
     const left = r.left.map((x) => `wk ${x.week} <b>${name(x.opp)}</b>`).join(', ');
     const cut = !S.divisions && n === P - 1 && n < S.standings.length - 1;
     return `<tr class="${[r.i === L.me ? 'me' : '', cut ? 'cut' : ''].join(' ').trim()}"><td>${name(r.i)}</td><td>${esc(r.record)}</td>`
-      + `<td>${pts(r.pf)}</td>${live ? `<td>${pts(r.now)}</td>` : ''}<td class="left">${left || '—'}</td><td>${pct(r.playoffs)}</td></tr>`;
+      + `<td>${pts(r.pf)}</td>${live ? `<td>${pts(r.now)}</td>` : ''}<td class="left">${left || '—'}</td><td>${odds(r.playoffs)}</td></tr>`;
   }).join('');
   $('po-stand').innerHTML = `<thead><tr>${cols.join('')}</tr></thead><tbody>${body}</tbody>`;
   const sb = [`In Sleeper's order: wins, then points for (PF), which breaks ties. The top ${P} make the playoffs`
@@ -361,7 +384,7 @@ function scenarios(L) {
     $('po-rows').innerHTML = '';
     return;
   }
-  $('po-head').innerHTML = `<b>${name(t)}</b>: playoffs ${pct(T.p)}${row ? ` (${esc(row.record)} now)` : ''}.`;
+  $('po-head').innerHTML = `<b>${name(t)}</b>: playoffs ${odds(T.p)}${row ? ` (${esc(row.record)} now)` : ''}.`;
   const opp = (g) => (G[g].a === t ? G[g].b : G[g].a);
   const own = T.own.map((g) => {
     const x = G[g];
@@ -387,7 +410,7 @@ function scenarios(L) {
     const tbl = games ? '<div class="tablewrap"><table><thead><tr><th scope="col">Wk</th><th scope="col" class="who">Root for</th>'
       + `<th scope="col" class="who">Over</th><th scope="col">If they win</th><th scope="col">If not</th></tr></thead><tbody>${games}</tbody></table></div>` : '';
     return `<div class="path${t === L.me ? ' mine' : ''}"><div class="path-head"><span class="what">${what(r)}</span>`
-      + `${r.record ? `<span>${esc(r.record)}</span>` : ''}<span class="odds"><b>${pct(r.p)}</b> playoffs</span>`
+      + `${r.record ? `<span>${esc(r.record)}</span>` : ''}<span class="odds"><b>${odds(r.p)}</b> playoffs</span>`
       + `<span class="muted">${pct(r.share)} of simulations</span></div>${tbl}</div>`;
   }).join('');
   const bits = [`Each box is one way ${L.teams[t]}'s own games can go: its final record, its playoff chance then, and how often it`
@@ -516,7 +539,9 @@ function trend(L) {
     state.latest = latest; state.history = history || {};
     let saved = null;
     try { saved = localStorage.getItem(KEY); } catch (e) { /* no storage */ }
-    const k = latest.leagues.findIndex((x) => x.id === saved);
+    const key = new URLSearchParams(location.search).get('league');
+    const k = latest.leagues.findIndex(x => ['sf', '1qb'].includes(key)
+      ? (x.slots?.includes('superflex') ? 'sf' : '1qb') === key : x.id === saved);
     state.idx = k >= 0 ? k : 0;
     render();
   } catch (e) {

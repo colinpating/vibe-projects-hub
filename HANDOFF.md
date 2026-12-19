@@ -1,10 +1,22 @@
 # Projects hub handoff
 
-## Season rollover • December 18
+## Season rollover · December 19
 
-Local draft [#17](https://github.com/colinpating/vibe-projects-hub/pull/17) incorporates main through #19. Retain the published Week 14 pages and December 16 simulation. The tank text uses the year after the league season. Land [MaxPF #27](https://github.com/colinpating/MaxPF/pull/27) first and wait for the January 6 score and Colin’s approval. No fixture or new forecast is published here.
+Local draft [#17](https://github.com/colinpating/vibe-projects-hub/pull/17) includes main 78accf6 (#23). Keep the December 18 simulation, dashboard, price files and history unchanged. Wait for the January 6 scoring and Colin’s approval. Land [MaxPF #27](https://github.com/colinpating/MaxPF/pull/27) before publishing this copy. No changes to the Tuesday action or the Wednesday schedules.
 
-Both league views passed Chromium at 390 and 1280 px with the published Week 14 snapshot and a simulated opener. Redux matches the engine HTML byte for byte.
+Check the active Sleeper IDs and allowlists at renewal. A new season can reach MaxPF before Redux or a new board. Keep the projection dated and label omitted rookies. Withhold prior-year comparisons and practice choices. A missing price window leaves tank values pending until MaxPF runs again with new Redux prices. Follow the [paired refresh procedure](README.md#dynasty-desk).
+
+## December 19 · draft forecasts after NFL evidence
+
+Local `codex/prospect-blend` follows the published hybrid. Pair the Week 14 Redux page and all six Desk reports with the same MaxPF update. The saved simulation and draft prices remain fixed. Only linked comparison prices change in MaxPF data. The rebuilt public prospect dashboard was byte-identical. Publish the MaxPF source before this copy.
+
+## December 19 · annual transitions and career prices
+
+Local `codex/longrun-final` pairs the four refreshed prospect datasets and both boards with the December 18 Week 14 Redux and Desk reports. Publish the prospect source and MaxPF first. The historical MaxPF simulation retains its original board and date. Only its linked tank figures use refreshed prices. Regenerate the paired copy if the source snapshot advances.
+
+## December 19 · money-weighted Dynasty Desk
+
+Local `codex/moneyweighted` includes main a04837e. Both prospect boards and the public dashboard were generated together. The December 18 Week 14 simulation and historical board units are preserved. MaxPF tools/copy_redux.py copied the new page and all six Desk reports and rejoined the sale annotations. Regenerating the two MaxPF Desk files produced identical bytes. Recheck the [paired copy procedure](README.md#dynasty-desk) before publishing if the snapshot advances. Land prospect and MaxPF before this checkout. No push or workflow change.
 
 ## Super Dynasty at 1.00 per TE catch · December 18, 2026
 
