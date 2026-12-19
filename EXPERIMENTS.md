@@ -1,5 +1,7 @@
 # Hub validation log
 
+December 19 · [Research update](README.md#desk-research-leads) from MaxPF `481903f`. No grade changed after removing research trading costs. The 1QB disagreement result clears Holm but misses the player range. Young WR resale in 1QB is an additional exploratory lead only.
+
 ## December 19 · [Desk research leads](README.md#desk-research-leads)
 
 MaxPF `9264cb9` reports 24 pooled archetype comparisons. No Medium or High result. Keep suggestive findings and earlier model-disagreement and relative-age comparisons separate from actionable recommendations. Review payouts Jan 31, 2027 and resale Aug 31, 2027.

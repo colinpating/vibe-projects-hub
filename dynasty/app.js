@@ -106,10 +106,10 @@ function draftStrip(n) {
     `<span class="${(n - 1) % 12 === i ? 'picked' : ''}">${i + 1}</span>`).join('')}</div>`;
 }
 function researchSection() {
-  if (filter === 'mine' || !study?.leads?.length) return '';
+  if (filter === 'mine' || study?.tradingCost !== 0 || !study.leads?.length) return '';
   return `<section id="leads" aria-labelledby="research-title">
  <div class="top"><h2 id="research-title">Leads we’re testing</h2><small>Study updated ${study.asof}</small></div>
- <p>These patterns need more evidence. We compared DynastyProcess prices with replay payouts and with prices a year later. Each test allows 3% for trading costs. Market gaps use percentage points (pp).</p>
+ <p>These patterns need more evidence. We compared DynastyProcess prices with replay payouts and with prices a year later. We removed the 3% trading cost after seeing the results. Market gaps use percentage points (pp).</p>
  <div class="grid">${study.leads.map((lead, i) => `<article>
  ${tag(lead.claim + ' · ' + (lead.grade === 'Low' ? 'Low confidence' : lead.grade))}
  <h3>${lead.title}</h3>${big(lead.value, lead.unit)}
@@ -129,7 +129,7 @@ function researchEvidence(lead) {
       ? 'We compared the change with the average change among the top 180 players.'
       : 'We used dated forecasts to convert prices to dollars. We subtracted that cost from replay payouts and compared the result with the average player in the top 180.';
   $('#dialogTitle').textContent = lead.title;
-  $('#evidence').innerHTML = `<p>${lead.detail}</p><p>${method} ${comparison} We charged a 3% allowance on one side.</p>
+  $('#evidence').innerHTML = `<p>${lead.detail}</p><p>${method} ${comparison} We assumed no trading costs in this recheck. We changed that rule after seeing the original results.</p>
   ${row('Seasons with a gain', lead.positive + ' of ' + lead.years)}
   ${row('95% range by season', lead.seasons)}
   ${row('95% range by player', lead.players)}

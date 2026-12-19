@@ -1,5 +1,7 @@
 # Projects hub handoff
 
+December 19 · [Research update](README.md#desk-research-leads) from MaxPF `481903f`. The Desk shows eight SF and nine 1QB research leads after the post-results change to zero trading costs. The weekly projections and offer calculator keep their existing rules. No Medium or High result.
+
 ## December 19 · [Desk research leads](README.md#desk-research-leads)
 
 Local on `codex/desk-metrics` above `e5be2e8`. The Desk adds eight dated research leads per format below the regular insights. Refresh only from the reviewed MaxPF aggregates. The Front office assets, scheduled jobs and weekly payloads stay unchanged. Check the evidence dialogs and both filters before publication.

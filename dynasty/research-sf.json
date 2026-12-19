@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "league": "sf",
+  "tradingCost": 0,
   "asof": "Dec 19, 2026",
   "leads": [
     {
@@ -8,16 +9,16 @@
       "claim": "Winning",
       "grade": "Provisional",
       "title": "Older players earned more right away",
-      "value": "+$22",
+      "value": "+$26",
       "unit": "per swap",
-      "caveat": "The payout gap could be chance. Those players also lost ground on resale.",
+      "caveat": "The size of the gain depends on which players we sample. Older players also lost resale value.",
       "detail": "We compared similarly priced players in August. Age was measured relative to the typical age at each position.",
       "period": "2021–25",
       "count": "387 comparisons",
       "positive": 3,
       "years": 5,
-      "seasons": "−$2 to +$45",
-      "players": "−$5 to +$50",
+      "seasons": "+$3 to +$49",
+      "players": "−$1 to +$55",
       "recheck": "Jan 31, 2027"
     },
     {
@@ -25,7 +26,7 @@
       "claim": "Market value",
       "grade": "Provisional",
       "title": "Older players lost resale value",
-      "value": "−28 pp",
+      "value": "−25 pp",
       "unit": "vs. similar prices",
       "caveat": "Earlier research used these seasons. Better immediate payouts may offset part of the decline.",
       "detail": "We compared similarly priced players in August. Age was measured relative to the typical age at each position.",
@@ -33,8 +34,8 @@
       "count": "379 comparisons",
       "positive": 1,
       "years": 5,
-      "seasons": "−40 pp to −13 pp",
-      "players": "−61 pp to +7 pp",
+      "seasons": "−37 pp to −10 pp",
+      "players": "−58 pp to +10 pp",
       "recheck": "Aug 31, 2027"
     },
     {
@@ -42,7 +43,7 @@
       "claim": "Winning",
       "grade": "Low",
       "title": "WRs aged 21–23 drafted in rounds 1–2",
-      "value": "−$41",
+      "value": "−$39",
       "unit": "vs. average player",
       "caveat": "This measures one season. Young receivers may take longer to pay off.",
       "detail": "August prices for receivers aged 21–23 drafted in NFL rounds one or two. The result ran against the original prediction. We need fresh seasons before treating it as a sell signal.",
@@ -50,8 +51,8 @@
       "count": "101 observations",
       "positive": 0,
       "years": 5,
-      "seasons": "−$64 to −$23",
-      "players": "−$59 to −$23",
+      "seasons": "−$61 to −$20",
+      "players": "−$56 to −$21",
       "recheck": "Jan 31, 2027"
     },
     {
@@ -59,7 +60,7 @@
       "claim": "Winning",
       "grade": "Provisional",
       "title": "Backs aged 25–26 earned more",
-      "value": "+$39",
+      "value": "+$41",
       "unit": "vs. average player",
       "caveat": "We studied similar age groups before. This payout gain may not repeat.",
       "detail": "Running backs aged 25–26 at the August price. The apparent advantage did not clear the correction for multiple tests.",
@@ -67,8 +68,8 @@
       "count": "73 observations",
       "positive": 4,
       "years": 5,
-      "seasons": "+$1 to +$84",
-      "players": "+$13 to +$66",
+      "seasons": "+$3 to +$85",
+      "players": "+$15 to +$68",
       "recheck": "Jan 31, 2027"
     },
     {
@@ -76,7 +77,7 @@
       "claim": "Winning",
       "grade": "Provisional",
       "title": "April first-round picks trailed in payouts",
-      "value": "−$54",
+      "value": "−$51",
       "unit": "vs. average player",
       "caveat": "Only the rookie season counts here. The same picks gained market value.",
       "detail": "We used the quoted price for each of the 12 slots. Each pick became the rookie in that slot on the first June consensus board. The same years were used in a previous pick study.",
@@ -84,8 +85,8 @@
       "count": "59 observations",
       "positive": 1,
       "years": 5,
-      "seasons": "−$102 to −$4",
-      "players": "−$84 to −$23",
+      "seasons": "−$98 to −$0.7",
+      "players": "−$80 to −$20",
       "recheck": "Jan 31, 2027"
     },
     {
@@ -93,7 +94,7 @@
       "claim": "Market value",
       "grade": "Provisional",
       "title": "April first-round picks rose on the board",
-      "value": "+65 pp",
+      "value": "+68 pp",
       "unit": "vs. average player",
       "caveat": "A buyer might pay less than the quoted price. Rookie payouts also lagged.",
       "detail": "We used the quoted price for each of the 12 slots. Each pick became the rookie in that slot on the first June consensus board. The same years were used in a previous pick study. The rookies trailed on average in payout dollars. This compares published quotes, with no verified sale.",
@@ -101,8 +102,8 @@
       "count": "60 observations",
       "positive": 5,
       "years": 5,
-      "seasons": "+17 pp to +144 pp",
-      "players": "+29 pp to +104 pp",
+      "seasons": "+20 pp to +147 pp",
+      "players": "+32 pp to +107 pp",
       "recheck": "Aug 31, 2027"
     },
     {
@@ -110,7 +111,7 @@
       "claim": "Winning",
       "grade": "Provisional",
       "title": "November first-round picks trailed in payouts",
-      "value": "−$42",
+      "value": "−$39",
       "unit": "vs. average player",
       "caveat": "Only the rookie season counts here. The same picks gained market value.",
       "detail": "We split early, middle and late prices equally across four slots each. Each pick became the rookie in that slot on the first June consensus board. The same years were used in a previous pick study.",
@@ -118,8 +119,8 @@
       "count": "12 pick bands",
       "positive": 1,
       "years": 4,
-      "seasons": "−$78 to −$6",
-      "players": "−$70 to −$12",
+      "seasons": "−$75 to −$3",
+      "players": "−$67 to −$10",
       "recheck": "Jan 31, 2027"
     },
     {
@@ -127,7 +128,7 @@
       "claim": "Market value",
       "grade": "Provisional",
       "title": "November first-round picks rose on the board",
-      "value": "+40 pp",
+      "value": "+43 pp",
       "unit": "vs. average player",
       "caveat": "A buyer might pay less than the quoted price. Rookie payouts also lagged.",
       "detail": "We split early, middle and late prices equally across four slots each. Each pick became the rookie in that slot on the first June consensus board. The same years were used in a previous pick study. The rookies trailed on average in payout dollars. This compares published quotes, with no verified sale.",
@@ -135,8 +136,8 @@
       "count": "12 pick bands",
       "positive": 4,
       "years": 4,
-      "seasons": "+15 pp to +64 pp",
-      "players": "+14 pp to +67 pp",
+      "seasons": "+18 pp to +67 pp",
+      "players": "+17 pp to +70 pp",
       "recheck": "Aug 31, 2027"
     }
   ]

@@ -44,6 +44,8 @@ const errors = [];
         const study = read('dynasty/research-' + lg + '.json');
         assert.equal(await page.locator('article:not(#leads article)').count(), 5);
         assert.equal(await page.locator('#leads article').count(), study.leads.length);
+        assert.equal(study.tradingCost, 0);
+        assert.match(await page.innerText('#leads'), /removed the 3% trading cost after seeing the results/);
         assert.equal(loads.length, 3);
         assert((await page.innerText('article.season')).includes(d.lead[1].toFixed(2)));
         const check = async (name) => {
@@ -93,7 +95,9 @@ const errors = [];
           const text = await card.innerText();
           for (const field of ['value', 'claim', 'caveat', 'recheck']) assert(text.includes(record[field]));
           await card.locator('button').click();
-          assert((await page.innerText('dialog')).includes(record.players));
+          const evidence = await page.innerText('dialog');
+          assert(evidence.includes(record.players) && evidence.includes(record.seasons));
+          assert.match(evidence, /no trading costs/);
           await page.click('#done');
         }
         await page.selectOption('#scope', 'mine');

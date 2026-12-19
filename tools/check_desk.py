@@ -169,6 +169,7 @@ for key, lid in IDS.items():
         assert all(min(x["mine"], x["other"]) >= .05 and x["get"] >= x["floor"] and x["partner"] in names
                    for x in sub["targets"] + sub["reverse"])
     research = chunk("dynasty/research", key, 12000)
+    assert research["tradingCost"] == 0
     assert research["leads"] and research["asof"]
     assert len({r["id"] for r in research["leads"]}) == len(research["leads"])
     for lead in research["leads"]:
