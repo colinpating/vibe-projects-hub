@@ -1,6 +1,6 @@
 # Projects hub work instructions
 
-Read [Colin’s football principles](https://github.com/colinpating/MaxPF/blob/master/PRINCIPLES.md) first. In sibling worktrees use `../maxpf/PRINCIPLES.md`.
+For the fantasy football pages (`dynasty/`, `ktc-redux/`, `maxpf/`, `nfl-prospect-model/`), read [Colin’s football principles](https://github.com/colinpating/MaxPF/blob/master/PRINCIPLES.md) first. In sibling worktrees use `../maxpf/PRINCIPLES.md`.
 
 ## Start or resume
 
@@ -23,13 +23,14 @@ Read [Colin’s football principles](https://github.com/colinpating/MaxPF/blob/m
 
 ## Code Review Rules
 
+- Keep the front page a general projects hub in its own style; Dynasty Desk is one project inside it and must not restyle or absorb the front page or non-football projects.
 - Verify that project IDs are unique and URLs and assets work under the GitHub Pages subpath. Preserve the project grouping, dark theme, scoped update dates and fallback when GitHub is unavailable.
 - Trace numbers and explanatory claims back to the correct model version. Flag stale successful data presented as a fresh run. Check per-league errors, next-season errors and history as well as the page timestamp.
 - Public snapshots must exclude private source files, access tokens and restricted data. Check the embedded data as well as visible page text. Keep scheduled jobs and access permissions unchanged unless their behavior is part of the task.
 
 ### Football sense
 
-For every research result, model change and PR review, raise these questions without waiting for Colin to ask.
+For research results, model changes and PR reviews touching the fantasy football pages, raise these questions without waiting for Colin to ask.
 
 - **NFL context.** Why is the player here? Was he injured, blocked, benched or moved into a new scheme? What changed in coaching, contract, free agency or team investment? Would a scout or beat writer recognize this role and find the price plausible?
 - **Manager psychology.** Could recency, rookie fever, name value, fear of age or a preference for consolidating explain the market price? What does the other manager gain, and would a leaguemate accept this offer?

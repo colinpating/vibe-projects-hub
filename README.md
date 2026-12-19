@@ -3,14 +3,15 @@
 A one-page index of Colin's projects, served by GitHub Pages at https://colinpating.github.io/vibe-projects-hub/.
 
 ## What it shows
-- Projects grouped by subject (`group`), fantasy football first and "Other" last
+- Projects grouped by subject (`group`), each group ordered by its latest change, with "Other" last
 - Within a group, the most recently changed project first
-- Each project's scoped last-change date, in gold when it is under two weeks old
-- A dark default with a light option, a persistent league selector, Big Shoulders Display headings and Fira Sans tables
+- Each project's last-changed date, in yellow when it is under two weeks old
+- Night mode only: deep blue background; Source Serif 4 for the heading and project titles, Source Sans 3 for the rest
+- Dynasty Desk (`dynasty/`) and its football tools (`ktc-redux/`, `maxpf/`, `nfl-prospect-model/`) are one project among others and keep their own look; this front page does not use their shell
 
-## Shared navigation and styles
+## Dynasty Desk shared navigation and styles
 
-Edit only `office/office.css` and `office/office.js` here. The brand returns to Projects. All destinations open in the current tab. Desk sections use a hash. All pages accept `?league=sf` or `?league=1qb`. Explicit links take priority over saved preferences. Scoped GitHub dates still fall back to the cached or catalog date. Fantasy project summaries in `app.js` describe how each tool fits into the front office.
+These apply only to the fantasy football pages, never to this front page. Edit only `office/office.css` and `office/office.js` here. The brand links back to this projects page. All destinations open in the current tab. Desk sections use a hash. All pages accept `?league=sf` or `?league=1qb`. Explicit links take priority over saved preferences. Scoped GitHub dates still fall back to the cached or catalog date.
 
 For a design change, use sibling checkouts and run these commands from the hub. Substitute the real snapshot date, keeping the data date independent of styling changes.
 
