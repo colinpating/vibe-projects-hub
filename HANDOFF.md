@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## December 19 integration
+
+Local `codex/publish-dec19` combines the football review rules with the reviewed Desk. The two producers regenerated the public snapshots. The reviewed trade aggregates match MaxPF byte for byte. The December 18 prices and odds are unchanged. The standings, historical odds and projected picks use roster labels. All current trade categories remain provisional because a first-season replay can understate a future pick's contribution.
+
+Land MaxPF and the private prospect integration first, then this branch before the next scheduled run. The weekly job paths are in the [Desk guide](README.md#refresh-ownership). Both branches of the release check, browser tests at 390 and 1280, and automated accessibility checks passed locally. No changes to schedules or live pages.
+
 ## Dynasty Desk, December 19
 
 Local review on `codex/desk5`. Pair the MaxPF and private prospect sources with this hub in a single gap between refreshes. The public snapshot relabels other teams by roster order in every view and in past MaxPF rows. No price, result or simulation inputs changed. The [release checks and update commands](README.md#dynasty-desk) cover all six sections and both standalone builds. No push, publication or workflow change.
