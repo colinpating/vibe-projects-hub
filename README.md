@@ -130,3 +130,9 @@ the syntax checks in AGENTS.md. With Playwright and Chromium installed,
 serve the hub as described above and run `node tools/test_desk.cjs`.
 It uses local files, stubs external fonts and GitHub metadata, and tests
 390 and 1280 pixels. The full historical tools load on explicit navigation.
+
+## Desk research leads
+
+The Insights page reads `dynasty/research-{sf,1qb}.json` separately for All insights and Market. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
+
+The checked-in data come from MaxPF `9264cb9`, under `fit/market/v2`. With those reviewed aggregates and the hub as working directory, run `python3 "$MAXPF/fit/market/v2/export_leads.py" "$PWD"`. Then run `python3 tools/check_desk.py` and the three browser checks above. The tests compare each lead and its player range with the generated payload, and check that Roster hides this material. Do not roll review dates forward until another study is complete.

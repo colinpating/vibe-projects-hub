@@ -41,8 +41,10 @@ const errors = [];
         if (!i) await page.goto(base + 'dynasty/#/sf/insights');
         else await page.selectOption('#league', lg);
         await page.waitForSelector('article.picks');
-        assert.equal(await page.locator('article').count(), 5);
-        assert.equal(loads.length, 2);
+        const study = read('dynasty/research-' + lg + '.json');
+        assert.equal(await page.locator('article:not(#leads article)').count(), 5);
+        assert.equal(await page.locator('#leads article').count(), study.leads.length);
+        assert.equal(loads.length, 3);
         assert((await page.innerText('article.season')).includes(d.lead[1].toFixed(2)));
         const check = async (name) => {
           const o = await page.evaluate(() => document.body.scrollWidth - innerWidth);
@@ -85,7 +87,18 @@ const errors = [];
         }
         await page.selectOption('#scope', 'market');
         await page.waitForSelector('.marketOnly');
-        assert.equal(await page.locator('article').count(), 2);
+        assert.equal(await page.locator('.marketOnly article').count(), 2);
+        for (const [j, record] of study.leads.entries()) {
+          const card = page.locator('#leads article').nth(j);
+          const text = await card.innerText();
+          for (const field of ['value', 'claim', 'caveat', 'recheck']) assert(text.includes(record[field]));
+          await card.locator('button').click();
+          assert((await page.innerText('dialog')).includes(record.players));
+          await page.click('#done');
+        }
+        await page.selectOption('#scope', 'mine');
+        await page.waitForSelector('.mine');
+        assert.equal(await page.locator('#leads').count(), 0);
         for (const [tab, selector] of [
           ['trades', '#send'],
           ['team', '[data-h]'],

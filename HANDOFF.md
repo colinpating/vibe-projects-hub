@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 19 · [Desk research leads](README.md#desk-research-leads)
+
+Local on `codex/desk-metrics` above `e5be2e8`. The Desk adds eight dated research leads per format below the regular insights. Refresh only from the reviewed MaxPF aggregates. The Front office assets, scheduled jobs and weekly payloads stay unchanged. Check the evidence dialogs and both filters before publication.
+
 ## December 19 · Front office
 
 Local review on `codex/desk-metrics`. The five pages share the hub’s [navigation and styles](README.md#shared-navigation-and-styles). The directory keeps scoped dates and saves its last known GitHub results. Run the paired byte check and the three browser suites before publication. Pair all three sources before the next refresh. No push, workflow edit or hosted change.

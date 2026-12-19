@@ -16,6 +16,7 @@ let sf,
   removed,
   swap = 0,
   season,
+  study,
   revision = 0;
 const url = (tab, scope = 'all', key = lg) => `#/${key}/${tab}${scope === 'all' ? '' : '/' + scope}`;
 
@@ -104,6 +105,39 @@ function draftStrip(n) {
   return `<div class="round" aria-hidden="true">${Array.from({ length: 12 }, (_, i) =>
     `<span class="${(n - 1) % 12 === i ? 'picked' : ''}">${i + 1}</span>`).join('')}</div>`;
 }
+function researchSection() {
+  if (filter === 'mine' || !study?.leads?.length) return '';
+  return `<section id="leads" aria-labelledby="research-title">
+ <div class="top"><h2 id="research-title">Leads we’re testing</h2><small>Study updated ${study.asof}</small></div>
+ <p>These patterns need more evidence. We compared DynastyProcess prices with replay payouts and with prices a year later. Each test allows 3% for trading costs. Market gaps use percentage points (pp).</p>
+ <div class="grid">${study.leads.map((lead, i) => `<article>
+ ${tag(lead.claim + ' · ' + (lead.grade === 'Low' ? 'Low confidence' : lead.grade))}
+ <h3>${lead.title}</h3>${big(lead.value, lead.unit)}
+ <p>${lead.caveat}</p>
+ <div class="foot">${why('research-' + i, 'See evidence')}<small>Recheck ${lead.recheck}</small></div>
+ </article>`).join('')}</div></section>`;
+}
+
+function researchEvidence(lead) {
+  const market = lead.claim === 'Market value';
+  const method = market
+    ? 'We measured how prices changed over a year relative to the top 180 players. The difference is in percentage points (pp) of the starting price.'
+    : 'We replayed one NFL season with this league’s rules and prizes.';
+  const comparison = lead.id.startsWith('prior-')
+    ? 'The two players’ starting prices differed by at most 5%.'
+    : market
+      ? 'We compared the change with the average change among the top 180 players.'
+      : 'We used dated forecasts to convert prices to dollars. We subtracted that cost from replay payouts and compared the result with the average player in the top 180.';
+  $('#dialogTitle').textContent = lead.title;
+  $('#evidence').innerHTML = `<p>${lead.detail}</p><p>${method} ${comparison} We charged a 3% allowance on one side.</p>
+  ${row('Seasons with a gain', lead.positive + ' of ' + lead.years)}
+  ${row('95% range by season', lead.seasons)}
+  ${row('95% range by player', lead.players)}
+  <p>${lead.caveat}</p>
+  <small>DynastyProcess · ${lead.period} · ${lead.count}<br>Recheck ${lead.recheck}</small>`;
+  $('dialog').showModal();
+}
+
 function cards() {
   const p = first(),
     trade = d.trade;
@@ -164,9 +198,10 @@ function cards() {
      : ''
  }`
  }
- </div>`;
+ </div>${researchSection()}`;
 }
 function evidence(id) {
+  if (id.startsWith('research-')) return researchEvidence(study.leads[Number(id.slice(9))]);
   const info = {
     method: ['How it works', method],
     dates: [
@@ -427,12 +462,15 @@ async function render() {
   const path =
     page === 'draft' ? 'nfl-prospect-model/board' : 'ktc-redux/' + (page === 'team' ? 'needs' : page);
   try {
-    const [sim, payload] = await Promise.all([
+    const [sim, payload, research] = await Promise.all([
       load('maxpf/data/desk', lg),
       load(path, lg).catch((e) => {
         if (page === 'draft' || page === 'trades') throw e;
         return {};
       }),
+      page === 'insights' && filter !== 'mine'
+        ? load('dynasty/research', lg).catch(() => null)
+        : null,
     ]);
     if (ticket !== revision) return;
     if (
@@ -442,6 +480,7 @@ async function render() {
       (payload.season && payload.season !== sim.season + 1)
     )
       throw Error('No compatible report');
+    study = research;
     d = payload;
     season = sim;
     swap = 0;

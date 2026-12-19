@@ -1,5 +1,9 @@
 # Hub validation log
 
+## December 19 · [Desk research leads](README.md#desk-research-leads)
+
+MaxPF `9264cb9` reports 24 pooled archetype comparisons. No Medium or High result. Keep suggestive findings and earlier model-disagreement and relative-age comparisons separate from actionable recommendations. Review payouts Jan 31, 2027 and resale Aug 31, 2027.
+
 December 19 · [Redux](ktc-redux/index.html) updates annual draft forecasts with games and elapsed NFL time. Copied with MaxPF's Redux and Desk tools. Checked both leagues at 390 and 1280 pixels, including the prospect preview, the same input dates and unchanged pick values. The source study is in MaxPF under `fit/blend`.
 
 December 19 · career prices from annual transitions. Rebuilt the dashboard, slim boards and all six Redux reports against the December 18 Week 14 snapshot. Verified both leagues at 390 and 1280 px in Redux, Dynasty Desk, MaxPF and the dashboard. Only the linked tank values changed in the saved simulation. The age limit applies at fixed production and playing time.

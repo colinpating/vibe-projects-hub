@@ -168,7 +168,15 @@ for key, lid in IDS.items():
         assert all(x["team"] in names and x["gain"] > x["loss"] for x in sub["incoming"] + sub["outgoing"])
         assert all(min(x["mine"], x["other"]) >= .05 and x["get"] >= x["floor"] and x["partner"] in names
                    for x in sub["targets"] + sub["reverse"])
-    entry = shell + [f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
+    research = chunk("dynasty/research", key, 12000)
+    assert research["leads"] and research["asof"]
+    assert len({r["id"] for r in research["leads"]}) == len(research["leads"])
+    for lead in research["leads"]:
+        assert lead["grade"] in {"Low", "Provisional"}
+        assert lead["claim"] in {"Winning", "Market value"}
+        assert all(lead[k] for k in ("caveat", "recheck", "value", "seasons", "players", "detail"))
+        assert 0 <= lead["positive"] <= lead["years"]
+    entry = shell + [f"dynasty/research-{key}.json", f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
     assert sum(map(size, entry)) <= 75000
     print(key, "cold bytes / gzip", sum((ROOT / f).stat().st_size for f in entry), sum(map(size, entry)),
           "next", season["next"], "Sleeper max gap", lg["check"]["max_gap"])
