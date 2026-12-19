@@ -207,12 +207,11 @@ for key, lid in IDS.items():
     assert research["leads"] and research["asof"]
     assert len({r["id"] for r in research["leads"]}) == len(research["leads"])
     for lead in research["leads"]:
-        assert all(lead[k] for k in ("title", "meaning", "detail", "lines"))
-        for line in lead["lines"]:
-            for test in (line["payout"], line["market"]):
-                assert test["grade"] in {"Low", "Provisional"}
-                assert 0 <= test["positive"] <= test["years"] <= test["n"]
-                assert len(test["players"]) == len(test["seasons"]) == 2
+        assert all(lead[k] for k in ("title", "why", "now", "later", "context", "caution"))
+        assert lead["grade"] == "Provisional" and lead["real"] * lead["net"] > 0
+        assert 0 <= lead["positive"] <= lead["years"] <= lead["n"]
+        assert len(lead["season"]) == len(lead["player"]) == 2
+        assert lead["end"] == 2025 and lead["years"] == 2026 - lead["start"]
     entry = shell + [f"ktc-redux/values-{key}.json", f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
     assert sum(map(size, entry)) <= 75000
     print(key, "cold bytes / gzip", sum((ROOT / f).stat().st_size for f in entry), sum(map(size, entry)),

@@ -129,9 +129,11 @@ Each side receives the listed assets. The signed margin is the first side's simu
 
 The Insights page reads `dynasty/research-{sf,1qb}.json` independently of the trade study. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
 
-MaxPF `51e48e2` combines the zero-cost results from `481903f` by subject. Prices for the two August comparisons were within 5%. The other comparisons deduct a one-season cost and use the top 180 players as the benchmark. Net adds the two differences before rounding. It has no separate grade. The owner removed trading costs after seeing results. The offer calculator retains its own allowance.
+MaxPF `4756628` follows the lifetime plan committed at `62da855`. Each purchase is matched within 5% on a dated DynastyProcess board. Count replay prizes through 2025 and use the August 2026 market quote for remaining value. Discount both 8% per year to purchase and subtract each side’s own cost. The dollar gap is the difference between these choices. A negative comparison need not imply losing the entire price. The research assumes zero trading costs. The offer calculator retains its separate allowance.
 
-Review MaxPF’s `fit/market/v2/no_cost/CLEAR.md` and both exports before updating the digests in `tools/research_study.py`. With `MAXPF` pointing to the paired worktree, run these from the hub.
+All seven cards remain provisional because seasons overlap previous work. The evidence view includes both types of 95% range, prizes alone, return per $100, influential players and related studies. Position prices show a separate December model comparison. Actual deals cover one full season only. Neither is a new lifetime confirmation.
+
+Review MaxPF’s `fit/market/v2/LIFETIME-RESULTS.md` and both exports before updating the digests in `tools/research_study.py`. With `MAXPF` pointing to the paired worktree, run these from the hub.
 
 ```sh
 python3 "$MAXPF/fit/market/v2/export_leads.py" --check

@@ -926,7 +926,8 @@ function completed() {
     hint(
       'We replayed trades from ' +
         num(data.study.availability.pairedHistories) +
-        ' league histories under your rules. A plus means the first side earned more prize money. A future pick counts as $0 until its rookie enters the NFL. Resale and later seasons are excluded.',
+        ' league histories under your rules. A plus means the first side earned more prize money. A future pick counts as $0 until its rookie enters the NFL. This table excludes later seasons and resale. ' +
+        link('insights', 'See lifetime comparisons.'),
     ) +
     table(
       ['Trade', 'Deals', 'Extra payout', '95% range'],
@@ -1293,148 +1294,119 @@ function teamSheet(o) {
       '</div>',
   );
 }
-// The dollar net is descriptive. Evidence retains both original tests and ranges.
-const delta = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(2);
-const bounds = (a, format) => a.map(format).join(' to ');
-const band = (a) => bounds(a, (x) => (Math.abs(x) < 1 ? delta(x) : (x > 0 ? '+' : '−') + usd(Math.abs(x))));
-const isPair = (l) => l.id === 'H1' || l.id === 'H3';
-function sample(l) {
-  const noun = isPair(l) ? 'comparisons' : l.month === 'August' ? 'player seasons' : 'pick slots';
+const lifeCash = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(Math.abs(x) < 1 ? 2 : 0);
+const lifeRange = (xs) => xs.map(lifeCash).join(' to ');
+function lifeSample(x) {
+  const subject = x.id === 'G' ? 'pick slots' : 'player prices';
   return (
-    esc(l.month.slice(0, 3)) + ' ' + esc(l.period) + ' · ' +
-    l.payout.n + ' ' + noun + ' for prizes, ' + l.market.n + ' for resale'
-  );
-}
-function leadNumbers(l) {
-  const pick = l.month !== 'August';
-  const first = isPair(l)
-    ? 'Payout that NFL season'
-    : pick
-      ? 'Rookie payout after cost'
-      : 'That season’s payout after cost';
-  const amount = (label, number, interval) =>
-    '<p>' +
-    label +
-    ' <b>' +
-    delta(number) +
-    '</b><br><small>95% range by season ' +
-    band(interval) +
-    '</small></p>';
-  return (
-    (pick ? '<p><b>' + esc(l.month) + ' purchase</b></p>' : '') +
-    amount(first, l.payout.value, l.payout.seasons) +
-    amount('Trade value one year later', l.resale, l.range) +
-    '<p><b>Net ' +
-    delta(l.net) +
-    '</b></p><p><small>' +
-    sample(l) +
-    '</small></p>'
+    num(x.n) + ' ' + subject + ' from ' + esc(x.month) + ' boards, ' + x.start + '–' + String(x.end).slice(2)
   );
 }
 function insights() {
   if (data.priceStudy) return title('Position prices') + '<div id="prices"></div>';
-  const leads = data.research.leads;
-  const card = (x, i) => {
-    const l = x.lines[0];
-    const comparison = isPair(l)
-      ? '<p>' +
-        usd(l.payout.sides[0]) +
-        ' in estimated prizes versus ' +
-        usd(l.payout.sides[1]) +
-        ' for ' +
-        (x.id === 'older' ? 'the younger option. Age is relative to each position.' : 'the other player.') +
-        ' Neither price was deducted.</p>'
-      : '';
-    return (
-      '<article class="lead"><h3>' +
-      esc(x.title) +
-      '</h3>' +
-      comparison +
-      x.lines.map(leadNumbers).join('') +
-      '<p><b>What it means</b><br>' +
-      esc(x.meaning) +
-      '</p>' +
-      '<p><small>Not confirmed yet. We’ll check 2026 payouts on Jan 31, 2027.</small></p>' +
-      '<div>' +
-      action('Evidence', 'lead:' + i, 'text') +
-      '</div></article>'
-    );
-  };
+  const { leads, asof } = data.research;
+  const card = (x, i) =>
+    `<article class="lead">
+      <h3>${esc(x.title)}</h3>
+      <p><b>${lifeCash(x.net)} per purchase</b> · 95% range ${lifeRange(x.season)}</p>
+      <p>Prize gap after cost ${lifeCash(x.real)} · Future value gap ${lifeCash(x.terminal)}</p>
+      <p><small>${lifeSample(x)}</small></p>
+      <p><b>Contending?</b> ${esc(x.now)}</p>
+      <p><b>Rebuilding?</b> ${esc(x.later)}</p>
+      <p>${esc(x.caution)}</p>
+      <p><small>Not confirmed yet. Recheck Jan 31, 2027 with 2026 results.</small></p>
+      <div>${action('Evidence and related studies', 'lead:' + i, 'text')}</div>
+    </article>`;
   return (
-    title('Insights', data.research.asof) +
-    head('Market history', link('insights/positions', 'Position prices')) +
+    title('Insights', asof) +
     head('Leads we’re testing', leads.length + ' leads') +
     hint(
-      'A plus means the group did better. Net adds the prize and resale differences before rounding. It doesn’t measure profit. “Market” means the top 180 players. “After cost” deducts one season’s share of the price from each side.',
+      'We compared players and picks priced within 5% of each other. A plus means the named group returned more after paying the price.',
+    ) +
+    hint(
+      'We estimated prizes from NFL results through 2025 and used August 2026 prices to estimate future winnings. Both are discounted 8% a year. The 95% ranges vary purchase years.',
     ) +
     '<div class="leads">' +
     leads.map(card).join('') +
-    '</div>'
+    '</div>' +
+    head('How to read this') +
+    hint(
+      'A better first season can come at the expense of future value. Backs aged 25–26 earned more in prizes, but their lower remaining prices erased the advantage. These estimates compare choices, not guaranteed profits.',
+    ) +
+    head('Related studies') +
+    hint(
+      link('insights/positions', 'Position prices') +
+        ' compares the model with KTC. ' +
+        link('trades/history', 'Trades that happened') +
+        ' covers the first full season only.',
+    )
   );
 }
 function leadSheet(x) {
-  const percent = (n) => sign(n, 2) + '%';
-  function evidence(t, market) {
-    const format = market ? percent : delta;
-    return (
-      table(
-        [market ? 'Trade value over one year' : 'Season payouts', esc(t.grade)],
-        [
-          row(['Original difference', format(t.value)]),
-          row(['95% range by season', bounds(t.seasons, format)]),
-          row(['95% range by player', bounds(t.players, format)]),
-          row(['Years with a gain', t.positive + ' of ' + t.years]),
-        ],
-      ) + (t.context ? hint('Included for context. This result did not qualify as a separate lead.') : '')
-    );
-  }
-  function details(l) {
-    const [a, b] = l.payout.sides;
-    const how = isPair(l)
-      ? 'Prices were within 5%. We compared ' +
-        usd(a) +
-        ' and ' +
-        usd(b) +
-        ' in replay prizes. The trade test measured the change in their price gap as a percentage of the second player’s starting price.'
-      : 'We estimated one season’s cost from prices and the previous December’s forecasts. After that cost, this group earned ' +
-        delta(a) +
-        ' compared with ' +
-        delta(b) +
-        ' for the top 180. The average price change was ' +
-        percent(l.market.sides[0]) +
-        ' for this group and ' +
-        percent(l.market.sides[1]) +
-        ' for the top 180. The table shows the difference between those percentages.';
-    return (
-      head(esc(l.month) + ' prices', esc(l.period)) +
-      hint(sample(l) + '. ' + how) +
-      evidence(l.payout, false) +
-      evidence(l.market, true) +
-      hint(
-        'On the ' +
-          l.common +
-          ' observations with both results, the estimated net was ' +
-          delta(l.joint) +
-          '. Each line on the card uses all available results, even if the other measurement was missing.',
-      )
-    );
-  }
+  const years = 2026 - x.start;
+  const prefix = x.id === 'G' ? 'pick' : 'player';
+  const evidence = x.context.map((s) => '<p>' + esc(s) + '</p>').join('');
+  const cost = (n) => '$' + n.toFixed(2);
   openSheet(
-    'How we compared them',
+    'Lifetime comparison',
     '<div class="prose"><h3>' +
       esc(x.title) +
       '</h3><p>' +
-      esc(x.detail) +
+      esc(x.why) +
       '</p></div>' +
-      x.lines.map(details).join('') +
       hint(
-        'We replayed prizes under your league’s rules. Trade values are DynastyProcess quotes. A manager might offer less. We priced each change in market share at the opening date’s dollar rate before averaging, so an expensive player’s move counts more in dollars.',
+        lifeSample(x) +
+          '. We averaged the alternatives for each ' +
+          prefix +
+          ', then weighted each year equally. Prices came from DynastyProcess. We observed one to ' +
+          years +
+          ' NFL seasons per purchase.',
+      ) +
+      table(
+        ['Per purchase', 'This group', 'Alternative'],
+        [
+          row(['Price', cost(x.costa), cost(x.costb)]),
+          row(['Prizes through 2025', cost(x.grossa * x.sharea), cost(x.grossb * x.shareb)]),
+          row(['Value left', cost(x.grossa * (1 - x.sharea)), cost(x.grossb * (1 - x.shareb))]),
+          row(['Lifetime total', cost(x.grossa), cost(x.grossb)]),
+          row(['Return per $100 paid', usd(x.pera), usd(x.perb)]),
+        ],
       ) +
       hint(
-        'Each year counts equally. Ranges show how estimates varied when we resampled seasons or players. Grades apply to the original tests only. We removed trading costs after seeing the results.',
+        'Each $100 return scales each purchase before averaging. The dollar comparison deducts each side’s price. A small purchase can have a large percentage return.',
+      ) +
+      table(
+        ['Difference', lifeCash(x.net)],
+        [
+          row(['Prizes less price', lifeCash(x.real)]),
+          row(['Future value gap', lifeCash(x.terminal)]),
+          row(['95% range by year', lifeRange(x.season)]),
+          row(['95% range by player', lifeRange(x.player)]),
+          row(['Years with a gain', x.positive + ' of ' + x.years]),
+        ],
       ) +
       hint(
-        'Check 2026 payouts on Jan 31, 2027 and trade values on Aug 31, 2027. Drop the lead if new results fail to repeat it.',
+        'We replayed the NFL results under your league’s rules. The last price is a market estimate, not a sale. Players off the board count as $0. All years use the same exit date.',
+      ) +
+      hint(
+        'Without the market price for the remaining years, the 95% range by year was ' +
+          lifeRange(x.cashRange) +
+          '. Removing the three players who most favored the result left a lifetime gap of ' +
+          lifeCash(x.trim) +
+          '.',
+      ) +
+      head('Related evidence') +
+      '<div class="prose">' +
+      evidence +
+      '</div>' +
+      hint(
+        link('insights/positions', 'Position prices') +
+          ' · ' +
+          link('trades/history', 'Trades that happened'),
+      ) +
+      hint(
+        esc(x.grade) +
+          '. These seasons also informed earlier research. The other studies provide context and share some of the same results. Check again Jan 31, 2027 and withdraw if the result reverses.',
       ),
   );
 }

@@ -8,8 +8,8 @@ from pathlib import Path
 DEST = Path(__file__).resolve().parents[1] / "dynasty"
 # Reviewed MaxPF exports from fit/market/v2/export_leads.py.
 DIGEST = {
-    "sf": "147b871431537543bc7faf14c5dd04dfe25d6e3aa7ddff35d7fa5851ede968e6",
-    "1qb": "ba4436570da166a54fa447e9d1d6f60aba0550edce8983f9ade5fa98ee708c45",
+    "sf": "df37759d445006234091d6bd727f45433565904b4952cb43e0bbf88df6f11847",
+    "1qb": "bfb384ea1d3b4ba5d495fb63ce5431167323fe2633395662fd2a70de8bf06ea3",
 }
 
 
@@ -23,10 +23,24 @@ def sync(source=None, copy=False):
         doc = json.loads(approved)
         if doc["league"] != key or doc["schema"] != 1 or doc["tradingCost"] != 0:
             raise ValueError(f"Research metadata mismatch for {key}")
+        if (
+            doc["basis"] != "lifetime"
+            or doc["exit"] != "2026-08-28"
+            or doc["discount"] != 0.08
+        ):
+            raise ValueError("Unexpected valuation window")
         for card in doc["leads"]:
-            for line in card["lines"]:
-                if abs(line["payout"]["value"] + line["resale"] - line["net"]) > 1e-7:
-                    raise ValueError(f"Incorrect net for {key} {line['id']}")
+            gain = card["grossa"] - card["costa"] - card["grossb"] + card["costb"]
+            if (
+                max(
+                    abs(gain - card["net"]),
+                    abs(card["net"] - card["real"] - card["terminal"]),
+                )
+                > 0.001
+            ):
+                raise ValueError(
+                    f"Incorrect lifetime comparison for {key} {card['id']}"
+                )
         reviewed[target] = approved
     for target, approved in reviewed.items():
         if copy:

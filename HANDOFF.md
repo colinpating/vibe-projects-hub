@@ -1,8 +1,8 @@
 # Projects hub handoff
 
-## Dec 19 · Clearer Insights
+## Dec 19 · Lifetime Insights
 
-Local `codex/clear-insights` follows MaxPF `51e48e2`. [Desk research leads](README.md#desk-research-leads) now pair payout and resale results. Review with Colin before publishing. The front page stays separate. The office test checks the catalog and follows its published football links through a loopback redirect.
+Local `codex/clear-insights` follows MaxPF `4756628`. [Desk research leads](README.md#desk-research-leads) compare estimated lifetime winnings for similarly priced choices. Keep the August 2026 exit fixed until the January review. Any newer payout must replace the corresponding part of the earlier market estimate. Review with Colin before publishing. The front page stays separate. The office test checks the catalog and follows its published football links through a loopback redirect.
 
 ## December 19 position history
 

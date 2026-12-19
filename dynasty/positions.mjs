@@ -38,7 +38,7 @@ export function mount(root, doc) {
     : '<span>1QB · TE 0.50</span>';
   root.innerHTML = `
  <div class="section"><a href="#insights">‹ All insights</a>${rule}</div>
- <p class="hint">Descriptive history, not a tested trading edge.</p>
+ <p class="hint">The model estimates lifetime winnings. Paid shows only completed seasons. These price gaps describe the market and don’t establish a trading edge.</p>
  <table aria-label="Position shares and model minus KTC dollars per team">
  <thead><tr><th scope="col">Pos</th><th scope="col">KTC</th><th scope="col">Model</th><th scope="col">Gap/team</th><th scope="col">95% range</th></tr></thead>
  <tbody></tbody></table>
