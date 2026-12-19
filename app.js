@@ -56,22 +56,31 @@ function normalizeProject(item) {
 
 const newest = (a, b) => (b.updated ? toDate(b.updated).getTime() : 0) - (a.updated ? toDate(a.updated).getTime() : 0);
 
+const directory = {
+  dynasty: ['desk', 'Dynasty Desk', 'Track your lineup, compare player prices and plan your draft.'],
+  'ktc-redux': ['trades', 'KTC Redux', 'Build a trade and compare the price with what each lineup gains.'],
+  maxpf: ['season', 'MaxPF', 'Check playoff odds, draft order and next season’s outlook.'],
+  'nfl-prospect-model': ['prospects', 'Prospects', 'Compare rookie projections, payout prices and past draft classes.']
+};
+
 function projectMarkup(project) {
+  const [dest, title, description] = directory[project.path] || ['', project.title, project.description];
+  const url = dest ? office.link(dest) : project.url;
   const date = project.updated
-    ? `<span class="${isRecent(project.updated) ? "recent" : ""}">Updated ${formatDate(project.updated)}</span>`
+    ? `<span class="${isRecent(project.updated) ? "recent" : ""}">${formatDate(project.updated)}</span>`
     : "";
   const status = project.status === "active" ? "" : `<span>${project.status === "paused" ? "Paused" : "Archived"}</span>`;
   return `
     <li>
-      <a class="project" href="${escapeHtml(project.url)}" target="_blank" rel="noopener noreferrer">
-        <h3 class="project-title">${escapeHtml(project.title)}<span class="sr-only"> (opens in a new tab)</span></h3>
-        ${project.description ? `<p class="project-desc">${escapeHtml(project.description)}</p>` : ""}
+      <a class="project" href="${escapeHtml(url)}">
+        <h3 class="project-title">${escapeHtml(title)}</h3>
+        ${project.description ? `<p class="project-desc">${escapeHtml(description)}</p>` : ""}
         <p class="project-meta">${date}${status}</p>
       </a>
     </li>`;
 }
 
-// Groups in order of their latest change, "Other" last; projects newest first within each
+// Lead with the two leagues. Keep the other groups and scoped date order.
 function render() {
   const byGroup = new Map();
   [...state.projects].sort(newest).forEach((project) => {
@@ -80,7 +89,8 @@ function render() {
     }
     byGroup.get(project.group).push(project);
   });
-  const groups = [...byGroup.entries()].sort(([a], [b]) => (a === "Other") - (b === "Other"));
+  const order = name => name === 'Fantasy football' ? -1 : name === 'Other' ? 1 : 0;
+  const groups = [...byGroup.entries()].sort(([a], [b]) => order(a) - order(b));
   const slug = (group) => `group-${group.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   ui.groups.innerHTML = groups.map(([group, projects]) => `
     <section class="group" aria-labelledby="${slug(group)}">
@@ -155,3 +165,5 @@ async function init() {
 }
 
 init();
+
+document.addEventListener("office-league", render);

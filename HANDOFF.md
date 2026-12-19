@@ -1,5 +1,17 @@
 # Projects hub handoff
 
+## Dynasty Desk, December 19
+
+Local review on `codex/desk5`. Pair the MaxPF and private prospect sources with this hub in a single gap between refreshes. The public snapshot relabels other teams by roster order in every view and in past MaxPF rows. No price, result or simulation inputs changed. The [release checks and update commands](README.md#dynasty-desk) cover all six sections and both standalone builds. No push, publication or workflow change.
+
+The Wednesday trade task must stage `ktc-redux/lineup.js` and both `values-*.json` files along with its existing outputs. The prospect task still stages the page and two boards. Update private page documents once on approval. Source copies of the shared header and type rules should always match the hub.
+
+The [research leads](README.md#desk-research-leads) use zero friction. The calculator keeps its 3% assumption. The paired trade study is a separate provisional replay of one season. No medium or high confidence rule qualified.
+
+## December 19 · Desk metrics
+
+Local `codex/desk-metrics` pairs the MaxPF export with the prospect dashboard. Stage the source changes and this snapshot together. The same six reports now supply RB flags and the blend display. Both slim boards, the legacy Redux page and the saved simulation are unchanged. See [refresh and browser checks](README.md#dynasty-desk). No deployment or workflow changes.
+
 ## December 19 · draft forecasts after NFL evidence
 
 Local `codex/prospect-blend` follows the published hybrid. Pair the Week 14 Redux page and all six Desk reports with the same MaxPF update. The saved simulation and draft prices remain fixed. Only linked comparison prices change in MaxPF data. The rebuilt public prospect dashboard was byte-identical. Publish the MaxPF source before this copy.

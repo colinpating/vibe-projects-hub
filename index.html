@@ -3,27 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Projects</title>
+  <title>Dynasty Desk | Projects</title>
   <meta name="description" content="Dashboards, models and small tools built with AI coding agents.">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#14213d">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#18191c">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="./office/office.css">
 </head>
 <body>
+  <div data-office="projects"></div>
+  <script src="./office/office.js"></script>
   <main class="page">
     <header class="intro">
       <h1>Projects</h1>
-      <p>Dashboards, models and small tools I&rsquo;ve built with AI coding agents.</p>
+      <p>Choose a tool for your league or browse Colin’s other projects.</p>
     </header>
 
     <div id="groups" aria-live="polite"></div>
     <p id="error-state" class="error" hidden>The project list didn&rsquo;t load. Refresh the page to try again.</p>
 
     <footer class="foot">
-      <p>Dates are each project&rsquo;s last change on GitHub, newest first in each group; yellow means it changed in the last two weeks. <a href="https://github.com/colinpating/vibe-projects-hub">Source for this page</a></p>
+      <p>Dates show each project’s last GitHub update. Blue dates mark updates in the last two weeks. If GitHub is unavailable, you’ll see the last saved date. <a href="https://github.com/colinpating/vibe-projects-hub">Source for this page</a></p>
     </footer>
   </main>
 

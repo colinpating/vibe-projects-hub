@@ -2,13 +2,13 @@
 // Data is read from raw.githubusercontent.com first (it updates as soon as the Action commits, without waiting for
 // a Pages rebuild), then from the copy served next to this page.
 const RAW = 'https://raw.githubusercontent.com/colinpating/vibe-projects-hub/main/maxpf/data/';
-const KEY = 'maxpf-league';
+
 const state = { latest: null, history: {}, idx: 0, trend: 'now', weeks: 'week', po: {} };
 const $ = (id) => document.getElementById(id);
 
 async function getJSON(name) {
   const bust = `?v=${Math.floor(Date.now() / 300000)}`;
-  for (const base of (location.hostname === 'colinpating.github.io' && !location.search ? [RAW, 'data/'] : ['data/'])) {
+  for (const base of (location.hostname === 'colinpating.github.io' ? [RAW, 'data/'] : ['data/'])) {
     try {
       const r = await fetch(base + name + bust, { cache: 'no-store' });
       if (r.ok) return await r.json();
@@ -36,7 +36,7 @@ function grid(el, L, block) {
   const head = `<thead><tr><th scope="col">Team</th>${Array.from({ length: T }, (_, k) => `<th scope="col">${k + 1}</th>`).join('')}</tr></thead>`;
   const body = order.map((r) => {
     const cells = block.probs[r.i].map((p) => (p >= 0.005
-      ? `<td style="background: rgba(var(--blue), ${(0.1 + 0.85 * p).toFixed(2)})">${pct(p)}</td>` : '<td></td>')).join('');
+      ? `<td style="background: rgba(var(--blue), ${(0.05 + 0.35 * p).toFixed(2)})">${pct(p)}</td>` : '<td></td>')).join('');
     return `<tr class="${r.i === L.me ? 'me' : ''}"><td>${esc(r.team)}</td>${cells}</tr>`;
   }).join('');
   el.innerHTML = `${head}<tbody>${body}</tbody>`;
@@ -54,12 +54,12 @@ function rounds(rs) {
   return out.join(', ');
 }
 
-function you(el, block, me) {
+function you(el, block, me, year) {
   const m = block.mine;
   const r = me == null ? null : block.rows.find((x) => x.i === me);
   if (!m || !r) { el.innerHTML = ''; return; }
-  const own = m.own_1st_owner ? ` Your own 1st belongs to <b>${esc(m.own_1st_owner)}</b>.` : '';
-  const line = `<p class="yourline"><b>${esc(r.team)}</b>: playoffs ${odds(r.playoffs)}, title ${odds(r.title)}. Draft slot ${r.exp_pick.toFixed(1)} on average.${own}</p>`;
+  const own = m.own_1st_owner ? ` <b>${esc(m.own_1st_owner)}</b> owns your first.` : '';
+  const line = `<p class="yourline"><b>${esc(r.team)} in ${year}</b><br>Playoffs ${odds(r.playoffs)}, title ${odds(r.title)}. Average slot ${r.exp_pick.toFixed(1)}.${own}</p>`;
   if (!m.picks.length) { el.innerHTML = `${line}<p class="sub">You don't own a pick in this draft.</p>`; return; }
   // one row per team the picks came from (in a linear draft a team's slot is the same every round)
   const groups = [];
@@ -68,10 +68,10 @@ function you(el, block, me) {
     if (g) g.rounds.push(p.round); else groups.push({ ...p, rounds: [p.round] });
   });
   groups.sort((a, b) => a.rounds[0] - b.rounds[0] || a.exp - b.exp);
-  const rows = groups.map((g) => `<tr class="${g.rounds[0] === 1 ? 'first' : ''}"><td>${g.own ? 'Your own' : `${esc(g.from)}&rsquo;s`}</td>`
+  const rows = groups.map((g) => `<tr class="${g.rounds[0] === 1 ? 'first' : ''}"><td>${g.own ? 'Your own' : esc(g.from)}</td>`
     + `<td>${rounds(g.rounds)}</td><td>${g.exp.toFixed(1)}</td><td>${pct(g.p1)}</td><td>${pct(g.top3)}</td></tr>`).join('');
-  el.innerHTML = `${line}<div class="tablewrap"><table class="mine"><thead><tr><th scope="col">Your picks</th><th scope="col">Rounds</th>`
-    + `<th scope="col">Exp pick</th><th scope="col">Pick 1</th><th scope="col">Top 3</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  el.innerHTML = `${line}<div class="tablewrap"><table class="mine"><thead><tr><th scope="col">Picks from</th><th scope="col">Rounds</th>`
+    + `<th scope="col">Avg pick</th><th scope="col">Pick 1</th><th scope="col">Top 3</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 // Keep saved title forecasts in their original units until a new simulation uses payout prices.
@@ -82,39 +82,37 @@ function boardValue(L, x) {
 function render() {
   const L = state.latest.leagues[state.idx];
   const key = L.slots?.includes('superflex') ? 'sf' : '1qb';
-  $('desk').href = '../dynasty/#/' + key + '/team';
-  $('rookies').href = '../nfl-prospect-model/?league=' + key + '#rookie-picks';
-  const sw = $('switch');
-  sw.hidden = state.latest.leagues.length < 2;
-  sw.innerHTML = state.latest.leagues.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === state.idx}">${esc(x.name)}</button>`).join('');
-  sw.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-    state.idx = Number(b.dataset.i);
-    try { localStorage.setItem(KEY, state.latest.leagues[state.idx].id); } catch (e) { /* no storage */ }
-    render();
-  }));
-  $('meta').textContent = L.updated ? `Updated ${when(L.updated)} · through week ${L.last_scored}` : '';
+  office.sync(key);
+  $('rookies').href = office.link('prospects');
+  $('meta').textContent = L.updated ? `Week ${L.last_scored} results. Updated ${when(L.updated)}.` : '';
   const err = $('league-error');
   err.hidden = !L.error;
   err.textContent = L.error ? `Couldn't refresh ${when(L.error_at)} (${L.error}). ${L.now ? 'Showing the last good numbers.' : ''}` : '';
-  if (!L.now) { ['now', 'next', 'trend'].forEach((s) => { $(s).hidden = true; }); return; }
+  if (!L.now) { $('outlook').innerHTML = ''; ['now', 'next', 'trend'].forEach((s) => { $(s).hidden = true; }); return; }
   ['now', 'next', 'trend'].forEach((s) => { $(s).hidden = false; });
 
   // this season
   $('now-h').textContent = `${L.season + 1} rookie draft`;
   const left = L.reg_left || [];
   $('now-sub').textContent = (left.length
-    ? `Banked through week ${L.last_scored}; weeks ${left[0]}–${left[left.length - 1]} and the playoffs simulated ${L.sims.toLocaleString('en-US')} times.`
-    : `Regular season over; the playoffs simulated ${L.sims.toLocaleString('en-US')} times.`)
-    + ` ${L.playoff_teams} playoff teams.${(L.notes || []).length ? ' ' + L.notes.join(' ') : ''}`;
-  you($('now-you'), L.now, L.me);
+    ? `Actuals through week ${L.last_scored}. Weeks ${left[0]}–${left[left.length - 1]} and the playoffs simulated ${L.sims.toLocaleString('en-US')} times.`
+    : `Regular season complete. Playoffs simulated ${L.sims.toLocaleString('en-US')} times.`)
+    + ` ${L.playoff_teams} playoff teams. Non-playoff teams pick first, lowest MaxPF first. Playoff finish sets the other slots.${(L.notes || []).length ? ' ' + L.notes.join(' ') : ''}`;
+  const upcoming = !L.next?.error && L.next?.rows?.find(r => r.i === L.me);
+  $('outlook').innerHTML = upcoming
+    ? `<div class="forecast"><div><strong>${esc(upcoming.team)}</strong><span>${L.season + 1} outlook before trades</span></div>
+         <div><strong>${odds(upcoming.playoffs)}</strong><span>Playoffs</span></div>
+         <div><strong>${odds(upcoming.title)}</strong><span>Title</span></div></div>`
+    : '';
+  you($('now-you'), L.now, L.me, L.season);
   const owned = L.now.rows.some((r) => r.owner_1st);
   table($('now-table'), [
     { h: 'Team', f: (r) => esc(r.team) },
-    { h: 'Exp pick', f: (r) => r.exp_pick.toFixed(1) },
+    { h: 'Avg pick', f: (r) => r.exp_pick.toFixed(1) },
     { h: 'Pick 1', f: (r) => pct(r.p1) },
     { h: 'Top 3', f: (r) => pct(r.top3) },
     { h: 'Playoffs', f: (r) => odds(r.playoffs) },
-    { h: 'Proj MaxPF', f: (r) => num(r.proj) },
+    { h: 'Projected MaxPF', f: (r) => num(r.proj) },
     { h: '80% range', f: (r) => `<span class="muted">${num(r.lo)}–${num(r.hi)}</span>` },
     { h: 'So far', f: (r) => num(r.banked) },
     { h: 'Record', f: (r) => esc(r.record) },
@@ -135,15 +133,15 @@ function render() {
   } else {
     $('next-sub').textContent = `${L.season + 1} projected: rosters as they stand (no trades or pickups), a year older; ${N.note} `
       + 'A year out the order is very uncertain, so read these as leans.';
-    you($('next-you'), N, L.me);
+    you($('next-you'), N, L.me, L.season + 1);
     const owned2 = N.rows.some((r) => r.owner_1st);
     table($('next-table'), [
       { h: 'Team', f: (r) => esc(r.team) },
-      { h: 'Exp pick', f: (r) => r.exp_pick.toFixed(1) },
+      { h: 'Avg pick', f: (r) => r.exp_pick.toFixed(1) },
       { h: 'Pick 1', f: (r) => pct(r.p1) },
       { h: 'Top 3', f: (r) => pct(r.top3) },
       { h: 'Playoffs', f: (r) => odds(r.playoffs) },
-      { h: 'Proj MaxPF', f: (r) => num(r.proj) },
+      { h: 'Projected MaxPF', f: (r) => num(r.proj) },
       { h: '80% range', f: (r) => `<span class="muted">${num(r.lo)}–${num(r.hi)}</span>` },
       { h: 'vs league', f: (r) => signed(r.vs_league) },
       ...(N.rows.some((r) => r.rookies != null) ? [{ h: 'From rookies', f: (r) => signed(r.rookies) }] : []),
@@ -163,8 +161,8 @@ function render() {
       + `(with no rookie: ${pct(F.title0)} and ${num(F.maxpf0)}). His first season comes from his position and projected NFL draft `
       + 'range, so players in the same range tie. '
       + (L.board_unit === 'payout37'
-        ? 'Model, 5 yrs starts with five discounted seasons of payouts in $37 units and adjusts for later earnings by age and position.'
-        : 'Model, 5 yrs is the title odds the NFL prospect model gives him on an average '
+        ? 'Payout points start with five discounted seasons in $37 units and adjust for later earnings by age and position.'
+        : 'The five-year column shows the earlier title estimate on an average '
       + 'team over his first five seasons, each after the first counting 8% less (10% is a tenth of a title), for comparison.')
     : '';
   if (FM.length) {
@@ -176,7 +174,7 @@ function render() {
       { h: 'Title odds', f: (r) => (tiny(r.title) ? '<span class="muted">≈0</span>'
         : `${r.title < 0 ? '−' : '+'}${Math.abs(r.title * 100).toFixed(1)}%`) },
       { h: 'MaxPF', f: (r) => signed(r.maxpf) },
-      { h: 'Model, 5 yrs', f: (r) => (r.model_title != null ? boardValue(L, r.model_title) : r.model == null ? '—' : num(r.model)) },
+      { h: L.board_unit === 'payout37' ? 'Payout pts' : 'Title odds, 5 yrs', f: (r) => (r.model_title != null ? boardValue(L, r.model_title) : r.model == null ? '—' : num(r.model)) },
     ], FM, -1);
   } else {
     $('forme-table').innerHTML = '';
@@ -392,7 +390,7 @@ function scenarios(L) {
   });
   $('po-own').innerHTML = own.length ? `Games left: ${own.join('; ')}.` : '';
   const what = (r) => (r.path
-    ? r.path.map((won, j) => `${won ? 'Win' : 'Lose'} wk ${G[T.own[j]].week}`).join(' · ')
+    ? r.path.map((won, j) => `${won ? 'Win' : 'Lose'} wk ${G[T.own[j]].week}`).join(' / ')
     : `Win ${r.wins} of ${r.of}`);
   $('po-rows').innerHTML = T.rows.map((r) => {
     const games = r.games.map((s) => {
@@ -452,7 +450,7 @@ function weeks(L) {
     const lo = Math.min(...col), hi = Math.max(...col);
     let f = hi > lo ? (v - lo) / (hi - lo) : 0.5;
     if (lowIsMore) f = 1 - f;
-    return `background: rgba(var(--blue), ${(0.05 + 0.6 * f).toFixed(2)})`;
+    return `background: rgba(var(--blue), ${(0.05 + 0.35 * f).toFixed(2)})`;
   };
   const colW = Array.from({ length: nw }, (_, j) => vals.map((r) => r[j]));
   const colT = [0, 1].map((c) => tots.map((t) => t[c] ?? 0));
@@ -530,15 +528,16 @@ function trend(L) {
     const [latest, history] = await Promise.all([getJSON('latest.json'), getJSON('history.json').catch(() => ({}))]);
     if (!latest.leagues || !latest.leagues.length) throw new Error('no leagues yet');
     state.latest = latest; state.history = history || {};
-    let saved = null;
-    try { saved = localStorage.getItem(KEY); } catch (e) { /* no storage */ }
-    const key = new URLSearchParams(location.search).get('league');
-    const k = latest.leagues.findIndex(x => ['sf', '1qb'].includes(key)
-      ? (x.slots?.includes('superflex') ? 'sf' : '1qb') === key : x.id === saved);
-    state.idx = k >= 0 ? k : 0;
-    render();
+    const choose = () => {
+      const i = latest.leagues.findIndex(x => (x.slots?.includes('superflex') ? 'sf' : '1qb') === office.league);
+      state.idx = i < 0 ? 0 : i;
+      render();
+    };
+    document.addEventListener('office-league', choose);
+    choose();
   } catch (e) {
     $('meta').textContent = `The numbers didn't load (${e.message}). The first refresh may still be running; try again in a few minutes.`;
+    $('outlook').innerHTML = '';
     ['now', 'next', 'trend'].forEach((s) => { $(s).hidden = true; });
   }
 })();
