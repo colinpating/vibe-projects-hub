@@ -83,7 +83,7 @@ const errors = [];
           assert(await page.isVisible('dialog'));
           await page.click('#done');
         }
-        await page.click('a[href*="/insights/market"]');
+        await page.selectOption('#scope', 'market');
         await page.waitForSelector('.marketOnly');
         assert.equal(await page.locator('article').count(), 2);
         for (const [tab, selector] of [
@@ -91,7 +91,7 @@ const errors = [];
           ['team', '[data-h]'],
           ['draft', '#best'],
         ]) {
-          await page.click('nav a[href$="/' + tab + '"]');
+          await page.click('.local a[href$="/' + tab + '"]');
           await page.waitForSelector(selector);
           await check(tab);
           if (tab === 'trades') {
@@ -124,28 +124,22 @@ const errors = [];
             await page.click('.slot');
           }
         }
-        await page.click('nav a[href$="/insights"]');
+        await page.click('.local a[href$="/insights"]');
         await page.waitForSelector('article.picks');
         for (const [legacy, sel] of [
-          ['maxpf', '#switch'],
-          ['ktc-redux', '#lgs'],
-          ['nfl-prospect-model', '#rookie'],
+          ['maxpf', '#now-table tr'],
+          ['ktc-redux', '#needT tr'],
+          ['nfl-prospect-model', '#rookie .mp-entry'],
         ]) {
           await page.click('#legacy a[href*="/' + legacy + '/"]');
-          await page.waitForSelector(sel + ' [aria-pressed=true]', { state: 'attached' });
-          if (sel === '#rookie') {
-            const fmt = i ? '1qb' : 'superflex';
-            assert.equal(
-              await page.getAttribute('#rookie [data-league][aria-pressed=true]', 'data-league'),
-              fmt,
-            );
-            assert.equal(await page.evaluate(() => window.POSSTATE.lg()), fmt);
-            assert.equal(
-              await page.getAttribute('#rookie [data-tep][aria-pressed=true]', 'data-tep'),
-              i ? 'off' : 'on',
-            );
-          } else assert.equal(await page.innerText(sel + ' [aria-pressed=true]'), league.name);
-          if (sel === '#lgs') {
+          await page.waitForSelector(sel, { state: 'attached' });
+          assert.equal(await page.inputValue('#league'), lg);
+          assert.equal(await page.textContent('#league option:checked'), i ? 'Die Nasty (1QB)' : 'Super Dynasty (SF)');
+          if (legacy === 'nfl-prospect-model') {
+            assert.equal(await page.evaluate(() => window.POSSTATE.lg()), i ? '1qb' : 'superflex');
+            assert.equal(await page.evaluate(() => window.POSSTATE.tep()), i ? 'off' : 'on');
+          }
+          if (legacy === 'ktc-redux') {
             const rows = await page.locator('#needT tbody tr').allTextContents();
             const roles = read('ktc-redux/needs-' + lg + '.json').needs['5'].roles;
             for (const [role, add] of roles)
@@ -154,7 +148,7 @@ const errors = [];
                 role + ' mismatch',
               );
           }
-          if (sel === '#switch') {
+          if (legacy === 'maxpf') {
             const selectors = ['#next-you', '#next-tank .yourline', '#next-tank tbody tr:first-child'];
             for (const selector of selectors) {
               const txt = await page.locator(selector).first().textContent();
@@ -162,11 +156,11 @@ const errors = [];
                 assert(txt.includes((s.next[k] * 100).toFixed(1) + '%'), selector + ' ' + k);
             }
           }
-          const back = sel === '#rookie' ? '#desk-return' : '#desk';
+          const back = '[data-dest="desk"]';
           assert((await page.getAttribute(back, 'href')).includes('/' + lg + '/'));
           await page.click(back);
           await page.waitForSelector('nav');
-          await page.click('nav a[href$="/insights"]');
+          await page.click('.local a[href$="/insights"]');
           await page.waitForSelector('article.picks');
         }
         console.log('ok', width, lg);
@@ -176,13 +170,13 @@ const errors = [];
         data.run = new Date(Date.parse(data.run) - 7 * 86400000).toISOString();
         await r.fulfill({ json: data });
       });
-      await page.click('nav a[href$="/team"]');
+      await page.click('.local a[href$="/team"]');
       await page.getByText(/Comparisons are paused/).waitFor();
       assert.equal(await page.locator('[data-h]').count(), 0);
       await page.route('**/desk-1qb.json', (r) =>
         r.fulfill({ json: { schema: 1, league: '1qb', failed: true } }),
       );
-      await page.click('nav a[href$="/draft"]');
+      await page.click('.local a[href$="/draft"]');
       await page.waitForSelector('#retry');
       assert.equal(await page.locator('.slot').count(), 0);
       await page.unroute('**/desk-1qb.json');
@@ -202,7 +196,7 @@ const errors = [];
       await page.getByText(/updated separately/).waitFor();
       await page.waitForSelector('#best');
       await page.route('**/insights-sf.json', (r) => r.fulfill({ json: { schema: 0 } }));
-      await page.click('nav a[href$="/insights"]');
+      await page.click('.local a[href$="/insights"]');
       await page.waitForSelector('article.hero');
       await page.getByText(/Comparisons are paused/).waitFor();
       await page.close();

@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 19 · Front office
+
+Local review on `codex/desk-metrics`. The five pages share the hub’s [navigation and styles](README.md#shared-navigation-and-styles). The directory keeps scoped dates and saves its last known GitHub results. Run the paired byte check and the three browser suites before publication. Pair all three sources before the next refresh. No push, workflow edit or hosted change.
+
 ## December 19 · Desk metrics
 
 Local `codex/desk-metrics` pairs the MaxPF export with the prospect dashboard. Stage the source changes and this snapshot together. The same six reports now supply RB flags and the blend display. Both slim boards, the legacy Redux page and the saved simulation are unchanged. See [refresh and browser checks](README.md#dynasty-desk). No deployment or workflow changes.

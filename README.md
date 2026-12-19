@@ -3,10 +3,30 @@
 A one-page index of Colin's projects, served by GitHub Pages at https://colinpating.github.io/vibe-projects-hub/.
 
 ## What it shows
-- Projects grouped by subject (`group`), each group ordered by its latest change, with "Other" last
+- Projects grouped by subject (`group`), fantasy football first and "Other" last
 - Within a group, the most recently changed project first
-- Each project's last-changed date, in yellow when it is under two weeks old
-- Night mode only: deep blue background; Source Serif 4 for the heading and project titles, Source Sans 3 for the rest
+- Each project's scoped last-change date, in gold when it is under two weeks old
+- A dark, shared front office with a persistent league selector, Barlow Condensed headings and IBM Plex Sans tables
+
+## Shared navigation and styles
+
+Edit only `office/office.css` and `office/office.js` here. The brand returns to Projects. All destinations open in the current tab. Desk routes carry the league in the hash. Other pages use `?league=sf` or `?league=1qb`. Explicit links take priority over saved preferences. Scoped GitHub dates still fall back to the cached or catalog date. Fantasy project summaries in `app.js` describe how each tool fits into the front office.
+
+For a design change, use sibling checkouts and run these commands from the hub. Substitute the real snapshot date, keeping the data date independent of styling changes.
+
+```sh
+python3 tools/office.py --sync
+k=../maxpf/fit/ktc
+python3 -I "$k/page/build.py" "$k/current/roster_titles.json" "$k/current/index.html"
+python3 -I ../maxpf/tools/copy_redux.py "$PWD"
+python3 -I ../nfl-prospect-model/tools/build_public.py "$D3" "$PWD/nfl-prospect-model/index.html" "$SNAPSHOT"
+python3 tools/office.py
+python3 tools/check_desk.py
+```
+
+The two source repos keep byte-identical local copies for standalone builds. Commit those copies with their respective builders. Coordinate the two sources and the paired hub before another refresh. Routine data updates use their normal commands. The two builders inline their local assets. The copy step and public builder reject a mismatch with the destination hub. The hub-only check is `python3 tools/office.py --hub-only`.
+
+With a loopback preview running, run `node tools/test_office.cjs`, `node tools/test_desk.cjs` and `node tools/test_metrics.cjs`. Set `DESK_URL` to the base with a trailing slash. The office test also covers unavailable browser storage, missing GitHub metadata and system fonts. The metrics test accepts `FONT_DIR` pointing to a local cache of the three WOFF2 files named in the stylesheet.
 
 ## Files
 - `index.html` - page structure

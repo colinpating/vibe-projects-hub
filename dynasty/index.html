@@ -2,41 +2,25 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1016" />
+  <meta name="theme-color" content="#172139" />
   <title>Dynasty Desk</title>
   <link rel="stylesheet" href="style.css" />
 
+  <link rel="stylesheet" href="../office/office.css" />
   <body>
-    <header>
-      <div class="wrap">
-        <a class="brand" id="home"
-          ><svg viewBox="0 0 32 36" fill="none" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M1 3h20Q35 3 30 17Q27 28 12 34L3 28l2-6 8 5q10-5 11-12 2-6-6-6H1z"
-            />
-            <path fill="currentColor" d="M1 12h17l-2 5H1zm7 8h7l-2 4z" /></svg
-          >Dynasty Desk</a
-        >
-        <nav aria-label="Main"></nav>
-        <label class="switch"
-          ><span id="leagueName"></span><span id="chev"></span
-          ><select id="league" aria-label="Switch league">
-            <option value="sf">Super Dynasty</option>
-            <option value="1qb">Die Nasty</option>
-          </select></label
-        >
-      </div>
-    </header>
+    <div data-office="desk"></div>
+    <script src="../office/office.js"></script>
     <div class="wrap">
+      <h1>Dynasty Desk</h1>
       <div class="context">
         <span id="rules"></span><button class="date row" data-info="dates"></button>
       </div>
+      <nav class="local" aria-label="Dynasty Desk"></nav>
       <main id="app"></main>
       <footer>
-        <span id="legacy"></span><a href="../">All projects</a
+        <span id="legacy"></span><a id="projects">All projects</a
         ><button class="date" data-info="method">How it works</button>
-        <p>Public · cpdodger · Both leagues</p>
+        <p>Public view for cpdodger</p>
       </footer>
     </div>
     <dialog aria-labelledby="dialogTitle">
@@ -47,87 +31,6 @@
       <div id="evidence"></div>
       <button class="button" id="done">Got it</button>
     </dialog>
-    <template id="art">
-      <svg class="helmet" viewBox="0 0 300 270" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="shell" x1="0" y1="0" x2=".8" y2="1">
-            <stop stop-color="#eefff3" />
-            <stop offset=".28" stop-color="#83ffd3" />
-            <stop offset=".62" stop-color="#38ce9e" />
-            <stop offset="1" stop-color="#116650" />
-          </linearGradient>
-          <linearGradient id="glass" x2=".35" y2="1">
-            <stop stop-color="#92f5da" />
-            <stop offset=".35" stop-color="#193d40" />
-            <stop offset="1" stop-color="#08131b" />
-          </linearGradient>
-          <linearGradient id="steel" x2=".2" y2="1">
-            <stop stop-color="#effff5" />
-            <stop offset=".45" stop-color="#7ea9a6" />
-            <stop offset="1" stop-color="#476d72" />
-          </linearGradient>
-          <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse">
-            <circle fill="#0b3934" cx="1" cy="1" r=".9" />
-          </pattern>
-        </defs>
-        <g transform="rotate(-10 150 130)">
-          <path d="M17 203h223M2 212h139M31 221h216" stroke="#87ffdd" opacity=".28" />
-          <path
-            d="M41 161Q2 73 75 33q58-32 119 1 35 19 46 65l-29 31 8 78-50 12-30-34z"
-            fill="#0a2226"
-            stroke="#071c1d"
-            stroke-width="9"
-          />
-          <path d="M171 91l64-3-7 57-48 30z" fill="url(#glass)" />
-          <path d="M204 140l29-52h-14l-29 52z" fill="#b9ffec" opacity=".22" />
-          <path
-            d="M40 165C3 89 43 15 133 15q80 1 105 71l-70 24 7 52 14 36-34 13-32-27-26-8-40-5z"
-            fill="url(#shell)"
-            stroke="#9affdc"
-            stroke-width="2"
-          />
-          <path d="M31 108q24 66 103 42l18 49-27-20-82-16z" fill="url(#dots)" opacity=".5" />
-          <path d="M46 76q49-68 137-41Q147 8 92 27 58 40 46 76" fill="#effffb" opacity=".5" />
-          <path
-            d="M122 15q62 8 91 78l16-6q-28-64-86-72zm-15 2q65 10 97 78l4-1q-34-71-101-77"
-            fill="#103734"
-          />
-          <path d="M152 117l12-19 75-16 5 12-78 19 12 43-9 4z" fill="#123635" />
-          <path d="M39 151l25 6 59 10 22 31-21-15-82-15z" fill="#13463e" />
-          <path
-            d="M61 73h38q28 0 18 27-7 21-37 33l-20-11 5-12 16 9q18-7 23-20 5-14-11-14H61zm0 18h34l-5 10H61z"
-            fill="#103733"
-          />
-          <circle cx="143" cy="148" r="13" stroke="#268468" fill="#7de0bd" stroke-width="3" />
-          <circle cx="143" cy="148" r="7" fill="#0d3937" />
-          <g stroke-linecap="round" stroke-linejoin="round">
-            <path
-              id="mask"
-              d="M179 152q40 0 82-13l-6 61-33 27-56-27-16-22m47-25 7 39 18 35m-53-49 77 19 22-28-33-20m-11 42 4-42"
-              stroke="#0a2021"
-              stroke-width="11"
-            />
-            <path
-              d="M179 152q40 0 82-13l-6 61-33 27-56-27-16-22m47-25 7 39 18 35m-53-49 77 19 22-28-33-20m-11 42 4-42"
-              stroke="url(#steel)"
-              stroke-width="6"
-            />
-            <path d="M161 174l80 19m-56-42 58-10" stroke="#cbfff5" stroke-width="1.6" />
-          </g>
-          <rect
-            x="148"
-            y="161"
-            width="32"
-            height="22"
-            rx="7"
-            fill="#315657"
-            stroke="#85a9a4"
-            stroke-width="3"
-          />
-          <circle cx="160" cy="172" r="5" fill="#ccffef" />
-          <path d="M196 215l11-14 21 9-2 19-11 6z" fill="#98c7be" />
-        </g></svg
-    ></template>
     <script type="module" src="app.js"></script>
   </body>
 </html>

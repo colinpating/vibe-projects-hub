@@ -24,6 +24,19 @@ async function fits(page) {
         hasTouch: width < 500,
       });
       page.setDefaultTimeout(6500);
+      // For offline checks, serve the same Fontsource WOFF2s from a local cache.
+      if (process.env.FONT_DIR) {
+        await page.route('https://cdn.jsdelivr.net/npm/@fontsource/**', (r) =>
+          r.fulfill({
+            path: require('node:path').join(
+              process.env.FONT_DIR,
+              new URL(r.request().url()).pathname.split('/').pop(),
+            ),
+            headers: { 'access-control-allow-origin': '*' },
+            contentType: 'font/woff2',
+          }),
+        );
+      }
       page.on('pageerror', (e) => errors.push(String(e)));
       page.on('console', (m) => {
         if (m.type() === 'error') errors.push(m.text());
@@ -87,18 +100,13 @@ async function fits(page) {
                 wrong,
                 first: el.querySelector('.mp-player h2').textContent === rows[0].name,
                 count: rendered.length,
-                controls: [...document.querySelectorAll('.money-format [aria-pressed=true]')].every(
-                  (b) => b.dataset.league === lg && b.dataset.tep === tep,
-                ),
+                controls: document.querySelector('#league').value === key && office.league === key,
                 state: POSSTATE.lg() === lg && POSSTATE.tep() === tep,
               };
             },
             { key, year, pos },
           );
-          assert(
-            result.count > 0 && result.first && result.controls && result.state,
-            JSON.stringify(result),
-          );
+          assert(result.count > 0 && result.first && result.controls && result.state, JSON.stringify(result));
           assert.deepEqual(result.wrong, []);
           await fits(page);
         };
@@ -119,7 +127,7 @@ async function fits(page) {
           await capture(page, 'rb');
           await pane.locator('[data-checks]').click();
           for (const lg of ['sf', '1qb', 'sf']) {
-            await pane.locator('[data-league="' + (lg === 'sf' ? 'superflex' : lg) + '"]').click();
+            await page.selectOption('#league', lg);
             const actual = await pane
               .locator('.mp-entry:has(.mp-flag)')
               .evaluateAll((rows) =>
@@ -141,18 +149,18 @@ async function fits(page) {
         await pane.locator('[data-unit=money]').click();
         await select.selectOption('2026');
         await check('sf', 2026);
-        await pane.locator('[data-league="1qb"]').click();
+        await page.selectOption('#league', '1qb');
         await check('1qb', 2026);
         await select.selectOption('2027');
         await check('1qb', 2027);
-        await pane.locator('[data-league=superflex]').click();
+        await page.selectOption('#league', 'sf');
         await check('sf', 2027);
       }
       await page.click('#te-prospects .archive > summary');
       for (const trigger of ['rookie', 'te', 'qb', 'te', 'rookie', 'qb']) {
         await page.click('#tab-' + trigger);
         const lg = await page.evaluate(() => (POSSTATE.lg() === '1qb' ? 'superflex' : '1qb'));
-        await page.click('.tabpanel:not([hidden]) .money-format [data-league="' + lg + '"]');
+        await page.selectOption('#league', lg === '1qb' ? '1qb' : 'sf');
         await page.click('#tab-te');
         const stale = await page.evaluate((lg) => {
           const rows = dash.data('te_players').data.filter((r) => r.draft_class === 2027);
@@ -185,9 +193,7 @@ async function fits(page) {
           await page.selectOption('#target', String(index));
           const note = page.locator('.rb-note[data-flag=' + kind + ']').first();
           assert(
-            (await note.innerText()).includes(
-              kind === 'low' ? 'Model likely low' : 'Model may run high',
-            ),
+            (await note.innerText()).includes(kind === 'low' ? 'Model likely low' : 'Model may run high'),
           );
           if (lg === 'sf') {
             await page.evaluate(() => document.activeElement.blur());

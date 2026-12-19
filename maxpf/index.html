@@ -6,30 +6,28 @@
   <title>MaxPF draft order</title>
   <meta name="description" content="Where each team's rookie-draft pick lands in my dynasty leagues, from MaxPF.">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#14213d">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#172139">
   <link rel="stylesheet" href="maxpf.css">
+  <link rel="stylesheet" href="../office/office.css">
 </head>
 <body>
+  <div data-office="season"></div>
+  <script src="../office/office.js"></script>
   <main class="page">
-    <a class="back" href="../">&larr; Projects</a> <a class="back" id="desk" href="../dynasty/">Dynasty Desk</a>
     <header class="intro">
-      <h1>MaxPF draft order</h1>
-      <p>Where each team&rsquo;s rookie-draft pick lands. Teams that miss the playoffs pick first, lowest MaxPF first;
-        playoff teams pick after them by finish, with the 5th-place game&rsquo;s winner ahead of its loser (the
-        leagues decide that each year; the note above the table says which way this run went). Points already scored come from Sleeper; the rest is simulated.
-        Refreshed every Tuesday morning.</p>
-      <p class="meta" id="meta">Loading&hellip;</p>
+      <h1>Season outlook</h1>
+      <p class="meta" id="meta">Loading…</p>
+      <div class="sections"><a href="#now">Draft order</a><a href="#next">Next season</a><a href="#trend">History</a><a href="#about">Method</a></div>
     </header>
 
-    <div class="seg" id="switch" role="group" aria-label="League" hidden></div>
     <p class="notice" id="league-error" hidden></p>
 
+    <div id="outlook"></div>
     <section id="now" aria-labelledby="now-h">
       <h2 id="now-h">This season&rsquo;s draft</h2>
-      <p class="sub" id="now-sub"></p>
+      <details class="assumptions"><summary>Simulation inputs and draft rules</summary>
+        <p class="sub" id="now-sub"></p>
+      </details>
       <div class="you" id="now-you"></div>
       <div class="tablewrap"><table id="now-table"></table></div>
       <h3>Chance of each pick</h3>
@@ -38,7 +36,7 @@
         <h3>Who&rsquo;s likely there at your picks</h3>
         <p class="sub" id="board-sub"></p>
         <div id="board-picks"></div>
-        <p class="sub">How strong the class is at each pick against a typical class, for every position: <a id="rookies" href="../nfl-prospect-model/#rookie-picks">the NFL prospect model's pick-by-pick chart</a>.</p>
+        <p class="sub"><a id="rookies" href="../nfl-prospect-model/#rookie-picks">Compare prospects</a>.</p>
       </div>
       <div id="now-tank" hidden>
         <h3 id="now-tank-h">Tank or contend</h3>
@@ -150,8 +148,8 @@
           came within about 12 points a team preseason and 15 after week 6.</li>
       </ul>
       <p class="sub" id="check"></p>
-      <p class="links"><a href="https://mtpxtkzrfnuo2qqgz5jghw.streamlit.app/">Interactive version (any league)</a> &middot;
-        <a href="https://github.com/colinpating/MaxPF/blob/master/docs/how_it_works.md">Method</a> &middot;
+      <p class="links"><a href="https://mtpxtkzrfnuo2qqgz5jghw.streamlit.app/">Interactive version (any league)</a>
+        <a href="https://github.com/colinpating/MaxPF/blob/master/docs/how_it_works.md">Method</a>
         <a href="https://github.com/colinpating/MaxPF">Code</a></p>
     </section>
   </main>

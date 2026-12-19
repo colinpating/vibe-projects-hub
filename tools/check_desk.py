@@ -48,6 +48,13 @@ projects = read("data/projects.json")
 assert len(projects) == len({p["id"] for p in projects})
 assert sum(p.get("path") == "dynasty" for p in projects) == 1
 html = (ROOT / "nfl-prospect-model/index.html").read_text()
+for folder in (["nfl-prospect-model"] if options.prospects_only else ["nfl-prospect-model", "ktc-redux"]):
+    built = (ROOT / folder / "index.html").read_bytes()
+    for name in ("office.css", "office.js"):
+        assert built.count((ROOT / "office" / name).read_bytes()) == 1, (folder, name)
+for asset in files:
+    if asset.suffix in (".html", ".js"):
+        assert not re.search(rb"""target\s*=\s*['"]?_blank|window\.open\s*\(""", asset.read_bytes(), re.I), asset
 tables = json.JSONDecoder().raw_decode(html.split("const FILES = ")[1])[0]
 display = json.JSONDecoder().raw_decode(html.split("window.PAYOUT_DISPLAY=")[1])[0]
 assert set(display) == set(IDS)
@@ -93,7 +100,7 @@ config = read("maxpf/config.json")
 assert latest["username"] == config["username"] == "cpdodger"
 assert set(read("maxpf/desk.json")["leagues"]) == set(history) == set(IDS.values()) == {x["id"] for x in latest["leagues"]}
 assert len(latest["leagues"]) == len(redux["leagues"]) == 2
-shell = ["dynasty/" + f for f in ("index.html", "app.js", "style.css")]
+shell = ["office/office.js", "office/office.css"] + ["dynasty/" + f for f in ("index.html", "app.js", "style.css")]
 assert sum((ROOT / p).stat().st_size for p in shell) <= 75000
 for key, lid in IDS.items():
     lg, = [x for x in latest["leagues"] if x["id"] == lid]
