@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 19 · relative career prices
+
+Local `codex/longrun-money` pairs the four refreshed prospect datasets and both boards with the December 18 Week 14 Redux and Desk reports. Publish the prospect source and MaxPF first. The historical MaxPF simulation retains its original board and date. Only its linked tank figures use refreshed prices. Regenerate the paired copy if the source snapshot advances.
+
 ## December 19 · money-weighted Dynasty Desk
 
 Local `codex/moneyweighted` includes main a04837e. Both prospect boards and the public dashboard were generated together. The December 18 Week 14 simulation and historical board units are preserved. MaxPF tools/copy_redux.py copied the new page and all six Desk reports and rejoined the sale annotations. Regenerating the two MaxPF Desk files produced identical bytes. Recheck the [paired copy procedure](README.md#dynasty-desk) before publishing if the snapshot advances. Land prospect and MaxPF before this checkout. No push or workflow change.

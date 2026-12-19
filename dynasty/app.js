@@ -104,9 +104,9 @@ function freshness() {
     ? `<small>Rosters ${short(day)} · Prices ${short(d.market)} · Projections ${short(d.built)}</small>`
     : '';
 }
-const method = `<p>Our goal is the highest average lifetime winnings. We discount future prizes by 8% a year. We compare choices by their average payout. We use five seasons as a proxy for a career. Shorter windows and longer forecasts gave mixed results.</p>
+const method = `<p>Our goal is the highest average lifetime winnings. We discount future prizes by 8% a year. We compare choices by their average payout. We project five seasons and adjust for earnings after year five. Players get more weight when their position and age historically earned a larger share of prizes in years six to ten.</p>
 <p>Market prices never enter player projections. Lineup points count starters in full and four backups at a quarter each. Later years already count less. They aren’t dollars or championship odds.</p>
-<p>First pays $3,700, second $1,250 and third $500. The weekly high pays $40 in the regular season only. One player value point represents $37 in expected extra prizes for an average team. A lineup score weights those values by role, so it can’t tell you what your team will earn.</p>`;
+<p>First pays $3,700, second $1,250 and third $500. The weekly high pays $40 in the regular season only. Player prices start with expected extra prizes for an average team in $37 units. We scale them relative to the league’s typical career length. A lineup score weights those values by role, so it can’t tell you what your team will earn.</p>`;
 const change = (n) => (n > 0 ? '+' : '') + n.toFixed(2);
 function cards() {
   const p = first(),
