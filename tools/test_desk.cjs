@@ -1,229 +1,248 @@
+// Run with DESK_URL pointing to a locally served Pages root. Optional FONT_DIR,
+// AXE_PATH and DESK_SHOTS supply cached Fontsource files, axe and a capture dir.
 const { chromium } = require('playwright'),
-  assert = require('assert').strict,
-  fs = require('fs');
-const h = __dirname + '/../',
-  read = (p) => JSON.parse(fs.readFileSync(h + p)),
-  base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
-const errors = [];
-(async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  assert = require('node:assert/strict'),
+  fs = require('node:fs'),
+  path = require('node:path');
+const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
+const read = (p) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', p), 'utf8'));
+const failures = [],
+  shots = process.env.DESK_SHOTS;
+const views = [
+  'desk',
+  'players',
+  'trades',
+  'trades/finder',
+  'trades/history',
+  'draft',
+  'draft/rookies',
+  'draft/values',
+  'league',
+  'league/window',
+  'league/standings',
+  'insights',
+];
+async function run() {
+  const b = await chromium.launch({ args: ['--no-sandbox'] });
   try {
     for (const width of [390, 1280]) {
-      const page = await browser.newPage({
-        viewport: { width, height: 844 },
-        isMobile: width < 500,
-        hasTouch: width < 500,
+      const small = width === 390;
+      const p = await b.newPage({ viewport: { width, height: 844 }, isMobile: small, hasTouch: small });
+      p.setDefaultTimeout(8000);
+      p.on('pageerror', (e) => failures.push(e.stack));
+      p.on('console', (m) => {
+        if (['error', 'warning'].includes(m.type())) failures.push(m.text());
       });
-      page.setDefaultTimeout(9000);
-      // Replay this release at its snapshot time even when testing an archived build.
-      await page.clock.setFixedTime(new Date(read('maxpf/data/latest.json').generated));
-      page.on('pageerror', (e) => errors.push(String(e)));
-      page.on('console', (m) => {
-        if (m.type() === 'error') errors.push(m.text());
-      });
-      const loads = [];
-      page.on('request', (r) => {
-        if (r.url().endsWith('.json')) loads.push(r.url());
-      });
-      await page.route(/^https:/, (r) =>
-        r.fulfill({
-          body: r.request().url().includes('api.github') ? '[]' : '',
-          contentType: 'text/css',
-        }),
-      );
-      await page.goto(base);
-      await page.waitForSelector('a[href*="/dynasty/"]', { state: 'attached' });
-      for (const [i, lg] of ['sf', '1qb'].entries()) {
-        const league = read('maxpf/data/latest.json').leagues[i],
-          s = read('maxpf/data/desk-' + lg + '.json'),
-          d = read('ktc-redux/insights-' + lg + '.json');
-        loads.length = 0;
-        if (!i) await page.goto(base + 'dynasty/#/sf/insights');
-        else await page.selectOption('#league', lg);
-        await page.waitForSelector('article.picks');
-        const study = read('dynasty/research-' + lg + '.json');
-        assert.equal(await page.locator('article:not(#leads article)').count(), 5);
-        assert.equal(await page.locator('#leads article').count(), study.leads.length);
-        assert.equal(study.tradingCost, 0);
-        assert.match(await page.innerText('#leads'), /removed the 3% trading cost after seeing the results/);
-        assert.equal(loads.length, 3);
-        assert((await page.innerText('article.season')).includes(d.lead[1].toFixed(2)));
-        const check = async (name) => {
-          const o = await page.evaluate(() => document.body.scrollWidth - innerWidth);
-          assert(o <= 1, name + ' overflow ' + o);
-          assert.match(await page.innerText('.context'), /Data from [A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4}/);
-          const rawDate =
-            name === 'draft'
-              ? read('nfl-prospect-model/board-' + lg + '.json').snapshot + ' 12:00 UTC'
-              : name === 'trades'
-                ? d.market
-                : s.run;
-          const expected = new Date(rawDate).toLocaleDateString('en-US', {
-            timeZone: 'UTC',
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-          });
-          assert((await page.innerText('.context')).includes(expected));
-          if (width === 390 && process.env.SCREENSHOTS) {
-            const dir = process.env.SCREENSHOTS;
-            const file = lg + '-' + name + '.png';
-            fs.mkdirSync(dir + '/full', { recursive: true });
-            await page.screenshot({ path: dir + '/' + file });
-            // Use the full height for the second capture so the fixed phone
-            // navigation sits at the bottom instead of covering a card.
-            const height = await page.evaluate(() => document.documentElement.scrollHeight);
-            await page.setViewportSize({ width, height });
-            await page.screenshot({ path: dir + '/full/' + file });
-            await page.setViewportSize({ width, height: 844 });
-          }
-        };
-        await check('insights');
-        for (let k of ['needs', 'draft', 'picks', 'qb', 'trade', 'method', 'dates']) {
-          await page
-            .locator('[data-info="' + k + '"]')
-            .first()
-            .click();
-          assert(await page.isVisible('dialog'));
-          await page.click('#done');
-        }
-        await page.selectOption('#scope', 'market');
-        await page.waitForSelector('.marketOnly');
-        assert.equal(await page.locator('.marketOnly article').count(), 2);
-        for (const [j, record] of study.leads.entries()) {
-          const card = page.locator('#leads article').nth(j);
-          const text = await card.innerText();
-          for (const field of ['value', 'claim', 'caveat', 'recheck']) assert(text.includes(record[field]));
-          await card.locator('button').click();
-          const evidence = await page.innerText('dialog');
-          assert(evidence.includes(record.players) && evidence.includes(record.seasons));
-          assert.match(evidence, /no trading costs/);
-          await page.click('#done');
-        }
-        await page.selectOption('#scope', 'mine');
-        await page.waitForSelector('.mine');
-        assert.equal(await page.locator('#leads').count(), 0);
-        for (const [tab, selector] of [
-          ['trades', '#send'],
-          ['team', '[data-h]'],
-          ['draft', '#best'],
-        ]) {
-          await page.click('.local a[href$="/' + tab + '"]');
-          await page.waitForSelector(selector);
-          await check(tab);
-          if (tab === 'trades') {
-            assert.equal(await page.locator('#send').inputValue(), d.trade.send);
-            const result = await page.innerText('#app');
-            for (const n of [d.trade.give, d.trade.get, d.trade.floor])
-              assert(result.includes(n.toLocaleString('en-US')));
-            for (const n of [d.trade.mine, d.trade.other]) assert(result.includes(n.toFixed(2)));
-            assert(result.includes(Math.round(d.haircut * 100) + '%'));
-            await page.selectOption('#send', { index: 1 });
-            assert(await page.locator('#target').inputValue());
-          } else if (tab === 'team') {
-            const r = league.next.rows[league.me];
-            for (let k of ['playoffs', 'title'])
-              assert((await page.innerText('#app')).includes((100 * r[k]).toFixed(1) + '%'));
-            for (const n of [1, 3, 5]) {
-              await page.click('[data-h="' + n + '"]');
-              await page.waitForSelector('[data-h="' + n + '"][aria-pressed=true]');
-            }
-          } else {
-            assert.equal(await page.locator('.slot').count(), s.picks.length);
-            assert.equal(await page.locator('.slot').count(), league.now.mine.picks.length);
-            await page.selectOption('#slot', '6');
-            const board = read('nfl-prospect-model/board-' + lg + '.json').board;
-            assert.equal(await page.innerText('#best'), board.slice(5).sort((a, b) => b[2] - a[2])[0][0]);
-            await page.click('[data-i="0"]');
-            assert(!(await page.isVisible('#best')));
-            await page.click('.reset');
-            await page.waitForSelector('#best');
-            await page.click('.slot');
-          }
-        }
-        await page.click('.local a[href$="/insights"]');
-        await page.waitForSelector('article.picks');
-        for (const [legacy, sel] of [
-          ['maxpf', '#now-table tr'],
-          ['ktc-redux', '#needT tr'],
-          ['nfl-prospect-model', '#rookie .mp-entry'],
-        ]) {
-          await page.click('#legacy a[href*="/' + legacy + '/"]');
-          await page.waitForSelector(sel, { state: 'attached' });
-          assert.equal(await page.inputValue('#league'), lg);
-          assert.equal(await page.textContent('#league option:checked'), i ? 'Die Nasty (1QB)' : 'Super Dynasty (SF)');
-          if (legacy === 'nfl-prospect-model') {
-            assert.equal(await page.evaluate(() => window.POSSTATE.lg()), i ? '1qb' : 'superflex');
-            assert.equal(await page.evaluate(() => window.POSSTATE.tep()), i ? 'off' : 'on');
-          }
-          if (legacy === 'ktc-redux') {
-            const rows = await page.locator('#needT tbody tr').allTextContents();
-            const roles = read('ktc-redux/needs-' + lg + '.json').needs['5'].roles;
-            for (const [role, add] of roles)
-              assert(
-                rows.some((r) => r.startsWith(role) && r.includes(add.toFixed(2))),
-                role + ' mismatch',
-              );
-          }
-          if (legacy === 'maxpf') {
-            const selectors = ['#next-you', '#next-tank .yourline', '#next-tank tbody tr:first-child'];
-            for (const selector of selectors) {
-              const txt = await page.locator(selector).first().textContent();
-              for (const k of ['title', 'playoffs'])
-                assert(txt.includes((s.next[k] * 100).toFixed(1) + '%'), selector + ' ' + k);
-            }
-          }
-          const back = '[data-dest="desk"]';
-          assert((await page.getAttribute(back, 'href')).includes('/' + lg + '/'));
-          await page.click(back);
-          await page.waitForSelector('nav');
-          await page.click('.local a[href$="/insights"]');
-          await page.waitForSelector('article.picks');
-        }
-        console.log('ok', width, lg);
+      p.on('popup', () => failures.push('unexpected new tab'));
+      if (process.env.FONT_DIR)
+        await p.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/@fontsource\//, (r) =>
+          r.fulfill({
+            path: path.join(process.env.FONT_DIR, path.basename(r.request().url())),
+            headers: { 'access-control-allow-origin': '*' },
+            contentType: 'font/woff2',
+          }),
+        );
+      const goto = async (view) => {
+        await p.evaluate((v) => {
+          location.hash = v;
+        }, view);
+        await p.waitForFunction(
+          (v) =>
+            location.hash === '#' + v &&
+            page === v.split('/')[0] &&
+            sub === (v.split('/')[1] || '') &&
+            document.querySelector('main').ariaBusy === 'false',
+          view,
+        );
+        assert(!/NaN|undefined|Update unavailable/.test(await p.innerText('main')), view);
+        await p.evaluate(() => document.fonts.ready);
+        assert(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth === innerWidth && document.body.scrollHeight < 3 * 844,
+          ),
+          view,
+        );
+      };
+      const tap = (q) => p.locator(q).first().click();
+      async function audit(id) {
+        if (!process.env.AXE_PATH) return;
+        const v = await p.evaluate(async () =>
+          (
+            await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })
+          ).violations.map((x) => [x.id, x.nodes[0].target, x.nodes[0].failureSummary]),
+        );
+        if (v.length) failures.push([id, v]);
       }
-      await page.route('**/needs-1qb.json', async (r) => {
-        let data = read('ktc-redux/needs-1qb.json');
-        data.run = new Date(Date.parse(data.run) - 7 * 86400000).toISOString();
-        await r.fulfill({ json: data });
-      });
-      await page.click('.local a[href$="/team"]');
-      await page.getByText(/Comparisons are paused/).waitFor();
-      assert.equal(await page.locator('[data-h]').count(), 0);
-      await page.route('**/desk-1qb.json', (r) =>
-        r.fulfill({ json: { schema: 1, league: '1qb', failed: true } }),
+      async function capture(id) {
+        if (!shots) return;
+        const h = await p.evaluate(() => Math.max(844, document.body.scrollHeight));
+        if (h > 844) await p.setViewportSize({ width, height: h });
+        await p.screenshot({ path: path.join(shots, id.replace('/', '-') + '-' + width + '.png') });
+        if (h > 844) await p.setViewportSize({ width, height: 844 });
+      }
+      for (const key of ['sf', '1qb']) {
+        const season = read('maxpf/data/desk-' + key + '.json'),
+          prices = read('ktc-redux/values-' + key + '.json'),
+          rookies = read('nfl-prospect-model/board-' + key + '.json').rankings;
+        const loads = [];
+        p.on('request', (r) => loads.push(r.url()));
+        await p.goto(base + 'dynasty/?league=' + key + '&theme=dark#desk');
+        await p.waitForSelector('.home');
+        if (process.env.AXE_PATH) await p.addScriptTag({ path: process.env.AXE_PATH });
+        assert(
+          !loads.some((x) => x.endsWith('latest.json') || x.includes('/board-') || x.includes('/trades-')),
+        );
+        assert.equal(await p.locator('nav a:visible').count(), small ? 5 : 6);
+        assert.equal(await p.locator('[data-office] [data-tab]:visible').count(), 6);
+        assert.equal(await p.locator('.strip button').count(), season.picks.length);
+        assert((await p.innerText('.record')).includes((season.next.playoffs * 100).toFixed(1) + '%'));
+        const team = key === 'sf' ? 'sf' : '1qb';
+        for (const view of views) {
+          await goto(view);
+          if (small || ['desk', 'trades'].includes(view)) await capture((key === 'sf' ? '' : '1qb-') + view);
+          await audit(team + ' ' + view + ' ' + width);
+          if (view === 'desk') {
+            await tap('.move');
+            assert((await p.innerText('dialog')).includes(prices.roles[5][0][1].toFixed(2)));
+            await p.keyboard.press('Escape');
+            await tap('.strip button');
+            assert(
+              (await p.innerText('dialog')).includes(
+                prices.assets.find((a) => a.frm === season.picks[0].origin && a.season === 2027 && a.rd === 1)
+                  .x,
+              ),
+            );
+            await p.keyboard.press('Escape');
+          }
+          if (view === 'players') {
+            await p.fill('#find', 'Jeanty');
+            await tap('.identity');
+            const a = prices.assets.find((x) => x.n === 'Ashton Jeanty');
+            assert((await p.innerText('dialog')).includes('$' + Math.round(a.t.reduce((a, b) => a + b) * 37)));
+            await tap('#career .graph');
+            assert(await p.isVisible('dialog .tip'));
+            await audit('Jeanty');
+            await p.keyboard.press('Escape');
+            await tap('[data-do=reset]');
+            await p.selectOption('#o', String(prices.me));
+            assert((await p.locator('.identity').allInnerTexts()).every((t) => t.includes('Yours')));
+            await tap('[data-do=reset]');
+            await p.selectOption('#jump', '1');
+          }
+          if (view === 'trades') {
+            if (key === 'sf') assert.match(await p.innerText('.calc'), /497[\s\S]*−9\.3[\s\S]*\+8\.7/);
+            await tap('[data-do^=remove]');
+            await tap('[data-do^=add]');
+            await tap('.option');
+            await tap('[data-do=clear]');
+            assert.equal(await p.locator('#prices').count(), 0);
+            await tap('[data-do=example]');
+          }
+          if (view === 'trades/finder') {
+            await p.uncheck('#both');
+            const mismatch = await p.evaluate(() => {
+              const bad = data.finder.filter((r) => {
+                loadDeal([r.send, r.receive]);
+                const c = compare();
+                return (
+                  Math.abs(c.mine - r.mine) > 0.00501 ||
+                  Math.abs(c.theirs - r.other) > 0.00501 ||
+                  c.ktc.t1 !== r.get ||
+                  c.ktc.t2 !== r.give ||
+                  Math.round(c.ktc.t2 * (1 - data.haircut)) !== r.floor
+                );
+              });
+              example();
+              return bad.length;
+            });
+            assert.equal(mismatch, 0);
+          }
+          if (view === 'trades/history') {
+            const types = read('dynasty/trades-' + key + '.json').types;
+            for (const [k, v] of Object.entries(types))
+              if (v.n) {
+                await tap('[data-do="study:' + k + '"]');
+                const text = await p.innerText('dialog');
+                assert(
+                  text.includes(Math.abs(v.margin).toFixed(1)) &&
+                    text.includes('Provisional') &&
+                    text.includes(Math.abs(v.sides.real.sideB).toFixed(1)),
+                );
+                if (k === 'picks') await audit('pick evidence');
+                await p.keyboard.press('Escape');
+              }
+            await tap('[data-do^=sample]');
+            assert.match(await p.innerText('dialog'), /Replay margin/);
+            await p.keyboard.press('Escape');
+          }
+          if (view === 'draft') {
+            const rights = season.picks;
+            assert.equal(await p.locator('#projected option').count(), rights.length);
+            for (const i of [0, rights.length - 1]) {
+              await p.selectOption('#projected', { index: i });
+              const slot = (rights[i].round - 1) * 12 + Math.round(rights[i].exp);
+              const best = rookies.filter((r) => r.cons >= slot).sort((a, b) => b.value - a.value)[0];
+              assert((await p.innerText('.preview')).includes(best.n));
+            }
+          }
+          if (view === 'draft/rookies') {
+            await tap('[data-do="rook:RB"]');
+            const top = rookies.filter((x) => x.p === 'RB').sort((a, b) => b.value - a.value)[0];
+            assert((await p.innerText('.rank')).includes(top.n));
+            await tap('.identity');
+            assert((await p.innerText('dialog')).includes('$' + Math.round(top.value)));
+            await p.keyboard.press('Escape');
+          }
+          if (view === 'league') {
+            assert.equal(await p.locator('.teamname').count(), 12);
+            await tap('.own .teamname');
+            assert((await p.innerText('dialog')).includes((season.next.title * 100).toFixed(1) + '%'));
+            await p.keyboard.press('Escape');
+          }
+          if (view === 'insights') {
+            await tap('.lead button');
+            assert.match(await p.innerText('dialog'), /95% range/);
+            await p.keyboard.press('Escape');
+          }
+        }
+        await tap('#theme');
+        for (const q of views) {
+          await goto(q);
+          if (small) await audit('light ' + q);
+        }
+        await p.selectOption('#league', key === 'sf' ? '1qb' : 'sf');
+        await p.reload();
+        await p.waitForSelector('.lead');
+        assert.equal(await p.inputValue('#league'), key === 'sf' ? '1qb' : 'sf');
+        assert.equal(await p.getAttribute('html', 'data-theme'), 'light');
+        console.log(key, width, 'all sections and prices checked');
+      }
+      await p.route('**/desk-sf.json', async (r) =>
+        r.fulfill({ json: { ...read('maxpf/data/desk-sf.json'), failed: true } }),
       );
-      await page.click('.local a[href$="/draft"]');
-      await page.waitForSelector('#retry');
-      assert.equal(await page.locator('.slot').count(), 0);
-      await page.unroute('**/desk-1qb.json');
-      await page.click('#retry');
-      await page.waitForSelector('#best');
-      await page.route('**/board-sf.json', (r) =>
-        r.fulfill({
-          json: {
-            ...read('nfl-prospect-model/board-sf.json'),
-            snapshot: new Date(Date.parse(read('maxpf/data/latest.json').generated) - 8 * 86400000)
-              .toISOString()
-              .slice(0, 10),
-          },
-        }),
+      await p.goto(base + 'dynasty/?league=sf#desk');
+      await p.waitForSelector('.record');
+      assert.match(await p.innerText('main'), /MaxPF unavailable/);
+      assert.equal(await p.locator('.strip button').count(), 0);
+      assert.equal(await p.locator('.move').count(), 0);
+      await p.route('**/desk-sf.json', async (r) =>
+        r.fulfill({ json: { ...read('maxpf/data/desk-sf.json'), run: '2026-12-22T12:00:00Z' } }),
       );
-      await page.selectOption('#league', 'sf');
-      await page.getByText(/updated separately/).waitFor();
-      await page.waitForSelector('#best');
-      await page.route('**/insights-sf.json', (r) => r.fulfill({ json: { schema: 0 } }));
-      await page.click('.local a[href$="/insights"]');
-      await page.waitForSelector('article.hero');
-      await page.getByText(/Comparisons are paused/).waitFor();
-      await page.close();
+      await p.goto(base + 'dynasty/?league=sf&theme=dark#draft');
+      await p.waitForSelector('table');
+      assert.match(await p.innerText('main'), /Average slot/);
+      assert.equal(await p.locator('.move').count(), 0);
+      await goto('trades/finder');
+      assert.match(await p.innerText('main'), /Check both rosters/);
+      await p.close();
     }
-    assert.deepEqual(errors, []);
+    assert.deepEqual(failures, []);
   } finally {
-    console.log('console', errors);
-    await browser.close();
+    console.log('Issues', failures.length, JSON.stringify(failures.slice(0, 5)));
+    await b.close();
   }
-})().catch((e) => {
-  console.error(e);
+}
+run().catch((e) => {
+  console.error(e.message.slice(0, 350), e.stack.split('\n').slice(-3));
   process.exitCode = 1;
 });

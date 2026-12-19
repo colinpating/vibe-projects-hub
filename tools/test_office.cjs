@@ -6,7 +6,7 @@ const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
 const stamp = require('../maxpf/data/latest.json').generated;
 const pages = {
   projects: '.project',
-  desk: 'article.hero',
+  desk: '.home',
   trades: '#list tbody tr',
   season: '#now-table tbody tr',
   prospects: '#rookie .mp-entry',
@@ -27,12 +27,12 @@ async function check(page, dest, key) {
       (100 * require('../maxpf/data/desk-' + key + '.json').next.playoffs).toFixed(1) + '%',
     );
   }
-  const urls = await page.locator('[data-dest]').evaluateAll((nodes) => nodes.map((a) => a.href));
-  assert.equal(urls.length, 5);
+  const urls = await page.locator('[data-office] a').evaluateAll((nodes) => nodes.map((a) => a.href));
+  assert.equal(urls.length, 8);
   for (const url of urls)
     assert(
       url.startsWith(root) &&
-        (url.includes('/#/' + key + '/') || new URL(url).searchParams.get('league') === key),
+        (new URL(url).searchParams.get('league') === key || (dest === 'desk' && new URL(url).hash)),
       url,
     );
   await page.evaluate(() => scrollTo(0, 650));
@@ -79,15 +79,16 @@ async function check(page, dest, key) {
       await page.selectOption('#league', '1qb');
       await page.click('.project[href*="/dynasty/"]');
       await check(page, 'desk', '1qb');
-      for (const dest of ['trades', 'season', 'prospects', 'projects']) {
-        await page.click('[data-dest="' + dest + '"]');
-        await check(page, dest, '1qb');
-      }
       for (const dest of ['prospects', 'season', 'trades', 'desk']) {
-        await page.click('[data-dest="' + dest + '"]');
+        await page.click('[data-dest="projects"]');
+        await check(page, 'projects', '1qb');
+        const path = { prospects: 'nfl-prospect-model', season: 'maxpf', trades: 'ktc-redux', desk: 'dynasty' }[
+          dest
+        ];
+        await page.click('.project[href*="/' + path + '/"]');
         await check(page, dest, '1qb');
         await page.selectOption('#league', 'sf');
-        if (dest === 'desk') await page.waitForURL('**/#/sf/insights');
+
         await check(page, dest, 'sf');
         if (dest === 'trades') {
           await page.click('#clear');
@@ -95,7 +96,7 @@ async function check(page, dest, key) {
           assert.equal(await page.locator('.chips button').count(), 1);
         }
         await page.selectOption('#league', '1qb');
-        if (dest === 'desk') await page.waitForURL('**/#/1qb/insights');
+
         await check(page, dest, '1qb');
       }
       if (width === 1280) {

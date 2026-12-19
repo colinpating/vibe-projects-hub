@@ -57,7 +57,7 @@ function normalizeProject(item) {
 const newest = (a, b) => (b.updated ? toDate(b.updated).getTime() : 0) - (a.updated ? toDate(a.updated).getTime() : 0);
 
 const directory = {
-  dynasty: ['desk', 'Dynasty Desk', 'Review team needs, compare offers and try your rookie picks.'],
+  dynasty: ['desk', 'Dynasty Desk', 'Track your lineup, compare player prices and plan your draft.'],
   'ktc-redux': ['trades', 'KTC Redux', 'Build a trade and compare the price with what each lineup gains.'],
   maxpf: ['season', 'MaxPF', 'Check playoff odds, draft order and next season’s outlook.'],
   'nfl-prospect-model': ['prospects', 'Prospects', 'Compare rookie projections, payout prices and past draft classes.']

@@ -1,36 +1,22 @@
 <!doctype html>
-<html lang="en">
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#172139" />
-  <title>Dynasty Desk</title>
-  <link rel="stylesheet" href="style.css" />
-
-  <link rel="stylesheet" href="../office/office.css" />
-  <body>
-    <div data-office="desk"></div>
-    <script src="../office/office.js"></script>
-    <div class="wrap">
-      <h1>Dynasty Desk</h1>
-      <div class="context">
-        <span id="rules"></span><button class="date row" data-info="dates"></button>
-      </div>
-      <nav class="local" aria-label="Dynasty Desk"></nav>
-      <main id="app"></main>
-      <footer>
-        <span id="legacy"></span><a id="projects">All projects</a
-        ><button class="date" data-info="method">How it works</button>
-        <p>Public view for cpdodger</p>
-      </footer>
-    </div>
-    <dialog aria-labelledby="dialogTitle">
-      <div class="row spread">
-        <h2 id="dialogTitle"></h2>
-        <button class="close" aria-label="Close"></button>
-      </div>
-      <div id="evidence"></div>
-      <button class="button" id="done">Got it</button>
-    </dialog>
-    <script type="module" src="app.js"></script>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#18191c" />
+    <title>Dynasty Desk</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../office/office.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="vendor/d3.min.js"></script>
+    <script defer src="../office/office.js"></script>
+    <script defer src="../ktc-redux/lineup.js"></script>
+    <script defer src="charts.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body class="desk-app">
+    <header data-office="desk"></header>
+    <main tabindex="-1" aria-busy="true">Loading league…</main>
+    <dialog aria-labelledby="sheet-title"></dialog>
   </body>
 </html>

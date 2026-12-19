@@ -131,9 +131,7 @@ async function fits(page) {
             const actual = await pane
               .locator('.mp-entry:has(.mp-flag)')
               .evaluateAll((rows) =>
-                Object.fromEntries(
-                  rows.map((r) => [r.dataset.name, r.querySelector('.mp-flag').classList[1]]),
-                ),
+                Object.fromEntries(rows.map((r) => [r.dataset.name, r.querySelector('.mp-flag').classList[1]])),
               );
             assert.deepEqual(actual, data('needs-' + lg).rbFlags);
             if (lg === 'sf') {
@@ -183,18 +181,17 @@ async function fits(page) {
       }
       for (const lg of ['sf', '1qb']) {
         const trades = data('trades-' + lg);
-        await page.goto(root + 'dynasty/#/' + lg + '/trades');
+        await page.goto(root + 'dynasty/?league=' + lg + '#players');
         for (const kind of ['low', 'high']) {
           const index = trades.comparisons.findIndex((x) =>
             [x.send, x.receive].some((n) => trades.rbFlags[n] === kind),
           );
           if (index < 0) continue;
-          await page.selectOption('#send', { label: trades.comparisons[index].send });
-          await page.selectOption('#target', String(index));
-          const note = page.locator('.rb-note[data-flag=' + kind + ']').first();
-          assert(
-            (await note.innerText()).includes(kind === 'low' ? 'Model likely low' : 'Model may run high'),
-          );
+          const p = Object.keys(trades.rbFlags).find((n) => trades.rbFlags[n] === kind);
+          await page.fill('#find', p);
+          await page.locator('.identity').first().click();
+          const note = page.locator('dialog .warning');
+          assert((await note.innerText()).includes(kind === 'low' ? 'Model likely low' : 'Model may run high'));
           if (lg === 'sf') {
             await page.evaluate(() => document.activeElement.blur());
             await capture(page, 'desk-' + kind);
@@ -202,6 +199,7 @@ async function fits(page) {
           await note.locator('summary').click();
           assert.equal(await note.locator('a').count(), 2);
           await fits(page);
+          await page.keyboard.press('Escape');
         }
       }
       console.log('Passed at', width, 'px');

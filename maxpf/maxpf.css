@@ -134,6 +134,9 @@ tr.me td {
   color: var(--marigold);
   font-weight: 600;
 }
+tr.me td:not(:first-child) {
+  color: var(--paper);
+}
 tr.me td:first-child {
   box-shadow: inset 3px 0 0 var(--marigold);
 }
@@ -434,7 +437,7 @@ details.pk[open] summary .pk-head::after {
 }
 .forecast strong {
   display: block;
-  font: 700 36px/1 var(--score);
+  font: 600 17px/1.4 var(--body);
 }
 .forecast div:first-child strong {
   font: 600 19px/1.4 var(--body);
@@ -451,7 +454,7 @@ details.pk[open] summary .pk-head::after {
 }
 @media (max-width: 560px) {
   .forecast strong {
-    font-size: 31px;
+    font-size: 16px;
   }
   .forecast div:first-child strong {
     font-size: 17px;

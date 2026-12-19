@@ -1,239 +1,326 @@
-/* Front office. Edit in the hub and run tools/office.py --sync. */
 @font-face {
-  font-family: Plex;
+  font-family: 'Big Shoulders Display';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-800-normal.woff2')
+    format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fira Sans';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-400-normal.woff2')
+    format('woff2');
   font-weight: 400;
   font-display: swap;
-  src: url(https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2)
-    format('woff2');
 }
 @font-face {
-  font-family: Plex;
+  font-family: 'Fira Sans';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-500-normal.woff2')
+    format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fira Sans';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-600-normal.woff2')
+    format('woff2');
   font-weight: 600;
   font-display: swap;
-  src: url(https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2)
-    format('woff2');
 }
 @font-face {
-  font-family: Score;
+  font-family: 'Fira Sans';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-700-normal.woff2')
+    format('woff2');
   font-weight: 700;
   font-display: swap;
-  src: url(https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2)
+}
+@font-face {
+  font-family: 'Fira Sans';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-800-normal.woff2')
     format('woff2');
+  font-weight: 800;
+  font-display: swap;
 }
 :root {
   color-scheme: dark;
-  --night: #172139;
-  --surface: #24314e;
-  --text: #f2f6ff;
-  --mist: #bfcce2;
-  --ice: #9ec5ff;
-  --gold: #ffcc74;
-  --hair: color-mix(in srgb, var(--mist) 25%, var(--night));
-  --edge: color-mix(in srgb, var(--mist) 68%, var(--night));
-  --body: Plex, Arial, sans-serif;
-  --score: Score, 'Arial Narrow', sans-serif;
+  --bg: #18191c;
+  --sheet: #202226;
+  --band: #292b30;
+  --line: #383b41;
+  --control: #727780;
+  --text: #f3f4f5;
+  --sub: #b5bac2;
+  --brand: #81b0ff;
+  --accentbg: #243855;
+  --good: #68dba2;
+  --bad: #ff8c91;
+  --qb: #ffa5c8;
+  --rb: #76e1bd;
+  --wr: #89d6ff;
+  --te: #ffce7d;
+  --pick: #d1b5ff;
+  --nav: #111215;
+  --navtext: #c2c6cd;
+  --active: #80b1ff;
+  --s: 14px;
+  --bar: 87px;
+  --badge: 3px;
+  --radius: 6px;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fff;
+  --sheet: #f8f9fb;
+  --band: #edf0f4;
+  --line: #dce0e6;
+  --control: #808592;
+  --text: #191d23;
+  --sub: #525b68;
+  --brand: #185cc3;
+  --accentbg: #e6efff;
+  --good: #047144;
+  --bad: #ba2636;
+  --qb: #a71454;
+  --rb: #00664b;
+  --wr: #006090;
+  --te: #884600;
+  --pick: #6434ad;
+}
+:root {
+  --heading: 'Big Shoulders Display', sans-serif;
+  --body: 'Fira Sans', sans-serif;
+  --bottom: calc(62px + env(safe-area-inset-bottom));
+  --bar: 54px;
+}
+
+:root {
+  --night: var(--bg);
+  --surface: var(--sheet);
+  --ice: var(--brand);
+  --gold: var(--brand);
+  --mist: var(--sub);
+  --hair: var(--line);
+  --edge: var(--control);
+  --score: var(--heading);
   --measure: min(1160px, 100% - 32px);
-  --mast: 68px;
-  scroll-padding-top: calc(var(--mast) + 12px);
+  --mast: var(--bar);
 }
 body {
   margin: 0;
-  color: var(--text);
   background: var(--night);
-  font: 16px/1.5 var(--body);
-  font-variant-numeric: tabular-nums lining-nums;
-}
-button,
-input,
-select,
-textarea,
-table {
-  font-variant-numeric: tabular-nums lining-nums;
-}
-body h1,
-body .intro h1,
-body .wr .head h1 {
-  font: 700 clamp(34px, 4vw, 44px)/1.06 var(--score);
-  margin: 0;
-  letter-spacing: 0;
   color: var(--text);
+  font: 15px/1.45 var(--body);
+  font-variant-numeric: tabular-nums lining-nums;
 }
-body h2,
-body .wr h2 {
-  font: 600 22px/1.22 var(--body);
-  letter-spacing: -0.02em;
+body:not(.desk-app) {
+  padding-bottom: var(--bottom);
 }
-body h3 {
-  font: 600 17px/1.28 var(--body);
-  text-transform: none;
+body:not(.desk-app) :is(h1, h2, h3) {
+  font-family: var(--heading);
+  font-weight: 800;
   letter-spacing: 0;
+  line-height: 1.15;
 }
-body a {
-  color: var(--ice);
-  text-underline-offset: 3px;
+body:not(.desk-app) h1 {
+  font-size: 30px;
+  margin: 0;
 }
-body :is(select, input, button) {
+body:not(.desk-app) h2 {
+  font-size: 23px;
+}
+body:not(.desk-app) h3 {
+  font-size: 19px;
+}
+body:not(.desk-app) a {
+  color: var(--brand);
+}
+body :is(select, input, button, textarea) {
   font-family: var(--body);
+  font-variant-numeric: tabular-nums;
 }
-body select,
-body input {
-  font-size: 16px;
-  min-height: 40px;
-}
-body :is(button, select, summary) {
+body :is(select, button, summary) {
   cursor: pointer;
 }
 body :focus-visible {
-  scroll-margin-block: 8px;
-  outline: 3px solid var(--ice) !important;
-  outline-offset: 2px;
-}
-body :is(.tablewrap, .seg, .tabs, .table-scroll) :focus-visible {
-  outline-offset: -3px;
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
 }
 body :is(.tablewrap, .table-scroll) {
   max-width: 100%;
   overflow: auto;
 }
+html {
+  scroll-padding-block: calc(var(--bar) + 8px) calc(var(--bottom) + 6px);
+}
+[data-office] .mast * {
+  box-sizing: border-box;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-office] .mast a {
+  text-decoration: none;
+}
+[data-office] .mast .wordmark {
+  font-family: var(--heading);
+  font-weight: 800;
+  color: white;
+}
+[data-office] .mast .research {
+  color: var(--navtext);
+  font-weight: 500;
+}
+[data-office] .mast .research[aria-current='page'] {
+  color: var(--active);
+}
+[data-office] .mast #theme {
+  border: none;
+  background: none;
+  padding: 0;
+  display: flex;
+}
+[data-office] #league {
+  border: 1px solid #747b86;
+  border-radius: 6px;
+  height: 37px;
+  padding: 0 5px;
+  appearance: auto;
+}
+[data-office] .mast :focus-visible {
+  outline-color: var(--active);
+}
 [data-office] {
   position: sticky;
   top: 0;
-  z-index: 50;
-  background: var(--gold);
-  color: var(--night);
-  font: 600 16px/1.2 var(--body);
-  isolation: isolate;
+  background: var(--nav);
+  color: var(--navtext);
+  z-index: 100;
+  border-bottom: 1px solid #37393e;
 }
-[data-office] * {
-  box-sizing: border-box;
-}
-.fo-inner {
-  display: flex;
-  align-items: center;
-  gap: clamp(20px, 4vw, 64px);
-  width: var(--measure);
+.mast {
+  height: var(--bar);
   margin: auto;
-}
-[data-office] a {
+  max-width: 1090px;
   display: flex;
   align-items: center;
-  color: inherit;
-  text-decoration: none;
+  gap: 12px;
+  padding: 0 var(--s);
 }
-.fo-brand {
-  font: 700 32px/1 var(--score);
-  gap: 8px;
+.wordmark {
+  font-size: 26px;
+  line-height: 40px;
+  color: #fff;
   white-space: nowrap;
-  min-height: 54px;
-  letter-spacing: -0.015em;
+  margin-right: auto;
 }
-.fo-brand svg,
-.fo-choice svg {
-  display: block;
-  flex: none;
+#league {
+  max-width: 134px;
+  width: 36%;
+  background: #23252a;
+  color: #f3f4f5;
+  min-height: 34px;
+  border-color: #747b86;
+  color-scheme: dark;
+  font-size: 13px;
+  font-weight: 500;
 }
-.fo-nav {
+#theme,
+.research {
   display: flex;
-  align-items: stretch;
-  gap: clamp(20px, 3.5vw, 48px);
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  color: var(--navtext);
 }
-.fo-nav a {
-  position: relative;
-  min-height: 68px;
+#theme {
+  width: 32px;
+  margin: 0 -6px;
 }
-.fo-nav a[aria-current]::after {
-  position: absolute;
-  content: '';
-  inset: auto 0 0;
-  height: 5px;
-  background: currentColor;
+.research {
+  font-size: 14px;
 }
-.fo-choice {
-  position: relative;
-  margin-left: auto;
+[data-office] nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--nav);
+  border-top: 1px solid #43454b;
+  display: flex;
+  height: var(--bottom);
+  padding-bottom: env(safe-area-inset-bottom);
 }
-.fo-choice select {
-  font: 600 15px var(--body);
-  padding: 0 32px 0 12px;
-  min-height: 42px;
-  background: transparent;
-  appearance: none;
-  color: var(--night);
-  border: 1.5px solid var(--night);
-  border-radius: 4px;
-  cursor: pointer;
-  color-scheme: light;
+[data-office] nav a {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  flex-direction: column;
+  color: var(--navtext);
+  font: 500 13px/1.25 var(--body);
+  border-top: 3px solid transparent;
+  padding-bottom: 3px;
 }
-.fo-choice svg {
-  position: absolute;
-  right: 11px;
-  top: calc(50% - 4px);
-  pointer-events: none;
+[data-office] nav a:last-child {
+  display: none;
 }
-[data-office] :focus-visible {
-  outline-color: var(--night) !important;
-  outline-offset: 1px;
+[data-office] nav [aria-current='page'],
+.research[aria-current='page'] {
+  border-color: var(--active);
+  color: var(--active);
 }
-@media (max-width: 820px) {
+.research[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+@media (min-width: 910px) {
   :root {
-    --mast: 98px;
+    --bar: 62px;
+    --bottom: 0px;
+    --s: 20px;
   }
-  .fo-inner {
-    width: 100%;
-    flex-wrap: wrap;
-    gap: 0;
-    padding: 0;
+  .mast {
+    gap: 20px;
   }
-  .fo-brand {
-    margin-left: 16px;
-    font-size: 26px;
-    gap: 5px;
+  .wordmark {
+    font-size: 29px;
   }
-  .fo-brand svg {
-    width: 35px;
-    height: 26px;
+  [data-office] nav {
+    position: static;
+    height: 100%;
+    border: 0;
+    gap: 22px;
+    flex: 1;
+    justify-content: center;
+    background: transparent;
   }
-  .fo-choice {
-    margin-right: 16px;
-  }
-  .fo-choice select {
-    font-size: 14px;
-    min-height: 38px;
-    padding: 0 26px 0 8px;
-  }
-  .fo-nav {
-    order: 3;
-    width: 100%;
-    gap: 0;
-    padding: 0 12px;
-    justify-content: space-between;
-    background: var(--surface);
-    color: var(--text);
+  [data-office] nav a,
+  [data-office] nav a:last-child {
+    display: flex;
+    flex: 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
     font-size: 15px;
+    padding: 3px 0 0;
   }
-  .fo-nav a {
-    padding-inline: 5px;
-    min-height: 44px;
-  }
-  .fo-nav a[aria-current] {
-    color: var(--gold);
-  }
-  .fo-nav a[aria-current]::after {
-    height: 3px;
-  }
-  [data-office] .fo-nav :focus-visible {
-    outline-color: var(--ice) !important;
-    outline-offset: -3px;
-  }
-}
-@media (max-width: 355px) {
-  .fo-brand svg {
+  [data-office] .mast .research,
+  [data-office] nav svg {
     display: none;
   }
-  .fo-brand {
-    font-size: 23px;
+}
+@media (max-width: 370px) {
+  [data-office] .mast {
+    gap: 7px;
+    padding-inline: 10px;
   }
-  .fo-choice select {
+  [data-office] .wordmark {
+    font-size: 22px;
+  }
+  [data-office] #league {
+    width: 35%;
+    font-size: 12px;
+    padding: 0;
+  }
+  [data-office] .research {
     font-size: 13px;
   }
 }
@@ -252,9 +339,6 @@ body :is(.tablewrap, .table-scroll) {
   }
 }
 
-body :is(.tablewrap, .scroll):focus-visible {
-  outline-offset: -3px;
-}
-body [data-office] a:focus-visible {
-  outline-offset: -3px;
-}
+[data-office] .mast .wordmark{font:800 26px/40px var(--heading)}
+@media(min-width:910px){[data-office] .mast .wordmark{font-size:29px}}
+@media(max-width:370px){[data-office] .mast .wordmark{font-size:22px}}

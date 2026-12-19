@@ -6,11 +6,11 @@ A one-page index of Colin's projects, served by GitHub Pages at https://colinpat
 - Projects grouped by subject (`group`), fantasy football first and "Other" last
 - Within a group, the most recently changed project first
 - Each project's scoped last-change date, in gold when it is under two weeks old
-- A dark, shared front office with a persistent league selector, Barlow Condensed headings and IBM Plex Sans tables
+- A dark default with a light option, a persistent league selector, Big Shoulders Display headings and Fira Sans tables
 
 ## Shared navigation and styles
 
-Edit only `office/office.css` and `office/office.js` here. The brand returns to Projects. All destinations open in the current tab. Desk routes carry the league in the hash. Other pages use `?league=sf` or `?league=1qb`. Explicit links take priority over saved preferences. Scoped GitHub dates still fall back to the cached or catalog date. Fantasy project summaries in `app.js` describe how each tool fits into the front office.
+Edit only `office/office.css` and `office/office.js` here. The brand returns to Projects. All destinations open in the current tab. Desk sections use a hash. All pages accept `?league=sf` or `?league=1qb`. Explicit links take priority over saved preferences. Scoped GitHub dates still fall back to the cached or catalog date. Fantasy project summaries in `app.js` describe how each tool fits into the front office.
 
 For a design change, use sibling checkouts and run these commands from the hub. Substitute the real snapshot date, keeping the data date independent of styling changes.
 
@@ -26,7 +26,7 @@ python3 tools/check_desk.py
 
 The two source repos keep byte-identical local copies for standalone builds. Commit those copies with their respective builders. Coordinate the two sources and the paired hub before another refresh. Routine data updates use their normal commands. The two builders inline their local assets. The copy step and public builder reject a mismatch with the destination hub. The hub-only check is `python3 tools/office.py --hub-only`.
 
-With a loopback preview running, run `node tools/test_office.cjs`, `node tools/test_desk.cjs` and `node tools/test_metrics.cjs`. Set `DESK_URL` to the base with a trailing slash. The office test also covers unavailable browser storage, missing GitHub metadata and system fonts. The metrics test accepts `FONT_DIR` pointing to a local cache of the three WOFF2 files named in the stylesheet.
+With a loopback preview running, run `node tools/test_office.cjs`, `node tools/test_desk.cjs` and `node tools/test_metrics.cjs`. Set `DESK_URL` to the base with a trailing slash. The office test also covers unavailable browser storage, missing GitHub metadata and system fonts. The metrics test accepts `FONT_DIR` pointing to a local cache of the six WOFF2 files named in the stylesheet.
 
 ## Files
 - `index.html` - page structure
@@ -76,63 +76,55 @@ Then open `http://localhost:8000`.
 
 ## Dynasty Desk
 
-The source exports in `codex/desk-metrics` preserve the existing file list.
-Copy the paired MaxPF reports first for the initial build. Each report
-includes per-league RB cautions. Needs carries the live replacement levels
-and current blend prices by NFL class and overall pick. The public prospect
-builder includes a dated copy with its own RB classifications. Over HTTP
-the dashboard also checks the subsequent Wednesday Needs reports, keeping
-the old date if new prices cannot be read. Older fantasy comparisons are
-under Legacy. Trade PAR, payout points and dollars are separate units.
+Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobile header links to Insights above five bottom tabs. All six sections share the desktop navigation. The league and theme persist when storage is available. The full tools keep their old URLs. Everything on Pages is public, including cpdodger's strategy. Other team labels follow sorted roster order.
 
-Run `node tools/test_metrics.cjs` against the local preview in addition to
-the Desk checks. Set `METRIC_SCREENSHOTS` to a directory outside the hub
-to save both widths. The checks cover repeat league changes, TE prices,
-draft and current values, the three rounds, flag membership and links.
+| View | Data loaded as needed |
+| --- | --- |
+| Desk | One league's MaxPF summary, Redux values and insights. The watchlist uses price gaps, no listed status and at least $37 of model value. Buys also require one gross lineup point. This is a display filter. |
+| Players | The same files, including the RB cautions and up to four prior KTC quotes. Current model estimates include the years-six-and-later adjustment. |
+| Trades | Shared Redux lineup and market calculations. Finder adds the one-for-one comparisons. Completed trades load a separate research export. |
+| Draft | Both years of picks and values. The selected league's board supplies public 2027 rankings. The pick scenario assumes earlier selections follow consensus. |
+| League | Full MaxPF snapshot on demand. The five-year lineup chart compares with the sixth-best rival, separately from the simulated odds. |
+| Insights | Dated research leads. No current trading rule clears the confirmation threshold. |
 
-Open `dynasty/#/sf/insights` or `dynasty/#/1qb/draft/6`. The league and tab
-are in the link. Only the preferred league is saved locally. All views,
-including cpdodger's roster strategy, are public by owner choice.
-The three original tools accept `?league=sf` or `?league=1qb` and link back.
+### Refresh ownership
 
-Each tab reads the selected league's MaxPF summary and one other file.
-The schema version is 1. Serve paths relative to this project. Keep the
-three producers in sync without changing their schedules.
+| Paths | Producer |
+| --- | --- |
+| `maxpf/data/{desk-sf,desk-1qb,latest,history}.json` | The existing Tuesday Action runs MaxPF's publisher. Keep the two-league allowlist in `maxpf/desk.json` alongside the unchanged config. |
+| `ktc-redux/{index.html,lineup.js}` and `{values,insights,needs,trades}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies live replacement levels and blend prices to Prospects. |
+| `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json}` | Wednesday prospect public builder. Commit all three together after the scoped check. |
+| `dynasty/trades-*.json`, `dynasty/research-*.json` | Separate reviewed studies. Keep their own dates. |
 
-| Files per league | Owner and timing | Data and raw size limit |
-| --- | --- | --- |
-| maxpf/data/desk-*.json | MaxPF tools/publish.py, existing Tuesday job | Run and attempt times, odds, format, owned rights, fixed vs projected, 10 KB |
-| ktc-redux/insights-*.json | MaxPF fit/ktc/refresh.sh, Wednesday | Model and price dates, leading need, example swap, observed QB and pick gaps, 12 KB |
-| ktc-redux/needs-*.json | Same Redux build | Upgrade points, partners, depth, qualifying swaps by window, 30 KB |
-| ktc-redux/trades-*.json | Same Redux build | Adjusted costs, seller floor, price gaps and both lineup changes, 120 KB |
-| nfl-prospect-model/board-*.json | Public prospect builder on publication | Class, snapshot and consensus dates, ranked public triples, 20 KB |
+The MaxPF update can land before the trade refresh. Show the new rights and dated odds, keep comparisons explicitly dated and pause the watchlist and finder when runs differ or the roster and market dates differ by a week. Check the public prospect build independently with `python3 -I tools/check_desk.py --prospects-only` in the hub.
 
-In the MaxPF checkout, use `python3 -I tools/copy_redux.py ../vibe-projects-hub`
-after the weekly build. This copies the legacy page, its six reports and
-matching tank price labels. The public prospect builder writes the dashboard
-and two boards directly here. Never copy raw source data. Serve the dated
-outlook and current picks while waiting for Redux. Pause personal comparisons
-when the roster run differs or prices are a week apart. A dated market
-snapshot can stand alone for eight days. The draft flags a week-old mismatch.
-The hub keeps the original config unchanged. The existing Tuesday action
-reads `maxpf/desk.json` from the same folder through the updated publisher.
-Do not drop this file. It restricts publishing to the two approved leagues.
-The hub card's date follows changes to the shell. Each tab shows data dates.
+After the normal Wednesday Redux build, run the following in the MaxPF checkout with HUB set to the absolute hub path. Use Bash and stop on errors. Keep the same commit and refresh schedule.
 
-After the prospect build use `python3 tools/check_desk.py --prospects-only`
-and include both board files with the dashboard, even during the Tuesday
-to Wednesday gap.
+```bash
+python3 -I tools/copy_redux.py "$HUB"
+(
+  cd "$HUB"
+  python3 -I tools/check_desk.py
+  git add -- ktc-redux/index.html ktc-redux/lineup.js ktc-redux/{insights,needs,trades,values}-{sf,1qb}.json maxpf/data/latest.json
+)
+```
 
-Run `python3 tools/check_desk.py` on a paired release. It checks the public
-assets, embedded rows, odds, rights, price arithmetic and cold-load budgets
-(75 KB raw shell and 75 KB compressed with the first two files). Also run
-the syntax checks in AGENTS.md. With Playwright and Chromium installed,
-serve the hub as described above and run `node tools/test_desk.cjs`.
-It uses local files, stubs external fonts and GitHub metadata, and tests
-390 and 1280 pixels. The full historical tools load on explicit navigation.
+The full check compares the embedded prices, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files, excluding fonts. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for the three browser checks above. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
+
+### Trades that happened
+
+Use the public aggregates from MaxPF `58acb4a`. From the hub, point STUDY at the reviewed `fit/market/v2` directory. The digest allowlist requires fresh review before a study update. Never copy raw trade files.
+
+```bash
+python3 -I tools/trade_study.py "$STUDY" --copy
+python3 -I tools/trade_study.py "$STUDY"
+python3 -I tools/check_desk.py
+```
+
+Each side receives the listed assets. The signed margin is the first side's simulated extra prizes less the second side's in the first full season. This horizon favors immediate contributors. The anonymized examples are rounded. All categories are provisional.
 
 ## Desk research leads
 
-The Insights page reads `dynasty/research-{sf,1qb}.json` separately for All insights and Market. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
+The Insights page reads `dynasty/research-{sf,1qb}.json` independently of the trade study. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
 
-The checked-in data come from MaxPF `481903f`, under `fit/market/v2/no_cost`. The owner removed trading costs after reviewing the original research. Keep the disclosure and the study flag together. The separate offer calculator still uses its existing allowance. With those reviewed aggregates and the hub as working directory, run `python3 "$MAXPF/fit/market/v2/export_leads.py" "$PWD"`. Then run `python3 tools/check_desk.py` and the three browser checks above. The tests compare each lead and its player range with the generated payload, and check that Roster hides this material. Do not roll review dates forward until another study is complete.
+The checked-in data come from MaxPF `481903f`, under `fit/market/v2/no_cost`. The owner removed trading costs after reviewing the original research. Keep the disclosure and the study flag together. The separate offer calculator still uses its existing allowance. With those reviewed aggregates and the hub as working directory, run `python3 "$MAXPF/fit/market/v2/export_leads.py" "$PWD"`. Then run `python3 tools/check_desk.py` and the three browser checks above. The checks cover lead fields, grade and the evidence view. Do not roll review dates forward until another study is complete.

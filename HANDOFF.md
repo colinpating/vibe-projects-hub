@@ -1,14 +1,12 @@
 # Projects hub handoff
 
-December 19 · [Research update](README.md#desk-research-leads) from MaxPF `481903f`. The Desk shows eight SF and nine 1QB research leads after the post-results change to zero trading costs. The weekly projections and offer calculator keep their existing rules. No Medium or High result.
+## Dynasty Desk, December 19
 
-## December 19 · [Desk research leads](README.md#desk-research-leads)
+Local review on `codex/desk5`. Pair the MaxPF and private prospect sources with this hub in a single gap between refreshes. The public snapshot relabels other teams by roster order in every view and in past MaxPF rows. No price, result or simulation inputs changed. The [release checks and update commands](README.md#dynasty-desk) cover all six sections and both standalone builds. No push, publication or workflow change.
 
-Local on `codex/desk-metrics` above `e5be2e8`. The Desk adds eight dated research leads per format below the regular insights. Refresh only from the reviewed MaxPF aggregates. The Front office assets, scheduled jobs and weekly payloads stay unchanged. Check the evidence dialogs and both filters before publication.
+The Wednesday trade task must stage `ktc-redux/lineup.js` and both `values-*.json` files along with its existing outputs. The prospect task still stages the page and two boards. Update private page documents once on approval. Source copies of the shared header and type rules should always match the hub.
 
-## December 19 · Front office
-
-Local review on `codex/desk-metrics`. The five pages share the hub’s [navigation and styles](README.md#shared-navigation-and-styles). The directory keeps scoped dates and saves its last known GitHub results. Run the paired byte check and the three browser suites before publication. Pair all three sources before the next refresh. No push, workflow edit or hosted change.
+The [research leads](README.md#desk-research-leads) use zero friction. The calculator keeps its 3% assumption. The paired trade study is a separate provisional replay of one season. No medium or high confidence rule qualified.
 
 ## December 19 · Desk metrics
 
