@@ -55,7 +55,7 @@ for folder in (["nfl-prospect-model"] if options.prospects_only else ["nfl-prosp
     for name in ("office.css", "office.js"):
         assert built.count((ROOT / "office" / name).read_bytes()) == 1, (folder, name)
 for asset in files:
-    if asset.suffix in (".html", ".js"):
+    if asset.suffix in (".html", ".js", ".mjs"):
         assert not re.search(rb"""target\s*=\s*['"]?_blank|window\.open\s*\(""", asset.read_bytes(), re.I), asset
 tables = json.JSONDecoder().raw_decode(html.split("const FILES = ")[1])[0]
 display = json.JSONDecoder().raw_decode(html.split("window.PAYOUT_DISPLAY=")[1])[0]
@@ -132,8 +132,14 @@ for key, lid in IDS.items():
     lg, = [x for x in latest["leagues"] if x["id"] == lid]
     model, = [x for x in redux["leagues"] if x["key"] == key]
     names = lg["teams"]
-    assert len(set(names)) == 12 and model["teams"] == names and names[lg["me"]] == "cpdodger"
-    assert names==["cpdodger" if i==lg["me"] else f"Team {i+1}" for i in range(12)]
+    assert len(set(names)) == 12 and model["teams"] == names and (names[lg["me"]] == "cpdodger" or names[lg["me"]].endswith(" (cpdodger)"))
+    assert all(n.strip() and not re.search(r"^Team [0-9]+$|[<>|]|[0-9]{17,}",n) for n in names)
+    # Only the two configured leagues publish display names. Study inputs stay anonymous.
+    for study in ("trades", "research", "positional"):
+        text = (ROOT / f"dynasty/{study}-{key}.json").read_text().lower()
+        for n in names:
+            owner = n.rsplit(" (", 1)[-1].rstrip(")").lower()
+            assert not re.search(r"(?<!\w)" + re.escape(owner) + r"(?!\w)", text), (study, key)
     assert all(set(s.get(k,{}))<=set(names) for s in history[lid] for k in ("now","next"))
     assert not lg["error"] and lg["updated"] == latest["generated"] == history[lid][-1]["at"]
     assert not any(k.endswith("_error") for d in (lg, lg["now"], lg["next"]) for k in d)
@@ -152,7 +158,7 @@ for key, lid in IDS.items():
     for period in ("now", "next"):
         rows = lg[period]["rows"]
         assert [r["team"] for r in rows] == names
-        # Public team labels are stable across manager renames.
+        # Earlier snapshots follow the current roster order.
         assert set(history[lid][-1][period]) == set(names)
         assert all(len(x.get(period, {})) <= len(names) for x in history[lid])
         for field, total in (("playoffs", lg["playoff_teams"]), ("title", 1)):
@@ -204,6 +210,36 @@ for key, lid in IDS.items():
                    for x in sub["targets"] + sub["reverse"])
     research = chunk("dynasty/research", key, 12000)
     assert research["tradingCost"] == 0
+    chart = read(f"dynasty/positional-{key}.json")
+    assert research["positions"]["date"] == chart["asOf"]
+    assert research["positions"]["gaps"] == chart["today"][f"ktc-{chart['players']}"]["live"]["perTeam"]
+    history_types = read(f"dynasty/trades-{key}.json")["types"]
+    assert len(research["close"]) == 4 and len(research["deals"]) == 3
+    for deal in research["deals"]:
+        source = history_types[deal["type"]]
+        assert source["n"] == deal["n"] and source["margin"] == deal["margin"]
+    assert set(prices["comparisons"]) == {lead["id"] for lead in research["leads"]}
+    for code, matches in prices["comparisons"].items():
+        for match in matches:
+            asset = prices["assets"][match["asset"]]
+            assert asset["o"] == lg["me"]
+            if code == "depth":
+                assert asset["p"] == "WR" and match["rank"] >= 13
+            if code == "D":
+                assert asset["p"] == "QB" and asset["age"] >= 30
+            if code == "G":
+                assert asset["rd"] == 1 and asset["season"] == lg["season"] + 1
+            comp = match["comparison"]
+            if comp:
+                peers = [prices["assets"][i] for i in comp["peers"]]
+                assert match["eligible"] and peers and len(set(comp["peers"])) == len(peers)
+                for peer in peers:
+                    assert peer["o"] != lg["me"] and peer["p"] != "PICK"
+                    assert max(peer["k"], asset["k"]) <= 1.05 * min(peer["k"], asset["k"])
+                    if code == "swap":
+                        assert {asset["p"], peer["p"]} == {"WR", "RB"}
+                baseline = sum(sum(p["t"]) for p in peers) / len(peers)
+                assert abs(comp["gap"] - 37 * (sum(asset["t"]) - baseline)) < .0051
     assert research["leads"] and research["asof"]
     assert len({r["id"] for r in research["leads"]}) == len(research["leads"])
     for lead in research["leads"]:

@@ -99,8 +99,12 @@ async function run() {
         const team = key === 'sf' ? 'sf' : '1qb';
         for (const view of views) {
           await goto(view);
-          if (small || ['desk', 'trades'].includes(view)) await capture((key === 'sf' ? '' : '1qb-') + view);
+          await capture(key + '-' + view);
           await audit(team + ' ' + view + ' ' + width);
+          if (view === 'league') {
+            const names = await p.locator('.teamname').allTextContents();
+            assert.deepEqual(names.sort(), [...prices.teams].sort());
+          }
           if (view === 'desk') {
             await tap('.move');
             assert((await p.innerText('dialog')).includes(prices.roles[5][0][1].toFixed(2)));
@@ -203,18 +207,38 @@ async function run() {
             const { leads } = read('dynasty/research-' + key + '.json');
             assert.equal(await p.locator('.lead').count(), leads.length);
             const money = (n) => (n < 0 ? '−' : '+') + '$' + Math.abs(n).toFixed(Math.abs(n) < 1 ? 2 : 0);
+            assert.equal(await p.locator('[data-do^="fit:"]').count(), leads.length);
+            if (small) assert(await p.evaluate(() => document.body.scrollHeight >= 2 * innerHeight));
+            assert.equal(await p.locator('#price-gaps svg rect').count(), 5);
+            for (const [group, matches] of Object.entries(prices.comparisons)) {
+              await tap('[data-do="fit:' + group + '"]');
+              const dialog = p.locator('dialog');
+              assert.equal(await dialog.locator('tbody tr').count(), matches.length);
+              for (const match of matches) {
+                const asset = prices.assets[match.asset];
+                const text = await dialog.locator('tbody tr').filter({
+                  has: p.locator('[data-do="player:' + match.asset + '"]'),
+                }).innerText();
+                assert(text.includes(asset.p === 'PICK' ? asset.x : asset.n));
+                if (match.comparison && match.comparison.gap) assert(text.includes(money(match.comparison.gap)));
+              }
+              assert(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+              await audit(team + ' roster ' + group);
+              await p.keyboard.press('Escape');
+            }
             for (const [i, lead] of leads.entries()) {
               const card = p.locator('.lead').nth(i);
               assert.equal(await card.locator('h3').textContent(), lead.title);
               const summary = await card.innerText();
               assert.match(summary, /Contending/);
               assert.match(summary, /Rebuilding/);
-              assert.match(summary, /Not confirmed yet/);
+              assert.match(await p.innerText('main'), /Recheck Jan 31, 2027/);
               assert(summary.includes(money(lead.net) + ' per purchase'));
               assert(summary.includes('Prize gap after cost ' + money(lead.real)));
               assert(summary.includes('Future value gap ' + money(lead.terminal)));
               await card.locator('button').click();
               const detail = await p.innerText('dialog');
+              assert.match(detail, /Not confirmed yet/);
               assert.match(detail, /95% range by player/);
               assert.match(detail, /Return per \$100 paid/);
               assert(detail.includes(lead.grade) && detail.includes(lead.context[0]));

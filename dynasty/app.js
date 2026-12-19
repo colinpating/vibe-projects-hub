@@ -39,7 +39,13 @@ async function load(k, section, view) {
     if (history.format !== k) throw Error('Position study format mismatch');
     return { priceStudy: history, ui };
   }
-  if (section === 'insights') return { research: await tab('dynasty', 'research') };
+  if (section === 'insights') {
+    const [research, ui, roster] = await Promise.all([
+      tab('dynasty', 'research'), import('./insights.mjs'), load(k, 'desk').catch(() => ({})),
+    ]);
+    if (research.league !== k) throw Error('Research format mismatch');
+    return { ...roster, research, ui };
+  }
   if (section === 'trades' && view === 'history') return { study: await tab('dynasty', 'trades') };
   const [v, c, s, board, deals, latest] = await Promise.all([
     market('values'),
@@ -673,16 +679,18 @@ function playerRows() {
 function freshPlayers() {
   Object.assign(state, { pos: 'All', q: '', age: '', o: '', nfl: '', sort: 'value', dir: -1, players: 0 });
 }
-function compare() {
-  const left = assets.filter((a) => selected.has(a.id) && a.o === me),
-    right = assets.filter((a) => selected.has(a.id) && a.o === partner);
+function compare(
+  left = assets.filter((a) => selected.has(a.id) && a.o === me),
+  right = assets.filter((a) => selected.has(a.id) && a.o === partner),
+  other = partner,
+) {
   const delta = (owner, out, recv) => {
     const before = assets.filter((a) => a.o === owner);
     const after = before.filter((a) => !out.includes(a)).concat(recv);
     return [0, 1, 2, 3, 4].map((h) => teamValue(data, after, h) - teamValue(data, before, h));
   };
   const ownSeasons = delta(me, left, right),
-    otherSeasons = delta(partner, right, left);
+    otherSeasons = delta(other, right, left);
   const mine = add(ownSeasons, (x) => x),
     theirs = add(otherSeasons, (x) => x);
   const ktc =
@@ -1310,36 +1318,22 @@ function insights() {
       <h3>${esc(x.title)}</h3>
       <p><b>${lifeCash(x.net)} per purchase</b> · 95% range ${lifeRange(x.season)}</p>
       <p>Prize gap after cost ${lifeCash(x.real)} · Future value gap ${lifeCash(x.terminal)}</p>
-      <p><small>${lifeSample(x)}</small></p>
       <p><b>Contending?</b> ${esc(x.now)}</p>
       <p><b>Rebuilding?</b> ${esc(x.later)}</p>
       <p>${esc(x.caution)}</p>
-      <p><small>Not confirmed yet. Recheck Jan 31, 2027 with 2026 results.</small></p>
-      <div>${action('Evidence and related studies', 'lead:' + i, 'text')}</div>
+      <div><small>${lifeSample(x)}</small>${action('Evidence', 'lead:' + i, 'text')}</div>
     </article>`;
   return (
     title('Insights', asof) +
-    head('Leads we’re testing', leads.length + ' leads') +
+    data.ui.roster() +
+    head('Leads we’re testing', 'Provisional') +
     hint(
-      'We compared players and picks priced within 5% of each other. A plus means the named group returned more after paying the price.',
-    ) +
-    hint(
-      'We estimated prizes from NFL results through 2025 and used August 2026 prices to estimate future winnings. Both are discounted 8% a year. The 95% ranges vary purchase years.',
+      'Prices within 5%. Prizes through 2025 plus August 2026 resale, discounted 8% yearly. Ranges vary by year. Recheck Jan 31, 2027.',
     ) +
     '<div class="leads">' +
     leads.map(card).join('') +
     '</div>' +
-    head('How to read this') +
-    hint(
-      'A better first season can come at the expense of future value. Backs aged 25–26 earned more in prizes, but their lower remaining prices erased the advantage. These estimates compare choices, not guaranteed profits.',
-    ) +
-    head('Related studies') +
-    hint(
-      link('insights/positions', 'Position prices') +
-        ' compares the model with KTC. ' +
-        link('trades/history', 'Trades that happened') +
-        ' covers the first full season only.',
-    )
+    data.ui.summaries(data.research)
   );
 }
 function leadSheet(x) {
@@ -1353,6 +1347,7 @@ function leadSheet(x) {
       esc(x.title) +
       '</h3><p>' +
       esc(x.why) +
+      '</p><p>Not confirmed yet. Recheck Jan 31, 2027 with 2026 results.' +
       '</p></div>' +
       hint(
         lifeSample(x) +
@@ -1621,6 +1616,14 @@ document.addEventListener('click', (e) => {
       );
     case 'team':
       return teamSheet(id);
+    case 'offer': {
+      const incoming = Number(el.dataset.do.split(':')[2]);
+      selected = new Set([id, incoming]);
+      partner = assets[incoming].o;
+      return go('trades');
+    }
+    case 'fit':
+      return data.ui.fit(v);
     case 'lead':
       return leadSheet(data.research.leads[id]);
     default:

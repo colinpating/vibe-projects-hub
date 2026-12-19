@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## December 19 roster follow-up
+
+The local Insights preview includes the same [lifetime leads](README.md#desk-research-leads) plus roster matches, close calls and two study summaries. Weekly roster data and the dated research update independently. Keep both league-specific name lists in sync with MaxPF and keep trade research anonymous. The public team names supersede the previous numbered labels in this handoff. No changes to the project index, non-football pages or schedules.
+
+Land the paired MaxPF branch before this page, between scheduled runs. The existing refresh commands are sufficient. Update the old restriction on manager names in the trade task to allow the two approved display lists. Use the new Redux HTML for the standalone copy too.
+
 ## Dec 19 · Lifetime Insights
 
 Local `codex/clear-insights` follows MaxPF `4756628`. [Desk research leads](README.md#desk-research-leads) compare estimated lifetime winnings for similarly priced choices. Keep the August 2026 exit fixed until the January review. Any newer payout must replace the corresponding part of the earlier market estimate. Review with Colin before publishing. The front page stays separate. The office test checks the catalog and follows its published football links through a loopback redirect.

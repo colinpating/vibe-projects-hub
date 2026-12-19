@@ -77,7 +77,7 @@ Then open `http://localhost:8000`.
 
 ## Dynasty Desk
 
-Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobile header links to Insights above five bottom tabs. All six sections share the desktop navigation. The league and theme persist when storage is available. The full tools keep their old URLs. Everything on Pages is public, including cpdodger's strategy. Other team labels follow sorted roster order.
+Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobile header links to Insights above five bottom tabs. All six sections share the desktop navigation. The league and theme persist when storage is available. The full tools keep their old URLs. Everything on Pages is public, including cpdodger's strategy. Colin approved Sleeper team and owner display names for Super Dynasty and Die Nasty only. Team names follow roster order, including historical odds. All other leagues in the trade study remain anonymous.
 
 | View | Data loaded as needed |
 | --- | --- |
@@ -127,7 +127,9 @@ Each side receives the listed assets. The signed margin is the first side's simu
 
 ## Desk research leads
 
-The Insights page reads `dynasty/research-{sf,1qb}.json` independently of the trade study. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
+Insights loads the compact `dynasty/research-{sf,1qb}.json` export. The close calls come from the lifetime comparisons. The position chart uses the default scoring and KTC rows from Position prices. The three completed-trade categories have the largest absolute first-season margins among categories with deals. The copy check verifies these summaries against the full studies.
+
+For your team uses the selected league’s paired weekly Redux values and MaxPF summary. Matching players and picks come from the source export. A projected gap is model career dollars minus the mean for qualifying rivals within 5% of the KTC quote. These are current price comparisons. The older historical lead is never added to a forecast. For receivers, the example considers available price matches improving both the first season and the five-year lineup, then shows the best five-year result for the other side. It is an illustration, never an accepted offer. If the roster dates diverge, hide the personal rows until the next matching copy. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
 
 MaxPF `4756628` follows the lifetime plan committed at `62da855`. Each purchase is matched within 5% on a dated DynastyProcess board. Count replay prizes through 2025 and use the August 2026 market quote for remaining value. Discount both 8% per year to purchase and subtract each side’s own cost. The dollar gap is the difference between these choices. A negative comparison need not imply losing the entire price. The research assumes zero trading costs. The offer calculator retains its separate allowance.
 
