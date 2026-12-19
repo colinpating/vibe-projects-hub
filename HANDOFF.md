@@ -1,8 +1,8 @@
 # Projects hub handoff
 
-## December 19 · relative career prices
+## December 19 · annual transitions and career prices
 
-Local `codex/longrun-money` pairs the four refreshed prospect datasets and both boards with the December 18 Week 14 Redux and Desk reports. Publish the prospect source and MaxPF first. The historical MaxPF simulation retains its original board and date. Only its linked tank figures use refreshed prices. Regenerate the paired copy if the source snapshot advances.
+Local `codex/longrun-final` pairs the four refreshed prospect datasets and both boards with the December 18 Week 14 Redux and Desk reports. Publish the prospect source and MaxPF first. The historical MaxPF simulation retains its original board and date. Only its linked tank figures use refreshed prices. Regenerate the paired copy if the source snapshot advances.
 
 ## December 19 · money-weighted Dynasty Desk
 

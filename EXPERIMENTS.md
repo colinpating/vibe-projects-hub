@@ -1,6 +1,6 @@
 # Hub validation log
 
-December 19 · career prices. The public dashboard, Redux, MaxPF and Desk passed phone and desktop checks at 390 and 1280 px in both leagues. The saved simulation matches the source except for linked tank values. The public dashboard omits individual mock picks and annual prospect price arrays.
+December 19 · career prices from annual transitions. Rebuilt the dashboard, slim boards and all six Redux reports against the December 18 Week 14 snapshot. Verified both leagues at 390 and 1280 px in Redux, Dynasty Desk, MaxPF and the dashboard. Only the linked tank values changed in the saved simulation. The age limit applies at fixed production and playing time.
 
 December 19 · Dynasty Desk on money-weighted pricing. Rebuilt both prospect boards, all six Redux reports and the MaxPF Desk files against the same Week 14 snapshot. Both leagues passed the release checks at 390 and 1280 px. Keep legacy simulation units until the next run.
 
