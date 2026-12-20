@@ -142,6 +142,12 @@ async function exercise(browser, league, theme, width) {
   assert((await p.locator(".lead").first().innerText()).includes(grade));
   await p.getByText("Likely model deficiencies", {exact: false}).first().click();
   assert.match(await p.innerText("main"), /Our error .*Market error/);
+  const review = await p.innerText("main");
+  assert.match(review, /Negative means the price was too low/);
+  assert.match(review, league === "sf" ? /Hurts, Allen and Burrow/ : /Derrick Henry and Davante Adams/);
+  if (league === "1qb") assert.match(review, /Both deals came from one league/);
+  await p.getByText(/Likely model deficiencies/).first().evaluate((el) => el.closest("details").scrollIntoView({block: "center", behavior: "instant"}));
+  await check("investigation");
   await p.getByText(/How confidence works/).first().click();
   await p.locator("details.review details.review summary").first().click();
   await check("confidence");

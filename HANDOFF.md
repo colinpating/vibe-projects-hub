@@ -2,7 +2,7 @@
 
 ## December 20 · #37 follow-up
 
-Use the paired MaxPF #48 exports. Every rostered player gets screened, including players outside the top gaps. Verify the standalone holds against the Desk and run tools/test_review_fixes.cjs for an empty finder and the scoring and confidence controls. No price or schedule change.
+Land MaxPF #48 first. This includes the QB and medical follow-up in the reviewed research pair and the four-start check even in weeks without a job forecast. Every rostered player gets screened, including players outside the top gaps. Verify the standalone holds against the Desk and run tools/test_review_fixes.cjs for an empty finder and the scoring and confidence controls. No price or schedule change.
 
 ## December 20 · model versus market evidence
 

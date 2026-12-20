@@ -168,16 +168,11 @@ const groupNames = {
   RB: 'Running backs', prime: 'RBs aged 23–27', younger: 'Younger side in actual trades',
 };
 
-function questions({ review, audit }) {
-  const prompts = {
-    H2: 'Check whether role changes explain the price drop. Changing the tolerance changes this verdict.',
-    QB: 'The gap flipped when young QBs were removed. Recheck starting jobs before trusting it.',
-    younger: 'Only two mature trades. Review the actual packages before generalizing.',
-  };
+function questions({ review, audit, reviewNotes = {} }) {
   return '<details class="review"><summary>Likely model deficiencies (' + Object.keys(review).length + ')</summary>' +
-    hint('The market was closer in these groups. Each is a <b>likely model deficiency</b> to investigate. These checks do not put an entire position on hold.') +
+    hint('These older forecasts missed by more than the market did. Negative means the price was too low. Errors compare prices with replayed prizes through 2025. We kept current prices after checking the misses.') +
     Object.entries(review).map(([k, [ours, theirs, n]]) => hint('<b>' + groupNames[k] + '</b> · ' + n +
-      (k === 'younger' ? ' trade margins. ' : ' purchases. ') + errors({n,ours,theirs}) + ' ' + prompts[k])).join('') +
+      (k === 'younger' ? ' trade margins. ' : ' purchases. ') + errors({n,ours,theirs}) + ' ' + esc(reviewNotes[k] || ''))).join('') +
     '</details><details class="review"><summary>How confidence works · All groups</summary>' +
     hint(rule) +
     hint('We compare each price with replayed prizes over five to seven full seasons through 2025. No resale or remaining value counts. A positive error means the price was too high. We allow $10 either way per $100 paid. Future seasons could still help long careers.') +
