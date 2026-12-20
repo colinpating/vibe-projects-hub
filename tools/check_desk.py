@@ -471,6 +471,14 @@ for key, lid in IDS.items():
     assert research["positions"]["date"] == chart["asOf"]
     assert research["positions"]["gaps"] == chart["today"][f"ktc-{chart['players']}"]["live"]["perTeam"]
     history_types = read(f"dynasty/trades-{key}.json")["types"]
+    reviews = {}
+    for family in [research["audit"],chart["audit"],{k:r["audit"] for k,r in history_types.items()}]:
+        for group, a in family.items():
+            passed = sum([a["verdict"]=="likely market inefficiency",a["screen"],a["mechanism"]])
+            assert a["grade"] == (["Low","Low","Medium","High"][passed] if a["n"] else "Provisional")
+            if a["verdict"]=="likely model deficiency":
+                reviews[group]=[a["ours"],a["theirs"],a["n"]]
+    assert research["review"]==reviews
     assert len(research["close"]) == 4 and len(research["deals"]) == 3
     for deal in research["deals"]:
         source = history_types[deal["type"]]
@@ -503,7 +511,7 @@ for key, lid in IDS.items():
     assert len({r["id"] for r in research["leads"]}) == len(research["leads"])
     for lead in research["leads"]:
         assert all(lead[k] for k in ("title", "why", "now", "later", "context", "caution"))
-        assert lead["grade"] == "Provisional" and lead["real"] * lead["net"] > 0
+        assert lead["grade"] == research["audit"][lead["id"]]["grade"] and lead["real"] * lead["net"] > 0
         assert 0 <= lead["positive"] <= lead["years"] <= lead["n"]
         assert len(lead["season"]) == len(lead["player"]) == 2
         assert lead["end"] == 2025 and lead["years"] == 2026 - lead["start"]

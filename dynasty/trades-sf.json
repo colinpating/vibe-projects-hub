@@ -7,7 +7,30 @@
  "basis": "model_end",
  "types": {
   "full_call": {
-   "grade": "Provisional",
+   "grade": "Low",
+   "audit": {
+    "grade": "Low",
+    "verdict": "unresolved",
+    "n": 3,
+    "screen": false,
+    "mechanism": false,
+    "sign": 1,
+    "ours": 237.76,
+    "theirs": -99.49,
+    "gap": 337.25,
+    "cleanN": 0,
+    "band": 46.45,
+    "sensitive": false,
+    "why": "A ranking gap alone says nothing about what a manager missed.",
+    "years": [
+     2021
+    ],
+    "price": 419.37,
+    "model": 621.54,
+    "earned": 450.24,
+    "edge": 9.34,
+    "heldDrivers": 0
+   },
    "n": 492,
    "excluded": 25,
    "histories": 73,
@@ -48,7 +71,30 @@
    ]
   },
   "consolidation": {
-   "grade": "Provisional",
+   "grade": "Low",
+   "audit": {
+    "grade": "Low",
+    "verdict": "unresolved",
+    "n": 2,
+    "screen": false,
+    "mechanism": false,
+    "sign": 1,
+    "ours": -679.08,
+    "theirs": -261.87,
+    "gap": -417.21,
+    "cleanN": 0,
+    "band": 56.79,
+    "sensitive": false,
+    "why": "Managers like a star in one slot. The open roster spot can be valuable too.",
+    "years": [
+     2021
+    ],
+    "price": 595.03,
+    "model": 385.42,
+    "earned": 707.92,
+    "edge": 316.07,
+    "heldDrivers": 0
+   },
    "n": 326,
    "excluded": 12,
    "histories": 68,
@@ -90,6 +136,20 @@
   },
   "picks": {
    "grade": "Provisional",
+   "audit": {
+    "grade": "Provisional",
+    "verdict": "unresolved",
+    "n": 0,
+    "screen": false,
+    "mechanism": false,
+    "sign": 1,
+    "why": "A pick can be traded again. Its value depends on timing and draft class.",
+    "short": [
+     2,
+     -207.01,
+     -250.72
+    ]
+   },
    "n": 308,
    "excluded": 20,
    "histories": 65,
@@ -130,7 +190,30 @@
    ]
   },
   "younger": {
-   "grade": "Provisional",
+   "grade": "Low",
+   "audit": {
+    "grade": "Low",
+    "verdict": "unresolved",
+    "n": 2,
+    "screen": false,
+    "mechanism": false,
+    "sign": 1,
+    "ours": -431.35,
+    "theirs": -368.18,
+    "gap": -63.17,
+    "cleanN": 0,
+    "band": 32.81,
+    "sensitive": false,
+    "why": "A long runway attracts buyers. A young player still needs a starting role.",
+    "years": [
+     2021
+    ],
+    "price": 239.44,
+    "model": 367.22,
+    "earned": 471.74,
+    "edge": 190.81,
+    "heldDrivers": 0
+   },
    "n": 105,
    "excluded": 0,
    "histories": 47,
@@ -172,6 +255,20 @@
   },
   "qb": {
    "grade": "Provisional",
+   "audit": {
+    "grade": "Provisional",
+    "verdict": "unresolved",
+    "n": 0,
+    "screen": false,
+    "mechanism": false,
+    "sign": -1,
+    "why": "A second starting QB is hard to replace during bye weeks. Check job security.",
+    "short": [
+     1,
+     408.7,
+     541.89
+    ]
+   },
    "n": 223,
    "excluded": 14,
    "histories": 60,
@@ -212,7 +309,30 @@
    ]
   },
   "te": {
-   "grade": "Provisional",
+   "grade": "Low",
+   "audit": {
+    "grade": "Low",
+    "verdict": "unresolved",
+    "n": 1,
+    "screen": false,
+    "mechanism": false,
+    "sign": 1,
+    "ours": -670.76,
+    "theirs": -418.83,
+    "gap": -251.93,
+    "cleanN": 0,
+    "band": 5.29,
+    "sensitive": false,
+    "why": "League premiums vary. Target volume matters more than the TE label.",
+    "years": [
+     2021
+    ],
+    "price": 4.04,
+    "model": 56.79,
+    "earned": 361.61,
+    "edge": 321.03,
+    "heldDrivers": 0
+   },
    "n": 124,
    "excluded": 6,
    "histories": 43,
@@ -254,6 +374,20 @@
   },
   "rb": {
    "grade": "Provisional",
+   "audit": {
+    "grade": "Provisional",
+    "verdict": "unresolved",
+    "n": 0,
+    "screen": false,
+    "mechanism": true,
+    "sign": 1,
+    "why": "Managers may prefer a longer WR career even when the back owns valuable touches.",
+    "short": [
+     2,
+     41.22,
+     -62.44
+    ]
+   },
    "n": 31,
    "excluded": 0,
    "histories": 23,
@@ -295,6 +429,20 @@
   },
   "contender": {
    "grade": "Provisional",
+   "audit": {
+    "grade": "Provisional",
+    "verdict": "unresolved",
+    "n": 0,
+    "screen": false,
+    "mechanism": false,
+    "sign": -1,
+    "why": "Teams at opposite ends of the standings can rationally buy different seasons.",
+    "short": [
+     2,
+     -334.87,
+     -202.94
+    ]
+   },
    "n": 111,
    "excluded": 11,
    "histories": 32,
@@ -335,7 +483,30 @@
    ]
   },
   "drop": {
-   "grade": "Provisional",
+   "grade": "Low",
+   "audit": {
+    "grade": "Low",
+    "verdict": "unresolved",
+    "n": 1,
+    "screen": false,
+    "mechanism": false,
+    "sign": -1,
+    "ours": 137.49,
+    "theirs": 42.83,
+    "gap": 94.66,
+    "cleanN": 0,
+    "band": 5.78,
+    "sensitive": false,
+    "why": "One bad month can scare buyers, though the depth chart can change for good.",
+    "years": [
+     2021
+    ],
+    "price": 49.41,
+    "model": 207.28,
+    "earned": -0.63,
+    "edge": -59.67,
+    "heldDrivers": 0
+   },
    "n": 265,
    "excluded": 11,
    "histories": 60,
@@ -376,7 +547,30 @@
    ]
   },
   "disagree": {
-   "grade": "Provisional",
+   "grade": "Low",
+   "audit": {
+    "grade": "Low",
+    "verdict": "unresolved",
+    "n": 2,
+    "screen": false,
+    "mechanism": false,
+    "sign": -1,
+    "ours": 287.89,
+    "theirs": -170.66,
+    "gap": 458.55,
+    "cleanN": 0,
+    "band": 66.78,
+    "sensitive": false,
+    "why": "A ranking gap alone says nothing about what a manager missed.",
+    "years": [
+     2021
+    ],
+    "price": 604.35,
+    "model": 828.67,
+    "earned": 675.68,
+    "edge": 43.84,
+    "heldDrivers": 0
+   },
    "n": 449,
    "excluded": 23,
    "histories": 70,

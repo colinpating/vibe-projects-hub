@@ -16431,6 +16431,198 @@
   }
  },
  "basis": "Same dated refit and generic slot ladder through the last month. Published Redux and class-specific prices are a separate closing check.",
+ "audit": {
+  "QB": {
+   "grade": "Low",
+   "verdict": "likely model deficiency",
+   "n": 36,
+   "screen": false,
+   "mechanism": false,
+   "sign": -1,
+   "ours": -50.34,
+   "theirs": -12.61,
+   "gap": -37.73,
+   "cleanN": 9,
+   "after": 40.48,
+   "band": 33.35,
+   "sensitive": false,
+   "why": "A second starter matters in superflex. Real scarcity alone does not imply mispricing.",
+   "years": [
+    2021
+   ],
+   "price": 333.54,
+   "model": 295.81,
+   "earned": 346.15,
+   "edge": -102.54,
+   "heldDrivers": 2,
+   "range": [
+    [
+     -148.91,
+     50.66
+    ],
+    [
+     -95.47,
+     66.56
+    ]
+   ],
+   "controlled": [
+    63.49,
+    23.01
+   ]
+  },
+  "RB": {
+   "grade": "Low",
+   "verdict": "unresolved",
+   "n": 46,
+   "screen": false,
+   "mechanism": true,
+   "sign": 1,
+   "ours": -98.5,
+   "theirs": -78.82,
+   "gap": -19.68,
+   "cleanN": 8,
+   "after": -5.38,
+   "band": 27.45,
+   "sensitive": false,
+   "why": "Committee risk scares buyers. Check passing downs and goal-line work.",
+   "years": [
+    2021
+   ],
+   "price": 274.47,
+   "model": 254.79,
+   "earned": 353.3,
+   "edge": 37.64,
+   "heldDrivers": 0,
+   "range": [
+    [
+     -197.71,
+     -6.46
+    ],
+    [
+     -156.29,
+     -0.99
+    ]
+   ],
+   "controlled": [
+    -173.49,
+    -168.11
+   ]
+  },
+  "WR": {
+   "grade": "Low",
+   "verdict": "unresolved",
+   "n": 60,
+   "screen": false,
+   "mechanism": true,
+   "sign": -1,
+   "ours": -26.13,
+   "theirs": -36.67,
+   "gap": 10.53,
+   "cleanN": 22,
+   "after": 18.56,
+   "band": 24.36,
+   "sensitive": false,
+   "why": "Managers pay for long careers. That can be sensible for proven target leaders.",
+   "years": [
+    2021
+   ],
+   "price": 243.56,
+   "model": 254.1,
+   "earned": 280.23,
+   "edge": -30.84,
+   "heldDrivers": 1,
+   "range": [
+    [
+     -103.4,
+     45.33
+    ],
+    [
+     -114.58,
+     34.8
+    ]
+   ],
+   "controlled": [
+    21.51,
+    2.95
+   ]
+  },
+  "TE": {
+   "grade": "Low",
+   "verdict": "unresolved",
+   "n": 21,
+   "screen": true,
+   "mechanism": false,
+   "sign": 1,
+   "ours": -56.66,
+   "theirs": -157.17,
+   "gap": 100.51,
+   "cleanN": 5,
+   "after": 70.31,
+   "band": 14.5,
+   "sensitive": false,
+   "why": "Catch bonuses reward routes. A position label cannot tell a blocker from a receiver.",
+   "years": [
+    2021
+   ],
+   "price": 145.04,
+   "model": 245.55,
+   "earned": 302.22,
+   "edge": 102.54,
+   "heldDrivers": 0,
+   "range": [
+    [
+     -179.44,
+     50.11
+    ],
+    [
+     -253.5,
+     -69.17
+    ]
+   ],
+   "controlled": [
+    -11.76,
+    -82.07
+   ]
+  },
+  "PICK": {
+   "grade": "Low",
+   "verdict": "unresolved",
+   "n": 23,
+   "screen": true,
+   "mechanism": false,
+   "sign": 1,
+   "ours": -68.53,
+   "theirs": -167.51,
+   "gap": 98.98,
+   "cleanN": 18,
+   "after": 92.77,
+   "band": 13.75,
+   "sensitive": false,
+   "why": "A pick can be traded again. Its value depends on timing and draft class.",
+   "years": [
+    2021
+   ],
+   "price": 137.48,
+   "model": 236.46,
+   "earned": 304.99,
+   "edge": 98.93,
+   "heldDrivers": 0,
+   "range": [
+    [
+     -211.51,
+     51.08
+    ],
+    [
+     -312.82,
+     -43.9
+    ]
+   ],
+   "controlled": [
+    -59.89,
+    -152.67
+   ]
+  }
+ },
  "published": {
   "live": {
    "total": 49165.5,

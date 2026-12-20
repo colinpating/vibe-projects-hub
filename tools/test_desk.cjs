@@ -219,7 +219,7 @@ async function run() {
                 const text = await p.innerText('dialog');
                 assert(
                   text.includes(Math.abs(v.margin).toFixed(1)) &&
-                    text.includes('Provisional') &&
+                    text.includes(v.grade) && text.includes(v.audit.verdict) &&
                     text.includes(Math.abs(v.sides.real.sideB).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })),
                 );
                 if (k === 'picks') await audit('pick evidence');
@@ -262,7 +262,7 @@ async function run() {
             await p.keyboard.press('Escape');
           }
           if (view === 'insights') {
-            const { leads } = read('dynasty/research-' + key + '.json');
+            const { leads, audit: checks } = read('dynasty/research-' + key + '.json');
             assert.equal(await p.locator('.lead').count(), leads.length);
             const money = (n) => (n < 0 ? '−' : '+') + '$' + Math.abs(n).toFixed(Math.abs(n) < 1 ? 2 : 0);
             assert.equal(await p.locator('[data-do^="fit:"]').count(), leads.length);
@@ -288,6 +288,7 @@ async function run() {
               const card = p.locator('.lead').nth(i);
               assert.equal(await card.locator('h3').textContent(), lead.title);
               const summary = await card.innerText();
+              assert(summary.includes(checks[lead.id].verdict) && summary.includes(lead.grade));
               assert.match(summary, /Contending/);
               assert.match(summary, /Rebuilding/);
               assert.match(await p.innerText('main'), /Recheck Jan 31, 2027/);
@@ -296,7 +297,8 @@ async function run() {
               assert(summary.includes('Future value gap ' + money(lead.terminal)));
               await card.locator('button').click();
               const detail = await p.innerText('dialog');
-              assert.match(detail, /Not confirmed yet/);
+              assert.match(detail, /Who priced it better/);
+              assert.match(detail, /Our error/);
               assert.match(detail, /95% range by player/);
               assert(detail.includes(money(lead.marketNet)));
               assert.match(detail, /Return per \$100 paid/);

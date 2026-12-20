@@ -1,3 +1,4 @@
+import { grade, rule, assessment, errors } from './assessment.mjs';
 import { categories } from './history.mjs';
 // Loaded only on Insights. Use the Desk shell's table, sheet and SVG helpers.
 const titles = {
@@ -160,17 +161,44 @@ function priceChart({ gaps, published, date }) {
     ['PICK','QB'].map(p => (p === 'PICK' ? 'picks' : p) + ' ' + lifeCash(published[p])).join(', ') + '.', true);
 }
 
-export function summaries({ close, positions, deals }) {
-  return head('Close calls', 'Lifetime gap') +
-    close.map(({label, net, marketNet, reason}) => '<div class="count close-call"><span><b>' + esc(label) + '</b> ' + esc(reason) + (marketNet * net < 0 ? ' With market value left, ' + lifeCash(marketNet) + '.' : '') + '</span><b>' + lifeCash(net) + '</b></div>').join('') +
-    '<div class="leads">' + priceChart(positions) +
+const groupNames = {
+  ...titles, H1: 'Model favorites', H2: 'Players who fell behind from May to August', H3: 'Older for position',
+  A: 'WRs 21–23, rounds 1–2', B: 'RBs aged 25–26', C: 'TEs in years two and three', E: 'Late-round young WRs',
+  F: 'November firsts', F2: 'November seconds', G2: 'April seconds', QB: 'Quarterbacks', WR: 'Receivers',
+  RB: 'Running backs', prime: 'RBs aged 23–27', younger: 'Younger side in actual trades',
+};
+
+function questions({ review, audit }) {
+  const prompts = {
+    H2: 'Check whether role changes explain the price drop. Changing the tolerance changes this verdict.',
+    QB: 'The gap flipped when young QBs were removed. Recheck starting jobs before trusting it.',
+    younger: 'Only two mature trades. Review the actual packages before generalizing.',
+  };
+  return '<details class="review"><summary>Likely model deficiencies (' + Object.keys(review).length + ')</summary>' +
+    hint('The market was closer in these groups. Each is a <b>likely model deficiency</b> to investigate. These checks do not put an entire position on hold.') +
+    Object.entries(review).map(([k, [ours, theirs, n]]) => hint('<b>' + groupNames[k] + '</b> · ' + n +
+      (k === 'younger' ? ' trade margins. ' : ' purchases. ') + errors({n,ours,theirs}) + ' ' + prompts[k])).join('') +
+    '</details><details class="review"><summary>How confidence works · All groups</summary>' +
+    hint(rule) +
+    hint('We compare each price with replayed prizes over five to seven full seasons through 2025. No resale or remaining value counts. A positive error means the price was too high. We allow $10 either way per $100 paid. Future seasons could still help long careers.') +
+    hint('We check both sides for short NFL records, injury absences, falling usage, young QB jobs and draft weight for RBs and TEs. At least half the gap must remain in the expected direction and the matched result must agree. This checks older forecasts, before the latest QB and TE changes.') +
+    hint('Each group compares with similar-price alternatives. Ahead or behind refers to the original estimated lifetime result. The errors below count prizes alone.') +
+    Object.entries(audit).map(([k, a]) => '<details class="review"><summary>' + esc(groupNames[k]) + ' · ' +
+      esc(a.grade) + '</summary>' + hint(a.sign > 0 ? 'Ahead on estimated lifetime value.' : 'Behind on estimated lifetime value.') + assessment(a) + '</details>').join('') + '</details>';
+}
+
+export function summaries({ close, positions, deals, audit }) {
+  return '<details class="review"><summary>Close calls · Lifetime gap</summary>' +
+    close.map(({id, label, net, marketNet, reason}) => '<div class="count close-call"><span><b>' + esc(label) + '</b> · ' + grade(audit[id]) + '. ' + esc(reason) + (marketNet * net < 0 ? ' With market value left, ' + lifeCash(marketNet) + '.' : '') + '</span><b>' + lifeCash(net) + '</b></div>').join('') +
+    '</details><div class="leads">' + priceChart(positions) +
     '<div>' + head('Trades that happened', link('trades/history', 'All deals')) +
-    table(['Trade', 'Lifetime', 'Earned', 'Market'], deals.map(({type, n, margin, rawMargin, cash, market}) => {
+    '<details class="review"><summary>Compare three common deals</summary>' +
+    table(['Trade', 'Lifetime', 'Earned', 'Market'], deals.map(({type, n, margin, rawMargin, cash, market, grade}) => {
       const [a, b] = categories[type];
-      return row([a + ' <small>vs ' + b + ' · ' + num(n) + ' deals</small>', signedCash(margin) +
+      return row([a + ' <small>vs ' + b + ' · ' + num(n) + ' deals · ' + esc(grade) + '</small>', signedCash(margin) +
         (rawMargin * margin < 0 ? '<small>Per trade ' + signedCash(rawMargin) + '</small>' : ''), signedCash(cash), signedCash(market)]);
     }), 'summary-deals') +
-    hint('Plus favors the first side. Both totals include prizes. Market swaps our August estimate for theirs. Provisional. See all deals for ranges.') + '</div></div>';
+    hint('Plus favors the first side. Both totals include prizes. Market swaps our August estimate for theirs. See all deals for grades and ranges.') + '</details></div></div>';
 }
 
 function lifeSample(x) {
@@ -180,30 +208,30 @@ function lifeSample(x) {
   );
 }
 export function insights() {
-  const { leads, asof } = data.research;
-  const caution = (x) => {
-    if (x.player[0] > 0 || x.player[1] < 0) return x.caution;
-    const text = x.caution.replace('The gap could disappear with different players.', '')
-      .replace('Changing the player mix could erase the gain.', '').trim();
-    return (text ? text + ' ' : '') + 'Different players could reverse this.';
-  };
+  const { leads, asof, audit } = data.research;
+  const miss = a => 'Price missed by ' + usd(Math.abs(a.theirs)) +
+    (a.controlled?.every(x => x > a.band) ? '. Both prices ran high after exclusions.' : '.');
   const card = (x, i) =>
     `<article class="lead">
       <h3>${esc(x.title)}</h3>
-      <p><b>${lifeCash(x.net)} per purchase</b> · 95% by entry year ${lifeRange(x.season)}</p>
+      <p><b>${grade(audit[x.id])}</b></p>
+      <p>${audit[x.id].n} from ${audit[x.id].years.join(", ")} · Model ${usd(audit[x.id].model)} · Price ${usd(audit[x.id].price)} · Earned ${usd(audit[x.id].earned)}</p>
+      <p><b>${lifeCash(x.net)} per purchase</b> vs alternatives · 95% by entry year ${lifeRange(x.season)}</p>
       <p>Prize gap after cost ${lifeCash(x.real)} · Future value gap ${lifeCash(x.terminal)}</p>
       <p><b>Contending?</b> ${esc(x.now)}</p>
       <p><b>Rebuilding?</b> ${esc(x.later)}</p>
-      <p>${esc(caution(x))}</p>
+      ${x.grade === 'High' ? '<p>' + miss(audit[x.id]) + '</p>' : ''}
       <div><small>${lifeSample(x)}</small>${action('Evidence', 'lead:' + i, 'text')}</div>
     </article>`;
   return (
     title('Insights', asof) +
+    hint('Who was closer over 5–7 seasons of prizes, our forecast or DynastyProcess? Unresolved means we can’t tell.') +
     data.ui.roster() +
     (data.comparable ? reviews(true) : '') +
-    head('Leads we’re testing', 'Provisional') +
+    questions(data.research) +
+    head('Leads we’re testing', 'Market confidence') +
     hint(
-      'Prices within 5%. We discount replayed prizes through 2025 and our August 2026 estimate of remaining value at 8% a year. Recheck Jan 31, 2027.',
+      'Lifetime includes newer purchases and future value discounted 8% yearly. Recheck Jan 31, 2027.',
     ) +
     '<div class="leads">' +
     leads.map(card).join('') +
@@ -221,12 +249,15 @@ export function leadSheet(x) {
     '<div class="prose"><h3>' +
       esc(x.title) +
       '</h3><p>' +
-      esc(x.why) +
-      '</p><p>Not confirmed yet. Recheck Jan 31, 2027 with 2026 results.' +
+      esc(x.why) + ' ' + esc(x.caution) +
+      '</p><p>Recheck Jan 31, 2027 with 2026 results.' +
       '</p></div>' +
+      head('Who priced it better?') +
+      assessment(data.research.audit[x.id]) +
+      head('Lifetime estimate · all purchases') +
       hint(
         lifeSample(x) +
-          '. We averaged the alternatives for each ' +
+          '. We matched prices within 5%, discounted 8% a year and averaged the alternatives for each ' +
           prefix +
           ', then weighted each year equally. Prices came from DynastyProcess. We observed one to ' +
           years +

@@ -43,7 +43,7 @@ async function load(k, section, view) {
       market('values').catch(() => null),
       market('insights').catch(() => null),
     ]);
-    if (history.format !== k || !history.settlement) throw Error('Position study format mismatch');
+    if (history.format !== k || !history.settlement || !history.audit) throw Error('Position study format mismatch');
     const current = values?.league === k && dates?.league === k && values.run && values.run === dates.run &&
       Array.isArray(values.assets) && dates.built && dates.market;
     return { priceStudy: history, ui, curves: current ? { assets: values.assets, dates } : null };
@@ -52,12 +52,12 @@ async function load(k, section, view) {
     const [research, ui, roster] = await Promise.all([
       tab('dynasty', 'research'), import('./insights.mjs'), load(k, 'desk').catch(() => ({})),
     ]);
-    if (research.league !== k || research.residual !== 'model') throw Error('Research format mismatch');
+    if (research.league !== k || research.residual !== 'model' || !research.audit) throw Error('Research format mismatch');
     return { ...roster, research, ui };
   }
   if (section === 'trades' && view === 'history') {
     const study = await tab('dynasty', 'trades');
-    if (study.format !== k || study.basis !== 'model_end') throw Error('Trade study mismatch');
+    if (study.format !== k || study.basis !== 'model_end' || !study.types.full_call.audit) throw Error('Trade study mismatch');
     return { study, ui: await import('./history.mjs') };
   }
   if (section === 'league') {
