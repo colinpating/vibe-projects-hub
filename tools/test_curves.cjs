@@ -46,7 +46,7 @@ function expected(league) {
             [45, 56],
           ],
     );
-    assert.deepEqual(rows.All[99].match(/\$\d+/g), sf ? ['$128', '$153'] : ['$98', '$134']);
+    assert.deepEqual(rows.All[99].match(/\$\d+/g), sf ? ['$128', '$157'] : ['$98', '$138']);
   }
   return {
     count: assets.filter((p) => p.p !== 'PICK').length,
@@ -177,14 +177,14 @@ async function run(b, league, theme, width) {
   await p.uncheck('#both');
   // The last page can be partial after removing players under review.
   const dealCount = require('../ktc-redux/trades-' + league + '.json').comparisons.length;
-  assert.equal(await p.locator('.deals tbody tr').count(), Math.min(15, dealCount));
+  assert.equal(await p.locator('.deals tbody tr').count(), Math.min(12, dealCount));
   await check('finder');
   await p.evaluate(() => scrollTo(0, 570));
   await sticky('.deals');
-  if (dealCount > 15) {
+  if (dealCount > 12) {
     await p.selectOption('#jump-end', '1');
     assert.equal(await p.inputValue('#jump'), '1');
-    assert.equal(await p.locator('.deals tbody tr').count(), Math.min(dealCount - 15, 15));
+    assert.equal(await p.locator('.deals tbody tr').count(), Math.min(dealCount - 12, 12));
   } else assert.equal(await p.locator('#jump').count(), 0);
   await p.check('#both');
   assert.equal(await p.locator('#jump').count(), 0);

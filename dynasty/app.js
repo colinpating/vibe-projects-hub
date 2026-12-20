@@ -77,7 +77,8 @@ async function load(k, section, view) {
     section === 'draft' ? tab('nfl-prospect-model', 'board') : null,
     view === 'finder' ? market('trades') : null,
     section === 'trades' ? market('basis').catch(() => null) : null,
-    section === 'trades' ? import('./trades.mjs') : section === 'players' && view === 'compare' ? import('./compare.mjs') : null,
+    section === 'trades' ? import('./trades.mjs') : section === 'players'
+      ? (view === 'compare' ? import('./compare.mjs') : import('./players.mjs')) : null,
   ]);
   if (
     v.league !== k ||
@@ -176,7 +177,8 @@ const fmt = (x) => (x == null ? '—' : num(x)),
   gap = (x) => (x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + num(Math.abs(x))),
   name = (o) => esc(data.teams[o]),
   mine = () => assets.filter((p) => p.o === me),
-  label = (p) => (p.p === 'PICK' ? p.season + ' ' + p.x + (p.fixed ? '' : '*') : esc(p.n)),
+  label = (p) => p.generic ? p.season + ' R' + p.rd + ' · Generic'
+    : p.p === 'PICK' ? p.season + ' ' + p.x + (p.fixed ? '' : '*') : esc(p.n),
   blurb = (p) =>
     p.p === 'PICK'
       ? name(p.frm)
@@ -329,7 +331,7 @@ function tabs(arr, extra = '') {
     '</div>'
   );
 }
-const pageSize = { players: 50, trades: 15 };
+const pageSize = { players: 50, trades: 12 };
 function pager(count, bottom = false) {
   const n = pageSize[page];
   const start = state[page] * n + 1;
@@ -352,7 +354,7 @@ function batch(rows) {
 function filters(field) {
   return (
     '<div class="filters">' +
-    ['All', 'QB', 'RB', 'WR', 'TE'].map((p) => pill(field + ':' + p, p, state[field] === p)).join('') +
+    ['All', 'QB', 'RB', 'WR', 'TE', 'PICK'].map((p) => pill(field + ':' + p, p === 'PICK' ? 'Picks' : p, state[field] === p)).join('') +
     '</div>'
   );
 }
@@ -619,8 +621,9 @@ function playerSheet(p, back) {
     : '';
   const context = pick
     ? (p.o === p.frm ? 'Original pick of ' + name(p.frm) : 'Owned by ' + name(p.o) + '. Originally ' + name(p.frm)) + '. ' +
-      (p.fixed
-        ? ''
+      (p.generic
+        ? 'Generic-class estimate. All 12 slots in the round are equally likely. No team order forecast. KTC uses the Mid quote where available.'
+        : p.fixed ? ''
         : 'Projected slot ' + p.x + ' with a central 80% range of ' + p.lo + ' to ' + p.hi + '.')
     : blurb(p) + '<br>Rostered by ' + name(p.o);
   openSheet(
@@ -647,14 +650,14 @@ function playerSheet(p, back) {
               ' for veterans with this model value.'
             : 'At the typical market price.',
       ) +
-      (p.extra != null ? hint('Price includes $' + num(p.extra * 37) + ' for 2032. The lineup and chart stop in 2031.') : '') +
-      (pick && p.o === me ? '<div id="pick-odds">Checking slot odds…</div>' : '') +
+      (p.extra != null ? hint('Price includes $' + num(p.extra * 37) + ' for ' + (p.generic ? '2032–33' : '2032') + '. The lineup and chart stop in 2031.') : '') +
+      (pick && !p.generic && p.o === me ? '<div id="pick-odds">Checking slot odds…</div>' : '') +
       fitNote(p) +
       (pick ? career(p) : '<div class="annual"></div>' + (p.t ? '' : hint('Too little playing time to price this player.'))) +
       (pick ? '' : '<div class="history-placeholder"></div>') +
       '<div class="section">' +
       action('How prices work', 'method', 'text') +
-      (pick ? link('trades/finder', 'Trade finder') : action('Find trades for this player', 'pin:' + p.id, 'text')) +
+      action('Find trades for this ' + (pick ? 'pick' : 'player'), 'pin:' + p.id, 'text') +
       '</div>',
   );
   const slot = $('#pick-odds');
@@ -675,94 +678,13 @@ const search = (id, t, v = '') =>
   '" value="' +
   esc(v) +
   '">';
-function players() {
-  if (sub === 'compare') return data.tools.comparison();
-  const owners = data.teams
-    .map((t, i) => [i, i === me ? 'My team' : t])
-    .sort((a, b) => (b[0] === me) - (a[0] === me));
-  const nfl = [...new Set(ranked.map((p) => p.nfl))].sort().map((t) => [t, t]);
-  return (
-    title('Player values') + '<div class="section">' + action('Compare', 'duel', 'text') +
-    action('All prospects', 'directory', 'text') + action('Young backs', 'young', 'text') + action('Price guide', 'guide', 'text') + '</div>' +
-    '<div class="tools">' +
-    search('find', 'Search ' + ranked.length + ' players', state.q) +
-    filters('pos') +
-    '<div class="dropdowns">' +
-    select(
-      'age',
-      'Age band',
-      [
-        ['', 'All ages'],
-        ['young', 'Under 24'],
-        ['mid', '24 to 27'],
-        ['old', '28 to 30'],
-        ['vet', '31 and up'],
-      ],
-      state.age,
-    ) +
-    select('o', 'Fantasy team', [['', 'All rosters'], ...owners], state.o) +
-    select('nfl', 'NFL team', [['', 'NFL team'], ...nfl], state.nfl) +
-    '</div></div><div id="results">' +
-    playerRows() +
-    '</div>'
-  );
-}
 const normalized = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-function playerRows() {
-  const s = state;
-  const list = ranked.filter(
-    (p) =>
-      (s.pos === 'All' || s.pos === p.p) &&
-      (!s.age ||
-        (p.age != null &&
-          s.age === (p.age < 24 ? 'young' : p.age < 28 ? 'mid' : p.age < 31 ? 'old' : 'vet'))) &&
-      (s.o === '' || +s.o === p.o) &&
-      (!s.nfl || p.nfl === s.nfl) &&
-      normalized(p.n).includes(normalized(s.q)),
-  );
-  list.sort((a, b) => {
-    const v = a[s.sort],
-      u = b[s.sort];
-    return v == null || u == null
-      ? (v == null) - (u == null)
-      : s.dir * (typeof v === 'string' ? v.localeCompare(u) : v - u);
-  });
-  const th = (k, t) => sortHeader(t, s.sort === k && s.dir, `data-do="sort:${k}"`);
-  const body = batch(list).map((p) =>
-    row([
-      p.rank,
-      '<button class="identity" data-do="player:' +
-        p.id +
-        '">' +
-        '<span class="badge ' + p.p + '">' + p.p + (p.place || '') + '</span>' +
-        '<span>' +
-        esc(p.n) +
-        '<small>' +
-        p.nfl +
-        ' / ' +
-        (p.age?.toFixed(1) ?? '—') +
-        (p.o === me ? ' / Yours' : '') +
-        '</small>' +
-        (modelCheck(p) || (p.flag ? '<small class="flag">' + flagText(p) + '</small>' : '')) +
-        '</span></button>',
-      price(p.value),
-      fmt(p.k),
-      gap(p.gap),
-    ]),
-  );
-  return (
-    '<div class="count"><span>' +
-    list.length +
-    ' players</span>' +
-    link('insights/positions' + (s.pos === 'All' ? '' : '/' + s.pos), 'Value curves') +
-    action('KTC gap', 'method', 'text') +
-    action('Reset', 'reset', 'text') +
-    '</div>' +
-    pager(list.length) +
-    table(['#', th('n', 'Player'), th('value', 'Model'), th('k', 'KTC'), th('gap', 'Gap')], body, 'rank') +
-    (list.length ? pager(list.length, true) : hint('No players match. Change a filter or reset.')) +
-    hint('Ranks use model dollars across the league. Negative gaps mean a lower KTC price than usual.')
-  );
+function matchesAsset(p, query) {
+  if (p.p !== 'PICK') return normalized(p.n).includes(normalized(query));
+  const names = [p.n, data.teams[p.o], data.teams[p.frm], p.season + ' round ' + p.rd,
+    p.season + ' R' + p.rd, label(p), p.season + ' ' + ['','1st','2nd','3rd','4th','5th'][p.rd]];
+  if (!p.generic) names.push(p.season + ' ' + p.x + ' ' + data.teams[p.frm]);
+  return names.some(t => normalized(t).includes(normalized(query)));
 }
 function freshPlayers() {
   Object.assign(state, { pos: 'All', q: '', age: '', o: '', nfl: '', sort: 'value', dir: -1, players: 0 });
@@ -843,7 +765,7 @@ function render(top = false) {
   }[page];
   body.innerHTML =
     sourceNote() +
-    { desk, players, trades: trade, draft: data.picksUI?.draft, league, insights }[page]() +
+    { desk, players: sub === 'compare' ? data.tools?.comparison : data.tools?.players, trades: trade, draft: data.picksUI?.draft, league, insights }[page]() +
     (more ? hint(fullLink(...more)) : '');
   const change = $('#odds-change');
   if (change) requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -912,7 +834,7 @@ async function route() {
     if (page === 'trades' && !sub) model.tools.restore();
     if (page === 'draft' && (!sub || sub === 'values')) {
       const year = Number(url.hash.split('/')[2]);
-      if (yrs.slice(0, 2).includes(year)) state.yr = year;
+      if (yrs.slice(0, 3).includes(year)) state.yr = year;
     }
     if (page === 'trades' && sub === 'finder') model.tools.restoreFinder();
     if (page === 'draft' && !model.room) state[page] = 0;
@@ -974,7 +896,7 @@ document.addEventListener('input', (e) => {
   if (el.id === 'find') {
     state.q = el.value;
     state.players = 0;
-    $('#results').innerHTML = playerRows();
+    $('#results').innerHTML = data.tools.playerRows();
   }
   if (el.id === 'picksearch') data.tools.addOptions(+$('#options').dataset.owner, el.value);
 });
@@ -1093,6 +1015,7 @@ document.addEventListener('click', (e) => {
     case 'tradePos':
     case 'rook':
       if (k === 'rook' && data.room) return data.room.position(v);
+      if (k === 'pos' && v === 'PICK') state.age = state.nfl = '';
       state[k] = v;
       state[page] = 0;
       break;

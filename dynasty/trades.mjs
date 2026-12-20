@@ -74,7 +74,9 @@ export function calc() {
       : '') +
     ([...left, ...right].some((p) => p.s) ? hint(statusNote()) : '') +
     ([...left, ...right].some((p) => p.extra != null)
-      ? hint('Prices include 2032 for 2028 picks. Charts and lineup stop in 2031.')
+      ? hint([...left, ...right].some(p => p.generic)
+        ? '2029 picks use a generic class. Prices count five seasons from entry, through 2033. Lineups stop in 2031.'
+        : 'Prices include 2032 for 2028 picks. Charts and lineup stop in 2031.')
       : '') +
     '<div class="verdict ' +
     (valid && priced ? (amount < 0 ? 'down' : amount > 0 ? 'up' : '') : '') +
@@ -142,7 +144,7 @@ export function addOptions(o, q) {
     const pick = p.p === 'PICK';
     if (kind && (kind === 2) !== pick) return false;
     const text = [p.n, p.p, data.teams[p.o], p.nfl];
-    if (pick) text.push(`${p.season} ${p.x} ${data.teams[p.frm]}`, `${p.season} round ${p.rd}`);
+    if (pick && matchesAsset(p, q)) return true;
     return normalized(text.filter(Boolean).join(' ')).includes(normalized(q));
   });
   $('#options').innerHTML =
@@ -156,7 +158,7 @@ export function addOptions(o, q) {
             (p.p === 'PICK'
               ? 'From ' +
                 name(p.frm) +
-                (p.fixed ? ' / Fixed' : p.lo ? ' / ' + esc(p.lo) + '–' + esc(p.hi) : ' / Projected')
+                (p.generic ? ' / Round average' : p.fixed ? ' / Fixed' : p.lo ? ' / ' + esc(p.lo) + '–' + esc(p.hi) : ' / Projected')
               : esc(blurb(p))) +
             (o < 0 ? '<br>Held by ' + name(p.o) : '') +
             '</small></span><b>' +
@@ -260,19 +262,19 @@ function pickFilter(id) {
 }
 export function findPlayer() {
   openSheet(
-    'Filter by player',
-    '<div class="tools">' + search('target', 'Search players') + '</div><div id="matches"></div>',
+    'Filter by player or pick',
+    '<div class="tools">' + search('target', 'Search players and picks') + '</div><div id="matches"></div>',
   );
   const field = $('#target');
   field.oninput = () => {
-    const list = ranked.filter((a) => normalized(a.n).includes(normalized(field.value)));
+    const list = assets.filter((a) => matchesAsset(a, field.value));
     $('#matches').innerHTML =
       list
         .map(
           (a) =>
-            `<button class="option" data-pin="${a.id}"><span>${pos(a.p)}${label(a)}${modelCheck(a)}</span><b>${a.check ? 'Review' : a.o === me ? 'Send' : 'Receive'}</b></button>`,
+            `<button class="option" data-pin="${a.id}"><span>${pos(a.p)}${label(a)}${a.p === 'PICK' ? '<small>From ' + name(a.frm) + ' / Held by ' + name(a.o) + '</small>' : ''}${modelCheck(a)}</span><b>${a.check ? 'Review' : a.o === me ? 'Send' : 'Receive'}</b></button>`,
         )
-        .join('') || hint('No matching players.');
+        .join('') || hint('No matching players or picks.');
   };
   $('#matches').onclick = (e) => {
     const b = e.target.closest('[data-pin]');
@@ -307,7 +309,7 @@ export function finder() {
   );
   const period = near ? '2027' : '2027–31';
   const choice = target
-    ? `<div class="finder-player"><span>${target.check ? 'Review' : target.o === me ? 'Send' : 'Receive'} ${playerLink(target)}</span>${action('Clear player', 'unpin', 'text')}</div>`
+    ? `<div class="finder-player"><span>${target.check ? 'Review' : target.o === me ? 'Send' : 'Receive'} ${playerLink(target)}</span>${action(target.p === 'PICK' ? 'Clear pick' : 'Clear player', 'unpin', 'text')}</div>`
     : '';
   const info = `${list.length} of ${pool.length} matching swaps. ${pool.filter(improves).length} improve both lineups in ${period}.`;
   const expand =
@@ -319,7 +321,7 @@ export function finder() {
     : link('trades', 'Calculator');
   return (
     `<div class="tools finder-tools">
- <div class="finder-player">${action(target ? 'Change player' : 'Find a player', 'target', 'primary')}${manual}</div>
+ <div class="finder-player">${action(target ? (target.p === 'PICK' ? 'Change pick' : 'Change player') : 'Find player or pick', 'target', 'primary')}${manual}</div>
  ${choice}
  ${target?.check ? hint(modelCheck(target) + ' Suggestions paused. You can still compare manually.') : ''}
  <div class="recv">Receive position</div>${filters('tradePos')}
@@ -334,7 +336,7 @@ export function finder() {
    ],
    byPoints ? Number(!!near) : 'life',
  )}</div></div>` +
-    hint(info + ' Beside the player is your lifetime gain or loss. The last columns show discounted lineup changes.' + ' ' + expand) +
+    hint(info + ' Lifetime gain appears beside the return. The last columns show lineup changes. 2029 picks use a generic class.' + ' ' + expand) +
     pager(list.length) +
     table(
       ['Send / receive', 'Period', 'You ($)', 'Partner ($)'],
@@ -348,11 +350,11 @@ export function finder() {
         return row([
           action(
             '<small>Send ' +
-              esc(r.send) +
+              (send.generic ? label(send) + ' from ' + name(send.frm) : esc(r.send)) +
               (r.status[0] ? ' (' + esc(r.status[0]) + ')' : '') +
               '</small>' +
               pos(r.pos) +
-              esc(r.receive) + ' <b>' + lifeCash(net.get(r)) + '</b>' +
+              (receive.generic ? label(receive) + ' from ' + name(receive.frm) : esc(r.receive)) + ' <b>' + lifeCash(net.get(r)) + '</b>' +
               (r.status[1] ? ' (' + esc(r.status[1]) + ')' : '') +
               '<small>' +
               esc(r.partner) +
@@ -362,7 +364,9 @@ export function finder() {
             'deal',
           ),
           period + '<small>' + (near ? '2027–31' : '2027') + '</small>' +
-            action('Compare', 'duel:' + sides(r).map(a => a.id).join(':'), 'text'),
+            (send.p === 'PICK' || receive.p === 'PICK'
+              ? action('Price', 'deal:' + data.finder.indexOf(r), 'text')
+              : action('Compare', 'duel:' + [send.id, receive.id].join(':'), 'text')),
           ...(near ? first : five).map(
             (v, i) => lineCash(v) + '<small>' + lineCash((near ? five : first)[i]) + '</small>',
           ),
@@ -378,7 +382,7 @@ export function finder() {
               ? 'No saved swaps are available. Try the calculator.'
               : target.check
                 ? 'No automatic offers while under review.'
-                : 'No saved swap for this player. Try a manual offer.'
+                : 'No saved swap at this price. Try a manual offer.'
             : !pool.length
               ? 'Try another receive position.'
               : 'No match improves both lineups over this period.',

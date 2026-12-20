@@ -529,6 +529,9 @@ function order(l) {
   return (
     years() +
     myRights(l, b) +
+    (data.paired && assets.some(p => p.generic)
+      ? hint(link('draft/mine/' + (l.season + 3), (l.season + 3) + ' rights and prices') + ' · Generic class, no slot odds yet.')
+      : '') +
     head(
       season() + 1 + ' order',
       link('league/history/' + (second() ? 'next' : 'now') + '/pick/' + l.me, 'Pick history'),

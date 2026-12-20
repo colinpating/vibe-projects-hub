@@ -121,7 +121,7 @@ async function check(browser, k, theme, width) {
   assert(bars[1].includes('2026') && bars[1].includes('—'));
   for (const [i, t] of jeanty.t.entries()) assert(bars[i + 2].includes((37 * t * 1.08 ** i).toFixed(2)));
   await p.locator('#career').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-  if (k === 'sf') assert((await p.innerText('dialog')).includes('discounted 2027–31 lineup value by −$738'));
+  if (k === 'sf') assert((await p.innerText('dialog')).includes('discounted 2027–31 lineup value by −$735'));
   await audit('jeanty');
   await p.click('[data-discount]');
   const discounted = await p.locator('.annual-data tbody tr').allTextContents();

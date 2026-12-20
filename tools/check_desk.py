@@ -373,8 +373,22 @@ for key, lid in IDS.items():
             assert season[period][field] == rows[lg["me"]][field]
     prices=chunk("ktc-redux/values",key,100000)
     assert prices["teams"]==names and prices["run"]==season["run"] and prices["lineup"]==model["lineup"]
+    # Every tradable right needs exactly one owner, even outside the two simulated drafts.
+    slots = {(lg["season"] + n, r, o) for n in (1, 2, 3)
+             for r in range(1, lg["draft_rounds"] + 1) for o in range(len(names))}
+    inventory = {(r["season"], r["round"], r["from"]): r["owner"] for r in lg["pick_owners"]}
+    picks = [r for r in prices["assets"] if r["p"] == "PICK"]
+    assert set(inventory) == slots and len(picks) == len(slots) == len(lg["pick_owners"])
+    assert {(p["season"], p["rd"], p["frm"]): p["o"] for p in picks} == inventory
+    for p in picks:
+        lag = p["season"] - model["years"][0]
+        assert p["o"] in range(len(names)) and p["t"][:lag] == [0] * lag
+        assert bool(p.get("generic")) == (lag == 2)
+        assert (lag > 0) == ("extra" in p)
+    for rd in range(1, lg["draft_rounds"] + 1):
+        assert len({(tuple(p["t"]), p["extra"]) for p in picks if p.get("generic") and p["rd"] == rd}) == 1
     for item,p in zip(prices["assets"], model["players"],strict=True):
-        assert {k:v for k,v in item.items() if k!="history"}=={k:v for k,v in p.items() if k in ("n","p","o","nfl","age","s","t","extra","k","gap","season","rd","frm","x","lo","hi")}
+        assert {k:v for k,v in item.items() if k!="history"}=={k:v for k,v in p.items() if k in ("n","p","o","nfl","age","s","t","extra","generic","k","gap","season","rd","frm","x","lo","hi")}
         if p["p"]!="PICK":
             assert len(item["history"])==len(prices["history"])
     cards = chunk("ktc-redux/insights", key, 12000)
@@ -449,7 +463,8 @@ for key, lid in IDS.items():
         if player.get("src") == "blend":
             assert display[key]["flags"][f"{player['cls']}-{player['pick']}"] == flag
     assert cards["lead"] == needs["needs"][str(len(cards["years"]))]["roles"][0]
-    assert cards["trade"] == next(iter(trades["comparisons"]), None)
+    players = {p["n"] for p in prices["assets"] if p["p"] != "PICK"}
+    assert cards["trade"] == next((r for r in trades["comparisons"] if r["send"] in players and r["receive"] in players), None)
     assert cards["tiers"] == [{k: r[k] for k in ("n", "k", "t5", "gap")} for r in model["ktc_picks"]]
     for swap in trades["comparisons"]:
         assert swap["get"] >= swap["floor"] and len(swap["first"]) == 2
