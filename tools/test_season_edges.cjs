@@ -209,7 +209,7 @@ async function test(browser, k, width, theme) {
     l = reset();
     for (const r of l.next.rows) r.rookies = null;
     await visit('odds');
-    assert.equal(await p.locator('option[value="odds/rookies"]').count(), 0);
+    assert.equal(await p.locator('#change-rookies').count(), 0);
     const a = history[l.id];
     delete a[6].now[l.teams[l.me]];
     await visit('history/now/pick');

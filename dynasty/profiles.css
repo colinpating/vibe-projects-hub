@@ -34,10 +34,10 @@ dialog.playerResearch {
   border-color: currentColor;
 }
 .playerResearch a,
-.playerResearch [data-profile-action] {
+.playerResearch [data-profile-action]:not(.sort-key) {
   color: var(--brand);
 }
-.playerResearch [data-profile-action] {
+.playerResearch [data-profile-action]:not(.sort-key) {
   min-height: 36px;
   padding: 5px 10px;
   font-weight: 600;
@@ -192,4 +192,27 @@ dialog.playerResearch {
 .playerResearch #filter,
 .playerResearch #classYear {
   width: 48%;
+}
+
+.playerResearch .sort-key {
+  min-width: 24px;
+  white-space: nowrap;
+}
+.playerResearch thead th:has(.sort-key) {
+  padding-block: 0;
+}
+@media (max-width: 480px) {
+  .playerResearch :is(.matches, .seasonLog) .sort-key {
+    font-size: 12px;
+  }
+  .playerResearch .comps :is(th, td) {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .playerResearch .comps tr > :first-child {
+    padding-left: 8px;
+  }
+  .playerResearch .comps tr > :last-child {
+    padding-right: 8px;
+  }
 }

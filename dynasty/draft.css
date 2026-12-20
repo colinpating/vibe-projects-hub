@@ -447,7 +447,8 @@
   margin: 0;
 }
 @media (min-width: 721px) {
-  #room .narrow {
+  #room .grid-options [data-field="wide"],
+  #room .grid-options:not(:has(#default-order)) {
     display: none;
   }
 }

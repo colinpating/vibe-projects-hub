@@ -148,12 +148,15 @@ async function journey(browser, k, width) {
     if (mobile) await page.locator('[data-expand]').first().click();
     await audit('detailed');
     if (mobile) {
-      await page.selectOption('#column', 'hit');
-      await page.click('#reverse');
-      await page.selectOption('#column', '');
       await page.click('[data-field=wide]');
-      await page.waitForSelector('[data-sort=par]');
+      await page.click('[data-sort=hit]');
+      await page.waitForSelector('th[aria-sort=descending] [data-sort=hit]');
+      await page.click('[data-sort=hit]');
+      await page.waitForSelector('th[aria-sort=ascending] [data-sort=hit]');
       await page.click('[data-field=wide]');
+      await page.waitForSelector('.compact th[aria-sort=ascending] [data-sort=hit]');
+      await page.click('#default-order');
+      assert.equal(await page.locator('.gridRoll [aria-sort]').count(), 0);
     }
     await page.selectOption('#year', '2008');
     assert.match(await page.innerText('#room'), /Five years of results/);

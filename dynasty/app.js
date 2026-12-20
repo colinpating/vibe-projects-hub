@@ -196,11 +196,17 @@ const fmt = (x) => (x == null ? '—' : num(x)),
   title = (t, d = date) => '<div class="title"><h1>' + t + '</h1><button class="text" data-do="dates" aria-label="Data dates"><span>Data&nbsp;</span><time>' + d + '</time></button></div>',
   row = (a) =>
     '<tr>' + a.map((v, i) => (i ? '<td>' + v + '</td>' : '<th scope="row">' + v + '</th>')).join('') + '</tr>',
+  // Only the active column owns aria-sort. Its button takes the whole header.
+  sortHeader = (label, dir, attrs) => ({
+    order: dir ? (dir > 0 ? 'ascending' : 'descending') : '',
+    html: `<button type="button" class="sort-key" ${attrs}>${label}${dir ? '<span aria-hidden="true"> ' + (dir < 0 ? '▾' : '▴') + '</span>' : ''}</button>`,
+  }),
   table = (h, rows, cls = '') =>
     '<table class="' +
     cls +
     '"><thead><tr>' +
-    h.map((v) => '<th scope="col">' + v + '</th>').join('') +
+    h.map((v) => '<th scope="col"' + (v?.order ? ' aria-sort="' + v.order + '"' : '') + '>' +
+      (v?.html ?? v) + '</th>').join('') +
     '</tr></thead><tbody>' +
     rows.join('') +
     '</tbody></table>',
@@ -727,7 +733,7 @@ function playerRows() {
       ? (v == null) - (u == null)
       : s.dir * (typeof v === 'string' ? v.localeCompare(u) : v - u);
   });
-  const th = (k, t) => action(t + (s.sort === k ? (s.dir < 0 ? ' ▾' : ' ▴') : ''), 'sort:' + k);
+  const th = (k, t) => sortHeader(t, s.sort === k && s.dir, `data-do="sort:${k}"`);
   const body = batch(list).map((p) =>
     row([
       p.rank,

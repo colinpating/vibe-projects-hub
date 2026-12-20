@@ -1,5 +1,5 @@
 // The reference band and the age-aligned comp cells come from the same public build.
-import { comparisonIndex, legacyFormat, lookup, compareTo, fmtN, stack, btn } from './profiles.mjs';
+import { comparisonIndex, legacyFormat, lookup, compareTo, fmtN, stack } from './profiles.mjs';
 const ages = (s) => s.age ?? s.age_sep1;
 const label = {
   QB: ['Adjusted yards per attempt', 'Rushing yards per game'],
@@ -145,29 +145,31 @@ function log(m, v) {
   const metric = m.chart.metrics[v.metric];
   const sorters = {
     season: (s) => s.season,
+    age: ages,
+    games: (s) => s.games ?? s.games_played,
     score: (s) => s.season_score,
     volume: (s) => s[metric],
     weight: (s) => weight(s, seasons),
   };
-  const list = seasons.slice().sort((a, b) => v.order * (sorters[col](a) - sorters[col](b)));
+  const list = seasons.slice().sort((a, b) => {
+    const x = sorters[col](a),
+      y = sorters[col](b);
+    if (x == null || y == null) return Number(x == null) - Number(y == null);
+    return v.order * (x - y);
+  });
+  const heading = (k, label) =>
+    sortHeader(label, col === k && v.order, `data-profile-action="log-sort" data-key="${k}"`);
   return (
     head('College seasons') +
-    '<div class="switcher">' +
-    select(
-      'logSort',
-      'Sort log',
-      [
-        ['season', 'Season'],
-        ['volume', 'Chart value'],
-        ['score', 'Season score'],
-        ['weight', 'Weight'],
-      ],
-      col,
-    ) +
-    btn('reverse', v.order < 0 ? 'Descending' : 'Ascending') +
-    '</div>' +
     table(
-      ['Year', 'Age', 'Games', 'Value', 'Score', 'Weight'],
+      [
+        heading('season', 'Year'),
+        heading('age', 'Age'),
+        heading('games', 'Games'),
+        heading('volume', 'Value'),
+        heading('score', 'Score'),
+        heading('weight', 'Weight'),
+      ],
       list.map((s) =>
         row([
           `<button class="text" data-pin="${seasons.indexOf(s)}">${s.season}</button>`,

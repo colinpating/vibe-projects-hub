@@ -28,6 +28,7 @@ const defaultView = () => ({
   dir: -1,
   groups: [],
   season: null,
+  logSort: 'season',
   order: -1,
 });
 const empty = '—';
@@ -252,7 +253,12 @@ function leave() {
 }
 // Escape can arrive between closing the old league and loading the new sheet.
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || body.ariaBusy !== 'true' || sheet.open || !location.hash.includes('/profile/'))
+  if (
+    event.key !== 'Escape' ||
+    body.ariaBusy !== 'true' ||
+    sheet.open ||
+    !location.hash.includes('/profile/')
+  )
     return;
   event.preventDefault();
   if (history.state?.depth) history.go(-history.state.depth);
@@ -757,14 +763,8 @@ function comps(m) {
         'Up to six players with full outcomes through the 2021 class. Resemblance is not a probability.',
     );
   if (!pool.length) return start + hint('No qualifying paths with this filter.');
-  const cols = [
-    ['similarity', 'Match'],
-    ['age', 'Draft age'],
-    ['pick', 'Pick'],
-    ['projected', 'Projection'],
-    ['actual', 'Result'],
-    ['name', 'Name'],
-  ];
+  const heading = (k, label) =>
+    sortHeader(label, view.sort === k && view.dir, `data-profile-action="comp-sort" data-key="${k}"`);
   const list = pool.map(([id, similarity, cells]) => {
     const other = context.byId.get(id);
     return {
@@ -790,16 +790,33 @@ function comps(m) {
         ? fmtN(s.aya_adj, 2) + ' / ' + fmtN(s.rush_ypg)
         : fmtN(s.fpp_gp_adj ?? s.yptpa_gpf_adj ?? s.yptpa_adj, m.p === 'RB' ? 1 : 2);
   const target = c.ages.map((i) => m.r.college[i]);
-  const compact = (o) => row([jump(o.m), o.similarity + '%', fmtN(o.projected), fmtN(o.actual)]);
+  const compact = (o) =>
+    row([
+      jump(o.m),
+      o.similarity + '%',
+      (o.age != null && o.m.r.p.birth_date_estimated ? '~' : '') + fmtN(o.age),
+      o.pick ?? empty,
+      fmtN(o.projected),
+      fmtN(o.actual),
+    ]);
   return (
     start +
-    '<div class="switcher">' +
-    select('compSort', 'Sort comparisons', cols, view.sort) +
-    btn('direction', view.dir < 0 ? 'Descending' : 'Ascending') +
-    '</div>' +
-    table(['Player', 'Match', 'Proj.', 'Actual'], list.map(compact), 'matches') +
+    table(
+      [
+        heading('name', 'Player'),
+        heading('similarity', 'Match'),
+        heading('age', 'Age'),
+        heading('pick', 'Pick'),
+        heading('projected', 'Proj.'),
+        heading('actual', 'Actual'),
+      ],
+      list.map(compact),
+      'matches comps',
+    ) +
     hint(
-      'Projected and actual legacy points. ' +
+      'Age and pick are at the NFL draft. ' +
+        (list.some((o) => o.m.r.p.birth_date_estimated) ? 'Ages marked ~ are estimates. ' : '') +
+        'Projected and actual legacy points. ' +
         esc(m.n) +
         ' projected ' +
         fmtN(d.projected) +
@@ -814,7 +831,7 @@ function comps(m) {
     list
       .map(
         (o) =>
-          `<details class="fold aligned"><summary>${esc(o.name)} / ${o.m.year} #${o.pick} / ${esc(o.best || empty)}</summary>` +
+          `<details class="fold aligned" data-comp="${esc(o.m.id)}"><summary>${esc(o.name)} / ${o.m.year} #${o.pick} / ${esc(o.best || empty)}</summary>` +
           hint(
             'Draft age ' +
               (o.m.r.p.birth_date_estimated ? 'about ' : '') +
@@ -952,13 +969,15 @@ function pageView(id) {
 function rerender(focus, reset = false) {
   const { m, tab } = current;
   const y = reset ? 0 : sheet.scrollTop;
-  const folds = [...sheet.querySelectorAll('details')].map((d) => d.open);
+  // Sorting also moves the detailed breakdowns. Keep the same season or player open.
+  const foldKey = (d, i) => d.dataset.year ?? d.dataset.comp ?? i;
+  const folds = new Map([...sheet.querySelectorAll('details')].map((d, i) => [foldKey(d, i), d.open]));
   const t = (stamp = ++ticket);
   save();
   return show(t, m?.id || tab, tab)
     .then(() => {
       if (!stampOK(t)) return;
-      if (!reset) sheet.querySelectorAll('details').forEach((d, i) => (d.open = !!folds[i]));
+      if (!reset) sheet.querySelectorAll('details').forEach((d, i) => (d.open = !!folds.get(foldKey(d, i))));
       sheet.scrollTop = y;
       if (focus) sheet.querySelector(focus)?.focus({ preventScroll: true });
     })
@@ -993,9 +1012,14 @@ sheet.addEventListener('click', (e) => {
     return follow('directory');
   }
   if (act === 'more') view.limit = (view.limit || 12) + 24;
-  if (act === 'direction') view.dir *= -1;
+  if (act === 'comp-sort' || act === 'log-sort') {
+    const k = a.dataset.key;
+    const [field, dir] = act === 'comp-sort' ? ['sort', 'dir'] : ['logSort', 'order'];
+    view[dir] = view[field] === k ? -view[dir] : ['name', 'age', 'pick'].includes(k) ? 1 : -1;
+    view[field] = k;
+    return rerender(`[data-profile-action="${act}"][data-key="${k}"]`);
+  }
   if (act === 'taken') view.taken = !view.taken;
-  if (act === 'reverse') view.order *= -1;
   rerender('[data-profile-action="' + act + '"]');
 });
 function refreshNames() {
@@ -1062,11 +1086,9 @@ sheet.addEventListener('change', (e) => {
     oldTE: 'te',
     trial: 'pick',
     compMode: 'mode',
-    compSort: 'sort',
     metric: 'metric',
     band: 'band',
     overlay: 'overlay',
-    logSort: 'logSort',
   }[id];
   if (!prop) return;
   view[prop] = ['pick', 'metric'].includes(prop) ? +v : v;
