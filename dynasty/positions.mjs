@@ -1,3 +1,5 @@
+import { mountCurve } from './curves.mjs';
+
 // Aggregate snapshots only. One scoring scenario for the whole line and its payout windows.
 const roles = ['QB', 'RB', 'WR', 'TE', 'PICK'];
 const role = (p) => (p === 'PICK' ? 'Picks' : p);
@@ -26,7 +28,7 @@ const figure = (id, title, tools, keys, initial) => `
  <p class="take"></p>
 </figure>`;
 
-export function mount(root, doc) {
+export function mount(root, doc, curves) {
   const $ = (s) => root.querySelector(s);
   const sf = doc.format === 'sf',
     all = doc.months,
@@ -37,14 +39,16 @@ export function mount(root, doc) {
  <option value="live">Desk · TE 1.00 all years</option><option value="current">What if TE 1.25</option></select>`
     : '<span>1QB · TE 0.50</span>';
   root.innerHTML = `
- <div class="section"><a href="#insights">‹ All insights</a>${rule}</div>
- <p class="hint">Generic slots. Gap per team compares lifetime model value with market share. The 95% range varies the player mix.</p>
+ <div class="section"><a href="#insights">‹ All insights</a><a href="#players">Players</a></div>
+ <figure id="curves"></figure>
+ <div class="section"><h2>Position history</h2>${rule}</div>
+ <p class="hint">Through ${shortDate(doc.asOf)}. This study uses one draft class of ${doc.slots} generic picks. Gaps compare lifetime model value with KTC’s share per team.</p>
  <table aria-label="Position shares and model minus KTC dollars per team">
  <thead><tr><th scope="col">Pos</th><th scope="col">KTC</th><th scope="col">Model</th><th scope="col">Gap/team</th><th scope="col">95% range</th></tr></thead>
  <tbody></tbody></table>
  <p class="hint" id="quotecheck"></p>
  <p class="take" id="split"></p>
- <p class="hint">Positive means the model assigns more discounted winnings than KTC’s share of the same budget. Ranges vary the player mix. They don’t predict trade profits. Dashes show estimated KTC prices.</p>
+ <p class="hint">Positive means the model assigns more discounted winnings than KTC’s share of the same budget. Ranges vary the player mix. They don’t predict trade profits. In the history charts, dashes show estimated KTC prices.</p>
  ${figure('shares', 'Share of value', `<select id="window" aria-label="Realized payout window"><option value="1">1 season paid</option><option value="3">3 seasons paid</option><option value="5">5 seasons paid</option></select>`, roles, 'WR')}
  ${figure('relative', 'Price relative to WR12', '<span>1× = same price</span>', ranks, 'WR24')}
  <details><summary>How to read the numbers</summary>
@@ -54,6 +58,7 @@ export function mount(root, doc) {
  <p>Paid is each group’s share of simulated extra winnings from actual NFL results over the next full seasons. Only windows ending by 2025 count. A blank means no completed window. The model always shows the career view. Each month follows the first full season still to come, so a pick earns zero before its draft.</p>
  <p>${sf ? 'TE scoring applies to the model and payouts across every month. Redux uses 1.00 per catch. The 1.25 option is hypothetical.' : 'Die Nasty uses half a point per catch throughout.'} Market quotes stay on the standard ${sf ? 'superflex' : '1QB'} board. NFL inputs stop at Week 14 of 2026.</p>
  </details>`;
+  mountCurve($('#curves'), curves);
   let scoring = 'live',
     position = 'WR',
     rank = 'WR24',

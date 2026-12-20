@@ -54,7 +54,9 @@ async function run() {
         await p.evaluate(() => document.fonts.ready);
         assert(
           await p.evaluate(
-            () => document.documentElement.scrollWidth === innerWidth && document.body.scrollHeight < 3 * 844,
+            () => document.documentElement.scrollWidth === innerWidth &&
+              (page === 'players' ? document.querySelectorAll('#results tbody tr').length <= 50 :
+                document.body.scrollHeight < 3 * 844),
           ),
           view,
         );
@@ -148,7 +150,10 @@ async function run() {
             await p.selectOption('#o', String(prices.me));
             assert((await p.locator('.identity').allInnerTexts()).every((t) => t.includes('Yours')));
             await tap('[data-do=reset]');
+            assert.equal(await p.locator('#results .identity').count(), 50);
             await p.selectOption('#jump', '1');
+            assert.equal(await p.locator('#results .identity').count(), 50);
+            assert.equal(await p.inputValue('#jump-end'), '1');
           }
           if (view === 'trades') {
             if (key === 'sf') assert.match(await p.innerText('.calc'), /497[\s\S]*−9\.3[\s\S]*\+8\.7/);

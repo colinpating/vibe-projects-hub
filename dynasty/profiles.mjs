@@ -878,6 +878,10 @@ function pageView(id) {
       ['Prospects', context.index.snapshot],
       ['College through', 'Week ' + context.index.weeks.college_through_week],
     ];
+    if (data.curves) {
+      const { built, market } = data.curves.dates;
+      list.unshift(['Value curves', shortDate(built)], ['KTC', shortDate(market)]);
+    }
     if (b)
       list.unshift(
         ['Model', shortDate(b.built)],
@@ -889,6 +893,7 @@ function pageView(id) {
           b.deadline ? 'Week ' + b.deadline + (b.scored >= b.deadline ? ' reached' : '') : 'Unknown',
         ],
       );
+    const studyDate = data.priceStudy ? shortDate(data.priceStudy.asOf) : date;
     openSheet(
       'Data dates',
       stack(list) +
@@ -896,7 +901,7 @@ function pageView(id) {
           'Check recent moves and injury news. Model prices and KTC comparisons are estimates. The calculator cannot confirm trade eligibility.',
         ) +
         (data.study || data.research || data.priceStudy
-          ? hint('Research through ' + esc(date) + '. See each study for its sample.')
+          ? hint('Research through ' + esc(studyDate) + '. See each study for its sample.')
           : sourceNote()),
     );
   } else if (id === 'directory') {
