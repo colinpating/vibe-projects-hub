@@ -159,11 +159,13 @@ tests.counter = async ({ p, lg, open, check }) => {
   if (lg === 'sf') {
     assert.match(saved, /\+\$107[\s\S]*\+\$41/);
     assert.match(saved, /−1,751/);
-    assert.match(saved, /Added −\$66/);
-  } else {
-    assert.match(saved, /Added −\$56/);
-    assert.match(await p.innerText('.counter .hint:first-of-type'), /−\$56/);
   }
+  const prices = require('../ktc-redux/values-' + lg + '.json');
+  const pick = prices.assets.find((a) => a.season === 2027 && a.o === prices.me && a.x === '4.06');
+  const cents = Math.round(3700 * pick.t.reduce((x, y) => x + y, 0));
+  const cost = '−$' + Math.round(cents / 100);
+  assert(saved.includes('Added ' + cost + '\n'));
+  assert((await p.innerText('.counter .hint:first-of-type')).startsWith(cost + ' '));
   await check('counter');
   await p.click('.counter [data-do^="player:"]');
   await p.waitForSelector('dialog [data-pane=overview]');
@@ -235,7 +237,16 @@ tests.finder = async ({ p, lg, check, open }) => {
 tests.odds = async ({ p, lg, open, check }) => {
   await open('desk');
   await p.waitForFunction(() => document.querySelector('#odds-change')?.textContent.includes('since'));
-  assert.match(await p.innerText('#odds-change'), lg === 'sf' ? /\+6\.0/ : /−0\.2/);
+  const league = require('../maxpf/data/latest.json').leagues.find(
+    (l) => l.slots.includes('superflex') === (lg === 'sf'),
+  );
+  const runs = require('../maxpf/data/history.json')[league.id].filter(
+    (r) => r.season === league.season && r.next?.cpdodger,
+  );
+  const [old, now] = runs.slice(-2).map((r) => r.next.cpdodger[4]);
+  const change = Math.round(now * 1000) - Math.round(old * 1000);
+  const signed = (change < 0 ? '−' : change > 0 ? '+' : '') + (Math.abs(change) / 10).toFixed(1);
+  assert((await p.innerText('#odds-change')).includes(signed + ' percentage points'));
   const expected = await p.evaluate(() => Math.abs(windows[me][0].me - windows[me][0].cut).toFixed(2));
   assert((await p.innerText('#window')).includes(expected + ' points'));
   await check('outlook');
