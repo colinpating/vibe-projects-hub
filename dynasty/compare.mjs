@@ -7,10 +7,17 @@ document.head.append(css);
 function pair() {
   const d = history.state?.duel;
   if (d?.key !== key || d.run !== data.run || d.built !== data.built) return [];
-  return d.ids.map((i) => assets[i]).filter((p) => p && p.p !== 'PICK');
+  // Legacy ids were row numbers. Even equal release dates cannot validate them.
+  if (Array.isArray(d.refs) && d.refs.length <= 2) {
+    const players = d.refs.map(resolveAsset);
+    if (players.every(p => p && p.p !== 'PICK') && new Set(players).size === players.length) return players;
+  }
+  const { duel, ...rest } = history.state;
+  history.replaceState(rest, '');
+  return [];
 }
 function save(ids) {
-  history.replaceState({ ...history.state, duel: { ids, key, run: data.run, built: data.built } }, '');
+  history.replaceState({ ...history.state, duel: duelState(ids) }, '');
   render(true);
   $('#compare-search')?.focus({ preventScroll: true });
 }

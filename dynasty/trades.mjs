@@ -254,7 +254,7 @@ export function restoreFinder() {
   } else state.trades = 0;
 }
 function pickFilter(id) {
-  state.target = id;
+  state.target = assetRef(assets[id]);
   state.trades = 0;
   state.tradePos = 'All';
   sheet.close();
@@ -286,8 +286,12 @@ export function findPlayer() {
 export function finder() {
   if (!data.comparable)
     return hint('Check both rosters before pricing a deal. ' + link('trades', 'Use the dated calculator'));
-  const target = assets[state.target];
-  const { target: id, tradePos, both, near, byPoints, trades } = state;
+  const target = resolveAsset(state.target);
+  if (!target && state.target != null) {
+    state.target = null;
+    state.trades = 0;
+  }
+  const { tradePos, both, near, byPoints, trades } = state;
   const scores = (r) => (near ? r.first : [r.mine, r.other]);
   const eligible = data.finder.filter((r) => r.get >= r.floor && sides(r).length === 2 && sides(r).every(p => !p.check));
   const net = new Map(eligible.map((r) => {
@@ -303,7 +307,7 @@ export function finder() {
     {
       ...history.state,
       ...(location.hash.includes('/profile/') ? {} : { desk: null }),
-      finder: { key, run: data.run, filters: { target: id, tradePos, both, near, byPoints, trades } },
+      finder: { key, run: data.run, filters: { target: state.target, tradePos, both, near, byPoints, trades } },
     },
     '',
   );

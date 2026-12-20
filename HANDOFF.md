@@ -6,6 +6,12 @@ Pair with MaxPF's `codex/picks-2029` first, before the next refresh. Its publish
 
 Run `tools/test_future_picks.cjs` against the hub root with DESK_URL, AXE_PATH and SHOTS for ownership, prices, trade examples, window timing and screenshots in each format and theme. See MaxPF's `fit/ktc/futures/RESULTS.md` for the team reconciliation. No player prices or odds changed.
 
+### Saved selections on #38
+
+Asset numbers can shift even with the same build date. Use the roster join key (owner, position, name) or the pick's year, round and original team for saved selections. Profile URLs already use public IDs. Old comparisons and pins with only row numbers reset. Older offers can reopen when the release, identity, ownership and prices still match. Practice can recover old ranks against an identical board.
+
+Run `tools/test_asset_state.cjs` at DESK_URL to move the 2029 rights through the list without changing dates, reopen a comparison and counter, and check Back, pins and practice. The price guide now loads on demand to keep the Desk within its first-load budget.
+
 ## December 20 · #37 follow-up
 
 Land MaxPF #48 first. This includes the QB and medical follow-up in the reviewed research pair and the four-start check even in weeks without a job forecast. Every rostered player gets screened, including players outside the top gaps. Verify the standalone holds against the Desk and run tools/test_review_fixes.cjs for an empty finder and the scoring and confidence controls. No price or schedule change.

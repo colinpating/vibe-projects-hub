@@ -228,8 +228,30 @@ function median(a) {
   a.sort((x, y) => x - y);
   return (a[5] + a[6]) / 2;
 }
+// Numeric IDs belong to the currently rendered array. The public roster
+// joins players by owner, position and name. A pick follows its original team.
+function assetRef(p) {
+  return p && (p.p === 'PICK' ? [p.season, p.rd, p.frm].join('/') : [p.o, p.p, p.n].join('|'));
+}
+function resolveAsset(ref) {
+  if (typeof ref !== 'string') return;
+  const found = assets?.filter(p => assetRef(p) === ref);
+  if (found?.length === 1) return found[0];
+}
+function duelState(ids) {
+  return { refs: ids.map(i => assetRef(assets[i])), key, run: data.run, built: data.built };
+}
+function focusRef(el) {
+  const action = el?.dataset.do;
+  const [kind, i] = action?.split(':') || [];
+  if (kind === 'player' || kind === 'right') return kind + ':' + assetRef(assets[i]);
+  if (kind === 'rookie') return kind + ':' + assetRef(data.rook[i]);
+  return action;
+}
 function init(k, model) {
-  if (key && selected && key !== k && data.assets) sessions.set(key + data.run, {state, selected, partner});
+  if (key && selected && key !== k && data.assets) {
+    sessions.set(key + data.run, { state, refs: [...selected].map(i => assetRef(assets[i])), partner });
+  }
   data = model;
   if (!state || key !== k) {
     state = null;
@@ -292,7 +314,14 @@ function init(k, model) {
   };
   partner = -1;
   selected = new Set();
-  if (sessions.has(k + data.run)) ({state, selected, partner} = sessions.get(k + data.run));
+  const saved = sessions.get(k + data.run);
+  if (saved) {
+    const items = saved.refs.map(resolveAsset);
+    if (items.every(a => a && (a.o === me || a.o === saved.partner))) {
+      ({ state, partner } = saved);
+      selected = new Set(items.map(a => a.id));
+    }
+  }
 }
 function example() {
   const names =
@@ -578,16 +607,6 @@ function needs() {
       '</div>',
   );
 }
-function method() {
-  openSheet(
-    'Reading the prices',
-    '<div class="prose"><h3>Model dollars</h3><p>These estimate the extra prizes a player could earn for an average roster. A payout unit is $37. Lineup dollars estimate roster fit, not a guaranteed prize. Prices discount five seasons at 8% a year and include an adjustment for later years. Your lineup fit can change the result. First pays $3,700, second $1,250 and third $500. The weekly high score pays $40 in the regular season only.</p><h3>KTC gap</h3><p>We compare KeepTradeCut (KTC) with the usual KTC price of veterans at the same model value. A minus sign means cheaper. A plus sign means pricier. Neither proves the market is wrong.</p><h3>RB flags</h3><p>These describe past forecast errors. We hide the early-round note when the usual KTC quote for a player’s model value is at least 20% above his market price. This is a display choice.</p><h3>Offseason watchlist</h3><p>Check shows the largest discount that adds at least $37 in lineup value over five seasons before trade costs. This cutoff is a browsing aid. Shop shows the largest premium on your roster. Only reviewed gaps qualify. We count players with at least $37 in value, a market quote and no listed injury or other status. For a quick sale, the calculator allows a 3% discount on the adjusted KTC price. That allowance is untested.</p><p>Top need tests adding a league median starter for 2027–31. The trade calculator checks the actual cost to each lineup.</p><p>Market ' +
-      shortDate(data.market) +
-      '. Rosters ' +
-      shortDate(data.rosters) +
-      '.</p></div>',
-  );
-}
 function playerSheet(p, back) {
   const pick = p.p === 'PICK',
     flag = p.flag,
@@ -786,7 +805,7 @@ const directoryLinks = () => '<div class="section">' + action('All prospects', '
 const profiles = () => import('./profiles.mjs');
 let ticket = 0;
 function inspect(p, kind) {
-  const trigger = document.activeElement?.dataset.do;
+  const trigger = focusRef(document.activeElement);
   if (p) (kind === 'rookie' ? rookieSheet : playerSheet)(p);
   else openSheet('Research', hint('Loading…'));
   const stamp = ++ticket;
@@ -865,9 +884,8 @@ async function route() {
     if (back && !view) {
       const { owned, ...rest } = history.state;
       history.replaceState(rest, '');
-      const p = assets?.[back.id];
-      if (back.key === key && back.run === data.run && p?.o === me && p.p === 'PICK' &&
-          back.identity === [p.season, p.rd, p.frm].join('/')) {
+      const p = resolveAsset(back.identity);
+      if (back.key === key && back.run === data.run && p?.o === me && p.p === 'PICK') {
         scrollTo(0, back.y);
         playerSheet(p, back);
       }
@@ -875,6 +893,8 @@ async function route() {
   } catch (e) {
     if (version !== ticket) return;
     sources.clear();
+    // A retry may load a new asset order even within the same release.
+    selected = null;
     body.innerHTML =
       title('Update unavailable', '') +
       hint('The files for this view are missing or out of sync. Other sections may still work.') +
@@ -907,7 +927,7 @@ document.addEventListener('change', (e) => {
     state[page] = Number(el.value);
     return render(true);
   }
-  if (el.id === 'projected') state.mockPick = Number(el.value);
+  if (el.id === 'projected') state.mockPick = el.value;
   else if (el.id === 'partner') {
     const next = +el.value;
     el.value = partner;
@@ -972,7 +992,7 @@ document.addEventListener('click', (e) => {
         const scrollKey = sub === 'finder' ? 'finderScroll' : 'compareScroll';
         history.replaceState({ ...rest, [scrollKey]: scrollY }, '');
       }
-      history.pushState({ duel: { ids, key, run: data.run, built: data.built } }, '', '#players/compare');
+      history.pushState({ duel: duelState(ids) }, '', '#players/compare');
       routed = location.href;
       return route();
     }
@@ -994,8 +1014,15 @@ document.addEventListener('click', (e) => {
     case 'dates':
       if (data.seasonUI) return go('league/about');
       return inspect(null, k);
-    case 'method':
-      return method();
+    case 'method': {
+      openSheet('Reading the prices', hint('Loading…'));
+      const heading = $('#sheet-title');
+      return import('./method.mjs').then(ui => {
+        if (heading.isConnected && sheet.open) ui.method();
+      }).catch(() => {
+        if (heading.isConnected) heading.after('Price guide unavailable. Try reloading.');
+      });
+    }
     case 'start':
       state.example = false;
       partner = assets[id].o === me ? -1 : assets[id].o;
@@ -1061,7 +1088,7 @@ document.addEventListener('click', (e) => {
       return data.tools.findPlayer();
     case 'pin':
     case 'unpin':
-      state.target = k === 'pin' ? id : null;
+      state.target = k === 'pin' ? assetRef(assets[id]) : null;
       state.tradePos = 'All';
       state.trades = 0;
       if (k === 'pin') return go('trades/finder');
@@ -1117,7 +1144,7 @@ function navigate() {
     ++ticket;
     sheet.close();
     const s = history.state.desk;
-    [...body.querySelectorAll('[data-do]')].find(b => b.dataset.do === s.focus)?.focus({preventScroll:true});
+    [...body.querySelectorAll('[data-do]')].find(b => focusRef(b) === s.focus)?.focus({preventScroll:true});
     scrollTo(0,s.scroll);
     return;
   }

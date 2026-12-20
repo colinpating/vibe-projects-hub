@@ -73,7 +73,7 @@ export function draft() {
 
 // Show a draft-room scenario, without treating consensus as availability odds.
 function shortlist(my) {
-  const target = my.find((p) => p.id === state.mockPick) || my[0];
+  const target = my.find((p) => assetRef(p) === state.mockPick) || my[0];
   const slot = (target.rd - 1) * data.teams.length + Number(target.x.split('.')[1]);
   const unranked = data.rook.filter(p => p.cons == null).sort((a,b) => b.value - a.value)[0];
   const available = data.rook
@@ -86,8 +86,8 @@ function shortlist(my) {
       select(
         'projected',
         'Pick for rookie preview',
-        my.map((p) => [p.id, p.x + (p.fixed ? '' : '*')]),
-        target.id,
+        my.map((p) => [assetRef(p), p.x + (p.fixed ? '' : '*')]),
+        assetRef(target),
       ) + link('draft/rookies/current', 'All rankings'),
     ) +
     hint(link('draft/practice/' + slot, 'Practice at ' + target.x + ' and change who’s taken')) +
