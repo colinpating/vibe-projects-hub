@@ -18,12 +18,13 @@ const advice = {
   swap: ['Check goal-line roles before giving up a receiver.', 'Keep the WR over a short-term committee back.'],
 };
 
+const available = p => !p.check && (!p.s || p.s === 'Questionable');
 function candidates(code) {
   return data.comparisons[code].filter(r => !assets[r.asset].check && !r.comparison?.peers.some(i => assets[i].check)).map((r) => ({ ...r, p: assets[r.asset] }));
 }
 function focus(code) {
   const list = candidates(code);
-  const ready = list.filter((r) => r.comparison && !r.p.s);
+  const ready = list.filter((r) => r.comparison && available(r.p));
   const high = ['TE', 'QB'].includes(code);
   if (code === 'swap') return ready.filter((r) => r.p.p === 'WR' && r.comparison.gap < 0)
     .sort((a, b) => a.comparison.gap - b.comparison.gap)[0];
@@ -44,7 +45,7 @@ function readout(code, r) {
 }
 function note(code, r) {
   if (code === 'D' && !r) return 'No match. Protect QB2 now. Avoid aging QBs in a rebuild.';
-  if (!r || r.p.s || !r.comparison) return 'Check availability and role before making an offer.';
+  if (!r || !available(r.p) || !r.comparison) return 'Check availability and role before making an offer.';
   const below = r.comparison.gap < 0;
   if (below && !bestSwap(r)) return 'No straight swap clears both lineups and your price.';
   switch (code) {
@@ -85,14 +86,14 @@ export function roster() {
 // Stress-test the most conspicuous WR discount against a manager's incentive.
 // Use the same lineup calculation as the calculator. Never treat a quote as a bid.
 function bestSwap(r) {
-  return r.comparison.peers.map(i => assets[i]).filter(q => !q.s && !q.check)
+  return r.comparison.peers.map(i => assets[i]).filter(available)
     .map(q => ({ q, ...compare([r.p], [q], q.o) }))
     .filter(d => d.mine > 0 && d.theirs > 0 && d.r >= d.g &&
       d.ktc && d.ktc.t1 >= Math.round(d.ktc.t2 * (1 - data.haircut)))
     .sort((a, b) => b.r - a.r)[0];
 }
 function comparisonExample(code, r) {
-  if (!r?.comparison || r.p.s || r.comparison.gap >= 0) return '';
+  if (!r?.comparison || !available(r.p) || r.comparison.gap >= 0) return '';
   const best = bestSwap(r);
   if (!best) return hint('No straight swap clears both lineups and your price. We require a nonnegative dollar return, the 3% minimum and no listed status.');
   return hint('Example only. ' + label(best.q) + ' adds ' + price(best.r - best.g) +
@@ -122,7 +123,7 @@ export function fit(code) {
   const warn = {
     depth: 'Ask a manager short on receivers who expects a bigger role. Don’t sell a starter at a discount just because of his rank.',
     D: 'The cutoff uses current age. Recheck in August, when the historical comparison starts.',
-    TE: 'The premium pays for catches. A rookie projection still leans on draft position, and an injured TE may miss starts.',
+    TE: 'Check routes and targets. The provisional TE blend counts blocking snaps too, and those do not earn catches.',
     G: 'The study bought in April. Your quote uses a KTC tier. Ask a manager who wants to move up what starter they would give up.',
     QB: 'Only one QB starts. A second star may add very little to your weekly score.',
     swap: 'A manager with spare carries may want a younger receiver. A similar quote alone won’t pry away a star. Check both lineups.',

@@ -406,6 +406,9 @@ for key, lid in IDS.items():
         assert part["built"] == redux["built"] and part["rosters"] == redux["asof"]
         assert part["discount"] == .08 and part["years"] == model["years"][:len(part["years"])] and 0 <= part["haircut"] < .1
     basis = chunk("ktc-redux/basis", key, 65000)
+    assert basis["review"] == review
+    notes = {f["id"]:f["reason"] for f in flags if f["asset"] not in blocked}
+    assert {i:x["context"] for i,x in basis["rows"].items() if "context" in x} == notes
     assert basis["run"] == prices["run"] and basis["scored"] == lg["last_scored"]
     assert basis["deadline"] == lg["trade_deadline"] and basis["season"] == lg["season"]
     assert all(basis[k] == needs[k] for k in ("levels", "years", "week", "market", "built"))

@@ -369,7 +369,7 @@ function modelCheck(p) {
 function reviews(all = false) {
   const list = (all ? ranked : mine()).filter(p => p.check);
   return list.length ? '<details class="review"><summary>Under review' + (all ? ' in this league' : ' on your roster') + ' (' + list.length + ')</summary>' +
-    hint('Excluded from suggestions until reviewed. A price gap alone is a reason to check the forecast.') +
+    hint('These players sit out suggestions while we check a specific risk. A position-wide gap alone does not disqualify anyone.') +
     list.map(p => hint(playerLink(p) + ' ' + modelCheck(p))).join('') + '</details>' : '';
 }
 function flagText(p) {
@@ -447,7 +447,7 @@ function desk() {
     year = data.season?.season ?? yrs[0] - 1,
     need = data.roles['5'][0],
     flags = mine().filter((p) => p.flag),
-    pool = ranked.filter((p) => p.reviewed && !p.check && p.k > 0 && p.gap != null && !p.s && p.value >= 37),
+    pool = ranked.filter((p) => p.reviewed && !p.check && p.k > 0 && p.gap != null && (!p.s || p.s === 'Questionable') && p.value >= 37),
     buy = pool
       .filter((p) => p.o !== me && p.gap < 0)
       .sort((a, b) => a.gap - b.gap)
@@ -631,7 +631,7 @@ function playerSheet(p, back) {
       action('Start trade', 'start:' + p.id, 'primary') +
       '</div>' +
       (p.check ? hint(modelCheck(p)) : '') +
-      (p.provisional ? hint('Provisional QB starts forecast. Recheck in January 2027.') : '') +
+      (p.provisional ? hint('Provisional QB starts forecast. Sustained starts can soften later declines. Recheck in January 2027.') : '') +
       (jeanty ? '<div class="warning">Already priced as our RB2. His receiving workload supports that price, but there\'s limited evidence for another increase.</div>' : '') +
       caution +
       table(['Model value', 'KTC', 'KTC gap'], [row([price(p.value), fmt(p.k), gap(p.gap)])]) +

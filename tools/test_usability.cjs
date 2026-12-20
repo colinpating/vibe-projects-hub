@@ -60,7 +60,7 @@ tests.compare = async ({ p, lg, check, open }) => {
   await open('players');
   await p.click('[data-do="pos:TE"]');
   await p.fill('#find', 'Mason Taylor');
-  assert.match(await p.innerText('.identity'), /TE11/);
+  assert.match(await p.innerText('.identity'), lg === 'sf' ? /TE12/ : /TE13/);
   await p.click('.identity');
   await p.click('dialog [data-do^="duel:"]');
   await p.waitForSelector('#compare-search');
@@ -72,9 +72,9 @@ tests.compare = async ({ p, lg, check, open }) => {
   await p.waitForSelector('.duel');
   assert.match(
     await p.innerText('.duel'),
-    lg === 'sf' ? /\$186[\s\S]*\$79[\s\S]*\+\$15[\s\S]*\+\$39/ : /\$113[\s\S]*\$48/,
+    lg === 'sf' ? /\$175[\s\S]*\$84[\s\S]*\+\$12[\s\S]*\+\$23/ : /\$104[\s\S]*\$51/,
   );
-  if (lg === 'sf') assert.match(await p.innerText('.duel'), /Check model:/);
+  assert.doesNotMatch(await p.innerText('.duel'), /Check model:/);
   await check('compare');
   await p.locator('.paired [data-do]').last().click();
   await p.waitForSelector('[data-pane=college]');
@@ -83,7 +83,7 @@ tests.compare = async ({ p, lg, check, open }) => {
   if (lg === 'sf') {
     await p.click('[data-do^=offer]');
     await p.waitForSelector('.calc');
-    assert.match(await p.innerText('.calc'), /\$107[\s\S]*\+\$39/);
+    assert.match(await p.innerText('.calc'), /\$91[\s\S]*\+\$23/);
     await p.goBack();
     await p.waitForSelector('.duel');
   } else assert.equal(await p.locator('[data-do^=offer]').count(), 0);
@@ -158,7 +158,7 @@ tests.counter = async ({ p, lg, open, check }) => {
   const read = () => p.innerText('.counter table');
   const saved = await read();
   if (lg === 'sf') {
-    assert.match(saved, /\+\$107[\s\S]*\+\$41/);
+    assert.match(saved, /\+\$91[\s\S]*\+\$25/);
     assert.match(saved, /−1,751/);
   }
   const prices = require('../ktc-redux/values-' + lg + '.json');

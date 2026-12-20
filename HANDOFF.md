@@ -2,7 +2,7 @@
 
 ## December 20 · review a price gap before recommending a trade
 
-Stage with the matching MaxPF model-flags release. Use its tools/copy_redux.py for both flag files and matching price and suggestion data. The public flags contain player IDs. The first view receives the same warnings in the small insights file. A mismatched review pauses recommendations. Compare flagged players manually and keep them out of suggested offers and roster examples. Run tools/check_desk.py and tools/test_flags.cjs on loopback after a copy. See the MaxPF weekly review and provisional QB decision before clearing any player.
+Stage with the matching MaxPF model-flags release. Use its tools/copy_redux.py for both flag files and matching price and suggestion data. The public flags contain player IDs. The first view receives the same warnings in the small insights file. A mismatched review pauses recommendations. Compare flagged players manually and keep them out of suggested offers and roster examples. Run tools/check_desk.py and tools/test_flags.cjs on loopback after a copy. The second review distinguishes hard holds from evidence on the player sheet. Position-wide patterns never withhold by themselves. Keep the basis file and its audit digest paired. Show Colin the provisional QB and TE changes before publishing. Recheck both in January.
 
 ## December 20 team values and player history
 

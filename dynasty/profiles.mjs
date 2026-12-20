@@ -78,6 +78,7 @@ async function directory(k, model) {
     index.schema !== 1 ||
     (b &&
       (b.run !== model.run ||
+        b.review !== model.review ||
         b.schema !== 1 ||
         b.league !== k ||
         b.market !== model.market ||
@@ -348,6 +349,9 @@ async function show(t, id, tab, initial) {
   if (overview && (active || m.rook)) {
     if (!initial) active ? playerSheet(active) : rookieSheet(m.rook);
     sheet.querySelector('.sheetTitle').insertAdjacentHTML('afterend', top(m, tab) + controls(m));
+    if (active?.reviewed && !active.check && m.x?.context) {
+      sheet.querySelector('.facts').insertAdjacentHTML('afterend', hint('<b>Why prices may differ</b> · ' + esc(m.x.context)));
+    }
     if (m.year) {
       const details = active ? hint(summary(m)) : practice(m);
       sheet.querySelector('.facts').insertAdjacentHTML('afterend', details);
@@ -699,7 +703,9 @@ function value(m) {
           ['Status', esc(a.s || 'No listing')],
         ]) +
         hint(
-          (x.f === 'none'
+          (x.p === 'TE' && x.src === 'blend' && b.season - x.cls <= 2
+            ? 'Provisional through January 2027. Offensive snaps can lower draft weight, with targets and carries as a fallback. Blocking counts too. Check whether a breakout will last. '
+            : x.f === 'none'
             ? 'No recent games with stats. '
             : x.f
               ? 'Too few games to price. '

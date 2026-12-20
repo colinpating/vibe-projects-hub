@@ -94,6 +94,21 @@ async function exercise(browser, league, theme, width) {
   await check("sheet");
   await p.keyboard.press("Escape");
   await p.waitForSelector("dialog", { state: "hidden" });
+  // Pin the reviewed example for this board only. A later injury or price
+  // change can legitimately remove him from next week's eligible list.
+  const cleared = audit.market === "2026-12-18" && audit.week === 14
+    ? audit.flags.find((f) => f.name === "Justin Jefferson")
+    : audit.flags.find((f) => f.type === "plausible_market_disagreement");
+  assert(cleared, "Expected at least one reviewed, eligible player");
+  assert.equal(cleared.type, "plausible_market_disagreement");
+  await p.fill("#find", cleared.name);
+  const clearRow = p.locator(".identity").filter({ hasText: cleared.name });
+  assert(!(await clearRow.innerText()).includes("Check model:"));
+  await clearRow.click();
+  await p.waitForSelector("dialog.playerResearch");
+  assert((await p.innerText("dialog")).includes(cleared.reason));
+  await check("cleared");
+  await p.keyboard.press("Escape");
   await goto("trades/finder");
   await p.click("[data-do=target]");
   await p.fill("#target", player.name);
