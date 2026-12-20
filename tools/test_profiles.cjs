@@ -130,7 +130,12 @@ async function journey(browser, width, theme, league) {
     await inspect('smith-curve');
     await tab('projection');
     const projection = await inspect('projection');
-    assert(projection.includes('89.5%') && projection.includes('+67.58'));
+    // The age refit also moves other receivers. Compare the profile with the class export.
+    const { columns, rows } = read('nfl-prospect-model/classes-' + league);
+    const row = rows.find((r) => r[columns.indexOf('id')] === 'b2027-wr-jeremiahsmith');
+    const gain = row[columns.indexOf('projected')] - row[columns.indexOf('base')];
+    assert(projection.includes((100 * row[columns.indexOf('hit')]).toFixed(1) + '%'));
+    assert(projection.includes('+' + gain.toFixed(2)));
     await tab('comps');
     await clickComp();
     await tab('overview');
