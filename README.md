@@ -81,7 +81,7 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 
 | View | Data loaded as needed |
 | --- | --- |
-| Desk | One league's MaxPF summary, Redux values and insights. The watchlist uses price gaps, no listed status and at least $37 of model value. Buys also require one gross lineup point. This is a display filter. |
+| Desk | One league's MaxPF summary, Redux values and insights. The watchlist uses price gaps, no listed status and at least $37 of model value. A player to check must add at least one gross lineup point. This is a display filter. |
 | Players | The same files, including the RB cautions and up to four prior KTC quotes. Current model estimates include the years-six-and-later adjustment. |
 | Trades | Shared Redux lineup and market calculations. Finder adds the one-for-one comparisons. Completed trades load a separate research export. |
 | Draft | Both years of picks and values. The selected league's board supplies public 2027 rankings. The pick scenario assumes earlier selections follow consensus. |
@@ -111,7 +111,7 @@ python3 -I tools/copy_redux.py "$HUB"
 )
 ```
 
-The full check compares the embedded prices, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for the three browser checks above. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
+The full check compares the embedded prices, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for browser checks. Also run `node tools/test_review.cjs` for history, full-tool links, archived deals, mobile tables and navigation hit tests. Set `DESK_THEME=light` for the second pass of `node tools/test_desk.cjs`. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
 
 ### Trades that happened
 
@@ -127,9 +127,9 @@ Each side receives the listed assets. The signed margin is the first side's simu
 
 ## Desk research leads
 
-Insights loads the compact `dynasty/research-{sf,1qb}.json` export. The close calls come from the lifetime comparisons. The position chart uses the default scoring and KTC rows from Position prices. The three completed-trade categories have the largest absolute first-season margins among categories with deals. The copy check verifies these summaries against the full studies.
+Insights loads the compact `dynasty/research-{sf,1qb}.json` export. The close calls come from the lifetime comparisons. The position chart uses the default scoring and KTC rows from Position prices. The completed-trade summary covers consolidation, standings and picks for players when sample sizes permit. It weights seasons equally, then leagues and trades. It shows the simple average when the sign reverses and isolates draft-ready picks. The copy check verifies these summaries against the full studies.
 
-For your team uses the selected league’s paired weekly Redux values and MaxPF summary. Matching players and picks come from the source export. A projected gap is model career dollars minus the mean for qualifying rivals within 5% of the KTC quote. These are current price comparisons. The older historical lead is never added to a forecast. For receivers, the example considers available price matches improving both the first season and the five-year lineup, then shows the best five-year result for the other side. It is an illustration, never an accepted offer. If the roster dates diverge, hide the personal rows until the next matching copy. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
+For your team uses the selected league’s paired weekly Redux values and MaxPF summary. Matching players and picks come from the source export. A projected gap is model career dollars minus the mean for qualifying rivals within 5% of the KTC quote. These are current price comparisons. The older historical lead is never added to a forecast. A straight swap example requires a player with no listed status, gains for both five-year lineups, a nonnegative model dollar change for Colin and at least 97% of the adjusted KTC price sent. It is an illustration, never an accepted offer. If the roster dates diverge, hide the personal rows until the next matching copy. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
 
 MaxPF `4756628` follows the lifetime plan committed at `62da855`. Each purchase is matched within 5% on a dated DynastyProcess board. Count replay prizes through 2025 and use the August 2026 market quote for remaining value. Discount both 8% per year to purchase and subtract each side’s own cost. The dollar gap is the difference between these choices. A negative comparison need not imply losing the entire price. The research assumes zero trading costs. The offer calculator retains its separate allowance.
 

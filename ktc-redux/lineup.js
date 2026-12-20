@@ -1,4 +1,5 @@
 // Shared by the offline Desk exporter and the standalone Redux build.
+const HAIRCUT = 0.03; // Maximum quick-sale concession on adjusted KTC.
 const ktcNear = (x, y) => { x = Math.max(0, x); y = Math.max(0, y); return !(Math.round(10 * Math.min(100, Math.abs(x - y) / (x + y) * 100)) / 10 > 5); };
 function ktcCalc(one, two, top) {
   const T1 = one.reduce((a, b) => a + b, 0), T2 = two.reduce((a, b) => a + b, 0);

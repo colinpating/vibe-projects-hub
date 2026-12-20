@@ -8,6 +8,7 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
 const read = (p) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', p), 'utf8'));
 const failures = [],
   shots = process.env.DESK_SHOTS;
+const theme = process.env.DESK_THEME || 'dark';
 const views = [
   'desk',
   'players',
@@ -81,7 +82,7 @@ async function run() {
           rookies = read('nfl-prospect-model/board-' + key + '.json').rankings;
         const loads = [];
         p.on('request', (r) => loads.push(r.url()));
-        await p.goto(base + 'dynasty/?league=' + key + '&theme=dark#desk');
+        await p.goto(base + 'dynasty/?league=' + key + '&theme=' + theme + '#desk');
         await p.waitForSelector('.home');
         if (process.env.AXE_PATH) await p.addScriptTag({ path: process.env.AXE_PATH });
         assert(
@@ -151,9 +152,25 @@ async function run() {
           }
           if (view === 'trades') {
             if (key === 'sf') assert.match(await p.innerText('.calc'), /497[\s\S]*−9\.3[\s\S]*\+8\.7/);
+            assert.match(await p.innerText('.partner'), /Example trade/);
+            assert(await p.locator('#partner').evaluate(e => e.offsetWidth > 260));
             await tap('[data-do^=remove]');
+            assert.doesNotMatch(await p.innerText('.partner'), /Example trade/);
             await tap('[data-do^=add]');
+            await audit('open Add picker');
+            const duplicates = prices.assets.filter(a => a.o === prices.me && a.season === 2028 && a.x === '3.08');
+            if (duplicates.length > 1) {
+              await p.fill('#picksearch', '2028 3.08');
+              assert.equal(await p.locator('.option').count(), duplicates.length);
+              for (const x of duplicates) {
+                await p.fill('#picksearch', prices.teams[x.frm]);
+                const matches = await p.locator('.option').allInnerTexts();
+                assert(matches.some(t => t.includes('2028 3.08*') && t.includes(prices.teams[x.frm])));
+              }
+              await p.fill('#picksearch', '2028 3.08');
+            }
             await tap('.option');
+            if (duplicates.length > 1) assert((await p.innerText('.calc')).includes('2028 3.08*'));
             await tap('[data-do=clear]');
             assert.equal(await p.locator('#prices').count(), 0);
             await tap('[data-do=example]');
@@ -167,6 +184,9 @@ async function run() {
                 return (
                   Math.abs(c.mine - r.mine) > 0.00501 ||
                   Math.abs(c.theirs - r.other) > 0.00501 ||
+                  c.ktc.t1 < r.floor ||
+                  Math.abs(c.ownSeasons[0] - r.first[0]) > 0.00501 ||
+                  Math.abs(c.otherSeasons[0] - r.first[1]) > 0.00501 ||
                   c.ktc.t1 !== r.get ||
                   c.ktc.t2 !== r.give ||
                   Math.round(c.ktc.t2 * (1 - data.haircut)) !== r.floor
@@ -203,6 +223,9 @@ async function run() {
               const slot = (rights[i].round - 1) * 12 + Math.round(rights[i].exp);
               const best = rookies.filter((r) => r.cons >= slot).sort((a, b) => b.value - a.value)[0];
               assert((await p.innerText('.preview')).includes(best.n));
+              const unranked = rookies.filter(r => r.cons == null).sort((a,b)=>b.value-a.value)[0];
+              const third = rookies.filter(r => r.cons >= slot).sort((a,b)=>b.value-a.value)[2];
+              if (unranked?.value > (third?.value || 0)) assert((await p.innerText('main')).includes(unranked.n));
             }
           }
           if (view === 'draft/rookies') {
@@ -273,7 +296,7 @@ async function run() {
         await p.reload();
         await p.waitForSelector('.lead');
         assert.equal(await p.inputValue('#league'), key === 'sf' ? '1qb' : 'sf');
-        assert.equal(await p.getAttribute('html', 'data-theme'), 'light');
+        assert.equal(await p.getAttribute('html', 'data-theme'), theme === 'dark' ? 'light' : 'dark');
         console.log(key, width, 'all sections and prices checked');
       }
       await p.route('**/desk-sf.json', async (r) =>

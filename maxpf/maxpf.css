@@ -330,6 +330,10 @@ details.pk[open] summary .pk-head::after {
   color: var(--marigold);
   font-weight: 600;
 }
+.tank summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
 .tank .yourline {
   margin-top: 4px;
 }

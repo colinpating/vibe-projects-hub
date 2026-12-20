@@ -46,7 +46,7 @@ async function load(k, section, view) {
     if (research.league !== k) throw Error('Research format mismatch');
     return { ...roster, research, ui };
   }
-  if (section === 'trades' && view === 'history') return { study: await tab('dynasty', 'trades') };
+  if (section === 'trades' && view === 'history') return { study: await tab('dynasty', 'trades'), ui: await import('./history.mjs') };
   const [v, c, s, board, deals, latest] = await Promise.all([
     market('values'),
     market('insights'),
@@ -80,7 +80,7 @@ async function load(k, section, view) {
   model.assets = v.assets.map((p, id) => ({
     ...p,
     id,
-    value: p.t ? Math.round(add(p.t, (x) => x) * 3700) / 100 : null,
+    value: p.t ? Math.round((add(p.t, (x) => x) + (p.extra || 0)) * 3700) / 100 : null,
     flag: c.rbFlags[p.n],
   }));
   const fresh = s && !s.failed && s.league === k && s.owner === v.me && s.season + 1 === c.years[0];
@@ -145,7 +145,7 @@ const fmt = (x) => (x == null ? '—' : num(x)),
   gap = (x) => (x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + num(Math.abs(x))),
   name = (o) => esc(data.teams[o]),
   mine = () => assets.filter((p) => p.o === me),
-  label = (p) => (p.p === 'PICK' ? p.season + ' ' + p.x : esc(p.n)),
+  label = (p) => (p.p === 'PICK' ? p.season + ' ' + p.x + (p.fixed ? '' : '*') : esc(p.n)),
   blurb = (p) =>
     p.p === 'PICK'
       ? name(p.frm)
@@ -258,8 +258,10 @@ function example() {
   const parts = names.map((n) => assets.find((p) => p.n === n));
   if (parts[0]?.o === me && parts[1]?.o === me && parts[2] && parts[2].o !== me) loadDeal(names);
   else if (data.roles) partner = assets.find((p) => p.o !== me).o;
+  state.example = selected.size > 0;
 }
 function loadDeal(names) {
+  state.example = false;
   const all = names.map((n) => assets.find((p) => p.n === n));
   partner = all.find((p) => p.o !== me)?.o ?? partner;
   selected = new Set(all.map((a) => a.id));
@@ -329,13 +331,16 @@ function fitNote(p) {
   const owned = p.o === me;
   const caution =
     owned && p.p === data.roles[5][0][0].slice(0, 2)
-      ? ' This is your top need. Check the replacement before selling.'
+      ? ' This is your top five-year need. Check the replacement before selling.'
       : '';
   return hint(
     (owned ? 'Removing this asset' : 'Adding this asset') +
       ' changes your 2027–31 lineup by ' +
       sign(rosterImpact(p), 2) +
       ' points before the return.' +
+      (owned && p.p === 'QB' && data.lineup.QB && office.league === 'sf'
+        ? ' Keep two starters and check bye weeks. Removing him alone changes 2027 by ' +
+          sign(teamValue(data, mine().filter(x => x !== p), 0) - teamValue(data, mine(), 0), 2) + ' points.' : '') +
       caution,
   );
 }
@@ -376,8 +381,8 @@ function desk() {
         pos(p.p) +
         esc(p.n) +
         '</span><span>' +
-        gap(p.gap) +
-        ' KTC</span></button>';
+        num(p.k) + ' KTC<small>' + num(Math.abs(p.gap)) +
+        (p.gap < 0 ? ' below' : ' above') + ' usual</small></span></button>';
   const marks = (kind) =>
     '<div class="flagline"><span>' +
     flagText({ flag: kind }) +
@@ -409,18 +414,15 @@ function desk() {
       ? head('Offseason watchlist') +
         hint('Waiting for matching prices. ' + link('players', 'Browse dated values'))
       : head('Offseason watchlist', link('trades/finder', 'Trade finder')) +
-        '<button class="move" data-do="needs"><b>Top need</b><span>' +
-        pos(need[0].slice(0, 2)) +
-        roles[need[0]] +
-        '</span><span>' +
-        sign(need[1], 2) +
-        ' pts</span></button>' +
-        anytime('Buy', buy) +
-        anytime('Sell', sell) +
+        '<button class="move" data-do="needs"><b>Need</b><span>2027 ' +
+        data.roles[1][0][0].slice(0, 2) + ' / 2027–31 ' + need[0].slice(0,2) +
+        '</span><span>' + sign(need[1], 2) + ' pts<small>5 years</small></span></button>' +
+        anytime('Check', buy) +
+        anytime('Shop', sell) +
         hint(
-          (sell && sell.p === need[0].slice(0, 2)
-            ? 'KTC gaps. Replace the ' + sell.p + ' if you sell. '
-            : 'KTC gaps only. Check roster fit. ') +
+          (sell?.p === 'QB' && need[0].startsWith('QB')
+            ? 'Shop only with QB cover. Recheck 2027. '
+            : 'Quotes only. Check both lineups. ') +
             action('How it works', 'method', 'text') +
             '<span class="desk-extra">Top need shows the extra lineup points a league median starter would add over five seasons, before trade costs.</span>',
         )) +
@@ -480,7 +482,7 @@ function needs() {
 function method() {
   openSheet(
     'Reading the prices',
-    '<div class="prose"><h3>Model dollars</h3><p>These estimate the extra prizes a player could earn for an average roster. One payout point is $37. Prices discount five seasons at 8% a year and include an adjustment for later years. Your lineup fit can change the result. First pays $3,700, second $1,250 and third $500. The weekly high score pays $40 in the regular season only.</p><h3>KTC gap</h3><p>We compare KeepTradeCut (KTC) with the usual KTC price of veterans at the same model value. A minus sign means cheaper. A plus sign means pricier. Neither proves the market is wrong.</p><h3>RB flags</h3><p>These describe past forecast errors. We hide the early-round note when the usual KTC quote for a player’s model value is at least 20% above his market price. This is a display choice.</p><h3>Offseason watchlist</h3><p>Buy shows the largest discount that adds at least one lineup point over five seasons before trade costs. This cutoff is a browsing aid. Sell shows the largest premium on your roster. We only count players with at least $37 in value, a market quote and no listed injury or other status. For a quick sale, the calculator allows a 3% discount on the adjusted KTC price. That allowance is untested.</p><p>Top need tests adding a league median starter for 2027–31. The trade calculator checks the actual cost to each lineup.</p><p>Market ' +
+    '<div class="prose"><h3>Model dollars</h3><p>These estimate the extra prizes a player could earn for an average roster. One payout point is $37. Prices discount five seasons at 8% a year and include an adjustment for later years. Your lineup fit can change the result. First pays $3,700, second $1,250 and third $500. The weekly high score pays $40 in the regular season only.</p><h3>KTC gap</h3><p>We compare KeepTradeCut (KTC) with the usual KTC price of veterans at the same model value. A minus sign means cheaper. A plus sign means pricier. Neither proves the market is wrong.</p><h3>RB flags</h3><p>These describe past forecast errors. We hide the early-round note when the usual KTC quote for a player’s model value is at least 20% above his market price. This is a display choice.</p><h3>Offseason watchlist</h3><p>Check shows the largest discount that adds at least one lineup point over five seasons before trade costs. This cutoff is a browsing aid. Shop shows the largest premium on your roster. We only count players with at least $37 in value, a market quote and no listed injury or other status. For a quick sale, the calculator allows a 3% discount on the adjusted KTC price. That allowance is untested.</p><p>Top need tests adding a league median starter for 2027–31. The trade calculator checks the actual cost to each lineup.</p><p>Market ' +
       shortDate(data.market) +
       '. Rosters ' +
       shortDate(data.rosters) +
@@ -519,10 +521,10 @@ function playerSheet(p) {
       'market/rb_capital/RESULTS.md">Draft history</a></details></div>'
     : '';
   const context = pick
-    ? (p.frm === me ? 'Your own pick. ' : 'Acquired from ' + name(p.frm) + '. ') +
+    ? 'Originally ' + name(p.frm) + '. ' +
       (p.fixed
         ? 'The slot is fixed.'
-        : 'Projected slot ' + p.x + ' with a range of ' + p.lo + ' to ' + p.hi + '.')
+        : 'Projected slot ' + p.x + ' with a central 80% range of ' + p.lo + ' to ' + p.hi + '.')
     : blurb(p) + '<br>Rostered by ' + name(p.o);
   const history = pick
     ? ''
@@ -572,6 +574,7 @@ function playerSheet(p) {
               ' for veterans with this model value.'
             : 'At the typical market price.',
       ) +
+      (p.extra != null ? hint('Price includes $' + num(p.extra * 37) + ' for 2032. The lineup and chart stop in 2031.') : '') +
       fitNote(p) +
       (p.t ? career(p) : hint('Too little playing time to price this player.')) +
       history +
@@ -713,7 +716,7 @@ function trade() {
       ['finder', 'Trade finder'],
       ['history', 'Trades that happened'],
     ]) +
-    (sub === 'finder' ? finder() : sub === 'history' ? completed() : calc())
+    (sub === 'finder' ? finder() : sub === 'history' ? data.ui.completed() : calc())
   );
 }
 function calc() {
@@ -737,7 +740,7 @@ function calc() {
             pos(p.p) +
             label(p) +
             '</span><span><small>' +
-            (p.p === 'PICK' ? name(p.frm) : p.nfl + ' / ' + (p.age?.toFixed(1) ?? '—')) +
+            (p.p === 'PICK' ? name(p.frm) : esc(blurb(p))) +
             '</small><b>' +
             price(p.value) +
             '</b></span></button>',
@@ -767,7 +770,8 @@ function calc() {
       )
     : hint('No market comparison for this package.');
   return (
-    '<div class="twocol calc"><div><div class="partner"><label for="partner">Trade with</label>' +
+    '<div class="twocol calc"><div><div class="partner"><label for="partner">' +
+    (state.example ? 'Example trade / ' : '') + 'Trade with</label>' +
     select(
       'partner',
       'Trade partner',
@@ -780,6 +784,8 @@ function calc() {
     side('Send', left, me, g) +
     side('Receive', right, partner, r) +
     '</div>' +
+    ([...left, ...right].some(p => p.s) ? hint(statusNote()) : '') +
+    ([...left, ...right].some(p => p.extra != null) ? hint('Prices include 2032 for 2028 picks. Charts and lineup stop in 2031.') : '') +
     '<div class="verdict ' +
     (valid && priced ? (amount < 0 ? 'down' : amount > 0 ? 'up' : '') : '') +
     '">' +
@@ -794,6 +800,7 @@ function calc() {
               dif(gain, Math.abs(gain) < 1 ? 2 : 1),
               dif(theirs, Math.abs(theirs) < 1 ? 2 : 1),
             ]),
+            row(['2027 alone', dif(ownSeasons[0], 2), dif(otherSeasons[0], 2)]),
             row(['Adjusted KTC received', fmt(ktc?.t1), fmt(ktc?.t2)]),
           ],
         ) + market
@@ -823,7 +830,7 @@ function addSheet(o) {
 }
 function addOptions(o, q) {
   const pool = assets.filter(
-    (p) => p.o === o && !selected.has(p.id) && normalized(p.n + ' ' + (p.x ?? '')).includes(normalized(q)),
+    (p) => p.o === o && !selected.has(p.id) && normalized(p.n + ' ' + (p.x ? p.season + ' ' + p.x + ' ' + data.teams[p.frm] : '')).includes(normalized(q)),
   );
   $('#options').innerHTML =
     pool
@@ -843,13 +850,16 @@ function addOptions(o, q) {
       )
       .join('') || hint('No matching assets.');
 }
+function statusNote() {
+  return 'Status on ' + shortDate(data.rosters) + '. Recheck availability for 2027.';
+}
 function finder() {
   if (!data.comparable)
     return hint('Check both rosters before pricing a deal. ' + link('trades', 'Use the dated calculator'));
   const list = data.finder
     .filter(
       (r) =>
-        (!state.both || (r.other > 0 && r.mine > 0)) && (state.tradePos === 'All' || state.tradePos === r.pos),
+        r.get >= r.floor && (!state.both || (r.other > 0 && r.mine > 0)) && (state.tradePos === 'All' || state.tradePos === r.pos),
     )
     .sort((a, b) => b.mine - a.mine);
   return (
@@ -860,28 +870,27 @@ function finder() {
     '> Both lineups improve</label></div>' +
     hint(
       list.length +
-        ' of ' +
+        ' shown of ' +
         data.finder.length +
-        ' one-for-one swaps near market price. Allow 3% for a quick sale. Small gains can vanish with a single lineup change.',
+        ' swaps within your 3% limit. Totals are discounted 2027–31 lineup points with four backups at 25%. ' + statusNote(),
     ) +
     table(
-      ['Send / receive', 'Your pts', 'Their pts'],
+      ['Send / receive', 'Your total<small>2027</small>', 'Their total<small>2027</small>'],
       batch(list, 6).map((r) =>
         row([
           action(
             '<small>Send ' +
-              esc(r.send) +
+              esc(r.send) + (r.status[0] ? ' (' + esc(r.status[0]) + ')' : '') +
               '</small>' +
               pos(r.pos) +
-              esc(r.receive) +
+              esc(r.receive) + (r.status[1] ? ' (' + esc(r.status[1]) + ')' : '') +
               '<small>' +
-              esc(r.partner) +
-              '</small>',
+              esc(r.partner) + '</small>' +
+              (Math.abs(r.mine) < .1 ? '<small>Near tie. Verify the 2027 role.</small>' : ''),
             'deal:' + data.finder.indexOf(r),
             'deal',
           ),
-          dif(r.mine, 2),
-          dif(r.other, 2),
+          ...[r.mine, r.other].map((v,i) => dif(v, 2) + '<small>' + sign(r.first[i], 2) + '</small>'),
         ]),
       ),
       'deals',
@@ -904,7 +913,7 @@ const categories = {
   younger: ['Younger', 'Older', 'Players only. The average ages differ by at least three years.'],
   qb: ['Got a QB', 'No QB', 'Only one side received a quarterback in a superflex league.'],
   te: [
-    'Got a TE',
+    'Got a TE (premium only)',
     'No TE',
     'Only one side received a tight end. These are TE premium trades, even when viewing 1QB.',
   ],
@@ -920,145 +929,13 @@ const categories = {
     'Only one side got a player whose DynastyProcess price fell at least 20% in 30 days. He had to start in the top 180.',
   ],
   disagree: [
-    'Model favorite',
-    'Market favorite',
-    'The first-season model and market prices favored opposite packages.',
+    'First-season forecast',
+    'Historical market',
+    'The first-season forecast disagreed with historical DynastyProcess prices (KTC fallback).',
   ],
 };
 const signedCash = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + val(Math.abs(x), 1);
 const range = (arr) => arr.map(signedCash).join(' to ');
-function completed() {
-  const list = Object.entries(data.study.types).filter(([, r]) => r.n);
-  return (
-    head('Payouts in the first full season', 'Unconfirmed') +
-    hint(
-      'We replayed trades from ' +
-        num(data.study.availability.pairedHistories) +
-        ' league histories under your rules. A plus means the first side earned more prize money. A future pick counts as $0 until its rookie enters the NFL. This table excludes later seasons and resale. ' +
-        link('insights', 'See lifetime comparisons.'),
-    ) +
-    table(
-      ['Trade', 'Deals', 'Extra payout', '95% range'],
-      list.map(([k, r]) =>
-        row([
-          action(categories[k][0] + '<small>vs ' + categories[k][1] + '</small>', 'study:' + k, 'text study'),
-          r.n,
-          signedCash(r.margin),
-          range(r.season95),
-        ]),
-      ),
-      'results',
-    ) +
-    hint(
-      'Extra payout is the average difference per trade. The range shows how it varied when we resampled seasons. Tap a trade type for both payouts. A trade can count in several rows.',
-    ) +
-    head('Anonymous deals', data.study.examples.length + ' examples') +
-    data.study.examples
-      .map((x, j) =>
-        action(
-          '<span>' +
-            esc(x.label) +
-            '<small>' +
-            esc(x.teamA.received.join(' + ')) +
-            ' for ' +
-            esc(x.teamB.received.join(' + ')) +
-            '</small></span>View deal',
-          'sample:' + j,
-          'option text',
-        ),
-      )
-      .join('')
-  );
-}
-function studySheet(k) {
-  const r = data.study.types[k],
-    [a, b, why] = categories[k];
-  const pair = (name, s) => row([name, usdSigned(s.sideA), usdSigned(s.sideB)]);
-  openSheet(
-    a + ' vs ' + b,
-    hint(
-      'Provisional. ' +
-        why +
-        ' ' +
-        num(r.n) +
-        ' trades across ' +
-        r.histories +
-        ' league histories.' +
-        (r.small ? ' Small sample.' : ''),
-    ) +
-      table(
-        ['First full season', a, b],
-        [
-          pair('Forecast', r.sides.first),
-          pair('Replay payout', r.sides.real),
-          row(['Extra payout', signedCash(r.margin), signedCash(-r.margin)]),
-        ],
-      ) +
-      hint(
-        'First side win rate was ' +
-          val(r.winPct, 1) +
-          '%, counting ties as half. Dollars estimate extra prizes from the assets under your rules. They exclude trading costs and later deals.',
-      ) +
-      table(
-        ['95% ranges', 'First side’s extra payout'],
-        [
-          ['Season', r.season95],
-          ['League', r.league95],
-          ['Player', r.player95],
-        ].map(([t, x]) => row([t, range(x)])),
-      ) +
-      hint(
-        'We weight seasons equally, then leagues within each season. Ranges vary one group at a time. Sparse samples can look more certain because some draws omit a season and are excluded.',
-      ) +
-      (k === 'picks' && r.entered?.n
-        ? hint(
-            'If all picks were entering the NFL by that season, the extra payout was ' +
-              signedCash(r.entered.margin) +
-              ' across ' +
-              r.entered.n +
-              ' trades. The 95% season range was ' +
-              range(r.entered.season95) +
-              '.',
-          )
-        : '') +
-      hint(
-        'A future pick pays zero before entry. One season cannot settle a rebuild. Different players, prices and team goals could reverse the result. Study updated ' +
-          shortDate(data.study.asOf) +
-          '.',
-      ),
-  );
-}
-const usdSigned = (x) => (x < 0 ? '−' : '') + '$' + val(Math.abs(x), 1);
-function sampleSheet(j) {
-  const x = data.study.examples[j],
-    a = x.teamA,
-    b = x.teamB;
-  openSheet(
-    esc(x.label),
-    hint('Provisional. ' + esc(data.study.types[x.type].label) + '.') +
-      '<div class="prose"><p><b>A received</b> ' +
-      esc(a.received.join(' + ')) +
-      '</p><p><b>B received</b> ' +
-      esc(b.received.join(' + ')) +
-      '</p></div>' +
-      table(
-        ['First full season', 'Side A', 'Side B'],
-        [
-          row(['Market share', a.marketSharePct + '%', b.marketSharePct + '%']),
-          row(['Forecast', usdSigned(a.first), usdSigned(b.first)]),
-          row(['Replay', usdSigned(a.real), usdSigned(b.real)]),
-          row(['Replay margin', signedCash(a.real - b.real), signedCash(b.real - a.real)]),
-        ],
-      ) +
-      hint(
-        'Approximate margins from rounded figures. These are replayed prizes for the assets, before trading costs. Future picks can contribute nothing in year one.',
-      ) +
-      '<div class="section">' +
-      action('See the whole category', 'study:' + x.type, 'text') +
-      '</div>',
-  );
-}
-
 function draft() {
   const selectYear =
     '<div class="filters year">' +
@@ -1132,7 +1009,7 @@ function draft() {
         tiers.map((t) => row([t.n.slice(5), val(t.t5, 1), num(t.k), gap(t.gap)])),
       ) +
       hint(
-        'A range covers several slots. Individual picks use the original team’s projection. ' +
+        'Five seasons per pick, including 2032 for 2028 picks. Discounted 8% a year to 2027. ' +
           action('Read the gap', 'method', 'text'),
       )
     );
@@ -1158,7 +1035,7 @@ function draft() {
         .concat([row([my.length + ' picks', 'Total', usd(add(my, (p) => p.value)), ''])]),
       'picks',
     ) +
-    hint('* Projected slot. Tap for the range. Totals use unrounded prices.') +
+    hint('* Projected slot. Tap for the central 80% range. Five seasons per pick, discounted to 2027.') +
     (state.yr === 2027 && my.length ? shortlist(my) : hint(link('draft/rookies', 'See the 2027 rookie board')))
   );
 }
@@ -1167,6 +1044,7 @@ function draft() {
 function shortlist(my) {
   const target = my.find((p) => p.id === state.mockPick) || my[0];
   const slot = (target.rd - 1) * data.teams.length + Number(target.x.split('.')[1]);
+  const unranked = data.rook.filter(p => p.cons == null).sort((a,b) => b.value - a.value)[0];
   const available = data.rook
     .filter((p) => p.cons >= slot)
     .sort((a, b) => b.value - a.value)
@@ -1182,7 +1060,7 @@ function shortlist(my) {
       ) + link('draft/rookies', 'All rankings'),
     ) +
     hint(
-      'Top values left if earlier picks follow ' +
+      'Best among ranked players if earlier picks follow ' +
         shortDate(data.consensus) +
         ' consensus. Ranks are consensus, not availability odds.',
     ) +
@@ -1197,7 +1075,9 @@ function shortlist(my) {
         ]),
       ),
       'preview',
-    )
+    ) + (unranked && unranked.value > (available[2]?.value || 0)
+      ? hint('No mock rank. Check if ' + action(esc(unranked.n), 'rookie:' + data.rook.indexOf(unranked), 'text') +
+          ' (' + price(unranked.value) + ') is still available.') : '')
   );
 }
 
@@ -1304,106 +1184,8 @@ function teamSheet(o) {
 }
 const lifeCash = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(Math.abs(x) < 1 ? 2 : 0);
 const lifeRange = (xs) => xs.map(lifeCash).join(' to ');
-function lifeSample(x) {
-  const subject = x.id === 'G' ? 'pick slots' : 'player prices';
-  return (
-    num(x.n) + ' ' + subject + ' from ' + esc(x.month) + ' boards, ' + x.start + '–' + String(x.end).slice(2)
-  );
-}
 function insights() {
-  if (data.priceStudy) return title('Position prices') + '<div id="prices"></div>';
-  const { leads, asof } = data.research;
-  const card = (x, i) =>
-    `<article class="lead">
-      <h3>${esc(x.title)}</h3>
-      <p><b>${lifeCash(x.net)} per purchase</b> · 95% range ${lifeRange(x.season)}</p>
-      <p>Prize gap after cost ${lifeCash(x.real)} · Future value gap ${lifeCash(x.terminal)}</p>
-      <p><b>Contending?</b> ${esc(x.now)}</p>
-      <p><b>Rebuilding?</b> ${esc(x.later)}</p>
-      <p>${esc(x.caution)}</p>
-      <div><small>${lifeSample(x)}</small>${action('Evidence', 'lead:' + i, 'text')}</div>
-    </article>`;
-  return (
-    title('Insights', asof) +
-    data.ui.roster() +
-    head('Leads we’re testing', 'Provisional') +
-    hint(
-      'Prices within 5%. Prizes through 2025 plus August 2026 resale, discounted 8% yearly. Ranges vary by year. Recheck Jan 31, 2027.',
-    ) +
-    '<div class="leads">' +
-    leads.map(card).join('') +
-    '</div>' +
-    data.ui.summaries(data.research)
-  );
-}
-function leadSheet(x) {
-  const years = 2026 - x.start;
-  const prefix = x.id === 'G' ? 'pick' : 'player';
-  const evidence = x.context.map((s) => '<p>' + esc(s) + '</p>').join('');
-  const cost = (n) => '$' + n.toFixed(2);
-  openSheet(
-    'Lifetime comparison',
-    '<div class="prose"><h3>' +
-      esc(x.title) +
-      '</h3><p>' +
-      esc(x.why) +
-      '</p><p>Not confirmed yet. Recheck Jan 31, 2027 with 2026 results.' +
-      '</p></div>' +
-      hint(
-        lifeSample(x) +
-          '. We averaged the alternatives for each ' +
-          prefix +
-          ', then weighted each year equally. Prices came from DynastyProcess. We observed one to ' +
-          years +
-          ' NFL seasons per purchase.',
-      ) +
-      table(
-        ['Per purchase', 'This group', 'Alternative'],
-        [
-          row(['Price', cost(x.costa), cost(x.costb)]),
-          row(['Prizes through 2025', cost(x.grossa * x.sharea), cost(x.grossb * x.shareb)]),
-          row(['Value left', cost(x.grossa * (1 - x.sharea)), cost(x.grossb * (1 - x.shareb))]),
-          row(['Lifetime total', cost(x.grossa), cost(x.grossb)]),
-          row(['Return per $100 paid', usd(x.pera), usd(x.perb)]),
-        ],
-      ) +
-      hint(
-        'Each $100 return scales each purchase before averaging. The dollar comparison deducts each side’s price. A small purchase can have a large percentage return.',
-      ) +
-      table(
-        ['Difference', lifeCash(x.net)],
-        [
-          row(['Prizes less price', lifeCash(x.real)]),
-          row(['Future value gap', lifeCash(x.terminal)]),
-          row(['95% range by year', lifeRange(x.season)]),
-          row(['95% range by player', lifeRange(x.player)]),
-          row(['Years with a gain', x.positive + ' of ' + x.years]),
-        ],
-      ) +
-      hint(
-        'We replayed the NFL results under your league’s rules. The last price is a market estimate, not a sale. Players off the board count as $0. All years use the same exit date.',
-      ) +
-      hint(
-        'Without the market price for the remaining years, the 95% range by year was ' +
-          lifeRange(x.cashRange) +
-          '. Removing the three players who most favored the result left a lifetime gap of ' +
-          lifeCash(x.trim) +
-          '.',
-      ) +
-      head('Related evidence') +
-      '<div class="prose">' +
-      evidence +
-      '</div>' +
-      hint(
-        link('insights/positions', 'Position prices') +
-          ' · ' +
-          link('trades/history', 'Trades that happened'),
-      ) +
-      hint(
-        esc(x.grade) +
-          '. These seasons also informed earlier research. The other studies provide context and share some of the same results. Check again Jan 31, 2027 and withdraw if the result reverses.',
-      ),
-  );
+  return data.priceStudy ? title('Position prices') + '<div id="prices"></div>' : data.ui.insights();
 }
 function fullLink(dest, label) {
   return '<a href="' + office.link(dest) + '">' + label + '</a>';
@@ -1412,7 +1194,7 @@ function render(top = false) {
   plots.clear();
   const more = {
     players: ['trades', 'Full Redux tables'],
-    trades: ['trades', 'Open KTC Redux'],
+    trades: ['trades', 'Open separate Redux calculator'],
     draft: ['prospects', 'Full prospect dashboard'],
     league: ['season', 'Full MaxPF simulation'],
   }[page];
@@ -1505,6 +1287,7 @@ document.addEventListener('change', (e) => {
   }
   if (el.id === 'projected') state.mockPick = Number(el.value);
   else if (el.id === 'partner') {
+    state.example = false;
     partner = +el.value;
     selected = new Set([...selected].filter((id) => assets[id].o === me));
   } else if (el.id === 'both') {
@@ -1539,13 +1322,14 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   const [k, v] = el.dataset.do.split(':'),
     id = +v;
+  if (['remove', 'clear', 'include', 'against', 'offer'].includes(k)) state.example = false;
   switch (k) {
     case 'retry':
       return route();
     case 'study':
-      return studySheet(v);
+      return data.ui.studySheet(v);
     case 'sample':
-      return sampleSheet(id);
+      return data.ui.sampleSheet(id);
     case 'close':
       return sheet.close();
     case 'needs':
@@ -1625,7 +1409,7 @@ document.addEventListener('click', (e) => {
     case 'fit':
       return data.ui.fit(v);
     case 'lead':
-      return leadSheet(data.research.leads[id]);
+      return data.ui.leadSheet(data.research.leads[id]);
     default:
       return;
   }
@@ -1633,14 +1417,15 @@ document.addEventListener('click', (e) => {
   const same = [...body.querySelectorAll('[data-do]')].find((b) => b.dataset.do === el.dataset.do);
   if (same && e.detail === 0) same.focus({ preventScroll: true });
 });
-window.addEventListener('hashchange', route);
-document.addEventListener('office-league', route);
-$('#theme').addEventListener('click', () => {
-  // Update full-tool links too when local storage is unavailable.
-  for (const a of document.querySelectorAll('main a[href*="theme="]')) {
-    const url = new URL(a.href);
-    url.searchParams.set('theme', document.documentElement.dataset.theme);
-    a.href = url;
-  }
-});
-route();
+// A browser traversal can fire popstate alone or both events.
+let routed;
+function navigate() {
+  if (location.href === routed) return;
+  routed = location.href;
+  route();
+}
+window.addEventListener('popstate', navigate);
+window.addEventListener('hashchange', navigate);
+document.addEventListener('office-league', navigate);
+$('#theme').addEventListener('click', () => { routed = location.href; });
+navigate();

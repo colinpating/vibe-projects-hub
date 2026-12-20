@@ -34,7 +34,8 @@ async function main() {
         const check = async (name, shot = false) => {
           assert(!/NaN|undefined|unavailable|Infinity/i.test(await p.innerText('main')), name);
           assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
-          assert.equal(await p.locator('#prices svg path').count(), 5);
+          assert.equal(await p.locator('#prices svg path').count(), 3);
+          assert(await p.locator('#prices line.t0[stroke-dasharray="4 3"]').count() > 0);
           if (shot && POS_SHOTS) {
             const height = await p.evaluate(() => Math.max(844, document.body.scrollHeight));
             await p.setViewportSize({ width, height });
@@ -86,6 +87,11 @@ async function main() {
             }
             await p.selectOption('#window', '1');
           }
+          await p.click('[data-key="PICK"]');
+          await range.press('Home');
+          assert.match(await range.getAttribute('aria-valuetext'), /Estimated.*0\/48 direct KTC picks/);
+          await range.press('End');
+          assert.match(await range.getAttribute('aria-valuetext'), /48\/48 direct KTC picks/);
           for (const x of ['TE', 'PICK', 'QB', 'RB', 'WR']) await p.click('[data-key="' + x + '"]');
           for (const x of ['TE6', 'QB12', 'RB12', 'WR24']) await p.click('[data-key="' + x + '"]');
           await p.locator('#relative input').press('Home');

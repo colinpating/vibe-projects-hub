@@ -258,7 +258,7 @@ html {
   [data-office] nav a,
   [data-office] nav a:last-child {
     display: flex;
-    flex: 0;
+    flex: 0 0 auto;
     border: 0;
     border-bottom: 3px solid transparent;
     font-size: 15px;

@@ -82,7 +82,7 @@ async function fits(page) {
                   vals[4] !== d3.format('$,.0f')(3700 * r.price) ||
                   (year === 2026 &&
                     v != null &&
-                    !node.querySelector('.mp-current')?.textContent.includes(v.toFixed(1) + ' pts'))
+                    !node.querySelector('.mp-current')?.textContent.includes(v.toFixed(1) + ' pts, ' + d3.format('$,.0f')(v * 37)))
                 )
                   wrong.push(r.name);
               }

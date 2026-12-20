@@ -146,6 +146,26 @@ for key, lid in IDS.items():
     assert not any(k.endswith("_error") for d in (lg, lg["now"], lg["next"]) for k in d)
     assert "unavailable" not in str(lg["notes"]) + lg["next"]["note"]
     assert lg["next"]["tank"]["ktc_asof"] == redux["built"]
+    assert lg["board_unit"] == "payout37"
+    tank = lg["next"]["tank"]
+    assert tank["basis"] == "five-season-all-prizes" and tank["valued"]
+    def pick_price(row):
+        assert set(row["awards"]) == {"place1", "place2", "place3", "weekly"}
+        assert abs(sum(row["awards"].values()) - row["prizes"]) < .001
+        value = 0
+        for identity, counts in row["slots"].items():
+            start = (int(identity.split("-")[0]) - 1) * len(names)
+            assert len(counts) == len(names) and sum(counts) == config["sims"]
+            value += sum(tank["curve"][start+i]*n for i,n in enumerate(counts)) / sum(counts)
+        return value
+    kept = pick_price(tank["base"])
+    assert abs(kept - tank["base"]["pick_value"]) < .00501
+    for scenario in tank["ladder"] + tank["rows"]:
+        change = pick_price(scenario) - kept
+        cost = (tank["base"]["prizes"] - scenario["prizes"]) / 37
+        assert abs(change - scenario["gain"]) < .00501
+        assert abs(change * 37 - scenario["gain_cash"]) < .0001
+        assert abs(change - cost - scenario["net"]) < .00501
     season = chunk("maxpf/data/desk", key, 10000)
     assert not season["failed"] and season["run"] == latest["generated"]
     assert season["owner"] == lg["me"] and season["sims"] == config["sims"]
@@ -168,7 +188,7 @@ for key, lid in IDS.items():
     prices=chunk("ktc-redux/values",key,100000)
     assert prices["teams"]==names and prices["run"]==season["run"] and prices["lineup"]==model["lineup"]
     for item,p in zip(prices["assets"], model["players"],strict=True):
-        assert {k:v for k,v in item.items() if k!="history"}=={k:v for k,v in p.items() if k in ("n","p","o","nfl","age","s","t","k","gap","season","rd","frm","x","lo","hi")}
+        assert {k:v for k,v in item.items() if k!="history"}=={k:v for k,v in p.items() if k in ("n","p","o","nfl","age","s","t","extra","k","gap","season","rd","frm","x","lo","hi")}
         if p["p"]!="PICK":
             assert len(item["history"])==len(prices["history"])
     cards = chunk("ktc-redux/insights", key, 12000)
@@ -189,7 +209,7 @@ for key, lid in IDS.items():
         assert {k:v for k,v in needs["blends"].items() if k in drafted} == display[key]["blends"]
     for r in model["players"]:
         if r.get("src") == "blend":
-            assert needs["blends"][f"{r['cls']}-{r['pick']}"] == r["t5"]
+            assert needs["blends"][f"{r['cls']}-{r['pick']}"] == round(sum(r["t"]), 2)
     for name, flag in needs["rbFlags"].items():
         player, = [p for p in model["players"] if p["n"] == name and p["p"] == "RB"]
         assert flag in ("low", "high")
@@ -201,6 +221,7 @@ for key, lid in IDS.items():
     assert cards["trade"] == next(iter(trades["comparisons"]), None)
     assert cards["tiers"] == [{k: r[k] for k in ("n", "k", "t5", "gap")} for r in model["ktc_picks"]]
     for swap in trades["comparisons"]:
+        assert swap["get"] >= swap["floor"] and len(swap["first"]) == 2
         assert swap["partner"] in names and swap["floor"] == math.floor(.5 + swap["give"] * (1-trades["haircut"]))
         assert all(math.isfinite(swap[k]) for k in ("mine", "other", "get"))
         for side, who in enumerate(("send", "receive")):

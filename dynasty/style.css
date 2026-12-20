@@ -324,7 +324,7 @@ small,
 .section h2,
 .title h1,
 .party,
-.option span,
+.option > span,
 .facts {
   color: var(--text);
 }
@@ -836,11 +836,12 @@ tbody .tier > th:first-child {
   font-weight: 700;
 }
 .lead {
-  padding-block: 11px 7px;
+  padding-block: 7px 4px;
 }
 .lead p {
-  margin-block: 6px 1px;
-  font-size: 14px;
+  margin-block: 3px 1px;
+  font-size: 13px;
+  line-height: 1.35;
 }
 .lead p span {
   float: right;
@@ -1404,9 +1405,8 @@ tbody tr:has(button) {
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-#prices .trace.t0 {
-  stroke-dasharray: 6 3;
-}
+#prices .readout { flex-wrap:wrap }
+#prices .readout small { width:100%; text-align:left }
 #prices .trace.t2 {
   stroke-dasharray: 2 3;
 }
@@ -1477,4 +1477,16 @@ tbody tr:has(button) {
 }
 #prices .readout .t2::before {
   border-top-style: dotted;
+}
+
+.move > span:last-child { text-align:right }
+.summary-deals small, .move small, .deals th small, .deals td > small, .results td > small { display:block; font-size:12px; white-space:normal }
+.record a { margin-block:-7px; padding-block:7px }
+.home .hint .text { min-height:28px }
+@media (max-width:909px) {
+  .partner { flex-wrap:wrap; gap:4px; padding-block:5px }
+  .partner select { order:3; width:100%; max-width:none; font-size:14px }
+  .home .move { min-height:40px }
+  .home .section { min-height:35px }
+  .deals th { white-space:normal }
 }

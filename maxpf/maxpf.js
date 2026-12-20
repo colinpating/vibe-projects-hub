@@ -84,7 +84,7 @@ function render() {
   const key = L.slots?.includes('superflex') ? 'sf' : '1qb';
   office.sync(key);
   $('rookies').href = office.link('prospects');
-  $('meta').textContent = L.updated ? `Week ${L.last_scored} results. Updated ${when(L.updated)}.` : '';
+  $('meta').textContent = L.updated ? `Week ${L.last_scored} results. Data from ${when(L.updated)}.${state.latest.recomputed ? ' Recalculated ' + state.latest.recomputed + '.' : ''}` : '';
   const err = $('league-error');
   err.hidden = !L.error;
   err.textContent = L.error ? `Couldn't refresh ${when(L.error_at)} (${L.error}). ${L.now ? 'Showing the last good numbers.' : ''}` : '';
@@ -213,7 +213,7 @@ function board(L) {
   const hasTradeBack = B.picks.some((p) => p.fav_if_available);
   $('board-sub').textContent = `In ${B.n.toLocaleString('en-US')} simulations of the ${B.season} draft, you take the highest remaining `
     + (L.board_unit === 'payout37' ? 'career-adjusted payout value for your league, based on five seasons in $37 units. ' : 'five-year title value for your league. ')
-    + "Each season after the first counts 8% less. Other teams follow public rankings with some variation. "
+    + "Values are discounted 8% a year. Ranks here cover players with a consensus rank. Other teams follow public rankings with some variation. "
     + "Usually goes and 80% there by assume everyone follows those rankings."
     + (hasTradeBack ? " Trade-back odds keep the picks already made and assume the intervening picks follow public rankings." : '');
   $('board-picks').innerHTML = B.picks.map((P) => {
@@ -263,69 +263,35 @@ function tank(L, which) {
   const T = L.teams.length, B = K.base, lad = K.ladder || [], yr = K.season - 1;
   const baseline = blk.rows.find(r => r.i === L.me);
   const title = baseline?.title == null ? f1(B.title) : (100 * baseline.title).toFixed(1);
-  const when = which === 'now' ? 'this season' : `in ${yr}`;
   $(`${which}-tank-h`).textContent = `Tank or contend ${which === 'now' ? 'this season' : yr}`;
   const owned = K.owned.map((p) => `${p.own ? 'your own' : `${esc(p.from)}&rsquo;s`} ${ROUND[p.round] || `${p.round}th`}`);
   const away = (K.own_elsewhere || []).map((p) => `your ${ROUND[p.round] || `${p.round}th`} belongs to <b>${esc(p.owner)}</b>`);
-  const out = ['<p class="sub">A one-season comparison of draft value and title chances. We’re still testing how these moves affect long-term winnings.</p>'];
-  out.push(`<p class="yourline">As your roster stands ${when}: playoffs ${odds(B.playoffs)}, title ${title}%, and your own pick in the `
-    + `${K.season} draft lands at ${overall(B.exp_pick, T)} on average (first overall ${pct(B.p1)}).</p>`);
-  if (K.ktc_asof) {
-    out.push(`<p class="sub">Later seasons use <a href="../ktc-redux/?league=${L.slots.includes('superflex')?'sf':'1qb'}">KTC Redux</a> values from ${esc(K.ktc_asof)}. A dash means there is no estimate.</p>`);
+  if (K.basis !== 'five-season-all-prizes' || !K.valued) {
+    $(`${which}-tank-body`).textContent = 'Waiting for a full payout simulation with current pick prices.';
+    return;
   }
-  const v = [];
-  const full = lad[lad.length - 1];
+  const dollars = x => Number.isFinite(x) ? (x < 0 ? '−' : '') + '$' + num(Math.abs(x)) : '—';
+  const full = lad.at(-1);
+  const out = [`<p class="sub">What would removing players cost in ${yr}? Only a roster change lowers MaxPF. Benching a player doesn’t.</p>`];
   if (full) {
-    const verdict = full.net - 2 * full.net_se > 0 ? `Counting ${which === 'now' ? 'this season' : yr} alone, a full tank comes out ahead of contending.`
-      : full.net + 2 * full.net_se < 0 ? `Counting ${which === 'now' ? 'this season' : yr} alone, contending comes out ahead of a full tank.` : `Counting ${which === 'now' ? 'this season' : yr} alone, tanking and contending come out about even.`;
-    v.push(`<b>${verdict}</b> Selling all ${lad.length} players on the ladder below moves your pick to ${overall(full.exp_pick, T)} on average `
-      + `(first overall ${pct(full.p1)}): the picks you own gain ${f1(full.gain)} value points. Your title chance falls by ${f1(full.lost)} `
-      + `percentage points from ${title}% ${when}. The net is ${sg1(full.net)} (±${(2 * full.net_se).toFixed(1)}).`);
-    const one = Object.fromEntries((K.rows || []).map((r) => [r.player, r]));
-    let k = 0;
-    while (k < lad.length && one[lad[k].add] && one[lad[k].add].pf < 10) k += 1;
-    if (k >= 2 && k < lad.length) {
-      const s = lad[k - 1];
-      v.push(`The first ${k} are players who rarely start for you (each sale costs your real lineup under 10 points a season): `
-        + `they alone move your pick to ${overall(s.exp_pick, T)}, net ${sg1(s.net)}, at a cost of ${f1(s.lost)} title odds.`);
-    }
-    if (full.later_sold != null) {
-      v.push(`The whole ladder also sells ${f1(full.later_sold)} KTC Redux value points from later seasons, so a tank pays only if `
-        + 'what you get back covers those: check each sale in KTC Redux&rsquo;s trade box.');
-    }
+    const change = full.prizes - B.prizes;
+    out.push(`<p class="yourline">Removing ${lad.length} players moves your projected slot from ${overall(B.exp_pick,T)} to ${overall(full.exp_pick,T)}. Your ${K.season} picks change by ${dollars(full.gain_cash)} in projected value. Expected prizes go from ${dollars(B.prizes)} to ${dollars(full.prizes)}. Title odds go from ${title}% to ${f1(full.title)}%.</p>`);
+    out.push(`<p>That leaves ${dollars(full.gain_cash+change)} before replacing future production${Number.isFinite(full.later_sold) ? ' ('+dollars(full.later_sold*37)+' for priced players)' : ''}. No trade return or gain to another roster is modeled. This cannot tell you whether to rebuild.</p>`);
+    const awards = [['First ($3,700)','place1'],['Second ($1,250)','place2'],['Third ($500)','place3'],['Weekly high ($40)','weekly']];
+    out.push('<table><thead><tr><th>Expected prizes</th><th>Keep</th><th>Remove</th></tr></thead><tbody>' +
+      awards.map(([label,k])=>`<tr><td>${label}</td><td>${dollars(B.awards[k])}</td><td>${dollars(full.awards[k])}</td></tr>`).join('')+'</tbody></table>');
   }
-  const W = K.skip_waivers;
-  if (W) v.push(`Skipping waiver pickups at QB, RB, WR and TE ${when} cuts MaxPF by ${num(W.maxpf)}, net ${sg1(W.net)}.`);
-  v.push(`Picks counted: ${owned.join(', ') || 'none'}${away.length ? `; ${away.join(', ')}, so a tank moves their pick, not yours` : ''}.`);
-  out.push(`<p class="sub">${v.join(' ')}</p>`);
-  if (lad.length) {
-    const r0 = `<tr><td>As it stands</td><td></td><td></td><td>${overall(B.exp_pick, T)}</td><td>${pct(B.p1)}</td><td>${odds(B.playoffs)}</td>`
-      + `<td>${title}%</td><td></td><td></td></tr>`;
-    const rs = lad.map((s, i) => `<tr><td>${i + 1}. ${esc(s.add)} <span class="muted">${esc(s.pos)}</span></td><td>${neg(s.maxpf_cut)}</td>`
-      + `<td>${neg(s.pf_cut)}</td><td>${overall(s.exp_pick, T)}</td><td>${pct(s.p1)}</td><td>${odds(s.playoffs)}</td><td>${f1(s.title)}%</td>`
-      + `<td>${pm(s.net, s.net_se)}</td><td>${s.later_sold != null ? f1(s.later_sold) : '—'}</td></tr>`).join('');
-    out.push('<p class="sub">The ladder: each row sells one more player on top of the ones above it.</p>'
-      + '<div class="tablewrap"><table class="tankt"><thead><tr><th scope="col">Sell</th><th scope="col">MaxPF</th><th scope="col">Real points</th>'
-      + '<th scope="col">Your pick</th><th scope="col">First overall</th><th scope="col">Playoffs</th><th scope="col">Title</th>'
-      + `<th scope="col">Net</th><th scope="col">Later seasons sold</th></tr></thead><tbody>${r0}${rs}</tbody></table></div>`);
-  }
-  const rows = [...(K.rows || [])].sort((a, b) => (Math.max(a.pf, 0) / Math.max(a.maxpf, 0.1)) - (Math.max(b.pf, 0) / Math.max(b.maxpf, 0.1)) || b.maxpf - a.maxpf);
-  if (rows.length) {
-    const noise = (r) => Math.abs(r.net) < 2 * r.net_se;
-    const body = rows.map((r) => `<tr><td>${esc(r.player)} <span class="muted">${esc(r.pos)}</span></td><td>${neg(r.maxpf)}</td><td>${neg(r.pf)}</td>`
-      + `<td>${sgn2(r.slot)}</td>
-<td>${sg1(r.gain)}</td><td>${sg1(-r.lost)}</td>`
-      + `<td class="${noise(r) ? 'muted' : ''}">${pm(r.net, r.net_se)}</td><td>${r.later != null ? f1(r.later) : '—'}</td></tr>`).join('');
-    out.push('<p class="sub">Each row shows one sale. Players who cost your real lineup the least per point of MaxPF come first. '
-      + `Pick value shows how much your ${K.season} picks gain in KTC Redux value points, discounted at 8% annually after 2027. `
-      + (L.board_unit === 'payout37' ? 'Pick values include all prizes. The cost counts only the chance of first place, at $37 per percentage point. ' : '')
-      + `Title odds show the change ${when} in percentage points. The ± range is twice the simulation error. Nets within it are grey. `
-      + `Later seasons shows the player&rsquo;s discounted value after ${which === 'now' ? 'this season' : yr}, `
-      + 'which a fair return needs to cover.</p>'
-      + '<div class="tablewrap"><table class="tankt"><thead><tr><th scope="col">Sell only</th><th scope="col">MaxPF</th><th scope="col">Real points</th>'
-      + '<th scope="col">Your pick moves</th><th scope="col">Pick value</th><th scope="col">Title odds</th><th scope="col">Net</th>'
-      + `<th scope="col">Later seasons</th></tr></thead><tbody>${body}</tbody></table></div>`);
-  }
+  out.push(`<p>Weekly highs count remaining regular-season weeks only. Ties split $40. Each pick counts five seasons from entry, discounted 8% a year to 2027. Pick values are forecasts, not cash offers.</p>
+    <p>Owned picks in ${K.season}: ${owned.join(', ') || 'none'}. ${away.join('. ')}</p>`);
+  const show = (label, rows) => {
+    if (!rows.length) return;
+    out.push(`<details><summary>${label}</summary><p>Each row compares with keeping everyone. Future value covers priced seasons after ${yr}. Check the return before selling.</p>
+    <div class="tablewrap"><table class="tankt"><thead><tr><th>Remove</th><th>Pick gain</th><th>Prize cost</th><th>Future value</th><th>MaxPF lost</th><th>Starts lost (pts)</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${esc(r.add||r.player)}</td><td>${dollars(r.gain_cash)}</td><td>${dollars(B.prizes-r.prizes)}</td><td>${(r.later_sold??r.later)==null?'—':dollars(37*(r.later_sold??r.later))}</td><td>${num(r.maxpf_cut??r.maxpf)}</td><td>${num(r.pf_cut??r.pf)}</td></tr>`).join('')}</tbody></table></div></details>`);
+  };
+  show('Remove one at a time', K.rows);
+  show('Remove each player plus everyone above', lad);
+  if (K.skip_waivers) show('Skip waiver additions', [{...K.skip_waivers, player:'Waivers'}]);
   $(`${which}-tank-body`).innerHTML = out.join('');
 }
 

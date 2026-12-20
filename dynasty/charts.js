@@ -139,7 +139,7 @@ function tradePlots(left, right, a, b) {
     svg,
     marks,
   );
-  const x2 = point(5, 56, w - 31),
+  const x2 = point(5, 66, w - 31),
     maxabs = Math.max(0.1, ...a.map(Math.abs), ...b.map(Math.abs));
   const yc = scale(maxabs, 163, 24, -maxabs).nice(4),
     bottom = yc.range()[0];
@@ -151,6 +151,9 @@ function tradePlots(left, right, a, b) {
       yc.ticks(4).filter((t) => Math.abs(t) <= maxabs),
       (n) => (n > 0 ? '+' + n : n),
     ) + yearsAt(x2, bottom + 28);
+  // Keep the two readouts on separate baselines even when both bars are zero.
+  plot += txt(1, bottom + 48, 'You', 'start', 'strong') +
+    txt(1, bottom + 66, 'Them', 'start', 'strong');
   const bars = yrs.map((yr, i) => {
     for (const [v, k] of [
       [a[i], 0],
@@ -168,13 +171,10 @@ function tradePlots(left, right, a, b) {
         k && h > 3 ? 'var(--bg)' : col,
         k && h > 3 ? 'stroke="' + col + '" stroke-width="2"' : '',
       );
-      plot += txt(
-        px,
-        py + (v < 0 ? 15 : -6),
-        sign(v),
-        'middle',
-        'halo exact ' + (v < 0 ? 'down' : v > 0 ? 'up' : ''),
-      );
+      const change = Math.round((v + 1e-9) * 100) / 100;
+      plot += txt(x2(i), bottom + 48 + 18 * k,
+        change ? sign(change, 2) : v > .00001 ? '+<0.01' : v < -.00001 ? '−<0.01' : '0',
+        'middle', 'exact ' + (v < 0 ? 'down' : v > 0 ? 'up' : ''));
     }
     return {
       x: x2(i),
@@ -195,7 +195,7 @@ function tradePlots(left, right, a, b) {
       '<i class="keymark filled"></i>You',
       '<i class="keymark open"></i>' + esc(data.teams[partner]),
       w,
-      bottom + 35,
+      bottom + 73,
       plot,
       bars,
       'Both teams refill their lineups after the trade. Four backups count at 25% each.',

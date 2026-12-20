@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## December 20 release corrections
+
+The December 18 roster and consensus run was replayed on December 20 with career payout prices for Colin’s selections. The matching source changes are MaxPF #41 and prospect #22. Land both before hub #27. The public snapshot reports remaining cash prizes separately from draft gains and the later production a return must cover. Five years of pick value includes 2032 for a 2028 pick. Lineup projections end in 2031.
+
+Check both themes using [the review regression tests](tools/test_review.cjs) and [Desk](tools/test_desk.cjs). Keep the same refresh commands. The projects landing page remains out of scope. Its screen-reader suffix still describes a new tab.
+
 ## December 19 lineup ranks and system fonts
 
 The local Desk and League windows rank 12 lineups each year against the same Redux basis. Current players, owned 2027–28 picks and replacement fill count. The sheet explains the gap to the sixth-best rival. The 2027 simulated probabilities are separate. Both 390 and 1280 checks compare every displayed rank with Redux. System styles are shared with the two standalone builds.

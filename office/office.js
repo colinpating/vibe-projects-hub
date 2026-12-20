@@ -120,6 +120,13 @@
         /* embedded page */
       }
     }
+    for (const anchor of document.querySelectorAll('a[href*="league="]')) {
+      const url = new URL(anchor.href);
+      if (url.origin !== new URL(base, location.href).origin || !url.searchParams.has('theme')) continue;
+      url.searchParams.set('league', key);
+      url.searchParams.set('theme', theme);
+      anchor.href = url.href;
+    }
     bar
       .querySelectorAll('[data-tab]')
       .forEach(
@@ -183,5 +190,17 @@
     document.addEventListener('DOMContentLoaded', watchTables);
   else watchTables();
   // Back/forward cache may restore the browser's old select value.
-  window.addEventListener('pageshow', () => sync(current));
+  function restore() {
+    const previous = current, oldTheme = theme;
+    paint(new URLSearchParams(location.search).get('theme') || theme);
+    const k = fromURL();
+    sync(valid(k) ? k : current);
+    if (theme !== oldTheme) document.dispatchEvent(new CustomEvent('office-theme', {detail: theme}));
+    if (page !== 'desk' && current !== previous)
+      document.dispatchEvent(new CustomEvent('office-league', {detail: current}));
+    // The browser may restore form values after popstate.
+    setTimeout(() => { select.value = current; }, 0);
+  }
+  window.addEventListener('popstate', restore);
+  window.addEventListener('pageshow', restore);
 })();
