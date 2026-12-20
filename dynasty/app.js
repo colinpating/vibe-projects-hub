@@ -377,12 +377,12 @@ function fitNote(p) {
       : '';
   return hint(
     (owned ? 'Removing this asset' : 'Adding this asset') +
-      ' changes your 2027–31 lineup by ' +
-      sign(rosterImpact(p), 2) +
-      ' points before the return.' +
+      ' changes your roster’s discounted 2027–31 lineup value by ' +
+      lineCash(rosterImpact(p)) +
+      ' before the return.' +
       (owned && p.p === 'QB' && data.lineup.QB && office.league === 'sf'
         ? ' Keep two starters and check bye weeks. Removing him alone changes 2027 by ' +
-          sign(teamValue(data, mine().filter(x => x !== p), 0) - teamValue(data, mine(), 0), 2) + ' points.' : '') +
+          lineCash(teamValue(data, mine().filter(x => x !== p), 0) - teamValue(data, mine(), 0)) + '.' : '') +
       caution,
   );
 }
@@ -499,7 +499,7 @@ function desk() {
       : head('Offseason watchlist', link('trades/finder', 'Trade finder')) +
         '<button class="move" data-do="needs"><b>Need</b><span>2027 ' +
         data.roles[1][0][0].slice(0, 2) + ' / 2027–31 ' + need[0].slice(0,2) +
-        '</span><span>' + sign(need[1], 2) + ' pts<small>5 years</small></span></button>' +
+        '</span><span>' + lineCash(need[1]) + '<small>2027–31</small></span></button>' +
         anytime('Check', buy) +
         anytime('Shop', sell) +
         hint(
@@ -507,7 +507,7 @@ function desk() {
             ? 'Shop only with QB cover. Recheck 2027. '
             : 'Quotes only. Check both lineups. ') +
             action('How it works', 'method', 'text') +
-            '<span class="desk-extra">Top need shows the extra lineup points a league median starter would add over five seasons, before trade costs.</span>',
+            '<span class="desk-extra">Top need shows the discounted lineup value a league median starter would add over five seasons, before trade costs.</span>',
         )) +
     '</div><div class="pickline">' +
     head('My 2027 picks', '<span>* Projected</span>' + link('draft', 'Draft board')) +
@@ -541,7 +541,7 @@ function needs() {
   openSheet(
     'Team needs',
     hint(
-      'Adding a median starter at each spot, before costs. Discounted lineup points show when you need help. Check the lifetime price of the actual trade.',
+      'Adding a median starter at each spot, before costs. Discounted lineup dollars show when you need help. Check the lifetime price of the actual trade.',
     ) +
       table(
         ['Upgrade', '2027', '2027–29', '2027–31'],
@@ -550,7 +550,7 @@ function needs() {
             roles[k],
             ...[1, 3, 5].map((v) => {
               const x = rolesByYear(v)[k];
-              return x == null ? '—' : dif(x, 2);
+              return x == null ? '—' : lineCash(x);
             }),
           ]),
         ),
@@ -565,7 +565,7 @@ function needs() {
 function method() {
   openSheet(
     'Reading the prices',
-    '<div class="prose"><h3>Model dollars</h3><p>These estimate the extra prizes a player could earn for an average roster. One payout point is $37. Prices discount five seasons at 8% a year and include an adjustment for later years. Your lineup fit can change the result. First pays $3,700, second $1,250 and third $500. The weekly high score pays $40 in the regular season only.</p><h3>KTC gap</h3><p>We compare KeepTradeCut (KTC) with the usual KTC price of veterans at the same model value. A minus sign means cheaper. A plus sign means pricier. Neither proves the market is wrong.</p><h3>RB flags</h3><p>These describe past forecast errors. We hide the early-round note when the usual KTC quote for a player’s model value is at least 20% above his market price. This is a display choice.</p><h3>Offseason watchlist</h3><p>Check shows the largest discount that adds at least one lineup point over five seasons before trade costs. This cutoff is a browsing aid. Shop shows the largest premium on your roster. We only count players with at least $37 in value, a market quote and no listed injury or other status. For a quick sale, the calculator allows a 3% discount on the adjusted KTC price. That allowance is untested.</p><p>Top need tests adding a league median starter for 2027–31. The trade calculator checks the actual cost to each lineup.</p><p>Market ' +
+    '<div class="prose"><h3>Model dollars</h3><p>These estimate the extra prizes a player could earn for an average roster. A payout unit is $37. Lineup dollars estimate roster fit, not a guaranteed prize. Prices discount five seasons at 8% a year and include an adjustment for later years. Your lineup fit can change the result. First pays $3,700, second $1,250 and third $500. The weekly high score pays $40 in the regular season only.</p><h3>KTC gap</h3><p>We compare KeepTradeCut (KTC) with the usual KTC price of veterans at the same model value. A minus sign means cheaper. A plus sign means pricier. Neither proves the market is wrong.</p><h3>RB flags</h3><p>These describe past forecast errors. We hide the early-round note when the usual KTC quote for a player’s model value is at least 20% above his market price. This is a display choice.</p><h3>Offseason watchlist</h3><p>Check shows the largest discount that adds at least $37 in lineup value over five seasons before trade costs. This cutoff is a browsing aid. Shop shows the largest premium on your roster. We only count players with at least $37 in value, a market quote and no listed injury or other status. For a quick sale, the calculator allows a 3% discount on the adjusted KTC price. That allowance is untested.</p><p>Top need tests adding a league median starter for 2027–31. The trade calculator checks the actual cost to each lineup.</p><p>Market ' +
       shortDate(data.market) +
       '. Rosters ' +
       shortDate(data.rosters) +
@@ -609,32 +609,6 @@ function playerSheet(p, back) {
         ? ''
         : 'Projected slot ' + p.x + ' with a central 80% range of ' + p.lo + ' to ' + p.hi + '.')
     : blurb(p) + '<br>Rostered by ' + name(p.o);
-  const history = pick
-    ? ''
-    : head('Price history') +
-      table(
-        ['Date', 'KTC', 'Model $'],
-        [
-          row([shortDate(data.market), fmt(p.k), price(p.value)]),
-          ...p.history
-            .map((v, j) =>
-              v
-                ? row([
-                    new Date(data.history[j] + 'T12:00Z').toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                      timeZone: 'UTC',
-                    }),
-                    num(v),
-                    '—',
-                  ])
-                : '',
-            )
-            .reverse(),
-        ],
-      ) +
-      hint('Earlier forecasts used different prize assumptions, so only the KTC quotes are comparable.');
   openSheet(
     pos(p.p) + label(p),
     '<div class="facts"><span>' +
@@ -650,7 +624,7 @@ function playerSheet(p, back) {
           ? 'No comparable KTC price.'
           : p.gap
             ? num(Math.abs(p.gap)) +
-              ' KTC points ' +
+              ' KTC units ' +
               (p.gap < 0 ? 'below' : 'above') +
               ' the usual ' +
               num(p.k - p.gap) +
@@ -660,8 +634,8 @@ function playerSheet(p, back) {
       (p.extra != null ? hint('Price includes $' + num(p.extra * 37) + ' for 2032. The lineup and chart stop in 2031.') : '') +
       (pick && p.o === me ? '<div id="pick-odds">Checking slot odds…</div>' : '') +
       fitNote(p) +
-      (p.t ? career(p) : hint('Too little playing time to price this player.')) +
-      history +
+      (pick ? career(p) : '<div class="annual"></div>' + (p.t ? '' : hint('Too little playing time to price this player.'))) +
+      (pick ? '' : '<div class="history-placeholder"></div>') +
       '<div class="section">' +
       action('How prices work', 'method', 'text') +
       (pick ? link('trades/finder', 'Trade finder') : action('Find trades for this player', 'pin:' + p.id, 'text')) +
@@ -884,7 +858,7 @@ function draft() {
         tiers.map((t) => row([t.n.slice(5), price(37 * t.t5), num(t.k), gap(t.gap)])),
       ) +
       hint(
-        'Tier averages use career-adjusted dollars. Five forecasts per pick include 2032 for 2028 picks. Discounted 8% a year to 2027. Gaps use KTC points. ' +
+        'Tier averages use career-adjusted dollars. Five forecasts per pick include 2032 for 2028 picks. Discounted 8% a year to 2027. Gaps use KTC units. ' +
           action('Read the gap', 'method', 'text'),
       )
     );
@@ -1055,7 +1029,7 @@ async function route() {
     insights: ['positions'],
     trades: ['finder', 'history'],
     draft: ['rookies', 'practice', 'classes', 'explorer', 'values'],
-    league: ['odds', 'window', 'standings', 'order', 'weeks', 'history', 'paths', 'about'],
+    league: ['odds', 'teams', 'window', 'standings', 'order', 'weeks', 'history', 'paths', 'about'],
   }[page]?.includes(v)
     ? v
     : '';
@@ -1213,7 +1187,17 @@ document.addEventListener('click', (e) => {
       routed = location.href;
       return route();
     }
+    case 'right':
     case 'player':
+      if (sheet.open && sheet.querySelector('.asset-groups')) {
+        const groups = [...sheet.querySelectorAll('.asset-groups details')].map(d => d.open);
+        history.replaceState({ ...history.state, portfolio: { groups, y: sheet.scrollTop } }, '');
+      }
+      if (k === 'right') {
+        const p = assets[id];
+        history.pushState({ fromLeague: true }, '', location.hash + '/right/' + [p.season, p.rd, p.frm].join('-'));
+        routed = location.href;
+      }
       return assets[id].p === 'PICK' ? playerSheet(assets[id]) : inspect(assets[id]);
     case 'young':
     case 'directory':
@@ -1339,7 +1323,7 @@ function navigate() {
   const returning = routed?.includes('/profile/') && routed.split('/profile/')[0] === location.href &&
     history.state?.desk?.league === key && office.league === key && history.state.desk.run === data.run && history.state.desk.built === data.built;
   routed = location.href;
-  if (returning && body.ariaBusy !== 'true') {
+  if (returning && !location.hash.includes('/team/') && body.ariaBusy !== 'true') {
     ++ticket;
     sheet.close();
     const s = history.state.desk;

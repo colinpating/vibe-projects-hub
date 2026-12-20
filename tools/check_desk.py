@@ -433,6 +433,12 @@ for key, lid in IDS.items():
         assert all(x["team"] in names and x["gain"] > x["loss"] for x in sub["incoming"] + sub["outgoing"])
         assert all(min(x["mine"], x["other"]) >= .05 and x["get"] >= x["floor"] and x["partner"] in names
                    for x in sub["targets"] + sub["reverse"])
+    earned = read(f"dynasty/earned-{key}.json")
+    assert set(earned) == {"league","through","rows"} and earned["league"] == key and earned["through"] == 2025
+    for uid, seasons in earned["rows"].items():
+        assert re.fullmatch(r"n[0-9]{1,7}",uid) and seasons
+        for y, amount in seasons.items():
+            assert 2015 <= int(y) <= earned["through"] and math.isfinite(amount)
     research = chunk("dynasty/research", key, 12000, schema=2)
     assert research["tradingCost"] == 0
     chart = read(f"dynasty/positional-{key}.json")

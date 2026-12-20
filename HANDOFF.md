@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## December 20 team values and player history
+
+Hub only, after the lifetime Desk. League → Teams values owned rights and bench players in full. Fit still calls the lineup engine. Multiply its discounted units by $37 once, before rounding. In individual season charts the discount is optional and only applies to forecasts.
+
+The annual replay is a frozen join, separate from weekly pricing. Run `python3 -I tools/earned.py ../maxpf --copy` and then the same command without `--copy` when expanding the roster crosswalk or republishing approved replay data. Ship both earned JSONs. The last included season is 2025. Preserve negative amounts and missing years. Run `tools/test_teams.cjs` with the same preview settings as the other browser checks.
+
 ## December 20 lifetime Desk
 
 After header sort and MaxPF’s lifetime trade and Desk updates, review the six frozen exports with tools/{trade,research,position}_study.py. Full career entry and next-season entry are separate historical cohorts. Keep the model, cash and market columns paired. These files stay outside weekly refresh. Current price and odds snapshots are unchanged.

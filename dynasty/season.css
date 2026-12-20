@@ -1,7 +1,7 @@
 .tabs.season-tabs {
   display: grid;
   gap: 0;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   padding-inline: 4px;
 }
 .season-tabs a {
@@ -228,7 +228,7 @@
     max-width: 1100px;
   }
   .tabs.season-tabs {
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: repeat(9, 1fr);
   }
   .season-tabs a {
     font-size: 14px;
@@ -330,4 +330,68 @@
 .groups button.text {
   min-width: 24px;
   min-height: 30px;
+}
+.portfolio-key,
+.portfolio-sheet {
+  display: flex;
+  gap: 12px;
+  padding: 8px var(--s);
+  font-size: 13px;
+}
+.portfolio-key i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+}
+.portfolio-team {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 5px 10px;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 10px var(--s);
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  color: var(--brand);
+}
+.portfolio-team b {
+  color: var(--text);
+  text-align: right;
+}
+.portfolio-team small {
+  font-size: 12px;
+  color: var(--sub);
+}
+.portfolio-team small:last-child {
+  text-align: right;
+}
+.portfolio-team.own {
+  background: var(--accentbg);
+}
+.portfolio {
+  display: flex;
+  height: 10px;
+  grid-column: 1/-1;
+  width: 100%;
+  background: var(--line);
+}
+.asset-groups .s-fold {
+  margin: 0;
+}
+.team-values td {
+  font-size: 13px;
+}
+.team-values .s-note {
+  text-align: right;
+}
+@media (min-width: 760px) {
+  .portfolio-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 25px;
+  }
 }

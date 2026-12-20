@@ -216,3 +216,12 @@ dialog.playerResearch {
     padding-right: 8px;
   }
 }
+.annual-data {
+  padding: 5px var(--s);
+  font-size: 13px;
+}
+.annual-data summary {
+  cursor: pointer;
+  color: var(--brand);
+  padding: 6px 0;
+}

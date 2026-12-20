@@ -84,7 +84,7 @@ function summary(a, b) {
   const c = compare([send], [get], get.o);
   return (
     hint(
-      `<strong>${note}</strong> Sending ${label(send)} for ${label(get)} changes your lineup by ${sign(lineupPoints(c.ownSeasons[0]), 2)} points in 2027 and ${sign(lineupPoints(c.mine), 2)} over 2027–31.`,
+      `<strong>${note}</strong> Sending ${label(send)} for ${label(get)} changes your discounted lineup value by ${lineCash(c.ownSeasons[0])} in 2027 and ${lineCash(c.mine)} over 2027–31.`,
     ) +
     `<div class="section">${action('Check this swap', 'offer:' + send.id + ':' + get.id, 'primary')}${link('insights/positions' + (a.p === b.p ? '/' + a.p : ''), 'Value curves')}</div>`
   );
@@ -125,7 +125,7 @@ export function comparison() {
     summary(a, b) +
     (a.t && b.t ? annual(a, b) : '') +
     hint(
-      '¹ Typical KTC quote for a veteran with the same model value. Historical changes use raw KTC points. Model dollars estimate discounted lifetime winnings.',
+      '¹ Typical KTC quote for a veteran with the same model value. Historical changes use raw KTC quotes. Model dollars estimate discounted lifetime winnings.',
     ) +
     '</div>'
   );

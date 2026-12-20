@@ -1,5 +1,6 @@
 // League and owned-pick sheets read the full public MaxPF run. Never combine a retained run
 // with another roster, even when the order of the displayed names matches.
+import { teams, breakdown } from './teams.mjs';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
 css.href = new URL('./season.css', import.meta.url);
@@ -122,6 +123,7 @@ function html() {
     tabs(
       [
         ['', l ? l.season + 1 + ' odds' : 'Odds'],
+        ['teams', 'Teams'],
         ['standings', 'Standings'],
         ['paths', 'Race'],
         ['window', 'Windows'],
@@ -162,6 +164,7 @@ function html() {
   const content = {
     '': odds,
     odds,
+    teams: () => teams(at()),
     window: outlook,
     standings,
     order,
@@ -333,11 +336,11 @@ function showTeam(i) {
   const roster = data.paired
     ? windowPlot(i) +
       table(
-        ['Season', 'Rank', 'Lineup pts', 'Gap to line'],
-        windows[i].map((v, j) => row([yrs[j], v.rank, val(v.me), sign(v.me - v.cut, 2)])),
+        ['Season', 'Rank', 'Lineup $', 'Gap to line'],
+        windows[i].map((v, j) => row([yrs[j], v.rank, usd(37 * v.me), lineCash(v.me - v.cut)])),
       ) +
       hint(
-        'Gap compares this lineup with the sixth-best rival. Above-replacement points discount 8% a year. Four backups count at 25%. Owned picks can fill slots from their draft year. Empty spots add zero above replacement. No kickers, defenses, later drafts, waivers or trades.',
+        'Gap compares this lineup with the sixth-best rival. Lineup dollars discount 8% a year. Four backups count at 25%. Owned picks can fill slots from their draft year. Empty spots add zero above replacement. No kickers, defenses, later drafts, waivers or trades.',
       ) +
       '<div class="section">' +
       action('Full roster', 'roster:' + i, 'text') +
@@ -347,11 +350,12 @@ function showTeam(i) {
   openSheet(
     labelTeam(i),
     '<div class="season">' +
+      (data.paired && sub === 'teams' ? breakdown(i) + roster : '') +
       head(
         l.season + ' record ' + rec(current.record),
         link(
           'league/history/' +
-            (['', 'odds', 'window'].includes(sub) || second() ? 'next' : 'now') +
+            (['', 'odds', 'window', 'teams'].includes(sub) || second() ? 'next' : 'now') +
             ((!sub || sub === 'odds') && oddsOrder()[0] === 'title' ? '/title/' : '/playoffs/') +
             i,
           'Odds history',
@@ -393,7 +397,7 @@ function showTeam(i) {
           ' / ' +
           link('league/weeks', 'Week by week'),
       ) +
-      roster +
+      (sub === 'teams' ? '' : roster) +
       '</div>',
   );
 }
@@ -1019,7 +1023,7 @@ function about(l) {
       ) +
         hint(
           l.board_unit === 'payout37'
-            ? 'Current draft values use $37 per payout point and a career adjustment after five discounted seasons. Current TE scoring is ' +
+            ? 'Current draft values use $37 per payout unit and a career adjustment after five discounted seasons. Current TE scoring is ' +
                 (key === 'sf' ? '1.00' : '0.50') +
                 ' per catch.'
             : 'Earlier draft boards can use five-year title estimates. Do not treat those as payout prices.',
@@ -1120,10 +1124,20 @@ function mount() {
     const button = e.target.closest('button[data-jump]');
     if (button) jump(button);
   });
-  const id = location.hash.match(/\/team\/(me|\d+)$/);
+  const id = location.hash.match(/\/team\/(me|\d+)(?:\/right\/(\d+-\d+-\d+))?$/);
   const pos = history.state?.seasonScroll;
-  if (id) showTeam(id[1] === 'me' ? data.snapshot.me : Number(id[1]));
-  else if (pos) {
+  if (id) {
+    const owner = id[1] === 'me' ? data.snapshot.me : Number(id[1]);
+    const right = id[2] && data.paired && assets.find(p => p.p === 'PICK' && p.o === owner &&
+      [p.season, p.rd, p.frm].join('-') === id[2]);
+    if (right) return playerSheet(right);
+    showTeam(owner);
+    const back = history.state?.portfolio;
+    if (back) {
+      sheet.querySelectorAll('.asset-groups details').forEach((d, j) => (d.open = back.groups[j]));
+      sheet.scrollTop = back.y;
+    }
+  } else if (pos) {
     host.querySelectorAll('.s-fold').forEach((d, j) => (d.open = !!pos.folds[j]));
     if ($('.s-scroll')) $('.s-scroll').scrollLeft = pos.x;
     if (pos.focus)
@@ -1155,7 +1169,7 @@ sheet.addEventListener('close', () => {
   if (
     sheet.open ||
     page !== 'league' ||
-    !location.hash.match(/\/team\/(me|\d+)$/) ||
+    !location.hash.match(/\/team\/(me|\d+)(?:\/right\/\d+-\d+-\d+)?$/) ||
     body.ariaBusy === 'true'
   )
     return;
