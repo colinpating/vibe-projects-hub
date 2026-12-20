@@ -1,4 +1,4 @@
-// Only League reads the full public MaxPF run. Never combine a retained run
+// League and owned-pick sheets read the full public MaxPF run. Never combine a retained run
 // with another roster, even when the order of the displayed names matches.
 const css = document.createElement('link');
 css.rel = 'stylesheet';
@@ -433,6 +433,21 @@ function distribution(b, rows) {
 function myRights(l, b) {
   const picks = b.mine?.picks;
   if (!picks) return hint('Ownership unavailable.');
+  function round(g, r) {
+    const a =
+      data.paired &&
+      assets.find(
+        (p) =>
+          p.p === 'PICK' &&
+          p.o === l.me &&
+          p.season === season() + 1 &&
+          l.teams[p.frm] === g.from &&
+          p.rd === r,
+      );
+    return a
+      ? `<button class="text" data-do="player:${a.id}" aria-label="Round ${r} from ${esc(g.from)}">${r}</button>`
+      : r;
+  }
   const mine = b.rows[l.me],
     groups = [];
   for (const p of picks) {
@@ -457,7 +472,15 @@ function myRights(l, b) {
     (groups.length
       ? table(
           ['Original team', 'Rounds', 'Avg.', 'Slot 1', 'Top 3'],
-          groups.map((g) => row([esc(g.from), g.rounds.join(', '), points(g.exp), pct(g.p1), pct(g.top3)])),
+          groups.map((g) =>
+            row([
+              esc(g.from),
+              g.rounds.map((r) => round(g, r)).join(', '),
+              points(g.exp),
+              pct(g.p1),
+              pct(g.top3),
+            ]),
+          ),
           'rights groups',
         )
       : hint('You hold no picks in this draft.'))
@@ -1030,7 +1053,9 @@ function mount() {
   const read = host.querySelector('#read-team');
   if (read) {
     const previous = history.state?.seasonScroll?.read;
+    const pick = sub === 'order' && at()[1] === 'grid' ? at()[2] : null;
     if (previous != null) read.value = previous;
+    else if (pick && data.snapshot.teams[pick]) read.value = pick;
     readTeam(host, read.value);
     read.onchange = () => readTeam(host, read.value);
     // One keyboard entry per team, then arrow keys across that row.
@@ -1102,7 +1127,12 @@ sheet.addEventListener('cancel', (e) => {
   }
 });
 sheet.addEventListener('close', () => {
-  if (sheet.open || page !== 'league' || !location.hash.match(/\/team\/(me|\d+)$/) || body.ariaBusy === 'true')
+  if (
+    sheet.open ||
+    page !== 'league' ||
+    !location.hash.match(/\/team\/(me|\d+)$/) ||
+    body.ariaBusy === 'true'
+  )
     return;
   if (history.state?.fromLeague) history.back();
   else {
@@ -1110,3 +1140,67 @@ sheet.addEventListener('close', () => {
     navigate();
   }
 });
+
+// A projected slot isn't an identity. Check this year's rights separately for
+// each round and read the distribution for the original roster, even after a trade.
+export async function pickOdds(host, model, p, back) {
+  const k = model.league,
+    l = { ...model };
+  (await loadSeason(k, 'order')).attach(l, model.season);
+  if (!host.isConnected || !sheet.open || model !== data) return;
+  const later = p.season === model.season?.season + 2;
+  const b = later ? l.forecast : l.snapshot?.now;
+  const origin = model.teams[p.frm];
+  const owned =
+    l.paired &&
+    (later || model.picks.includes(p.id)) &&
+    model.teams.indexOf(origin) === model.teams.lastIndexOf(origin) &&
+    b?.mine?.picks?.some((a) => a.from === origin && a.round === p.rd && a.own === (p.frm === model.me));
+  const dist = b?.probs?.[p.frm],
+    slot = Number(p.x.split('.')[1]);
+  if (
+    !owned ||
+    !Array.isArray(dist) ||
+    dist.length !== 12 ||
+    !dist.every((v) => Number.isFinite(v) && v >= 0 && v <= 1) ||
+    Math.abs(add(dist, (x) => x) - 1) > 0.0061 ||
+    !Number.isInteger(slot) ||
+    !(slot >= 1 && slot <= 12) ||
+    (p.fixed && dist[slot - 1] !== 1)
+  ) {
+    host.innerHTML = hint('Slot odds and practice unavailable until the pick records match.');
+    return;
+  }
+  const grid = 'league/order/' + (later ? 'next' : 'now') + '/grid/' + p.frm;
+  const practice = 'draft/practice/' + ((p.rd - 1) * 12 + slot) + (later ? '/from2028' : '');
+  const label = (i) => p.rd + '.' + String(i + 1).padStart(2, '0');
+  const high = Math.max(...dist);
+  const modes = dist.flatMap((v, i) => (v === high ? [label(i)] : []));
+  const most =
+    modes.length === 1 && modes[0] !== p.x ? ' Most likely: ' + modes[0] + ' (' + pct(high) + ').' : '';
+  host.innerHTML =
+    (p.fixed
+      ? hint('Confirmed at ' + p.x + '.')
+      : `<details ${back?.expanded ? 'open' : ''}><summary>Slot odds: ${pct(dist[slot - 1])} at ${p.x}.${most}</summary>
+      <div class="slot-grid">${dist.map((v, i) => `<div${shade(v)}><span>${label(i)}</span><b>${v ? pct(v) : '0%'}</b></div>`).join('')}</div>
+    </details>`) +
+    '<div class="section">' +
+    link(practice, later ? 'Try ' + p.x + ' on the 2027 board' : 'Practice this pick at ' + p.x) +
+    link(grid, 'Full grid') +
+    '</div>';
+  host.onclick = (e) => {
+    if (!e.target.closest('a')) return;
+    if (e.target.closest('a').hash === location.hash) return;
+    const owned = {
+      key: k,
+      run: model.run,
+      id: p.id,
+      identity: [p.season, p.rd, p.frm].join('/'),
+      y: scrollY,
+      offset: sheet.scrollTop,
+      expanded: host.querySelector('details')?.open,
+    };
+    history.replaceState({ ...history.state, owned }, '');
+  };
+  if (back) sheet.scrollTop = back.offset;
+}

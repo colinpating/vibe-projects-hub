@@ -562,7 +562,7 @@ function method() {
       '.</p></div>',
   );
 }
-function playerSheet(p) {
+function playerSheet(p, back) {
   const pick = p.p === 'PICK',
     flag = p.flag,
     low = flag === 'low',
@@ -594,9 +594,9 @@ function playerSheet(p) {
       'market/rb_capital/RESULTS.md">Draft history</a></details></div>'
     : '';
   const context = pick
-    ? 'Originally ' + name(p.frm) + '. ' +
+    ? (p.o === p.frm ? 'Original pick of ' + name(p.frm) : 'Owned by ' + name(p.o) + '. Originally ' + name(p.frm)) + '. ' +
       (p.fixed
-        ? 'The slot is fixed.'
+        ? ''
         : 'Projected slot ' + p.x + ' with a central 80% range of ' + p.lo + ' to ' + p.hi + '.')
     : blurb(p) + '<br>Rostered by ' + name(p.o);
   const history = pick
@@ -648,6 +648,7 @@ function playerSheet(p) {
             : 'At the typical market price.',
       ) +
       (p.extra != null ? hint('Price includes $' + num(p.extra * 37) + ' for 2032. The lineup and chart stop in 2031.') : '') +
+      (pick && p.o === me ? '<div id="pick-odds">Checking slot odds…</div>' : '') +
       fitNote(p) +
       (p.t ? career(p) : hint('Too little playing time to price this player.')) +
       history +
@@ -656,6 +657,13 @@ function playerSheet(p) {
       (pick ? link('trades/finder', 'Trade finder') : action('Find trades for this player', 'pin:' + p.id, 'text')) +
       '</div>',
   );
+  const slot = $('#pick-odds');
+  if (slot) {
+    const model = data;
+    import('./season.mjs').then(ui => ui.pickOdds(slot, model, p, back)).catch(() => {
+      slot.innerHTML = hint('Slot odds unavailable.');
+    });
+  }
 }
 const search = (id, t, v = '') =>
   '<input type="search" autocomplete="off" id="' +
@@ -893,7 +901,7 @@ function draft() {
       'picks',
     ) +
     hint(
-      '* Projected. Tap for the 80% range. Dollars price each pick over five seasons, discounted to 2027. KTC quotes its tier. The gap compares that quote with the usual KTC price for the individual value. ' +
+      '* Projected. Tap a slot for odds and practice. Dollars price each pick over five seasons, discounted to 2027. KTC quotes its tier. The gap compares that quote with the usual KTC price for the individual value. ' +
       action('Read the gap', 'method', 'text'),
     ) +
     (state.yr === 2027 && my.length ? shortlist(my) : hint(link('draft/rookies/current', 'See the 2027 rookie board')))
@@ -1074,6 +1082,17 @@ async function route() {
       if (history.state?.compareScroll) scrollTo(0, history.state.compareScroll);
       if (page === 'trades' && sub === 'finder' && history.state?.finderScroll)
         scrollTo(0, history.state.finderScroll);
+    }
+    const back = history.state?.owned;
+    if (back && !view) {
+      const { owned, ...rest } = history.state;
+      history.replaceState(rest, '');
+      const p = assets?.[back.id];
+      if (back.key === key && back.run === data.run && p?.o === me && p.p === 'PICK' &&
+          back.identity === [p.season, p.rd, p.frm].join('/')) {
+        scrollTo(0, back.y);
+        playerSheet(p, back);
+      }
     }
   } catch (e) {
     if (version !== ticket) return;

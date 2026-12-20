@@ -232,25 +232,95 @@ tests.finder = async ({ p, lg, check, open }) => {
   assert((await p.innerText('.finder-tools')).includes(player));
 };
 
-tests.odds=async({p,lg,open,check})=>{
- await open('desk');
- await p.waitForFunction(()=>document.querySelector('#odds-change')?.textContent.includes('since'));
- assert.match(await p.innerText('#odds-change'),lg==='sf'?/\+6\.0/:/−0\.2/);
- const expected=await p.evaluate(()=>Math.abs(windows[me][0].me-windows[me][0].cut).toFixed(2));
- assert((await p.innerText('#window')).includes(expected+' points'));
- await check('outlook');
- for(const metric of ['playoffs','title']){
- await p.click(metric==='title'?'.record a[href*="title"]':'.record a[href="#league/odds/team/me"]');
- await p.waitForSelector('dialog[open] a[href*="history/next/'+metric+'"]');
- assert.match(await p.innerText('dialog'),/cpdodger/);
- await p.goBack();
- await p.waitForSelector('.record');
- }
- await p.route('**/maxpf/data/history.json', r=>r.fulfill({json:{}}));
- await p.reload();
- await p.waitForSelector('#odds-change');
- await p.waitForFunction(()=>document.querySelector('#odds-change')?.textContent.includes('No comparable'));
- await p.unroute('**/maxpf/data/history.json');
+tests.odds = async ({ p, lg, open, check }) => {
+  await open('desk');
+  await p.waitForFunction(() => document.querySelector('#odds-change')?.textContent.includes('since'));
+  assert.match(await p.innerText('#odds-change'), lg === 'sf' ? /\+6\.0/ : /−0\.2/);
+  const expected = await p.evaluate(() => Math.abs(windows[me][0].me - windows[me][0].cut).toFixed(2));
+  assert((await p.innerText('#window')).includes(expected + ' points'));
+  await check('outlook');
+  for (const metric of ['playoffs', 'title']) {
+    await p.click(metric === 'title' ? '.record a[href*="title"]' : '.record a[href="#league/odds/team/me"]');
+    await p.waitForSelector('dialog[open] a[href*="history/next/' + metric + '"]');
+    assert.match(await p.innerText('dialog'), /cpdodger/);
+    await p.goBack();
+    await p.waitForSelector('.record');
+  }
+  await p.route('**/maxpf/data/history.json', (r) => r.fulfill({ json: {} }));
+  await p.reload();
+  await p.waitForSelector('#odds-change');
+  await p.waitForFunction(() =>
+    document.querySelector('#odds-change')?.textContent.includes('No comparable'),
+  );
+  await p.unroute('**/maxpf/data/history.json');
+};
+
+tests.slots = async ({ p, lg, open, check }) => {
+  const v = require('../ktc-redux/values-' + lg + '.json');
+  const l = require('../maxpf/data/latest.json').leagues.find(
+    (l) =>
+      l.teams[l.me] === 'cpdodger' && l.id === (lg === 'sf' ? '1312929287795400704' : '1312235232723730432'),
+  );
+  const clickPick = async (id) => {
+    await p.click('main [data-do="player:' + id + '"]');
+    await p.waitForSelector('#pick-odds a');
+  };
+  for (const yr of [2027, 2028]) {
+    await open('draft/mine/' + yr);
+    const list = v.assets.map((a, id) => ({ ...a, id })).filter((a) => a.o === v.me && a.season === yr);
+    const b = yr === 2027 ? l.now : l.next;
+    assert.equal(list.length, b.mine.picks.length);
+    for (const a of list) {
+      await clickPick(a.id);
+      const chance = b.probs[a.frm];
+      assert((await p.innerText('dialog')).includes(l.teams[a.frm]));
+      if (chance.includes(1)) {
+        assert.match(await p.innerText('#pick-odds'), /Confirmed/);
+        assert.equal(await p.locator('#pick-odds details').count(), 0);
+      } else {
+        await p.click('#pick-odds summary');
+        assert.deepEqual(
+          await p.locator('.slot-grid b').allTextContents(),
+          chance.map((x) => (x ? (x * 100).toFixed(1) + '%' : '0%')),
+        );
+      }
+      const n = (a.rd - 1) * 12 + Number(a.x.split('.')[1]);
+      assert.equal(
+        await p.getAttribute('#pick-odds a', 'href'),
+        '#draft/practice/' + n + (yr === 2028 ? '/from2028' : ''),
+      );
+      if (a.rd === 1 && (lg !== 'sf' || a.x !== '1.11')) {
+        if (lg === 'sf' && yr === 2027)
+          assert.match(await p.innerText('#pick-odds summary'), /25.6% at 1.10.*1.12 \(27.5%\)/);
+        await check('pick' + yr);
+        await p.click('#pick-odds a');
+        await p.waitForSelector('#slot');
+        assert.equal(+(await p.inputValue('#slot')), n);
+        if (yr === 2028) assert.match(await p.innerText('main'), /Slot rehearsal only/);
+        await p.goBack();
+        await p.waitForSelector('#pick-odds a');
+        if (!chance.includes(1)) await p.waitForSelector('.slot-grid');
+        await p.click('#pick-odds a[href*="grid"]');
+        await p.waitForSelector('#read-team');
+        assert.equal(await p.inputValue('#read-team'), String(a.frm));
+        await p.goBack();
+        await p.waitForSelector('#pick-odds a');
+      }
+      await p.keyboard.press('Escape');
+    }
+    await open('league/order/' + (yr === 2027 ? 'now' : 'next'));
+    assert.equal(await p.locator('.groups [data-do^="player:"]').count(), list.length);
+  }
+  await p.route('**/maxpf/data/latest.json', async (r) => {
+    const json = await (await r.fetch()).json();
+    for (const l of json.leagues) l.now.mine.picks = [];
+    await r.fulfill({ json });
+  });
+  await open('desk');
+  await p.locator('main [data-do^="player:"]').filter({ hasText: /^1\./ }).first().click();
+  await p.waitForSelector('#pick-odds:has-text("unavailable")');
+  assert.equal(await p.locator('#pick-odds a').count(), 0);
+  await p.unroute('**/maxpf/data/latest.json');
 };
 
 async function main() {
