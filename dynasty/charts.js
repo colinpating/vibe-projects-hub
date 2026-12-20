@@ -85,6 +85,8 @@ function positionPlot() {
     true,
   );
 }
+// Same precision and half-point convention as the exported trade finder.
+const lineupPoints = v => Math.round((v + 1e-9) * 100) / 100;
 function tradePlots(left, right, a, b) {
   const send = yrs.map((_, i) => add(left, (p) => p.t[i]) * 37),
     get = yrs.map((_, i) => add(right, (p) => p.t[i]) * 37);
@@ -171,7 +173,7 @@ function tradePlots(left, right, a, b) {
         k && h > 3 ? 'var(--bg)' : col,
         k && h > 3 ? 'stroke="' + col + '" stroke-width="2"' : '',
       );
-      const change = Math.round((v + 1e-9) * 100) / 100;
+      const change = lineupPoints(v);
       plot += txt(x2(i), bottom + 48 + 18 * k,
         change ? sign(change, 2) : v > .00001 ? '+<0.01' : v < -.00001 ? '−<0.01' : '0',
         'middle', 'exact ' + (v < 0 ? 'down' : v > 0 ? 'up' : ''));

@@ -1,0 +1,67 @@
+.paired {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+.paired > div {
+  padding: 10px var(--s) 4px;
+  overflow-wrap: anywhere;
+}
+.paired > div + div {
+  border-left: 1px solid var(--line);
+}
+.paired small,
+.duel th small {
+  display: block;
+  font-size: 13px;
+  color: var(--sub);
+}
+.paired .badge + small {
+  display: inline;
+}
+.paired button[data-do] {
+  font-weight: 600;
+  font-size: 16px;
+  text-align: left;
+}
+.paired button[data-change] {
+  display: block;
+  font-size: 13px;
+}
+.duel table {
+  table-layout: fixed;
+}
+.duel th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.duel .section {
+  padding-bottom: 10px;
+}
+.pair-key:before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: var(--brand);
+  margin-right: 5px;
+}
+.units > span + span .pair-key:before {
+  background: var(--sub);
+}
+.duel .graph {
+  max-width: 450px;
+  margin: auto;
+}
+.tools:has(#compare-search) {
+  position: sticky;
+  top: var(--bar);
+  z-index: 2;
+  background: var(--bg);
+}
+#compare-options button {
+  scroll-margin-top: 70px;
+}
+#compare-options .text {
+  margin-left: var(--s);
+}

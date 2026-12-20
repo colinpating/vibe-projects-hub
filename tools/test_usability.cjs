@@ -1,0 +1,114 @@
+// Run from a loopback preview. Set UX_SHOTS for viewport captures, AXE_PATH for accessibility.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const {
+  DESK_URL = 'http://127.0.0.1:8000/',
+  UX_SHOTS,
+  AXE_PATH,
+  DESK_THEME,
+  UX_WIDTH,
+  UX_FEATURE,
+} = process.env;
+const tests = {};
+async function run(b, width, lg, theme) {
+  const tag = lg + '-' + theme + '-' + width,
+    phone = width === 390;
+  const p = await b.newPage({ viewport: { width, height: 844 }, hasTouch: phone, isMobile: phone });
+  p.setDefaultTimeout(5000);
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.stack));
+  p.on('console', (m) => {
+    if (['error', 'warning'].includes(m.type())) errors.push(m.text());
+  });
+  const ready = () => p.waitForSelector('main[aria-busy=false] h1');
+  const open = async (view) => {
+    await p.goto(DESK_URL + 'dynasty/?league=' + lg + '&theme=' + theme + '#' + view);
+    await ready();
+  };
+  const check = async (name) => {
+    await ready();
+    await p.waitForTimeout(100);
+    assert(!/NaN|undefined|Update unavailable/.test(await p.innerText('main')), name);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.equal(await p.inputValue('#league'), lg);
+    if (UX_SHOTS) await p.screenshot({ path: `${UX_SHOTS}/${name}-${tag}.png` });
+    if (AXE_PATH) {
+      if (!(await p.evaluate(() => !!window.axe))) await p.addScriptTag({ path: AXE_PATH });
+      const violations = await p.evaluate(async () =>
+        (
+          await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })
+        ).violations.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary]),
+      );
+      assert.deepEqual(violations, [], name + ' ' + JSON.stringify(violations));
+    }
+  };
+  for (const [name, test] of Object.entries(tests)) {
+    if (UX_FEATURE && !UX_FEATURE.split(',').includes(name)) continue;
+    try {
+      await test({ p, lg, check, open, ready });
+    } catch (e) {
+      console.log(errors, p.url(), (await p.innerText('main')).slice(0, 150));
+      throw e;
+    }
+    assert.deepEqual(errors, []);
+    console.log(tag, name, 'passed');
+  }
+  await p.close();
+}
+tests.compare = async ({ p, lg, check, open }) => {
+  await open('players');
+  await p.click('[data-do="pos:TE"]');
+  await p.fill('#find', 'Mason Taylor');
+  assert.match(await p.innerText('.identity'), /TE11/);
+  await p.click('.identity');
+  await p.click('dialog [data-do^="duel:"]');
+  await p.waitForSelector('#compare-search');
+  assert.equal(await p.locator('[data-pair]').count(), 50);
+  await p.click('[data-more-pairs]');
+  assert.equal(await p.locator('[data-pair]').count(), 100);
+  await p.fill('#compare-search', 'Gadsden');
+  await p.click('[data-pair]');
+  await p.waitForSelector('.duel');
+  assert.match(
+    await p.innerText('.duel'),
+    lg === 'sf' ? /\$186[\s\S]*\$79[\s\S]*\+0.40[\s\S]*\+1.07/ : /\$113[\s\S]*\$48/,
+  );
+  await check('compare');
+  await p.locator('.paired [data-do]').last().click();
+  await p.waitForSelector('[data-pane=college]');
+  await p.goBack();
+  await p.waitForSelector('.duel');
+  if (lg === 'sf') {
+    await p.click('[data-do^=offer]');
+    await p.waitForSelector('.calc');
+    assert.match(await p.innerText('.calc'), /\$107[\s\S]*\+1\.07/);
+    await p.goBack();
+    await p.waitForSelector('.duel');
+  } else assert.equal(await p.locator('[data-do^=offer]').count(), 0);
+  await p.goBack();
+  await p.waitForSelector('dialog [data-pane=overview]');
+  await p.goBack();
+  await p.waitForSelector('#find');
+  assert.equal(await p.inputValue('#find'), 'Mason Taylor');
+  await p.click('[data-do=duel]');
+  await p.waitForSelector('#compare-search');
+  await p.click('[data-pair]');
+  await p.click('[data-pair]');
+  await p.waitForSelector('.duel');
+  await p.selectOption('#league', lg === 'sf' ? '1qb' : 'sf');
+  await p.waitForSelector('#compare-search');
+};
+async function main() {
+  const b = await chromium.launch({ args: ['--no-sandbox'] });
+  try {
+    for (const theme of DESK_THEME ? [DESK_THEME] : ['dark', 'light'])
+      for (const width of UX_WIDTH ? [+UX_WIDTH] : [390, 1280])
+        for (const lg of ['sf', '1qb']) await run(b, width, lg, theme);
+  } finally {
+    await b.close();
+  }
+}
+main().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
