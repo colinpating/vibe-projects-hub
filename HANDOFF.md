@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 20 lifetime Desk
+
+After header sort and MaxPF’s lifetime trade and Desk updates, review the six frozen exports with tools/{trade,research,position}_study.py. Full career entry and next-season entry are separate historical cohorts. Keep the model, cash and market columns paired. These files stay outside weekly refresh. Current price and odds snapshots are unchanged.
+
 ## December 20 rookie age refresh
 
 Local `codex/birthdates-desk` follows hub #30 and #31. Land the paired MaxPF board first. The December 20 prospect snapshot and December 18 roster replay belong together. No new scoring week. Becker is fifth at $440 SF and $400 in 1QB. In 1QB a possible third-round TE changes the simulation’s row count and resamples the isolated rookie table. Treat the small odds shifts as noise. If a weekly run lands first, regenerate the data and matching reports from the newer inputs. The profile check reads Smith’s gain from the class export and the draft check exercises a controlled tie.

@@ -140,6 +140,10 @@ function tradePlots(left, right, a, b) {
     182,
     svg,
     marks,
+    [...left, ...right].some(p => p.extra != null)
+      ? 'Totals also include 2032 for 2028 picks. Send ' + cash(add(left, p => p.extra || 0) * 37) +
+        ', receive ' + cash(add(right, p => p.extra || 0) * 37) + '.'
+      : '',
   );
   const x2 = point(5, 66, w - 31),
     maxabs = Math.max(0.1, ...a.map(Math.abs), ...b.map(Math.abs));

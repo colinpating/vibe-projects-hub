@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 DEST = Path(__file__).resolve().parents[1] / "dynasty"
-# MaxPF 0069d61, fit/market/v2/positional.py. Re-review new exports before changing this allowlist.
+# MaxPF fit/market/v2/positional.py. Re-review new exports before changing this allowlist.
 DIGEST = {
-    "sf": "ebdfd9e2b92c64e36b07b6d5390007c883a5fbb7620a4ace316b6c33ee060d4c",
-    "1qb": "c6d38449629ee4788e2ea14a449eb4ca2a4ae3b483c23e6ad0ad2388dea77b91",
+    "sf": "c8cecbd677b379f9c72463a12588da14d83e8c708c4f53d9c7624217f9153e95",
+    "1qb": "f27e598828bbcf934553a772463ea153100882f0fc8d37d50557b19d401c8bc6",
 }
 
 
@@ -22,6 +22,9 @@ def sync(source=None, copy=False):
         doc = json.loads(approved)
         if doc["format"] != key or doc["asOf"] != "2026-12-18" or doc["week"] != 14:
             raise ValueError(f"Position study metadata mismatch for {key}")
+        if doc["settlement"] != dict(close="2026-08-28", through=2025, discount=0.08,
+                                     columns=["replayedDollars", "modelDollars"]):
+            raise ValueError("Position settlement mismatch")
         end = doc["months"][-1]
         gap = doc["today"][f"ktc-{doc['players']}"]
         for rule in ("live", "current"):

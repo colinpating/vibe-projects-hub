@@ -1,6 +1,6 @@
 import { mountCurve } from './curves.mjs';
 
-// Aggregate snapshots only. One scoring scenario for the whole line and its payout windows.
+// Aggregate snapshots only. One scoring scenario for the whole line and its lifetime settlement.
 const roles = ['QB', 'RB', 'WR', 'TE', 'PICK'];
 const role = (p) => (p === 'PICK' ? 'Picks' : p);
 const ranks = ['QB12', 'RB12', 'WR24', 'TE6'];
@@ -49,20 +49,20 @@ export function mount(root, doc, curves) {
  <p class="hint" id="quotecheck"></p>
  <p class="take" id="split"></p>
  <p class="hint">Positive means the model assigns more discounted winnings than KTC’s share of the same budget. Ranges vary the player mix. They don’t predict trade profits. In the history charts, dashes show estimated KTC prices.</p>
- ${figure('shares', 'Share of value', `<select id="window" aria-label="Realized payout window"><option value="1">1 season paid</option><option value="3">3 seasons paid</option><option value="5">5 seasons paid</option></select>`, roles, 'WR')}
+ ${figure('shares', 'Share of value', '<span>Shaded = all estimated</span>', roles, 'WR')}
  ${figure('relative', 'Price relative to WR12', '<span>1× = same price</span>', ranks, 'WR24')}
  <details><summary>How to read the numbers</summary>
  <p>Each month prices ${doc.players} players across 12 teams and the next draft’s first 48 picks. The model and payout lines follow the same names as KeepTradeCut (KTC). Missing quotes in older archives use earlier DynastyProcess prices. The closing KTC board is complete for these players and picks.</p>
  <p>The model uses today’s method with information available then. It discounts five seasons at 8% a year and adjusts for later years. Kickoff rolls the first forecast season forward. At the NFL draft we replace picks with players and add next year’s picks. Every date uses generic pick slots, so the totals can differ from the draft class and player prices in Redux.</p>
 
- <p>Paid is each group’s share of simulated extra winnings from actual NFL results over the next full seasons. Only windows ending by 2025 count. A blank means no completed window. The model always shows the career view. Each month follows the first full season still to come, so a pick earns zero before its draft.</p>
+ <p>Lifetime follows the original assets. We add extra prizes from replaying completed full seasons through 2025 to our August 2026 estimate of what remains. Each amount is discounted to the board at 8% a year. Each position’s share uses all five groups’ combined lifetime dollars as the denominator. In shaded months this group has no completed seasons. The lifetime line ends in August, before the 2026 season.</p>
+ <p>A pick keeps its rookie’s earnings and remaining value in the picks group. We use the historical rookie order through 2025 and August DynastyProcess rookie order for 2026. The 2027 slots still have a year to wait. An unpriced player adds zero remaining value.</p>
  <p>${sf ? 'TE scoring applies to the model and payouts across every month. Redux uses 1.00 per catch. The 1.25 option is hypothetical.' : 'Die Nasty uses half a point per catch throughout.'} Market quotes stay on the standard ${sf ? 'superflex' : '1QB'} board. NFL inputs stop at Week 14 of 2026.</p>
  </details>`;
   mountCurve($('#curves'), curves);
   let scoring = 'live',
     position = 'WR',
-    rank = 'WR24',
-    horizon = '1';
+    rank = 'WR24';
   function table() {
     const g = doc.today['ktc-' + doc.players][scoring];
     $('tbody').innerHTML = roles
@@ -82,40 +82,48 @@ export function mount(root, doc, curves) {
   }
   function redrawShares() {
     table();
-    const paid = (scoring === 'current' ? 'premiumPaid' : 'paid') + horizon;
-    const m = (date) => pct(rows.find((r) => r.month === date).ktc[scoring][position]);
-    const completed = rows.findLast((r) => r.ktc?.[paid]);
-    $('#shares .settlement').textContent =
-      'Last complete window · ' +
-      month(completed.month) +
-      ' board · ' +
-      pct(completed.ktc[paid][position]) +
-      ' of payouts';
-    const note =
-      `${role(position)} model share went from <strong>${m('2025-08')}</strong> in Aug 2025 to <strong>${m('2025-12')}</strong> in Dec 2025. ` +
-      (position === 'WR'
-        ? 'The forecast advanced a year, reducing the premium on youth. Malik Nabers played only four games and Brian Thomas Jr. scored less per game.'
-        : position === 'PICK'
-          ? 'At kickoff, next year’s picks move into the first forecast season.'
-          : position === 'TE'
-            ? 'Other positions lost value. A larger TE share alone doesn’t mean tight ends earned more.'
-            : position === 'RB'
-              ? sf
-                ? 'The current range crosses zero. Check the back’s role before relying on the average.'
-                : 'The current gap favors high-priced backs. Check who gets the carries before making an offer.'
-              : 'Kickoff moves the forecast to the next full season.');
+    const key = scoring === 'current' ? 'premiumLifetime' : 'lifetime';
+    function split(r) {
+      const book = r.ktc?.[key];
+      if (!book) return null;
+      const [cash, left] = book[position];
+      const total = Object.values(book).reduce((sum, [a, b]) => sum + a + b, 0);
+      return { cash, left, share: 100 * (cash + left) / total, fraction: cash / (cash + left) };
+    }
+    const paid = rows.findLast((r) => split(r)?.cash > 0);
+    const name = position === 'PICK' ? 'Pick' : position;
+    const dollars = (v) => '$' + Math.round(v).toLocaleString('en-US');
+    function explain(r) {
+      const detail = split(r);
+      if (!detail) {
+        if (!r.ktc) return '';
+        const prior = split(paid);
+        return 'Forecast only after August 2026. Last board with ' + name + ' earnings (' + month(paid.month) +
+          ') had ' + pct(prior.share) + ' lifetime share, ' + pct(100 * prior.fraction) + ' earned and ' +
+          pct(100 * (1 - prior.fraction)) + ' estimated.';
+      }
+      const { cash, left, fraction } = detail;
+      return name + ' value includes ' + dollars(cash) + ' earned (' + pct(100 * fraction) +
+        ') and ' + dollars(left) + ' estimated (' + pct(100 * (1 - fraction)) + ').';
+    }
+    const summary = (r) => {
+      if (!r.ktc) return 'No KTC board for this month.';
+      const market = r.ktc.share[position], model = r.ktc[scoring][position];
+      return month(r.month) + ' ' + name + ' share is <strong>' + pct(model) + '</strong> in our model vs <strong>' +
+        pct(market) + '</strong> on KTC. Recent boards track our model because we estimate most of the value left.';
+    };
     chart(
       $('#shares'),
       rows,
       [
         ['KTC', (r) => r.ktc?.share[position]],
         ['Model', (r) => r.ktc?.[scoring][position]],
-        ['Paid', (r) => r.ktc?.[paid]?.[position]],
+        ['Lifetime', (r) => split(r)?.share],
       ],
-      pct,
-      note, position === 'PICK', doc,
+      pct, summary, position === 'PICK', doc, explain,
     );
   }
+
   function redrawRank() {
     chart(
       $('#relative'),
@@ -150,15 +158,11 @@ export function mount(root, doc, curves) {
       scoring = e.target.value;
       redrawShares();
     };
-  $('#window').onchange = (e) => {
-    horizon = e.target.value;
-    redrawShares();
-  };
   redrawShares();
   redrawRank();
 }
 
-function chart(box, rows, lines, format, note, picks, doc) {
+function chart(box, rows, lines, format, note, picks, doc, explain) {
   function coverage(i) {
     const q = rows[i].ktc;
     if (!q) return '';
@@ -210,8 +214,12 @@ function chart(box, rows, lines, format, note, picks, doc) {
     })
     .join('');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const firstEstimate = rows.findIndex((r) => (picks ? r.draft : r.first) > doc.settlement.through);
+  const shade = explain && firstEstimate > 0
+    ? `<rect x="${x(firstEstimate)}" y="8" width="${right - x(firstEstimate)}" height="${bottom-8}" fill="var(--brand)" opacity=".14"/>`
+    : '';
   svg.innerHTML =
-    axis +
+    shade + axis +
     dates +
     series
       .map(({ values }, i) => {
@@ -228,7 +236,7 @@ function chart(box, rows, lines, format, note, picks, doc) {
       })
       .join('') +
     '<g></g>';
-  box.querySelector('.take').innerHTML = note;
+  const take = box.querySelector('.take'), settlement = box.querySelector('.settlement');
   const readout = box.querySelector('.readout');
   function show(i) {
     const label = month(rows[i].month);
@@ -240,8 +248,10 @@ function chart(box, rows, lines, format, note, picks, doc) {
             `<span class="t${n}">${name} <b>${Number.isFinite(values[i]) ? format(values[i]) : '—'}</b></span>`,
         )
         .join('') + '<small>' + coverage(i) + '</small>';
+    take.innerHTML = explain ? note(rows[i]) : note;
+    settlement.textContent = explain ? explain(rows[i]) : '';
     slider.value = i;
-    slider.setAttribute('aria-valuetext', [...readout.children].map((el) => el.textContent).join(', '));
+    slider.setAttribute('aria-valuetext', [...readout.children].map((el) => el.textContent).concat(settlement.textContent || []).join(', '));
     svg.querySelector('g').innerHTML =
       `<line x1="${x(i)}" x2="${x(i)}" y1="8" y2="${bottom}" stroke="var(--control)"/>` +
       series

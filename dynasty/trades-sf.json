@@ -1,4170 +1,512 @@
 {
-  "format": "sf",
-  "asOf": "2026-12-19",
-  "title": "Trades that happened",
-  "basis": "Dollars are marginal replay payouts under Colin’s rules. Positive favors the named side. No trading costs. Market quotes use DP points with scaled KTC fallback. Ties count half.",
-  "horizon": "First full NFL season. Observed totals through 2025 discount each additional season at 8%. Unused future picks pay zero before entry.",
-  "precision": "Season-balanced with equal league histories within season. Ranges resample seasons, histories or assets separately. Sparse ranges condition on draws retaining all seasons.",
-  "availability": {
-    "all": 2282,
-    "histories": 82,
-    "eligibility": {
-      "empty": 12,
-      "multi": 3,
-      "payment": 40,
-      "two": 2227
+ "format": "sf",
+ "asOf": "2026-12-20",
+ "through": 2025,
+ "close": "2026-08-28",
+ "discount": 0.08,
+ "basis": "model_end",
+ "types": {
+  "full_call": {
+   "grade": "Provisional",
+   "n": 492,
+   "excluded": 25,
+   "histories": 73,
+   "years": 5,
+   "small": false,
+   "sparse": true,
+   "margin": 31.814297,
+   "cash": -15.58893,
+   "market": -32.736052,
+   "winPct": 55.444734,
+   "rawWinPct": 57.317073,
+   "rawMargin": 63.219295,
+   "sides": {
+    "real": {
+     "sideA": 254.75568,
+     "sideB": 270.34461
     },
-    "unsettled": 300,
-    "mature": 1927,
-    "realized": 1871,
-    "startup": 519,
-    "bothPrices": 1624,
-    "modelPrice": 1670,
-    "marketPrice": 1648,
-    "realizedMissingPrice": 537,
-    "paired": 1334,
-    "matchedLong": 1317,
-    "observedLong": 1317,
-    "pairedHistories": 76,
-    "horizons": {
-      "1": 772,
-      "2": 376,
-      "3": 148,
-      "4": 23,
-      "5": 15
+    "left": {
+     "sideA": 215.38433,
+     "sideB": 167.9811
     },
-    "openingAges": {
-      "stale": 38,
-      "fallback": 10
-    },
-    "standings": 347,
-    "pending": 508,
-    "stillWaiting": 289,
-    "predictions": {
-      "model": {
-        "winSeason95": [
-          57.2433775,
-          75.0058583
-        ],
-        "winLeague95": [
-          59.3965076,
-          71.119544
-        ],
-        "winLeagueOmitted": 0.36385,
-        "projectedSpread": 53.3597366,
-        "n": 1330,
-        "noCall": 4,
-        "wins": 807,
-        "tiedOutcomes": 20,
-        "winPct": 66.0346581,
-        "rawPct": 61.4285714,
-        "margin": 66.944761,
-        "season95": [
-          47.6645881,
-          95.5101031
-        ]
-      },
-      "market": {
-        "winSeason95": [
-          43.3457206,
-          55.4822382
-        ],
-        "winLeague95": [
-          45.5125175,
-          52.3118372
-        ],
-        "winLeagueOmitted": 0.36385,
-        "projectedSpread": 1355.4332047,
-        "n": 1333,
-        "noCall": 1,
-        "wins": 697,
-        "tiedOutcomes": 20,
-        "winPct": 49.0622703,
-        "rawPct": 53.0382596,
-        "margin": -2.8196111,
-        "season95": [
-          -34.8433126,
-          19.6070722
-        ]
-      },
-      "fullPrice": {
-        "projectedSpread": 185.3026384,
-        "n": 1319,
-        "noCall": 1,
-        "wins": 665,
-        "tiedOutcomes": 20,
-        "winPct": 48.7463422,
-        "rawPct": 51.1751327,
-        "margin": -11.3109323,
-        "season95": [
-          -22.9882586,
-          1.7445804
-        ]
-      },
-      "modelOverObserved": {
-        "projectedSpread": 139.2928183,
-        "n": 1315,
-        "noCall": 2,
-        "wins": 793,
-        "tiedOutcomes": 12,
-        "winPct": 57.21746,
-        "rawPct": 60.7604563,
-        "margin": 66.9287764,
-        "season95": [
-          50.9123373,
-          84.1033701
-        ]
-      },
-      "marketOverObserved": {
-        "projectedSpread": 1309.5235195,
-        "n": 1316,
-        "noCall": 1,
-        "wins": 702,
-        "tiedOutcomes": 12,
-        "winPct": 51.8513453,
-        "rawPct": 53.7993921,
-        "margin": 40.1377191,
-        "season95": [
-          12.9347562,
-          73.9803881
-        ]
-      }
-    },
-    "fullPriceDisagreement": {
-      "firstSeason": {
-        "projectedSpread": 142.9393367,
-        "n": 517,
-        "noCall": 0,
-        "wins": 244,
-        "tiedOutcomes": 3,
-        "winPct": 47.3515139,
-        "rawPct": 47.4854932,
-        "margin": -12.409127,
-        "season95": [
-          -47.856399,
-          34.0109285
-        ]
-      },
-      "observed": {
-        "projectedSpread": 147.1246485,
-        "n": 508,
-        "noCall": 0,
-        "wins": 250,
-        "tiedOutcomes": 1,
-        "winPct": 50.3992189,
-        "rawPct": 49.3110236,
-        "margin": -18.3656133,
-        "season95": [
-          -59.0868342,
-          19.524406
-        ]
-      },
-      "rawCount": 517
-    },
-    "commonCalls": {
-      "model": {
-        "projectedSpread": 53.3597366,
-        "n": 1330,
-        "noCall": 0,
-        "wins": 807,
-        "tiedOutcomes": 20,
-        "winPct": 66.0346581,
-        "rawPct": 61.4285714,
-        "margin": 66.944761,
-        "season95": [
-          47.6645881,
-          95.5101031
-        ]
-      },
-      "market": {
-        "projectedSpread": 1356.5402706,
-        "n": 1330,
-        "noCall": 0,
-        "wins": 695,
-        "tiedOutcomes": 20,
-        "winPct": 49.0492314,
-        "rawPct": 53.0075188,
-        "margin": -3.7750058,
-        "season95": [
-          -34.8329073,
-          17.8074532
-        ]
-      },
-      "fullPrice": {
-        "projectedSpread": 184.8252423,
-        "n": 1316,
-        "noCall": 0,
-        "wins": 663,
-        "tiedOutcomes": 20,
-        "winPct": 48.4629626,
-        "rawPct": 51.1398176,
-        "margin": -13.253581,
-        "season95": [
-          -23.2727154,
-          -3.7394327
-        ]
-      },
-      "modelOverObserved": {
-        "projectedSpread": 139.0607404,
-        "n": 1313,
-        "noCall": 0,
-        "wins": 791,
-        "tiedOutcomes": 12,
-        "winPct": 56.9291559,
-        "rawPct": 60.7006855,
-        "margin": 63.4208642,
-        "season95": [
-          50.3751672,
-          80.7556945
-        ]
-      },
-      "marketOverObserved": {
-        "projectedSpread": 1310.6196348,
-        "n": 1313,
-        "noCall": 0,
-        "wins": 700,
-        "tiedOutcomes": 12,
-        "winPct": 51.5638077,
-        "rawPct": 53.7699924,
-        "margin": 36.6025599,
-        "season95": [
-          10.2867885,
-          70.719563
-        ]
-      }
-    },
-    "allPicksEntered": {
-      "model": {
-        "projectedSpread": 56.2772648,
-        "n": 826,
-        "noCall": 0,
-        "wins": 500,
-        "tiedOutcomes": 4,
-        "winPct": 59.1797683,
-        "rawPct": 60.7748184,
-        "margin": 52.1332581,
-        "season95": [
-          35.566956,
-          68.6995603
-        ]
-      },
-      "market": {
-        "projectedSpread": 1218.2089692,
-        "n": 826,
-        "noCall": 0,
-        "wins": 449,
-        "tiedOutcomes": 4,
-        "winPct": 49.0106417,
-        "rawPct": 54.6004843,
-        "margin": 0.0506758,
-        "season95": [
-          -67.0358948,
-          55.0468576
-        ]
-      },
-      "fullPrice": {
-        "projectedSpread": 209.3191512,
-        "n": 814,
-        "noCall": 0,
-        "wins": 436,
-        "tiedOutcomes": 4,
-        "winPct": 50.1180674,
-        "rawPct": 53.8083538,
-        "margin": 16.4315614,
-        "season95": [
-          -14.3668154,
-          47.2441768
-        ]
-      },
-      "modelOverObserved": {
-        "projectedSpread": 156.6270401,
-        "n": 826,
-        "noCall": 0,
-        "wins": 502,
-        "tiedOutcomes": 3,
-        "winPct": 54.7448087,
-        "rawPct": 60.9564165,
-        "margin": 45.4233545,
-        "season95": [
-          -30.1105597,
-          126.2667779
-        ]
-      },
-      "marketOverObserved": {
-        "projectedSpread": 1218.2089692,
-        "n": 826,
-        "noCall": 0,
-        "wins": 460,
-        "tiedOutcomes": 3,
-        "winPct": 54.5574807,
-        "rawPct": 55.8716707,
-        "margin": 42.8834197,
-        "season95": [
-          -32.0134418,
-          136.0699375
-        ]
-      }
-    },
-    "strictDP": {
-      "model": {
-        "projectedSpread": 54.4100889,
-        "n": 1283,
-        "noCall": 3,
-        "wins": 776,
-        "tiedOutcomes": 19,
-        "winPct": 66.4169479,
-        "rawPct": 61.2236945,
-        "margin": 68.3307784,
-        "season95": [
-          47.2485934,
-          96.9035389
-        ]
-      },
-      "market": {
-        "projectedSpread": 1351.9627569,
-        "n": 1286,
-        "noCall": 0,
-        "wins": 674,
-        "tiedOutcomes": 19,
-        "winPct": 49.3620234,
-        "rawPct": 53.1493002,
-        "margin": -1.0714386,
-        "season95": [
-          -34.8433126,
-          23.921384
-        ]
-      },
-      "fullPrice": {
-        "projectedSpread": 186.1342908,
-        "n": 1272,
-        "noCall": 0,
-        "wins": 643,
-        "tiedOutcomes": 19,
-        "winPct": 48.3787442,
-        "rawPct": 51.2971698,
-        "margin": -10.8625356,
-        "season95": [
-          -22.4642448,
-          1.7923951
-        ]
-      },
-      "modelOverObserved": {
-        "projectedSpread": 140.2046948,
-        "n": 1270,
-        "noCall": 1,
-        "wins": 764,
-        "tiedOutcomes": 12,
-        "winPct": 56.8098611,
-        "rawPct": 60.6299213,
-        "margin": 62.5097725,
-        "season95": [
-          49.619399,
-          80.7185604
-        ]
-      },
-      "marketOverObserved": {
-        "projectedSpread": 1304.2550992,
-        "n": 1271,
-        "noCall": 0,
-        "wins": 676,
-        "tiedOutcomes": 12,
-        "winPct": 50.7884633,
-        "rawPct": 53.6585366,
-        "margin": 33.4893514,
-        "season95": [
-          4.0707768,
-          71.1536382
-        ]
-      }
-    },
-    "playerSingles": {
-      "model": {
-        "projectedSpread": 34.7017436,
-        "n": 98,
-        "noCall": 0,
-        "wins": 58,
-        "tiedOutcomes": 2,
-        "winPct": 65.0912698,
-        "rawPct": 60.2040816,
-        "margin": 36.8007136,
-        "season95": [
-          14.6619769,
-          61.2978108
-        ]
-      },
-      "market": {
-        "projectedSpread": 670.8344444,
-        "n": 98,
-        "noCall": 0,
-        "wins": 44,
-        "tiedOutcomes": 2,
-        "winPct": 57.890873,
-        "rawPct": 45.9183673,
-        "margin": 17.0076048,
-        "season95": [
-          -6.1945265,
-          48.0476835
-        ]
-      },
-      "fullPrice": {
-        "projectedSpread": 115.6220392,
-        "n": 98,
-        "noCall": 0,
-        "wins": 51,
-        "tiedOutcomes": 2,
-        "winPct": 43.9365079,
-        "rawPct": 53.0612245,
-        "margin": -9.428086,
-        "season95": [
-          -45.2706786,
-          16.9093241
-        ]
-      },
-      "modelOverObserved": {
-        "projectedSpread": 83.4127805,
-        "n": 98,
-        "noCall": 0,
-        "wins": 58,
-        "tiedOutcomes": 2,
-        "winPct": 51.3134921,
-        "rawPct": 60.2040816,
-        "margin": 40.7332529,
-        "season95": [
-          -19.1420463,
-          109.2504684
-        ]
-      },
-      "marketOverObserved": {
-        "projectedSpread": 670.8344444,
-        "n": 98,
-        "noCall": 0,
-        "wins": 42,
-        "tiedOutcomes": 2,
-        "winPct": 46.5019841,
-        "rawPct": 43.877551,
-        "margin": 37.1881891,
-        "season95": [
-          -12.3914399,
-          104.113199
-        ]
-      }
-    },
-    "executedClose": {
-      "model": {
-        "projectedSpread": 38.4083035,
-        "n": 5,
-        "noCall": 0,
-        "wins": 3,
-        "tiedOutcomes": 0,
-        "winPct": 37.5,
-        "rawPct": 60.0,
-        "margin": 29.3510417,
-        "season95": [
-          -1.5833333,
-          60.2854167
-        ]
-      },
-      "market": {
-        "projectedSpread": 16.375,
-        "n": 5,
-        "noCall": 0,
-        "wins": 1,
-        "tiedOutcomes": 0,
-        "winPct": 12.5,
-        "rawPct": 20.0,
-        "margin": -29.671875,
-        "season95": [
-          -57.7604167,
-          -1.5833333
-        ]
-      },
-      "fullPrice": {
-        "projectedSpread": 123.903476,
-        "n": 5,
-        "noCall": 0,
-        "wins": 4,
-        "tiedOutcomes": 0,
-        "winPct": 50.0,
-        "rawPct": 80.0,
-        "margin": 31.4572917,
-        "season95": [
-          -1.5833333,
-          64.4979167
-        ]
-      },
-      "modelOverObserved": {
-        "projectedSpread": 58.6625801,
-        "n": 5,
-        "noCall": 0,
-        "wins": 4,
-        "tiedOutcomes": 0,
-        "winPct": 87.5,
-        "rawPct": 80.0,
-        "margin": 121.1103009,
-        "season95": [
-          60.2854167,
-          181.9351852
-        ]
-      },
-      "marketOverObserved": {
-        "projectedSpread": 16.375,
-        "n": 5,
-        "noCall": 0,
-        "wins": 2,
-        "tiedOutcomes": 0,
-        "winPct": 62.5,
-        "rawPct": 40.0,
-        "margin": 62.0873843,
-        "season95": [
-          -57.7604167,
-          181.9351852
-        ]
-      }
-    },
-    "supplementalStartup": {
-      "n": 447,
-      "model": {
-        "projectedSpread": 34.2157472,
-        "n": 447,
-        "noCall": 0,
-        "wins": 262,
-        "tiedOutcomes": 0,
-        "winPct": 62.7653795,
-        "rawPct": 58.6129754,
-        "margin": 42.8303059,
-        "season95": [
-          20.4114501,
-          65.2491618
-        ]
-      },
-      "market": {
-        "projectedSpread": 773.6079564,
-        "n": 444,
-        "noCall": 3,
-        "wins": 226,
-        "tiedOutcomes": 0,
-        "winPct": 51.5164846,
-        "rawPct": 50.9009009,
-        "margin": -2.1644838,
-        "season95": [
-          -14.2166402,
-          7.5181923
-        ]
-      }
+    "marketLeft": {
+     "sideA": 176.38309,
+     "sideB": 193.53021
     }
+   },
+   "season95": [
+    -44.37963,
+    117.22445
+   ],
+   "league95": [
+    -24.749646,
+    80.599016
+   ],
+   "player95": [
+    -224.154854,
+    230.920614
+   ]
   },
-  "ownerLeague": "Super Dynasty",
-  "owner": {
-    "all": 29,
-    "histories": 1,
-    "eligibility": {
-      "payment": 3,
-      "two": 26
+  "consolidation": {
+   "grade": "Provisional",
+   "n": 326,
+   "excluded": 12,
+   "histories": 68,
+   "years": 5,
+   "small": false,
+   "sparse": true,
+   "margin": 77.196748,
+   "cash": 93.694122,
+   "market": 103.216128,
+   "winPct": 44.307333,
+   "rawWinPct": 45.092025,
+   "rawMargin": -8.620316,
+   "sides": {
+    "real": {
+     "sideA": 311.11445,
+     "sideB": 217.42033
     },
-    "unsettled": 16,
-    "mature": 10,
-    "realized": 9,
-    "startup": 10,
-    "bothPrices": 11,
-    "modelPrice": 16,
-    "marketPrice": 11,
-    "realizedMissingPrice": 9,
-    "paired": 0,
-    "matchedLong": 0,
-    "observedLong": 0,
-    "pairedHistories": 0,
-    "horizons": {},
-    "openingAges": {
-      "stale": 0,
-      "fallback": 0
+    "left": {
+     "sideA": 173.16336,
+     "sideB": 189.66073
     },
-    "standings": 0,
-    "pending": 0,
-    "stillWaiting": 0,
-    "predictions": {
-      "model": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "market": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "fullPrice": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "modelOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "marketOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      }
-    },
-    "fullPriceDisagreement": {
-      "firstSeason": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "observed": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "rawCount": 0
-    },
-    "commonCalls": {
-      "model": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "market": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "fullPrice": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "modelOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "marketOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      }
-    },
-    "allPicksEntered": {
-      "model": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "market": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "fullPrice": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "modelOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "marketOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      }
-    },
-    "strictDP": {
-      "model": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "market": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "fullPrice": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "modelOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "marketOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      }
-    },
-    "playerSingles": {
-      "model": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "market": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "fullPrice": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "modelOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "marketOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      }
-    },
-    "executedClose": {
-      "model": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "market": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "fullPrice": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "modelOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      },
-      "marketOverObserved": {
-        "projectedSpread": null,
-        "n": 0,
-        "noCall": 0,
-        "wins": 0,
-        "tiedOutcomes": 0,
-        "winPct": null,
-        "rawPct": null,
-        "margin": null,
-        "season95": null
-      }
-    },
-    "supplementalStartup": {
-      "n": 9,
-      "model": {
-        "projectedSpread": 33.1628267,
-        "n": 9,
-        "noCall": 0,
-        "wins": 4,
-        "tiedOutcomes": 0,
-        "winPct": 44.4444444,
-        "rawPct": 44.4444444,
-        "margin": 32.3564815,
-        "season95": [
-          null,
-          null
-        ]
-      },
-      "market": {
-        "projectedSpread": 429.4444444,
-        "n": 9,
-        "noCall": 0,
-        "wins": 6,
-        "tiedOutcomes": 0,
-        "winPct": 66.6666667,
-        "rawPct": 66.6666667,
-        "margin": 236.2916667,
-        "season95": [
-          null,
-          null
-        ]
-      }
+    "marketLeft": {
+     "sideA": 168.15564,
+     "sideB": 158.63363
     }
+   },
+   "season95": [
+    -57.487478,
+    271.405337
+   ],
+   "league95": [
+    5.988094,
+    165.795313
+   ],
+   "player95": [
+    -132.816571,
+    298.381551
+   ]
   },
-  "rights": {
-    "all": {
-      "legs": 4905,
-      "selected": 4500,
-      "slot": 4500,
-      "linked": 4453,
-      "openingSlot": 2102
+  "picks": {
+   "grade": "Provisional",
+   "n": 308,
+   "excluded": 20,
+   "histories": 65,
+   "years": 4,
+   "small": false,
+   "sparse": true,
+   "margin": 151.283176,
+   "cash": 49.340331,
+   "market": 119.6683,
+   "winPct": 55.30431,
+   "rawWinPct": 56.168831,
+   "rawMargin": 41.492712,
+   "sides": {
+    "real": {
+     "sideA": 148.33348,
+     "sideB": 98.99315
     },
-    "due": {
-      "legs": 3758,
-      "selected": 3717,
-      "slot": 3717,
-      "linked": 3677,
-      "openingSlot": 2102
+    "left": {
+     "sideA": 182.47918,
+     "sideB": 80.53634
     },
-    "owner": {
-      "legs": 89,
-      "selected": 53,
-      "slot": 53,
-      "linked": 52,
-      "openingSlot": 43
+    "marketLeft": {
+     "sideA": 158.79401,
+     "sideB": 88.46604
     }
+   },
+   "season95": [
+    28.126024,
+    338.800324
+   ],
+   "league95": [
+    5.508938,
+    297.77787
+   ],
+   "player95": [
+    -31.130009,
+    316.18318
+   ]
   },
-  "augustSignal": {
-    "exchanges": 1,
-    "mature": 1,
-    "won": 1,
-    "tied": 0
-  },
-  "leagueSeasonCounts": {
-    "teams": {
-      "12": 88
+  "younger": {
+   "grade": "Provisional",
+   "n": 105,
+   "excluded": 0,
+   "histories": 47,
+   "years": 5,
+   "small": false,
+   "sparse": true,
+   "margin": 167.765627,
+   "cash": 55.62725,
+   "market": 164.673003,
+   "winPct": 59.386243,
+   "rawWinPct": 47.142857,
+   "rawMargin": 2.518925,
+   "sides": {
+    "real": {
+     "sideA": 269.86659,
+     "sideB": 214.23934
     },
-    "bench": {
-      "9": 2,
-      "10": 33,
-      "11": 11,
-      "12": 42
+    "left": {
+     "sideA": 214.25633,
+     "sideB": 102.11796
     },
-    "roster": {
-      "19": 10,
-      "20": 21,
-      "21": 15,
-      "22": 33,
-      "23": 9
-    },
-    "ir": {
-      "0": 1,
-      "1": 2,
-      "2": 14,
-      "3": 41,
-      "4": 19,
-      "5": 7,
-      "6": 4
-    },
-    "taxi": {
-      "0": 1,
-      "3": 23,
-      "4": 45,
-      "5": 13,
-      "6": 4,
-      "8": 2
-    },
-    "tep": {
-      "0.0": 24,
-      "0.5": 32,
-      "0.75": 4,
-      "1.0": 20,
-      "1.5": 4,
-      "1.75": 2,
-      "2.0": 2
-    },
-    "ppr": {
-      "0.5": 7,
-      "1.0": 81
+    "marketLeft": {
+     "sideA": 196.12323,
+     "sideB": 87.07748
     }
+   },
+   "season95": [
+    22.400838,
+    314.970493
+   ],
+   "league95": [
+    3.038843,
+    261.280798
+   ],
+   "player95": [
+    -55.295292,
+    344.237768
+   ]
   },
-  "types": {
-    "consolidation": {
-      "n": 338,
-      "histories": 69,
-      "seasons": 5,
-      "margin": 46.5408359,
-      "season95": [
-        14.5434119,
-        88.0184119
-      ],
-      "winPct": 55.0672727,
-      "ties": 6,
-      "rawMargin": 29.659788,
-      "rawWinPct": 51.4792899,
-      "players": 319,
-      "p": 0.0959369,
-      "bySeason": {
-        "2021": {
-          "trades": 4,
-          "roots": 1,
-          "margin": 125.7541667
-        },
-        "2022": {
-          "trades": 5,
-          "roots": 2,
-          "margin": 3.2958333
-        },
-        "2023": {
-          "trades": 52,
-          "roots": 10,
-          "margin": 14.4636548
-        },
-        "2024": {
-          "trades": 96,
-          "roots": 29,
-          "margin": 40.8246196
-        },
-        "2025": {
-          "trades": 181,
-          "roots": 51,
-          "margin": 48.3659049
-        }
-      },
-      "horizons": {
-        "1": 181,
-        "2": 96,
-        "3": 52,
-        "4": 5,
-        "5": 4
-      },
-      "league95": [
-        25.7009279,
-        70.3626639
-      ],
-      "player95": [
-        -26.885856,
-        105.0334712
-      ],
-      "leagueOmitted": 0.36505,
-      "playerOmitted": 0.50205,
-      "leaveOneOutMin": 26.7375032,
-      "redraw": 43.062979,
-      "allObserved": {
-        "n": 334,
-        "histories": 69,
-        "seasons": 5,
-        "margin": 97.7292799,
-        "season95": [
-          16.2787187,
-          219.8741771
-        ],
-        "winPct": 51.962433,
-        "ties": 3,
-        "rawMargin": 26.8529419,
-        "rawWinPct": 51.6467066
-      },
-      "entered": {
-        "n": 217,
-        "histories": 58,
-        "seasons": 5,
-        "margin": 13.766714,
-        "season95": [
-          -10.3723003,
-          34.9893406
-        ],
-        "winPct": 51.0748135,
-        "ties": 0,
-        "rawMargin": 6.2026498,
-        "rawWinPct": 47.0046083
-      },
-      "eventuallyEntered": {
-        "n": 270,
-        "histories": 62,
-        "seasons": 5,
-        "margin": 91.5922661,
-        "season95": [
-          9.9399391,
-          214.9407204
-        ],
-        "winPct": 50.7952249,
-        "ties": 0,
-        "rawMargin": 9.5039261,
-        "rawWinPct": 49.2592593
-      },
-      "playerOnly": {
-        "n": 76,
-        "histories": 32,
-        "seasons": 4,
-        "margin": -1.6421132,
-        "season95": [
-          -28.8996111,
-          25.6153846
-        ],
-        "winPct": 43.1185897,
-        "ties": 0,
-        "rawMargin": 7.1740132,
-        "rawWinPct": 42.1052632
-      },
-      "currentDP": {
-        "n": 325,
-        "histories": 69,
-        "seasons": 5,
-        "margin": 45.6153207,
-        "season95": [
-          14.1649072,
-          87.8401151
-        ],
-        "winPct": 53.7384824,
-        "ties": 5,
-        "rawMargin": 28.5022564,
-        "rawWinPct": 50.9230769
-      },
-      "within5": {
-        "n": 28,
-        "histories": 22,
-        "seasons": 3,
-        "margin": 22.3604938,
-        "season95": [
-          -36.0101852,
-          61.4208333
-        ],
-        "winPct": 38.0808081,
-        "ties": 0,
-        "rawMargin": 22.4741071,
-        "rawWinPct": 39.2857143
-      },
-      "within2_5": {
-        "n": 15,
-        "histories": 13,
-        "seasons": 3,
-        "margin": 95.3788029,
-        "season95": [
-          26.8940476,
-          133.2486111
-        ],
-        "winPct": 47.6190476,
-        "ties": 0,
-        "rawMargin": 78.1022222,
-        "rawWinPct": 46.6666667
-      },
-      "single5": {
-        "n": 0
-      },
-      "single2_5": {
-        "n": 0
-      },
-      "sides": {
-        "first": {
-          "n": 338,
-          "sideA": 89.9898077,
-          "sideB": 76.7990918
-        },
-        "market": {
-          "n": 338,
-          "sideA": 3279.2811611,
-          "sideB": 2562.324967
-        },
-        "real": {
-          "n": 338,
-          "sideA": 117.1246479,
-          "sideB": 70.583812
-        },
-        "matched": {
-          "n": 338,
-          "sideA": 215.1909549,
-          "sideB": 269.1956503
-        },
-        "allcash": {
-          "n": 334,
-          "sideA": 325.4706011,
-          "sideB": 227.7413212
-        },
-        "full": {
-          "n": 337,
-          "sideA": 318.6300437,
-          "sideB": 406.3974839
-        }
-      },
-      "predictions": {
-        "model": {
-          "winSeason95": [
-            54.9597957,
-            68.9970918
-          ],
-          "winLeague95": [
-            47.2006562,
-            68.6210077
-          ],
-          "winLeagueOmitted": 0.36505,
-          "projectedSpread": 45.0818677,
-          "n": 338,
-          "noCall": 0,
-          "wins": 182,
-          "tiedOutcomes": 6,
-          "winPct": 61.5930877,
-          "rawPct": 54.7337278,
-          "margin": 53.9136767,
-          "season95": [
-            4.3361577,
-            109.6995439
-          ]
-        },
-        "market": {
-          "winSeason95": [
-            34.6189515,
-            63.0455624
-          ],
-          "winLeague95": [
-            41.1695883,
-            52.9425208
-          ],
-          "winLeagueOmitted": 0.36505,
-          "projectedSpread": 940.4238336,
-          "n": 338,
-          "noCall": 0,
-          "wins": 183,
-          "tiedOutcomes": 6,
-          "winPct": 47.5799721,
-          "rawPct": 55.0295858,
-          "margin": 7.7082436,
-          "season95": [
-            -31.908481,
-            50.7467259
-          ]
-        },
-        "fullPrice": {
-          "projectedSpread": 141.2920945,
-          "n": 337,
-          "noCall": 0,
-          "wins": 156,
-          "tiedOutcomes": 6,
-          "winPct": 53.7606818,
-          "rawPct": 47.1810089,
-          "margin": -15.2661323,
-          "season95": [
-            -29.288423,
-            -2.121453
-          ]
-        },
-        "modelOverObserved": {
-          "projectedSpread": 130.5560226,
-          "n": 334,
-          "noCall": 0,
-          "wins": 176,
-          "tiedOutcomes": 3,
-          "winPct": 49.853748,
-          "rawPct": 53.1437126,
-          "margin": -84.8984178,
-          "season95": [
-            -233.4683934,
-            33.8195778
-          ]
-        },
-        "marketOverObserved": {
-          "projectedSpread": 944.4454663,
-          "n": 334,
-          "noCall": 0,
-          "wins": 186,
-          "tiedOutcomes": 3,
-          "winPct": 59.4524809,
-          "rawPct": 56.1377246,
-          "margin": 85.2949515,
-          "season95": [
-            -45.1549042,
-            265.3172397
-          ]
-        }
-      },
-      "winSeason95": [
-        45.1837562,
-        66.4644689
-      ],
-      "winLeague95": [
-        48.1288841,
-        60.8224162
-      ],
-      "winLeagueOmitted": 0.36505,
-      "label": "Single best asset vs two or three",
-      "allMeasurable": {
-        "n": 341,
-        "histories": 69,
-        "seasons": 5,
-        "margin": 46.5764822,
-        "season95": [
-          14.6418866,
-          88.0540583
-        ],
-        "winPct": 55.0759684,
-        "ties": 6,
-        "rawMargin": 29.265958,
-        "rawWinPct": 51.3196481
-      },
-      "holm": 1.0,
-      "small": false,
-      "grade": "Provisional",
-      "limits": [
-        "prior search",
-        "sparse league blocks",
-        "sparse asset blocks",
-        "Holm",
-        "player95"
-      ]
+  "qb": {
+   "grade": "Provisional",
+   "n": 223,
+   "excluded": 14,
+   "histories": 60,
+   "years": 4,
+   "small": false,
+   "sparse": true,
+   "margin": -353.513558,
+   "cash": -200.321305,
+   "market": -306.737744,
+   "winPct": 30.384079,
+   "rawWinPct": 41.255605,
+   "rawMargin": -138.291644,
+   "sides": {
+    "real": {
+     "sideA": 140.43095,
+     "sideB": 340.75225
     },
-    "picks": {
-      "n": 328,
-      "histories": 65,
-      "seasons": 5,
-      "margin": -81.6951732,
-      "season95": [
-        -186.368725,
-        -1.8722691
-      ],
-      "winPct": 31.4446653,
-      "ties": 10,
-      "rawMargin": -58.0356199,
-      "rawWinPct": 38.1097561,
-      "players": 284,
-      "p": 0.1972896,
-      "bySeason": {
-        "2021": {
-          "trades": 2,
-          "roots": 1,
-          "margin": -279.2708333
-        },
-        "2022": {
-          "trades": 2,
-          "roots": 2,
-          "margin": 37.7458333
-        },
-        "2023": {
-          "trades": 30,
-          "roots": 11,
-          "margin": -44.3520202
-        },
-        "2024": {
-          "trades": 107,
-          "roots": 28,
-          "margin": -47.0155624
-        },
-        "2025": {
-          "trades": 187,
-          "roots": 49,
-          "margin": -75.5832833
-        }
-      },
-      "horizons": {
-        "1": 187,
-        "2": 107,
-        "3": 30,
-        "4": 2,
-        "5": 2
-      },
-      "league95": [
-        -95.1201631,
-        -63.638013
-      ],
-      "player95": [
-        -98.3543454,
-        -49.980175
-      ],
-      "leagueOmitted": 0.36415,
-      "playerOmitted": 0.71445,
-      "leaveOneOutMin": -111.5554248,
-      "redraw": -74.738275,
-      "allObserved": {
-        "n": 325,
-        "histories": 65,
-        "seasons": 4,
-        "margin": 54.1739517,
-        "season95": [
-          -64.6333414,
-          240.5423333
-        ],
-        "winPct": 45.126188,
-        "ties": 7,
-        "rawMargin": -56.2117847,
-        "rawWinPct": 40.7692308
-      },
-      "entered": {
-        "n": 200,
-        "histories": 58,
-        "seasons": 4,
-        "margin": -15.9381811,
-        "season95": [
-          -62.6726717,
-          48.9540929
-        ],
-        "winPct": 52.008641,
-        "ties": 2,
-        "rawMargin": -46.176375,
-        "rawWinPct": 40.0
-      },
-      "eventuallyEntered": {
-        "n": 247,
-        "histories": 60,
-        "seasons": 4,
-        "margin": 55.0973861,
-        "season95": [
-          -62.7864727,
-          241.4666256
-        ],
-        "winPct": 45.8143438,
-        "ties": 1,
-        "rawMargin": -43.8529955,
-        "rawWinPct": 41.902834
-      },
-      "playerOnly": {
-        "n": 0
-      },
-      "currentDP": {
-        "n": 315,
-        "histories": 65,
-        "seasons": 5,
-        "margin": -82.3359912,
-        "season95": [
-          -186.4768345,
-          -2.5811733
-        ],
-        "winPct": 31.4682584,
-        "ties": 10,
-        "rawMargin": -58.282328,
-        "rawWinPct": 38.7301587
-      },
-      "within5": {
-        "n": 11,
-        "histories": 9,
-        "seasons": 3,
-        "margin": -76.9298611,
-        "season95": [
-          -130.2083333,
-          -12.325
-        ],
-        "winPct": 20.0,
-        "ties": 0,
-        "rawMargin": -95.5840909,
-        "rawWinPct": 27.2727273
-      },
-      "within2_5": {
-        "n": 5,
-        "histories": 4,
-        "seasons": 2,
-        "margin": -196.05625,
-        "season95": [
-          -250.4125,
-          -141.7
-        ],
-        "winPct": 37.5,
-        "ties": 0,
-        "rawMargin": -163.8516667,
-        "rawWinPct": 40.0
-      },
-      "single5": {
-        "n": 0
-      },
-      "single2_5": {
-        "n": 0
-      },
-      "sides": {
-        "first": {
-          "n": 328,
-          "sideA": 20.4005387,
-          "sideB": 60.4576299
-        },
-        "market": {
-          "n": 328,
-          "sideA": 1775.5183612,
-          "sideB": 1873.2301057
-        },
-        "real": {
-          "n": 328,
-          "sideA": 31.0691123,
-          "sideB": 112.7642854
-        },
-        "matched": {
-          "n": 328,
-          "sideA": 154.8456669,
-          "sideB": 143.8578212
-        },
-        "allcash": {
-          "n": 325,
-          "sideA": 160.0265732,
-          "sideB": 105.8526215
-        },
-        "full": {
-          "n": 327,
-          "sideA": 268.5898475,
-          "sideB": 200.1202146
-        }
-      },
-      "predictions": {
-        "model": {
-          "winSeason95": [
-            66.3376182,
-            94.0760742
-          ],
-          "winLeague95": [
-            75.1745663,
-            84.9769755
-          ],
-          "winLeagueOmitted": 0.36415,
-          "projectedSpread": 45.3934005,
-          "n": 328,
-          "noCall": 0,
-          "wins": 212,
-          "tiedOutcomes": 10,
-          "winPct": 80.2068462,
-          "rawPct": 66.1585366,
-          "margin": 98.105004,
-          "season95": [
-            40.0595558,
-            189.8741855
-          ]
-        },
-        "market": {
-          "winSeason95": [
-            50.9872449,
-            64.8854949
-          ],
-          "winLeague95": [
-            50.5506324,
-            71.2284207
-          ],
-          "winLeagueOmitted": 0.36415,
-          "projectedSpread": 750.8528975,
-          "n": 328,
-          "noCall": 0,
-          "wins": 189,
-          "tiedOutcomes": 10,
-          "winPct": 57.3878913,
-          "rawPct": 59.1463415,
-          "margin": 23.3798884,
-          "season95": [
-            11.7398106,
-            33.3658396
-          ]
-        },
-        "fullPrice": {
-          "projectedSpread": 117.5499508,
-          "n": 327,
-          "noCall": 0,
-          "wins": 175,
-          "tiedOutcomes": 10,
-          "winPct": 59.8077826,
-          "rawPct": 55.0458716,
-          "margin": -8.300214,
-          "season95": [
-            -32.2219294,
-            18.8847096
-          ]
-        },
-        "modelOverObserved": {
-          "projectedSpread": 70.0584741,
-          "n": 325,
-          "noCall": 0,
-          "wins": 207,
-          "tiedOutcomes": 7,
-          "winPct": 71.4817436,
-          "rawPct": 64.7692308,
-          "margin": 130.2979119,
-          "season95": [
-            19.165635,
-            293.0844734
-          ]
-        },
-        "marketOverObserved": {
-          "projectedSpread": 754.8149701,
-          "n": 325,
-          "noCall": 0,
-          "wins": 193,
-          "tiedOutcomes": 7,
-          "winPct": 56.4212893,
-          "rawPct": 60.4615385,
-          "margin": 86.469709,
-          "season95": [
-            -24.0550066,
-            258.6804797
-          ]
-        }
-      },
-      "winSeason95": [
-        15.2031834,
-        44.5301631
-      ],
-      "winLeague95": [
-        25.6996828,
-        44.3258357
-      ],
-      "winLeagueOmitted": 0.36415,
-      "label": "Picks vs players",
-      "allMeasurable": {
-        "n": 345,
-        "histories": 65,
-        "seasons": 5,
-        "margin": -79.9421217,
-        "season95": [
-          -186.4011904,
-          -1.5338939
-        ],
-        "winPct": 31.3784067,
-        "ties": 12,
-        "rawMargin": -55.6185749,
-        "rawWinPct": 38.2608696
-      },
-      "holm": 1.0,
-      "small": false,
-      "grade": "Provisional",
-      "limits": [
-        "sparse league blocks",
-        "sparse asset blocks",
-        "direction",
-        "Holm",
-        "league95",
-        "season95",
-        "player95",
-        "season stability",
-        "redraw",
-        "within2_5"
-      ]
+    "left": {
+     "sideA": 167.46003,
+     "sideB": 320.65228
     },
-    "younger": {
-      "n": 105,
-      "histories": 47,
-      "seasons": 5,
-      "margin": -30.1744464,
-      "season95": [
-        -77.8700957,
-        6.3252083
-      ],
-      "winPct": 41.6388889,
-      "ties": 1,
-      "rawMargin": -72.7397619,
-      "rawWinPct": 34.7619048,
-      "players": 194,
-      "p": 0.2969975,
-      "bySeason": {
-        "2021": {
-          "trades": 2,
-          "roots": 1,
-          "margin": 18.0208333
-        },
-        "2022": {
-          "trades": 3,
-          "roots": 2,
-          "margin": 5.89375
-        },
-        "2023": {
-          "trades": 11,
-          "roots": 7,
-          "margin": -34.3414683
-        },
-        "2024": {
-          "trades": 30,
-          "roots": 18,
-          "margin": -16.203125
-        },
-        "2025": {
-          "trades": 59,
-          "roots": 30,
-          "margin": -124.2422222
-        }
-      },
-      "horizons": {
-        "1": 59,
-        "2": 30,
-        "3": 11,
-        "4": 3,
-        "5": 2
-      },
-      "league95": [
-        -55.0306865,
-        -10.2314908
-      ],
-      "player95": [
-        -73.803885,
-        9.3603578
-      ],
-      "leagueOmitted": 0.37095,
-      "playerOmitted": 0.7167,
-      "leaveOneOutMin": -42.2232664,
-      "redraw": -22.3273554,
-      "allObserved": {
-        "n": 105,
-        "histories": 47,
-        "seasons": 5,
-        "margin": 55.1733777,
-        "season95": [
-          -75.3289277,
-          188.4960358
-        ],
-        "winPct": 50.6071429,
-        "ties": 1,
-        "rawMargin": -62.6537183,
-        "rawWinPct": 38.5714286
-      },
-      "entered": {
-        "n": 105,
-        "histories": 47,
-        "seasons": 5,
-        "margin": -30.1744464,
-        "season95": [
-          -77.8700957,
-          6.3252083
-        ],
-        "winPct": 41.6388889,
-        "ties": 1,
-        "rawMargin": -72.7397619,
-        "rawWinPct": 34.7619048
-      },
-      "eventuallyEntered": {
-        "n": 105,
-        "histories": 47,
-        "seasons": 5,
-        "margin": 55.1733777,
-        "season95": [
-          -75.3289277,
-          188.4960358
-        ],
-        "winPct": 50.6071429,
-        "ties": 1,
-        "rawMargin": -62.6537183,
-        "rawWinPct": 38.5714286
-      },
-      "playerOnly": {
-        "n": 105,
-        "histories": 47,
-        "seasons": 5,
-        "margin": -30.1744464,
-        "season95": [
-          -77.8700957,
-          6.3252083
-        ],
-        "winPct": 41.6388889,
-        "ties": 1,
-        "rawMargin": -72.7397619,
-        "rawWinPct": 34.7619048
-      },
-      "currentDP": {
-        "n": 101,
-        "histories": 46,
-        "seasons": 5,
-        "margin": -32.220412,
-        "season95": [
-          -79.4382089,
-          5.9076852
-        ],
-        "winPct": 42.1944444,
-        "ties": 1,
-        "rawMargin": -75.855033,
-        "rawWinPct": 34.1584158
-      },
-      "within5": {
-        "n": 7,
-        "histories": 7,
-        "seasons": 3,
-        "margin": 7.637037,
-        "season95": [
-          -18.95,
-          34.6833333
-        ],
-        "winPct": 55.5555556,
-        "ties": 0,
-        "rawMargin": 7.5714286,
-        "rawWinPct": 57.1428571
-      },
-      "within2_5": {
-        "n": 5,
-        "histories": 5,
-        "seasons": 3,
-        "margin": -5.5013889,
-        "season95": [
-          -18.95,
-          4.0291667
-        ],
-        "winPct": 33.3333333,
-        "ties": 0,
-        "rawMargin": -6.285,
-        "rawWinPct": 40.0
-      },
-      "single5": {
-        "n": 2,
-        "histories": 2,
-        "seasons": 2,
-        "margin": 5.9458333,
-        "season95": [
-          -1.5833333,
-          13.475
-        ],
-        "winPct": 50.0,
-        "ties": 0,
-        "rawMargin": 5.9458333,
-        "rawWinPct": 50.0
-      },
-      "single2_5": {
-        "n": 1,
-        "histories": 1,
-        "seasons": 1,
-        "margin": -1.5833333,
-        "season95": [
-          null,
-          null
-        ],
-        "winPct": 0.0,
-        "ties": 0,
-        "rawMargin": -1.5833333,
-        "rawWinPct": 0.0
-      },
-      "sides": {
-        "first": {
-          "n": 105,
-          "sideA": 73.7852105,
-          "sideB": 107.3993307
-        },
-        "market": {
-          "n": 105,
-          "sideA": 2479.643545,
-          "sideB": 2635.3468122
-        },
-        "real": {
-          "n": 105,
-          "sideA": 96.9633043,
-          "sideB": 127.1377508
-        },
-        "matched": {
-          "n": 105,
-          "sideA": 223.5296023,
-          "sideB": 257.8846161
-        },
-        "allcash": {
-          "n": 105,
-          "sideA": 279.5422678,
-          "sideB": 224.36889
-        },
-        "full": {
-          "n": 104,
-          "sideA": 336.4123611,
-          "sideB": 331.8245146
-        }
-      },
-      "predictions": {
-        "model": {
-          "winSeason95": [
-            54.7962963,
-            85.0092593
-          ],
-          "winLeague95": [
-            60.5321068,
-            74.6516755
-          ],
-          "winLeagueOmitted": 0.37095,
-          "projectedSpread": 53.3474914,
-          "n": 105,
-          "noCall": 0,
-          "wins": 71,
-          "tiedOutcomes": 1,
-          "winPct": 69.4259259,
-          "rawPct": 68.0952381,
-          "margin": 29.1264905,
-          "season95": [
-            2.9969257,
-            52.4312526
-          ]
-        },
-        "market": {
-          "winSeason95": [
-            45.6111111,
-            71.6415344
-          ],
-          "winLeague95": [
-            42.2936259,
-            64.8818833
-          ],
-          "winLeagueOmitted": 0.37095,
-          "projectedSpread": 1337.8695635,
-          "n": 105,
-          "noCall": 0,
-          "wins": 57,
-          "tiedOutcomes": 1,
-          "winPct": 57.3558201,
-          "rawPct": 54.7619048,
-          "margin": 3.0416578,
-          "season95": [
-            -40.8978869,
-            42.6064638
-          ]
-        },
-        "fullPrice": {
-          "projectedSpread": 195.4331597,
-          "n": 104,
-          "noCall": 0,
-          "wins": 57,
-          "tiedOutcomes": 1,
-          "winPct": 48.4076811,
-          "rawPct": 55.2884615,
-          "margin": -21.4986353,
-          "season95": [
-            -64.8482902,
-            14.5728781
-          ]
-        },
-        "modelOverObserved": {
-          "projectedSpread": 147.7152781,
-          "n": 105,
-          "noCall": 0,
-          "wins": 68,
-          "tiedOutcomes": 1,
-          "winPct": 58.1560847,
-          "rawPct": 65.2380952,
-          "margin": 61.9850521,
-          "season95": [
-            -106.4659902,
-            210.0940303
-          ]
-        },
-        "marketOverObserved": {
-          "projectedSpread": 1337.8695635,
-          "n": 105,
-          "noCall": 0,
-          "wins": 59,
-          "tiedOutcomes": 1,
-          "winPct": 63.4669312,
-          "rawPct": 56.6666667,
-          "margin": 75.7921302,
-          "season95": [
-            -93.3272786,
-            244.9115391
-          ]
-        }
-      },
-      "winSeason95": [
-        34.3888889,
-        48.8888889
-      ],
-      "winLeague95": [
-        26.028717,
-        50.4490741
-      ],
-      "winLeagueOmitted": 0.37095,
-      "label": "Younger by at least three years",
-      "allMeasurable": {
-        "n": 113,
-        "histories": 47,
-        "seasons": 5,
-        "margin": -23.704655,
-        "season95": [
-          -63.3307369,
-          7.620095
-        ],
-        "winPct": 42.9779691,
-        "ties": 1,
-        "rawMargin": -64.0244838,
-        "rawWinPct": 35.840708
-      },
-      "holm": 1.0,
-      "small": false,
-      "grade": "Provisional",
-      "limits": [
-        "prior search",
-        "sparse league blocks",
-        "sparse asset blocks",
-        "direction",
-        "Holm",
-        "league95",
-        "season95",
-        "player95",
-        "season stability",
-        "redraw"
-      ]
-    },
-    "qb": {
-      "n": 237,
-      "histories": 61,
-      "seasons": 5,
-      "margin": 48.2639478,
-      "season95": [
-        -27.841002,
-        170.2102666
-      ],
-      "winPct": 66.2772953,
-      "ties": 7,
-      "rawMargin": -1.1186357,
-      "rawWinPct": 55.907173,
-      "players": 300,
-      "p": 0.4616323,
-      "bySeason": {
-        "2021": {
-          "trades": 2,
-          "roots": 1,
-          "margin": 279.2708333
-        },
-        "2022": {
-          "trades": 2,
-          "roots": 1,
-          "margin": -29.8291667
-        },
-        "2023": {
-          "trades": 30,
-          "roots": 9,
-          "margin": 43.0679994
-        },
-        "2024": {
-          "trades": 76,
-          "roots": 28,
-          "margin": -22.8331771
-        },
-        "2025": {
-          "trades": 127,
-          "roots": 41,
-          "margin": -28.3567498
-        }
-      },
-      "horizons": {
-        "1": 127,
-        "2": 76,
-        "3": 30,
-        "4": 2,
-        "5": 2
-      },
-      "league95": [
-        30.5366657,
-        65.70409
-      ],
-      "player95": [
-        6.7982493,
-        77.2961824
-      ],
-      "leagueOmitted": 0.36575,
-      "playerOmitted": 0.7759,
-      "leaveOneOutMin": -9.4877735,
-      "redraw": 43.9002131,
-      "allObserved": {
-        "n": 231,
-        "histories": 60,
-        "seasons": 4,
-        "margin": -215.0467902,
-        "season95": [
-          -539.4348184,
-          -35.9394923
-        ],
-        "winPct": 39.9272552,
-        "ties": 4,
-        "rawMargin": -29.3802489,
-        "rawWinPct": 50.6493506
-      },
-      "entered": {
-        "n": 156,
-        "histories": 56,
-        "seasons": 4,
-        "margin": -20.4476505,
-        "season95": [
-          -65.7974788,
-          31.7785188
-        ],
-        "winPct": 45.7365823,
-        "ties": 1,
-        "rawMargin": -19.5228098,
-        "rawWinPct": 52.2435897
-      },
-      "eventuallyEntered": {
-        "n": 191,
-        "histories": 58,
-        "seasons": 4,
-        "margin": -217.0888581,
-        "season95": [
-          -544.162345,
-          -34.1034772
-        ],
-        "winPct": 40.7285307,
-        "ties": 1,
-        "rawMargin": -44.5754613,
-        "rawWinPct": 50.0
-      },
-      "playerOnly": {
-        "n": 58,
-        "histories": 31,
-        "seasons": 3,
-        "margin": -41.9422201,
-        "season95": [
-          -151.310625,
-          36.6375
-        ],
-        "winPct": 53.7878788,
-        "ties": 0,
-        "rawMargin": -46.3642241,
-        "rawWinPct": 48.2758621
-      },
-      "currentDP": {
-        "n": 223,
-        "histories": 60,
-        "seasons": 5,
-        "margin": 46.4819875,
-        "season95": [
-          -30.2467584,
-          169.8275041
-        ],
-        "winPct": 67.7051786,
-        "ties": 7,
-        "rawMargin": -4.6465247,
-        "rawWinPct": 55.3811659
-      },
-      "within5": {
-        "n": 19,
-        "histories": 16,
-        "seasons": 3,
-        "margin": -24.2561343,
-        "season95": [
-          -129.1291667,
-          34.1607639
-        ],
-        "winPct": 66.6666667,
-        "ties": 0,
-        "rawMargin": 6.7903509,
-        "rawWinPct": 57.8947368
-      },
-      "within2_5": {
-        "n": 11,
-        "histories": 10,
-        "seasons": 2,
-        "margin": 70.7067708,
-        "season95": [
-          69.7541667,
-          71.659375
-        ],
-        "winPct": 68.75,
-        "ties": 0,
-        "rawMargin": 74.5977273,
-        "rawWinPct": 63.6363636
-      },
-      "single5": {
-        "n": 1,
-        "histories": 1,
-        "seasons": 1,
-        "margin": -198.2,
-        "season95": [
-          null,
-          null
-        ],
-        "winPct": 0.0,
-        "ties": 0,
-        "rawMargin": -198.2,
-        "rawWinPct": 0.0
-      },
-      "single2_5": {
-        "n": 1,
-        "histories": 1,
-        "seasons": 1,
-        "margin": -198.2,
-        "season95": [
-          null,
-          null
-        ],
-        "winPct": 0.0,
-        "ties": 0,
-        "rawMargin": -198.2,
-        "rawWinPct": 0.0
-      },
-      "sides": {
-        "first": {
-          "n": 237,
-          "sideA": 86.5375263,
-          "sideB": 62.5882655
-        },
-        "market": {
-          "n": 237,
-          "sideA": 2990.7326293,
-          "sideB": 3204.8421978
-        },
-        "real": {
-          "n": 237,
-          "sideA": 130.5039438,
-          "sideB": 82.239996
-        },
-        "matched": {
-          "n": 237,
-          "sideA": 190.074068,
-          "sideB": 239.5599018
-        },
-        "allcash": {
-          "n": 231,
-          "sideA": 148.39582,
-          "sideB": 363.4426101
-        },
-        "full": {
-          "n": 237,
-          "sideA": 298.2760363,
-          "sideB": 403.0685356
-        }
-      },
-      "predictions": {
-        "model": {
-          "winSeason95": [
-            62.0526901,
-            94.5622896
-          ],
-          "winLeague95": [
-            72.6646106,
-            83.5785044
-          ],
-          "winLeagueOmitted": 0.36575,
-          "projectedSpread": 47.3662307,
-          "n": 237,
-          "noCall": 0,
-          "wins": 146,
-          "tiedOutcomes": 7,
-          "winPct": 78.3074898,
-          "rawPct": 63.0801688,
-          "margin": 88.2743874,
-          "season95": [
-            31.1867884,
-            186.2776291
-          ]
-        },
-        "market": {
-          "winSeason95": [
-            51.729732,
-            81.6498316
-          ],
-          "winLeague95": [
-            55.9805809,
-            68.8801478
-          ],
-          "winLeagueOmitted": 0.36575,
-          "projectedSpread": 1099.0582156,
-          "n": 237,
-          "noCall": 0,
-          "wins": 130,
-          "tiedOutcomes": 7,
-          "winPct": 62.5546478,
-          "rawPct": 56.3291139,
-          "margin": 28.7530067,
-          "season95": [
-            12.0136733,
-            45.4923402
-          ]
-        },
-        "fullPrice": {
-          "projectedSpread": 163.7700978,
-          "n": 237,
-          "noCall": 0,
-          "wins": 111,
-          "tiedOutcomes": 7,
-          "winPct": 50.664225,
-          "rawPct": 48.3122363,
-          "margin": 9.4698187,
-          "season95": [
-            -5.9733768,
-            24.9130142
-          ]
-        },
-        "modelOverObserved": {
-          "projectedSpread": 95.3704471,
-          "n": 231,
-          "noCall": 0,
-          "wins": 136,
-          "tiedOutcomes": 4,
-          "winPct": 68.1839437,
-          "rawPct": 59.7402597,
-          "margin": 197.2157969,
-          "season95": [
-            -5.1554269,
-            541.2632097
-          ]
-        },
-        "marketOverObserved": {
-          "projectedSpread": 1291.5332723,
-          "n": 231,
-          "noCall": 0,
-          "wins": 139,
-          "tiedOutcomes": 4,
-          "winPct": 71.0364485,
-          "rawPct": 61.038961,
-          "margin": 218.9314274,
-          "season95": [
-            38.1542984,
-            543.8985234
-          ]
-        }
-      },
-      "winSeason95": [
-        52.6970269,
-        84.3265993
-      ],
-      "winLeague95": [
-        60.8299114,
-        71.718501
-      ],
-      "winLeagueOmitted": 0.36575,
-      "label": "QB received in superflex",
-      "allMeasurable": {
-        "n": 258,
-        "histories": 61,
-        "seasons": 5,
-        "margin": 50.6770246,
-        "season95": [
-          -24.0505534,
-          169.8480069
-        ],
-        "winPct": 66.4665467,
-        "ties": 8,
-        "rawMargin": 1.2351421,
-        "rawWinPct": 55.8139535
-      },
-      "holm": 1.0,
-      "small": false,
-      "grade": "Provisional",
-      "limits": [
-        "sparse league blocks",
-        "sparse asset blocks",
-        "Holm",
-        "season95",
-        "season stability",
-        "allObserved"
-      ]
-    },
-    "te": {
-      "n": 130,
-      "histories": 44,
-      "seasons": 5,
-      "margin": -0.2765409,
-      "season95": [
-        -49.3804932,
-        56.9754167
-      ],
-      "winPct": 35.3344671,
-      "ties": 0,
-      "rawMargin": 25.9923077,
-      "rawWinPct": 56.9230769,
-      "players": 236,
-      "p": 0.9932095,
-      "bySeason": {
-        "2021": {
-          "trades": 1,
-          "roots": 1,
-          "margin": -15.7416667
-        },
-        "2022": {
-          "trades": 1,
-          "roots": 1,
-          "margin": -60.1083333
-        },
-        "2023": {
-          "trades": 5,
-          "roots": 2,
-          "margin": 105.4534722
-        },
-        "2024": {
-          "trades": 28,
-          "roots": 14,
-          "margin": -55.4720663
-        },
-        "2025": {
-          "trades": 95,
-          "roots": 35,
-          "margin": 24.4858896
-        }
-      },
-      "horizons": {
-        "1": 95,
-        "2": 28,
-        "3": 5,
-        "4": 1,
-        "5": 1
-      },
-      "league95": [
-        -14.5425234,
-        13.6280233
-      ],
-      "player95": [
-        -40.1991805,
-        55.0432643
-      ],
-      "leagueOmitted": 0.4527,
-      "playerOmitted": 0.9753,
-      "leaveOneOutMin": -26.7090442,
-      "redraw": 6.8517306,
-      "allObserved": {
-        "n": 129,
-        "histories": 44,
-        "seasons": 4,
-        "margin": 79.5624779,
-        "season95": [
-          -55.3527764,
-          257.345373
-        ],
-        "winPct": 65.8942744,
-        "ties": 0,
-        "rawMargin": 19.6408733,
-        "rawWinPct": 58.1395349
-      },
-      "entered": {
-        "n": 85,
-        "histories": 38,
-        "seasons": 3,
-        "margin": 73.8184042,
-        "season95": [
-          8.6562047,
-          203.15
-        ],
-        "winPct": 69.9313823,
-        "ties": 0,
-        "rawMargin": 11.4561765,
-        "rawWinPct": 60.0
-      },
-      "eventuallyEntered": {
-        "n": 97,
-        "histories": 42,
-        "seasons": 4,
-        "margin": 80.2127871,
-        "season95": [
-          -41.5295852,
-          253.3879518
-        ],
-        "winPct": 66.0993304,
-        "ties": 0,
-        "rawMargin": -7.2004474,
-        "rawWinPct": 56.7010309
-      },
-      "playerOnly": {
-        "n": 29,
-        "histories": 19,
-        "seasons": 3,
-        "margin": 70.3291501,
-        "season95": [
-          -0.4197917,
-          203.15
-        ],
-        "winPct": 60.3174603,
-        "ties": 0,
-        "rawMargin": -12.0313218,
-        "rawWinPct": 41.3793103
-      },
-      "currentDP": {
-        "n": 130,
-        "histories": 44,
-        "seasons": 5,
-        "margin": -0.2765409,
-        "season95": [
-          -49.3804932,
-          56.9754167
-        ],
-        "winPct": 35.3344671,
-        "ties": 0,
-        "rawMargin": 25.9923077,
-        "rawWinPct": 56.9230769
-      },
-      "within5": {
-        "n": 6,
-        "histories": 6,
-        "seasons": 1,
-        "margin": -50.95,
-        "season95": [
-          null,
-          null
-        ],
-        "winPct": 33.3333333,
-        "ties": 0,
-        "rawMargin": -50.95,
-        "rawWinPct": 33.3333333
-      },
-      "within2_5": {
-        "n": 4,
-        "histories": 4,
-        "seasons": 1,
-        "margin": -62.9854167,
-        "season95": [
-          null,
-          null
-        ],
-        "winPct": 25.0,
-        "ties": 0,
-        "rawMargin": -62.9854167,
-        "rawWinPct": 25.0
-      },
-      "single5": {
-        "n": 0
-      },
-      "single2_5": {
-        "n": 0
-      },
-      "sides": {
-        "first": {
-          "n": 130,
-          "sideA": 86.4435305,
-          "sideB": 79.6091706
-        },
-        "market": {
-          "n": 130,
-          "sideA": 1898.3947732,
-          "sideB": 2595.7332389
-        },
-        "real": {
-          "n": 130,
-          "sideA": 92.1616554,
-          "sideB": 92.4381963
-        },
-        "matched": {
-          "n": 130,
-          "sideA": 211.1767933,
-          "sideB": 264.5985488
-        },
-        "allcash": {
-          "n": 129,
-          "sideA": 253.6507333,
-          "sideB": 174.0882555
-        },
-        "full": {
-          "n": 127,
-          "sideA": 357.3930876,
-          "sideB": 400.0112254
-        }
-      },
-      "predictions": {
-        "model": {
-          "winSeason95": [
-            23.7902494,
-            81.6870748
-          ],
-          "winLeague95": [
-            49.3208824,
-            61.6602891
-          ],
-          "winLeagueOmitted": 0.4527,
-          "projectedSpread": 52.4373258,
-          "n": 130,
-          "noCall": 0,
-          "wins": 83,
-          "tiedOutcomes": 0,
-          "winPct": 55.4569161,
-          "rawPct": 63.8461538,
-          "margin": 3.8382244,
-          "season95": [
-            -31.1607771,
-            43.3902361
-          ]
-        },
-        "market": {
-          "winSeason95": [
-            47.2789116,
-            90.3265306
-          ],
-          "winLeague95": [
-            62.4965412,
-            75.0925812
-          ],
-          "winLeagueOmitted": 0.4527,
-          "projectedSpread": 1085.2281765,
-          "n": 130,
-          "noCall": 0,
-          "wins": 67,
-          "tiedOutcomes": 0,
-          "winPct": 68.8027211,
-          "rawPct": 51.5384615,
-          "margin": -4.9602376,
-          "season95": [
-            -56.6679167,
-            36.4712058
-          ]
-        },
-        "fullPrice": {
-          "projectedSpread": 156.735535,
-          "n": 127,
-          "noCall": 0,
-          "wins": 64,
-          "tiedOutcomes": 0,
-          "winPct": 52.9177119,
-          "rawPct": 50.3937008,
-          "margin": 8.2841154,
-          "season95": [
-            -40.7808818,
-            75.0028086
-          ]
-        },
-        "modelOverObserved": {
-          "projectedSpread": 157.6396032,
-          "n": 129,
-          "noCall": 0,
-          "wins": 82,
-          "tiedOutcomes": 0,
-          "winPct": 44.3211451,
-          "rawPct": 63.5658915,
-          "margin": -40.6464078,
-          "season95": [
-            -232.4694619,
-            76.8353496
-          ]
-        },
-        "marketOverObserved": {
-          "projectedSpread": 1224.2852206,
-          "n": 129,
-          "noCall": 0,
-          "wins": 67,
-          "tiedOutcomes": 0,
-          "winPct": 39.787415,
-          "rawPct": 51.9379845,
-          "margin": -85.8984334,
-          "season95": [
-            -255.3297347,
-            28.9307771
-          ]
-        }
-      },
-      "winSeason95": [
-        6.8979592,
-        63.7709751
-      ],
-      "winLeague95": [
-        28.8889366,
-        41.8010245
-      ],
-      "winLeagueOmitted": 0.4527,
-      "label": "TE received in a premium league",
-      "allMeasurable": {
-        "n": 140,
-        "histories": 44,
-        "seasons": 5,
-        "margin": 13.6583151,
-        "season95": [
-          -25.8156026,
-          61.8720833
-        ],
-        "winPct": 55.670068,
-        "ties": 0,
-        "rawMargin": 27.3584524,
-        "rawWinPct": 57.8571429
-      },
-      "holm": 1.0,
-      "small": false,
-      "grade": "Provisional",
-      "limits": [
-        "sparse league blocks",
-        "sparse asset blocks",
-        "direction",
-        "Holm",
-        "league95",
-        "season95",
-        "player95",
-        "season stability"
-      ]
-    },
-    "rb": {
-      "n": 31,
-      "histories": 23,
-      "seasons": 4,
-      "margin": 38.0915509,
-      "season95": [
-        4.4625,
-        71.7206019
-      ],
-      "winPct": 64.9305556,
-      "ties": 0,
-      "rawMargin": 54.4817204,
-      "rawWinPct": 61.2903226,
-      "players": 55,
-      "p": 0.1596492,
-      "bySeason": {
-        "2022": {
-          "trades": 2,
-          "roots": 2,
-          "margin": -10.7875
-        },
-        "2023": {
-          "trades": 2,
-          "roots": 2,
-          "margin": 19.7125
-        },
-        "2024": {
-          "trades": 11,
-          "roots": 9,
-          "margin": 76.0731482
-        },
-        "2025": {
-          "trades": 16,
-          "roots": 12,
-          "margin": 67.3680556
-        }
-      },
-      "horizons": {
-        "1": 16,
-        "2": 11,
-        "3": 2,
-        "4": 2
-      },
-      "league95": [
-        -0.2317526,
-        79.5112726
-      ],
-      "player95": [
-        -21.5892266,
-        92.6536012
-      ],
-      "leagueOmitted": 0.2355,
-      "playerOmitted": 0.58825,
-      "leaveOneOutMin": 25.4310185,
-      "redraw": 35.4204644,
-      "allObserved": {
-        "n": 31,
-        "histories": 23,
-        "seasons": 4,
-        "margin": 54.096741,
-        "season95": [
-          8.895291,
-          102.5592607
-        ],
-        "winPct": 81.5972222,
-        "ties": 0,
-        "rawMargin": 74.0461268,
-        "rawWinPct": 70.9677419
-      },
-      "entered": {
-        "n": 31,
-        "histories": 23,
-        "seasons": 4,
-        "margin": 38.0915509,
-        "season95": [
-          4.4625,
-          71.7206019
-        ],
-        "winPct": 64.9305556,
-        "ties": 0,
-        "rawMargin": 54.4817204,
-        "rawWinPct": 61.2903226
-      },
-      "eventuallyEntered": {
-        "n": 31,
-        "histories": 23,
-        "seasons": 4,
-        "margin": 54.096741,
-        "season95": [
-          8.895291,
-          102.5592607
-        ],
-        "winPct": 81.5972222,
-        "ties": 0,
-        "rawMargin": 74.0461268,
-        "rawWinPct": 70.9677419
-      },
-      "playerOnly": {
-        "n": 31,
-        "histories": 23,
-        "seasons": 4,
-        "margin": 38.0915509,
-        "season95": [
-          4.4625,
-          71.7206019
-        ],
-        "winPct": 64.9305556,
-        "ties": 0,
-        "rawMargin": 54.4817204,
-        "rawWinPct": 61.2903226
-      },
-      "currentDP": {
-        "n": 30,
-        "histories": 23,
-        "seasons": 4,
-        "margin": 38.5631944,
-        "season95": [
-          4.4625,
-          72.6638889
-        ],
-        "winPct": 66.3194444,
-        "ties": 0,
-        "rawMargin": 56.3230556,
-        "rawWinPct": 63.3333333
-      },
-      "within5": {
-        "n": 2,
-        "histories": 2,
-        "seasons": 2,
-        "margin": 18.1541667,
-        "season95": [
-          -1.5833333,
-          37.8916667
-        ],
-        "winPct": 50.0,
-        "ties": 0,
-        "rawMargin": 18.1541667,
-        "rawWinPct": 50.0
-      },
-      "within2_5": {
-        "n": 2,
-        "histories": 2,
-        "seasons": 2,
-        "margin": 18.1541667,
-        "season95": [
-          -1.5833333,
-          37.8916667
-        ],
-        "winPct": 50.0,
-        "ties": 0,
-        "rawMargin": 18.1541667,
-        "rawWinPct": 50.0
-      },
-      "single5": {
-        "n": 2,
-        "histories": 2,
-        "seasons": 2,
-        "margin": 18.1541667,
-        "season95": [
-          -1.5833333,
-          37.8916667
-        ],
-        "winPct": 50.0,
-        "ties": 0,
-        "rawMargin": 18.1541667,
-        "rawWinPct": 50.0
-      },
-      "single2_5": {
-        "n": 2,
-        "histories": 2,
-        "seasons": 2,
-        "margin": 18.1541667,
-        "season95": [
-          -1.5833333,
-          37.8916667
-        ],
-        "winPct": 50.0,
-        "ties": 0,
-        "rawMargin": 18.1541667,
-        "rawWinPct": 50.0
-      },
-      "sides": {
-        "first": {
-          "n": 31,
-          "sideA": 67.6853241,
-          "sideB": 29.9653442
-        },
-        "market": {
-          "n": 31,
-          "sideA": 928.7118056,
-          "sideB": 1185.1319444
-        },
-        "real": {
-          "n": 31,
-          "sideA": 72.0575521,
-          "sideB": 33.9660012
-        },
-        "matched": {
-          "n": 31,
-          "sideA": 122.4402019,
-          "sideB": 60.7219668
-        },
-        "allcash": {
-          "n": 31,
-          "sideA": 102.1849741,
-          "sideB": 48.0882331
-        },
-        "full": {
-          "n": 31,
-          "sideA": 189.4811437,
-          "sideB": 130.7016007
-        }
-      },
-      "predictions": {
-        "model": {
-          "winSeason95": [
-            17.7083333,
-            86.1111111
-          ],
-          "winLeague95": [
-            43.0809659,
-            65.3629092
-          ],
-          "winLeagueOmitted": 0.2355,
-          "projectedSpread": 46.3721029,
-          "n": 31,
-          "noCall": 0,
-          "wins": 18,
-          "tiedOutcomes": 0,
-          "winPct": 53.8194444,
-          "rawPct": 58.0645161,
-          "margin": 40.2070023,
-          "season95": [
-            4.3166667,
-            76.097338
-          ]
-        },
-        "market": {
-          "winSeason95": [
-            8.3333333,
-            47.9166667
-          ],
-          "winLeague95": [
-            10.0044643,
-            46.3033061
-          ],
-          "winLeagueOmitted": 0.2355,
-          "projectedSpread": 578.0798611,
-          "n": 31,
-          "noCall": 0,
-          "wins": 11,
-          "tiedOutcomes": 0,
-          "winPct": 28.125,
-          "rawPct": 35.483871,
-          "margin": -28.9399884,
-          "season95": [
-            -59.5204861,
-            -0.4206597
-          ]
-        },
-        "fullPrice": {
-          "projectedSpread": 117.2658063,
-          "n": 31,
-          "noCall": 0,
-          "wins": 15,
-          "tiedOutcomes": 0,
-          "winPct": 47.2222222,
-          "rawPct": 48.3870968,
-          "margin": -0.9309028,
-          "season95": [
-            -14.8805556,
-            13.01875
-          ]
-        },
-        "modelOverObserved": {
-          "projectedSpread": 80.1643027,
-          "n": 31,
-          "noCall": 0,
-          "wins": 21,
-          "tiedOutcomes": 0,
-          "winPct": 70.4861111,
-          "rawPct": 67.7419355,
-          "margin": 68.079905,
-          "season95": [
-            8.7494577,
-            143.3998985
-          ]
-        },
-        "marketOverObserved": {
-          "projectedSpread": 578.0798611,
-          "n": 31,
-          "noCall": 0,
-          "wins": 12,
-          "tiedOutcomes": 0,
-          "winPct": 19.7916667,
-          "rawPct": 38.7096774,
-          "margin": -40.4823013,
-          "season95": [
-            -86.708129,
-            -8.895291
-          ]
-        }
-      },
-      "winSeason95": [
-        44.4444444,
-        87.5
-      ],
-      "winLeague95": [
-        46.0714286,
-        84.2745666
-      ],
-      "winLeagueOmitted": 0.2355,
-      "label": "RB vs WR",
-      "allMeasurable": {
-        "n": 32,
-        "histories": 23,
-        "seasons": 4,
-        "margin": 38.1399306,
-        "season95": [
-          4.4625,
-          71.8173611
-        ],
-        "winPct": 64.9305556,
-        "ties": 0,
-        "rawMargin": 52.7403646,
-        "rawWinPct": 59.375
-      },
-      "holm": 1.0,
-      "small": false,
-      "grade": "Provisional",
-      "limits": [
-        "sparse league blocks",
-        "sparse asset blocks",
-        "Holm",
-        "league95",
-        "player95"
-      ]
-    },
-    "contender": {
-      "n": 122,
-      "histories": 36,
-      "seasons": 4,
-      "margin": 54.5400867,
-      "season95": [
-        41.150129,
-        68.90902
-      ],
-      "winPct": 74.640253,
-      "ties": 3,
-      "rawMargin": 41.2290301,
-      "rawWinPct": 57.7868852,
-      "players": 235,
-      "p": 0.0064829,
-      "bySeason": {
-        "2022": {
-          "trades": 2,
-          "roots": 1,
-          "margin": 56.225
-        },
-        "2023": {
-          "trades": 10,
-          "roots": 2,
-          "margin": 50.8972222
-        },
-        "2024": {
-          "trades": 38,
-          "roots": 10,
-          "margin": 36.125172
-        },
-        "2025": {
-          "trades": 72,
-          "roots": 24,
-          "margin": 74.9129526
-        }
-      },
-      "horizons": {
-        "1": 72,
-        "2": 38,
-        "3": 10,
-        "4": 2
-      },
-      "league95": [
-        25.8617025,
-        84.2460968
-      ],
-      "player95": [
-        -23.4429803,
-        103.6509081
-      ],
-      "leagueOmitted": 0.4505,
-      "playerOmitted": 0.4986,
-      "leaveOneOutMin": 47.7491314,
-      "redraw": 59.7213058,
-      "allObserved": {
-        "n": 119,
-        "histories": 33,
-        "seasons": 4,
-        "margin": 58.0880512,
-        "season95": [
-          -61.4321604,
-          152.8918568
-        ],
-        "winPct": 63.1739831,
-        "ties": 2,
-        "rawMargin": 47.2936833,
-        "rawWinPct": 58.8235294
-      },
-      "entered": {
-        "n": 94,
-        "histories": 31,
-        "seasons": 4,
-        "margin": 37.313082,
-        "season95": [
-          17.4538497,
-          54.1311368
-        ],
-        "winPct": 64.8795996,
-        "ties": 2,
-        "rawMargin": 46.2325355,
-        "rawWinPct": 57.4468085
-      },
-      "eventuallyEntered": {
-        "n": 103,
-        "histories": 31,
-        "seasons": 4,
-        "margin": 53.4418102,
-        "season95": [
-          -60.3594817,
-          147.1729371
-        ],
-        "winPct": 61.8934885,
-        "ties": 1,
-        "rawMargin": 42.7479819,
-        "rawWinPct": 56.7961165
-      },
-      "playerOnly": {
-        "n": 30,
-        "histories": 17,
-        "seasons": 4,
-        "margin": 29.4976068,
-        "season95": [
-          -36.9857265,
-          107.0541667
-        ],
-        "winPct": 56.025641,
-        "ties": 1,
-        "rawMargin": 38.4530556,
-        "rawWinPct": 55.0
-      },
-      "currentDP": {
-        "n": 119,
-        "histories": 36,
-        "seasons": 4,
-        "margin": 54.5587846,
-        "season95": [
-          41.2330456,
-          68.9000791
-        ],
-        "winPct": 73.2860863,
-        "ties": 3,
-        "rawMargin": 42.3047619,
-        "rawWinPct": 57.5630252
-      },
-      "within5": {
-        "n": 9,
-        "histories": 9,
-        "seasons": 2,
-        "margin": 26.2027778,
-        "season95": [
-          0.9083333,
-          51.4972222
-        ],
-        "winPct": 41.6666667,
-        "ties": 0,
-        "rawMargin": 17.7712963,
-        "rawWinPct": 44.4444444
-      },
-      "within2_5": {
-        "n": 6,
-        "histories": 6,
-        "seasons": 2,
-        "margin": 35.3055556,
-        "season95": [
-          19.1138889,
-          51.4972222
-        ],
-        "winPct": 50.0,
-        "ties": 0,
-        "rawMargin": 35.3055556,
-        "rawWinPct": 50.0
-      },
-      "single5": {
-        "n": 0
-      },
-      "single2_5": {
-        "n": 0
-      },
-      "sides": {
-        "first": {
-          "n": 122,
-          "sideA": 102.8380156,
-          "sideB": 101.2892339
-        },
-        "market": {
-          "n": 122,
-          "sideA": 3515.3425025,
-          "sideB": 3428.6915158
-        },
-        "real": {
-          "n": 122,
-          "sideA": 128.9280755,
-          "sideB": 74.3879888
-        },
-        "matched": {
-          "n": 122,
-          "sideA": 203.6747751,
-          "sideB": 259.8304141
-        },
-        "allcash": {
-          "n": 119,
-          "sideA": 231.6531783,
-          "sideB": 173.5651271
-        },
-        "full": {
-          "n": 122,
-          "sideA": 336.7338084,
-          "sideB": 471.7191943
-        }
-      },
-      "predictions": {
-        "model": {
-          "winSeason95": [
-            16.6666667,
-            69.4278274
-          ],
-          "winLeague95": [
-            30.806812,
-            55.2176553
-          ],
-          "winLeagueOmitted": 0.4505,
-          "projectedSpread": 37.7181989,
-          "n": 122,
-          "noCall": 0,
-          "wins": 79,
-          "tiedOutcomes": 3,
-          "winPct": 43.047247,
-          "rawPct": 65.9836066,
-          "margin": 22.1659022,
-          "season95": [
-            -43.3333333,
-            87.6651378
-          ]
-        },
-        "market": {
-          "winSeason95": [
-            16.077381,
-            72.8193204
-          ],
-          "winLeague95": [
-            40.0861383,
-            59.8482768
-          ],
-          "winLeagueOmitted": 0.4505,
-          "projectedSpread": 919.0016026,
-          "n": 122,
-          "noCall": 0,
-          "wins": 65,
-          "tiedOutcomes": 3,
-          "winPct": 50.0078125,
-          "rawPct": 54.5081967,
-          "margin": 28.1308851,
-          "season95": [
-            -31.1821759,
-            71.8581393
-          ]
-        },
-        "fullPrice": {
-          "projectedSpread": 188.1180892,
-          "n": 122,
-          "noCall": 0,
-          "wins": 55,
-          "tiedOutcomes": 3,
-          "winPct": 26.0703125,
-          "rawPct": 46.3114754,
-          "margin": -49.6016769,
-          "season95": [
-            -63.7236111,
-            -27.9233303
-          ]
-        },
-        "modelOverObserved": {
-          "projectedSpread": 84.174137,
-          "n": 119,
-          "noCall": 0,
-          "wins": 78,
-          "tiedOutcomes": 2,
-          "winPct": 49.8666915,
-          "rawPct": 66.3865546,
-          "margin": 9.5183695,
-          "season95": [
-            -108.1672661,
-            117.7575217
-          ]
-        },
-        "marketOverObserved": {
-          "projectedSpread": 938.8421198,
-          "n": 119,
-          "noCall": 0,
-          "wins": 66,
-          "tiedOutcomes": 2,
-          "winPct": 49.7687252,
-          "rawPct": 56.302521,
-          "margin": 4.2440781,
-          "season95": [
-            -116.320629,
-            76.3435577
-          ]
-        }
-      },
-      "winSeason95": [
-        57.6138393,
-        91.6666667
-      ],
-      "winLeague95": [
-        66.5766981,
-        82.5973967
-      ],
-      "winLeagueOmitted": 0.4505,
-      "label": "Top third vs bottom third",
-      "allMeasurable": {
-        "n": 129,
-        "histories": 36,
-        "seasons": 4,
-        "margin": 52.3301296,
-        "season95": [
-          41.150129,
-          61.9290097
-        ],
-        "winPct": 74.7349124,
-        "ties": 3,
-        "rawMargin": 33.8555556,
-        "rawWinPct": 57.751938
-      },
-      "holm": 0.1166919,
-      "small": false,
-      "grade": "Provisional",
-      "limits": [
-        "sparse league blocks",
-        "sparse asset blocks",
-        "Holm",
-        "player95"
-      ]
-    },
-    "drop": {
-      "n": 276,
-      "histories": 61,
-      "seasons": 5,
-      "margin": -14.6779499,
-      "season95": [
-        -117.7611906,
-        74.7021427
-      ],
-      "winPct": 49.0475699,
-      "ties": 7,
-      "rawMargin": 10.2841184,
-      "rawWinPct": 54.1666667,
-      "players": 324,
-      "p": 0.8051242,
-      "bySeason": {
-        "2021": {
-          "trades": 4,
-          "roots": 1,
-          "margin": 112.975
-        },
-        "2022": {
-          "trades": 4,
-          "roots": 2,
-          "margin": -207.7972222
-        },
-        "2023": {
-          "trades": 19,
-          "roots": 6,
-          "margin": -13.1532407
-        },
-        "2024": {
-          "trades": 76,
-          "roots": 23,
-          "margin": 73.7867229
-        },
-        "2025": {
-          "trades": 173,
-          "roots": 45,
-          "margin": -39.2010094
-        }
-      },
-      "horizons": {
-        "1": 173,
-        "2": 76,
-        "3": 19,
-        "4": 4,
-        "5": 4
-      },
-      "league95": [
-        -57.0591007,
-        70.4463854
-      ],
-      "player95": [
-        -130.2923272,
-        95.8226269
-      ],
-      "leagueOmitted": 0.36575,
-      "playerOmitted": 0.78745,
-      "leaveOneOutMin": -46.5911874,
-      "redraw": -5.2035078,
-      "allObserved": {
-        "n": 271,
-        "histories": 61,
-        "seasons": 5,
-        "margin": -113.413697,
-        "season95": [
-          -384.6007739,
-          67.8100835
-        ],
-        "winPct": 42.2552994,
-        "ties": 5,
-        "rawMargin": 17.4695442,
-        "rawWinPct": 55.904059
-      },
-      "entered": {
-        "n": 195,
-        "histories": 55,
-        "seasons": 5,
-        "margin": -56.0868553,
-        "season95": [
-          -121.2065921,
-          4.8873801
-        ],
-        "winPct": 36.1354536,
-        "ties": 2,
-        "rawMargin": 12.3509402,
-        "rawWinPct": 55.3846154
-      },
-      "eventuallyEntered": {
-        "n": 218,
-        "histories": 57,
-        "seasons": 5,
-        "margin": -108.9978253,
-        "season95": [
-          -384.6007739,
-          72.2259552
-        ],
-        "winPct": 42.7500363,
-        "ties": 1,
-        "rawMargin": 30.2400832,
-        "rawWinPct": 57.5688073
-      },
-      "playerOnly": {
-        "n": 80,
-        "histories": 34,
-        "seasons": 5,
-        "margin": -77.079053,
-        "season95": [
-          -147.6322474,
-          -18.6498863
-        ],
-        "winPct": 34.4658385,
-        "ties": 1,
-        "rawMargin": -4.9647917,
-        "rawWinPct": 58.125
-      },
-      "currentDP": {
-        "n": 274,
-        "histories": 61,
-        "seasons": 5,
-        "margin": -14.4816629,
-        "season95": [
-          -117.7611906,
-          74.7021427
-        ],
-        "winPct": 49.1031255,
-        "ties": 7,
-        "rawMargin": 10.4,
-        "rawWinPct": 54.1970803
-      },
-      "within5": {
-        "n": 21,
-        "histories": 18,
-        "seasons": 3,
-        "margin": 30.2152357,
-        "season95": [
-          -103.4473485,
-          171.8930556
-        ],
-        "winPct": 66.1616162,
-        "ties": 0,
-        "rawMargin": -19.2353175,
-        "rawWinPct": 42.8571429
-      },
-      "within2_5": {
-        "n": 11,
-        "histories": 11,
-        "seasons": 2,
-        "margin": -9.50625,
-        "season95": [
-          -197.0125,
-          178.0
-        ],
-        "winPct": 38.3333333,
-        "ties": 0,
-        "rawMargin": -26.5522727,
-        "rawWinPct": 36.3636364
-      },
-      "single5": {
-        "n": 2,
-        "histories": 2,
-        "seasons": 2,
-        "margin": -7.5291667,
-        "season95": [
-          -13.475,
-          -1.5833333
-        ],
-        "winPct": 0.0,
-        "ties": 0,
-        "rawMargin": -7.5291667,
-        "rawWinPct": 0.0
-      },
-      "single2_5": {
-        "n": 1,
-        "histories": 1,
-        "seasons": 1,
-        "margin": -1.5833333,
-        "season95": [
-          null,
-          null
-        ],
-        "winPct": 0.0,
-        "ties": 0,
-        "rawMargin": -1.5833333,
-        "rawWinPct": 0.0
-      },
-      "sides": {
-        "first": {
-          "n": 276,
-          "sideA": 114.1457298,
-          "sideB": 137.0620651
-        },
-        "market": {
-          "n": 276,
-          "sideA": 3602.3695898,
-          "sideB": 3878.7252509
-        },
-        "real": {
-          "n": 276,
-          "sideA": 168.531724,
-          "sideB": 183.2096739
-        },
-        "matched": {
-          "n": 276,
-          "sideA": 310.6285196,
-          "sideB": 384.6169905
-        },
-        "allcash": {
-          "n": 271,
-          "sideA": 262.7575082,
-          "sideB": 376.1712052
-        },
-        "full": {
-          "n": 274,
-          "sideA": 448.8376349,
-          "sideB": 536.8197486
-        }
-      },
-      "predictions": {
-        "model": {
-          "winSeason95": [
-            64.3846937,
-            86.6666667
-          ],
-          "winLeague95": [
-            64.523682,
-            76.0185178
-          ],
-          "winLeagueOmitted": 0.36575,
-          "projectedSpread": 73.5782214,
-          "n": 276,
-          "noCall": 0,
-          "wins": 173,
-          "tiedOutcomes": 7,
-          "winPct": 73.0256802,
-          "rawPct": 63.9492754,
-          "margin": 104.2230515,
-          "season95": [
-            38.4434925,
-            170.0026105
-          ]
-        },
-        "market": {
-          "winSeason95": [
-            39.8567403,
-            59.8613516
-          ],
-          "winLeague95": [
-            38.0981994,
-            57.0299721
-          ],
-          "winLeagueOmitted": 0.36575,
-          "projectedSpread": 1263.0762441,
-          "n": 276,
-          "noCall": 0,
-          "wins": 134,
-          "tiedOutcomes": 7,
-          "winPct": 50.4122958,
-          "rawPct": 49.8188406,
-          "margin": 44.9527901,
-          "season95": [
-            -12.6544321,
-            131.2656225
-          ]
-        },
-        "fullPrice": {
-          "projectedSpread": 213.1379694,
-          "n": 274,
-          "noCall": 0,
-          "wins": 140,
-          "tiedOutcomes": 7,
-          "winPct": 48.1604494,
-          "rawPct": 52.3722628,
-          "margin": 35.783629,
-          "season95": [
-            -25.3959039,
-            122.6450622
-          ]
-        },
-        "modelOverObserved": {
-          "projectedSpread": 148.4682052,
-          "n": 271,
-          "noCall": 0,
-          "wins": 164,
-          "tiedOutcomes": 5,
-          "winPct": 46.7334097,
-          "rawPct": 61.4391144,
-          "margin": 128.6433844,
-          "season95": [
-            -76.1771113,
-            404.2505952
-          ]
-        },
-        "marketOverObserved": {
-          "projectedSpread": 1259.4095775,
-          "n": 271,
-          "noCall": 0,
-          "wins": 133,
-          "tiedOutcomes": 5,
-          "winPct": 58.1900736,
-          "rawPct": 50.0,
-          "margin": 159.0115197,
-          "season95": [
-            17.3067686,
-            410.1219726
-          ]
-        }
-      },
-      "winSeason95": [
-        45.6126263,
-        52.3824403
-      ],
-      "winLeague95": [
-        39.2321825,
-        65.9634372
-      ],
-      "winLeagueOmitted": 0.36575,
-      "label": "Bought after a 20% decline",
-      "allMeasurable": {
-        "n": 284,
-        "histories": 61,
-        "seasons": 5,
-        "margin": -17.987622,
-        "season95": [
-          -121.0708627,
-          71.3924706
-        ],
-        "winPct": 48.6322189,
-        "ties": 8,
-        "rawMargin": 6.1276995,
-        "rawWinPct": 53.8732394
-      },
-      "holm": 1.0,
-      "small": false,
-      "grade": "Provisional",
-      "limits": [
-        "sparse league blocks",
-        "sparse asset blocks",
-        "direction",
-        "Holm",
-        "league95",
-        "season95",
-        "player95",
-        "season stability",
-        "redraw"
-      ]
-    },
-    "disagree": {
-      "n": 472,
-      "histories": 71,
-      "seasons": 5,
-      "margin": 76.4639502,
-      "season95": [
-        28.5767338,
-        155.4800671
-      ],
-      "winPct": 69.8719907,
-      "ties": 10,
-      "rawMargin": 43.4929202,
-      "rawWinPct": 61.8644068,
-      "players": 369,
-      "p": 0.1237375,
-      "bySeason": {
-        "2021": {
-          "trades": 6,
-          "roots": 1,
-          "margin": 231.875
-        },
-        "2022": {
-          "trades": 8,
-          "roots": 3,
-          "margin": 20.3694444
-        },
-        "2023": {
-          "trades": 59,
-          "roots": 10,
-          "margin": 53.1931746
-        },
-        "2024": {
-          "trades": 121,
-          "roots": 31,
-          "margin": 28.5821611
-        },
-        "2025": {
-          "trades": 278,
-          "roots": 56,
-          "margin": 48.2999709
-        }
-      },
-      "horizons": {
-        "1": 278,
-        "2": 121,
-        "3": 59,
-        "4": 8,
-        "5": 6
-      },
-      "league95": [
-        47.4395033,
-        95.6373779
-      ],
-      "player95": [
-        14.6720151,
-        126.0860675
-      ],
-      "leagueOmitted": 0.3635,
-      "playerOmitted": 0.46735,
-      "leaveOneOutMin": 37.6111878,
-      "redraw": 69.2665968,
-      "allObserved": {
-        "n": 463,
-        "histories": 70,
-        "seasons": 5,
-        "margin": 10.3802153,
-        "season95": [
-          -92.5910916,
-          73.8493885
-        ],
-        "winPct": 52.0983604,
-        "ties": 5,
-        "rawMargin": 45.9433688,
-        "rawWinPct": 59.0712743
-      },
-      "entered": {
-        "n": 263,
-        "histories": 66,
-        "seasons": 5,
-        "margin": 54.8202663,
-        "season95": [
-          -11.7392967,
-          150.6894227
-        ],
-        "winPct": 61.3067766,
-        "ties": 0,
-        "rawMargin": 38.3880862,
-        "rawWinPct": 59.6958175
-      },
-      "eventuallyEntered": {
-        "n": 341,
-        "histories": 67,
-        "seasons": 5,
-        "margin": 12.3407591,
-        "season95": [
-          -90.0308297,
-          73.3547391
-        ],
-        "winPct": 52.6576418,
-        "ties": 0,
-        "rawMargin": 51.7647537,
-        "rawWinPct": 59.5307918
-      },
-      "playerOnly": {
-        "n": 93,
-        "histories": 39,
-        "seasons": 5,
-        "margin": 74.2319514,
-        "season95": [
-          10.7768571,
-          158.0100942
-        ],
-        "winPct": 70.297619,
-        "ties": 0,
-        "rawMargin": 58.8979391,
-        "rawWinPct": 66.6666667
-      },
-      "currentDP": {
-        "n": 452,
-        "histories": 71,
-        "seasons": 5,
-        "margin": 76.3668522,
-        "season95": [
-          27.3392556,
-          155.3829692
-        ],
-        "winPct": 70.3211259,
-        "ties": 10,
-        "rawMargin": 43.2293326,
-        "rawWinPct": 61.5044248
-      },
-      "within5": {
-        "n": 37,
-        "histories": 30,
-        "seasons": 3,
-        "margin": 97.8957292,
-        "season95": [
-          -9.9057292,
-          202.2645833
-        ],
-        "winPct": 72.9166667,
-        "ties": 0,
-        "rawMargin": 93.2398649,
-        "rawWinPct": 75.6756757
-      },
-      "within2_5": {
-        "n": 24,
-        "histories": 21,
-        "seasons": 3,
-        "margin": 160.8843585,
-        "season95": [
-          51.7027778,
-          308.8333333
-        ],
-        "winPct": 84.1269841,
-        "ties": 0,
-        "rawMargin": 137.0371528,
-        "rawWinPct": 83.3333333
-      },
-      "single5": {
-        "n": 2,
-        "histories": 2,
-        "seasons": 1,
-        "margin": 118.0458333,
-        "season95": [
-          null,
-          null
-        ],
-        "winPct": 100.0,
-        "ties": 0,
-        "rawMargin": 118.0458333,
-        "rawWinPct": 100.0
-      },
-      "single2_5": {
-        "n": 2,
-        "histories": 2,
-        "seasons": 1,
-        "margin": 118.0458333,
-        "season95": [
-          null,
-          null
-        ],
-        "winPct": 100.0,
-        "ties": 0,
-        "rawMargin": 118.0458333,
-        "rawWinPct": 100.0
-      },
-      "sides": {
-        "first": {
-          "n": 472,
-          "sideA": 142.7251916,
-          "sideB": 90.5363513
-        },
-        "market": {
-          "n": 472,
-          "sideA": 3533.4184769,
-          "sideB": 4689.3923826
-        },
-        "real": {
-          "n": 472,
-          "sideA": 180.4223246,
-          "sideB": 103.9583744
-        },
-        "matched": {
-          "n": 472,
-          "sideA": 358.3184594,
-          "sideB": 311.8940363
-        },
-        "allcash": {
-          "n": 463,
-          "sideA": 355.4043411,
-          "sideB": 345.0241257
-        },
-        "full": {
-          "n": 467,
-          "sideA": 501.8794872,
-          "sideB": 468.3772225
-        }
-      },
-      "predictions": {
-        "model": {
-          "winSeason95": [
-            59.8107004,
-            85.4094192
-          ],
-          "winLeague95": [
-            60.7517927,
-            75.020902
-          ],
-          "winLeagueOmitted": 0.3635,
-          "projectedSpread": 52.1888404,
-          "n": 472,
-          "noCall": 0,
-          "wins": 287,
-          "tiedOutcomes": 10,
-          "winPct": 69.8719907,
-          "rawPct": 61.8644068,
-          "margin": 76.4639502,
-          "season95": [
-            28.5767338,
-            155.4800671
-          ]
-        },
-        "market": {
-          "winSeason95": [
-            14.5905808,
-            40.1892996
-          ],
-          "winLeague95": [
-            24.979098,
-            39.2482073
-          ],
-          "winLeagueOmitted": 0.3635,
-          "projectedSpread": 1155.9739057,
-          "n": 472,
-          "noCall": 0,
-          "wins": 175,
-          "tiedOutcomes": 10,
-          "winPct": 30.1280093,
-          "rawPct": 38.1355932,
-          "margin": -76.4639502,
-          "season95": [
-            -155.4800671,
-            -28.5767338
-          ]
-        },
-        "fullPrice": {
-          "projectedSpread": 167.2351383,
-          "n": 467,
-          "noCall": 0,
-          "wins": 223,
-          "tiedOutcomes": 10,
-          "winPct": 44.5805752,
-          "rawPct": 48.8222698,
-          "margin": -39.0171924,
-          "season95": [
-            -67.2595575,
-            -4.8186175
-          ]
-        },
-        "modelOverObserved": {
-          "projectedSpread": 133.1522035,
-          "n": 463,
-          "noCall": 0,
-          "wins": 280,
-          "tiedOutcomes": 5,
-          "winPct": 60.4459794,
-          "rawPct": 61.0151188,
-          "margin": 51.7630126,
-          "season95": [
-            23.7721928,
-            83.7237441
-          ]
-        },
-        "marketOverObserved": {
-          "projectedSpread": 1091.7878603,
-          "n": 463,
-          "noCall": 0,
-          "wins": 187,
-          "tiedOutcomes": 5,
-          "winPct": 47.9016396,
-          "rawPct": 40.9287257,
-          "margin": -10.3802153,
-          "season95": [
-            -73.8493885,
-            92.5910916
-          ]
-        }
-      },
-      "winSeason95": [
-        59.8107004,
-        85.4094192
-      ],
-      "winLeague95": [
-        60.7517927,
-        75.020902
-      ],
-      "winLeagueOmitted": 0.3635,
-      "label": "First-season model pick vs market pick",
-      "allMeasurable": {
-        "n": 472,
-        "histories": 71,
-        "seasons": 5,
-        "margin": 76.4639502,
-        "season95": [
-          28.5767338,
-          155.4800671
-        ],
-        "winPct": 69.8719907,
-        "ties": 10,
-        "rawMargin": 43.4929202,
-        "rawWinPct": 61.8644068
-      },
-      "holm": 1.0,
-      "small": false,
-      "grade": "Provisional",
-      "limits": [
-        "prior search",
-        "sparse league blocks",
-        "sparse asset blocks",
-        "Holm"
-      ]
+    "marketLeft": {
+     "sideA": 193.88096,
+     "sideB": 300.2974
     }
+   },
+   "season95": [
+    -730.626104,
+    -135.964179
+   ],
+   "league95": [
+    -428.624282,
+    -285.615221
+   ],
+   "player95": [
+    -423.094306,
+    -216.624743
+   ]
   },
-  "examples": [
-    {
-      "label": "Example 1",
-      "type": "te",
-      "seasons": 2,
-      "teamA": {
-        "received": [
-          "TE"
-        ],
-        "marketSharePct": 82,
-        "first": 37,
-        "real": 0,
-        "matched": 69,
-        "allcash": -1
-      },
-      "teamB": {
-        "received": [
-          "WR"
-        ],
-        "marketSharePct": 18,
-        "first": 21,
-        "real": 3,
-        "matched": 40,
-        "allcash": 4
-      }
+  "te": {
+   "grade": "Provisional",
+   "n": 124,
+   "excluded": 6,
+   "histories": 43,
+   "years": 4,
+   "small": false,
+   "sparse": true,
+   "margin": 83.516604,
+   "cash": 81.735921,
+   "market": 7.594138,
+   "winPct": 70.164768,
+   "rawWinPct": 62.903226,
+   "rawMargin": 29.941424,
+   "sides": {
+    "real": {
+     "sideA": 249.12339,
+     "sideB": 167.38747
     },
-    {
-      "label": "Example 2",
-      "type": "consolidation",
-      "seasons": 3,
-      "teamA": {
-        "received": [
-          "WR"
-        ],
-        "marketSharePct": 87,
-        "first": 9,
-        "real": -9,
-        "matched": 16,
-        "allcash": -9
-      },
-      "teamB": {
-        "received": [
-          "WR",
-          "WR"
-        ],
-        "marketSharePct": 13,
-        "first": 20,
-        "real": -3,
-        "matched": 41,
-        "allcash": 3
-      }
+    "left": {
+     "sideA": 205.55956,
+     "sideB": 203.77888
     },
-    {
-      "label": "Example 3",
-      "type": "picks",
-      "seasons": 2,
-      "teamA": {
-        "received": [
-          "Pick"
-        ],
-        "marketSharePct": 76,
-        "first": 5,
-        "real": -3,
-        "matched": 25,
-        "allcash": 22
-      },
-      "teamB": {
-        "received": [
-          "TE"
-        ],
-        "marketSharePct": 24,
-        "first": 49,
-        "real": 5,
-        "matched": 102,
-        "allcash": 30
-      }
-    },
-    {
-      "label": "Example 4",
-      "type": "qb",
-      "seasons": 2,
-      "teamA": {
-        "received": [
-          "QB",
-          "WR"
-        ],
-        "marketSharePct": 50,
-        "first": 52,
-        "real": 7,
-        "matched": 103,
-        "allcash": 6
-      },
-      "teamB": {
-        "received": [
-          "Pick",
-          "Pick",
-          "Pick",
-          "Pick"
-        ],
-        "marketSharePct": 50,
-        "first": 156,
-        "real": 83,
-        "matched": 381,
-        "allcash": 168
-      }
+    "marketLeft": {
+     "sideA": 137.13958,
+     "sideB": 211.28137
     }
-  ]
+   },
+   "season95": [
+    -24.010234,
+    245.959654
+   ],
+   "league95": [
+    3.325329,
+    164.100129
+   ],
+   "player95": [
+    -15.385774,
+    243.215006
+   ]
+  },
+  "rb": {
+   "grade": "Provisional",
+   "n": 31,
+   "excluded": 0,
+   "histories": 23,
+   "years": 4,
+   "small": false,
+   "sparse": true,
+   "margin": 44.618245,
+   "cash": 50.612984,
+   "market": 0.341035,
+   "winPct": 76.041667,
+   "rawWinPct": 77.419355,
+   "rawMargin": 69.360713,
+   "sides": {
+    "real": {
+     "sideA": 95.30266,
+     "sideB": 44.68967
+    },
+    "left": {
+     "sideA": 82.74266,
+     "sideB": 88.73739
+    },
+    "marketLeft": {
+     "sideA": 57.26866,
+     "sideB": 107.54061
+    }
+   },
+   "season95": [
+    4.814414,
+    111.394048
+   ],
+   "league95": [
+    -40.007693,
+    128.297402
+   ],
+   "player95": [
+    -87.810401,
+    170.557384
+   ]
+  },
+  "contender": {
+   "grade": "Provisional",
+   "n": 111,
+   "excluded": 11,
+   "histories": 32,
+   "years": 4,
+   "small": false,
+   "sparse": true,
+   "margin": -5.461198,
+   "cash": 49.085448,
+   "market": 19.829907,
+   "winPct": 60.926717,
+   "rawWinPct": 53.153153,
+   "rawMargin": -14.483133,
+   "sides": {
+    "real": {
+     "sideA": 211.40001,
+     "sideB": 162.31456
+    },
+    "left": {
+     "sideA": 143.41932,
+     "sideB": 197.96597
+    },
+    "marketLeft": {
+     "sideA": 150.05754,
+     "sideB": 179.31308
+    }
+   },
+   "season95": [
+    -149.855079,
+    120.903697
+   ],
+   "league95": [
+    -68.236664,
+    60.864651
+   ],
+   "player95": [
+    -196.857978,
+    143.333446
+   ]
+  },
+  "drop": {
+   "grade": "Provisional",
+   "n": 265,
+   "excluded": 11,
+   "histories": 60,
+   "years": 5,
+   "small": false,
+   "sparse": true,
+   "margin": -153.972393,
+   "cash": -113.252979,
+   "market": -167.336232,
+   "winPct": 41.866228,
+   "rawWinPct": 56.037736,
+   "rawMargin": 26.740786,
+   "sides": {
+    "real": {
+     "sideA": 244.77764,
+     "sideB": 358.03062
+    },
+    "left": {
+     "sideA": 168.09856,
+     "sideB": 208.81798
+    },
+    "marketLeft": {
+     "sideA": 138.10608,
+     "sideB": 192.18933
+    }
+   },
+   "season95": [
+    -500.578291,
+    83.190041
+   ],
+   "league95": [
+    -315.501069,
+    164.575205
+   ],
+   "player95": [
+    -475.513219,
+    173.835811
+   ]
+  },
+  "disagree": {
+   "grade": "Provisional",
+   "n": 449,
+   "excluded": 23,
+   "histories": 70,
+   "years": 5,
+   "small": false,
+   "sparse": true,
+   "margin": -65.693253,
+   "cash": 10.632641,
+   "market": -94.215758,
+   "winPct": 46.586273,
+   "rawWinPct": 50.334076,
+   "rawMargin": 6.649461,
+   "sides": {
+    "real": {
+     "sideA": 341.0772,
+     "sideB": 330.44456
+    },
+    "left": {
+     "sideA": 170.24644,
+     "sideB": 246.57234
+    },
+    "marketLeft": {
+     "sideA": 155.5122,
+     "sideB": 260.3606
+    }
+   },
+   "season95": [
+    -198.335066,
+    22.706858
+   ],
+   "league95": [
+    -119.458222,
+    -16.099418
+   ],
+   "player95": [
+    -376.273157,
+    223.658535
+   ]
+  }
+ },
+ "examples": [
+  {
+   "type": "full_call",
+   "seasons": 5,
+   "teamA": {
+    "received": [
+     "RB",
+     "WR"
+    ],
+    "opening": 1102.07,
+    "real": 532.02,
+    "left": 9.33,
+    "marketLeft": 19.24
+   },
+   "teamB": {
+    "received": [
+     "RB"
+    ],
+    "opening": 490.6,
+    "real": 1263.76,
+    "left": 240.53,
+    "marketLeft": 160.4
+   }
+  },
+  {
+   "type": "consolidation",
+   "seasons": 5,
+   "teamA": {
+    "received": [
+     "RB"
+    ],
+    "opening": 280.23,
+    "real": 152.08,
+    "left": 19.69,
+    "marketLeft": 0.5
+   },
+   "teamB": {
+    "received": [
+     "RB",
+     "WR"
+    ],
+    "opening": 394.79,
+    "real": 251.69,
+    "left": 1.56,
+    "marketLeft": 0.14
+   }
+  },
+  {
+   "type": "picks",
+   "seasons": 4,
+   "teamA": {
+    "received": [
+     "Pick"
+    ],
+    "opening": 356.99,
+    "real": 630.55,
+    "left": 264.73,
+    "marketLeft": 332.55
+   },
+   "teamB": {
+    "received": [
+     "QB"
+    ],
+    "opening": 119.27,
+    "real": -15.87,
+    "left": 0.0,
+    "marketLeft": 0.15
+   }
+  },
+  {
+   "type": "contender",
+   "seasons": 4,
+   "teamA": {
+    "received": [
+     "RB"
+    ],
+    "opening": 18.32,
+    "real": 0.0,
+    "left": 0.0,
+    "marketLeft": 0.0
+   },
+   "teamB": {
+    "received": [
+     "WR"
+    ],
+    "opening": 63.24,
+    "real": -0.27,
+    "left": 0.0,
+    "marketLeft": 0.0
+   }
+  }
+ ]
 }

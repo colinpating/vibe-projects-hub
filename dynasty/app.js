@@ -43,7 +43,7 @@ async function load(k, section, view) {
       market('values').catch(() => null),
       market('insights').catch(() => null),
     ]);
-    if (history.format !== k) throw Error('Position study format mismatch');
+    if (history.format !== k || !history.settlement) throw Error('Position study format mismatch');
     const current = values?.league === k && dates?.league === k && values.run && values.run === dates.run &&
       Array.isArray(values.assets) && dates.built && dates.market;
     return { priceStudy: history, ui, curves: current ? { assets: values.assets, dates } : null };
@@ -52,10 +52,14 @@ async function load(k, section, view) {
     const [research, ui, roster] = await Promise.all([
       tab('dynasty', 'research'), import('./insights.mjs'), load(k, 'desk').catch(() => ({})),
     ]);
-    if (research.league !== k) throw Error('Research format mismatch');
+    if (research.league !== k || research.residual !== 'model') throw Error('Research format mismatch');
     return { ...roster, research, ui };
   }
-  if (section === 'trades' && view === 'history') return { study: await tab('dynasty', 'trades'), ui: await import('./history.mjs') };
+  if (section === 'trades' && view === 'history') {
+    const study = await tab('dynasty', 'trades');
+    if (study.format !== k || study.basis !== 'model_end') throw Error('Trade study mismatch');
+    return { study, ui: await import('./history.mjs') };
+  }
   if (section === 'league') {
     // MaxPF remains readable while a price release is incomplete.
     const [season, model, summary] = await Promise.all([
@@ -447,8 +451,8 @@ function desk() {
         pos(p.p) +
         esc(p.n) +
         '</span><span>' +
-        num(p.k) + ' KTC<small>' + num(Math.abs(p.gap)) +
-        (p.gap < 0 ? ' below' : ' above') + ' usual</small></span></button>';
+        price(p.value) + '<small>' + num(Math.abs(p.gap)) +
+        (p.gap < 0 ? ' below' : ' above') + ' KTC norm</small></span></button>';
   const marks = (kind) =>
     '<div class="flagline"><span>' +
     flagText({ flag: kind }) +
@@ -537,10 +541,10 @@ function needs() {
   openSheet(
     'Team needs',
     hint(
-      'Each row adds the league’s median player at that spot. We refill your lineup and count the extra points before trade costs.',
+      'Adding a median starter at each spot, before costs. Discounted lineup points show when you need help. Check the lifetime price of the actual trade.',
     ) +
       table(
-        ['Upgrade', '1 year', '3 years', '5 years'],
+        ['Upgrade', '2027', '2027–29', '2027–31'],
         data.roles[5].map(([k]) =>
           row([
             roles[k],
@@ -840,10 +844,15 @@ const categories = {
     'Other side',
     'Only one side got a player whose DynastyProcess price fell at least 20% in 30 days. He had to start in the top 180.',
   ],
+  full_call: [
+    'Our full price',
+    'Market',
+    'At the trade, our discounted career forecast favored one package and the market favored the other.',
+  ],
   disagree: [
-    'First-season forecast',
-    'Historical market',
-    'The first-season forecast disagreed with historical DynastyProcess prices (KTC fallback).',
+    'Next season only',
+    'Market',
+    'The old forecast chose by next season alone. We now follow those packages over their lifetimes.',
   ],
 };
 const signedCash = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + val(Math.abs(x), 1);
@@ -871,11 +880,11 @@ function draft() {
       nav +
       head('Market by pick range', selectYear) +
       table(
-        ['Pick', 'Model pts', 'KTC', 'Gap'],
-        tiers.map((t) => row([t.n.slice(5), val(t.t5, 1), num(t.k), gap(t.gap)])),
+        ['Pick', 'Lifetime', 'KTC', 'Gap'],
+        tiers.map((t) => row([t.n.slice(5), price(37 * t.t5), num(t.k), gap(t.gap)])),
       ) +
       hint(
-        'Each row prices a tier. The picks you own can differ within it. Five seasons per pick, including 2032 for 2028 picks. Discounted 8% a year to 2027. ' +
+        'Tier averages use career-adjusted dollars. Five forecasts per pick include 2032 for 2028 picks. Discounted 8% a year to 2027. Gaps use KTC points. ' +
           action('Read the gap', 'method', 'text'),
       )
     );
@@ -907,7 +916,7 @@ function draft() {
       'picks',
     ) +
     hint(
-      '* Projected. Tap a slot for odds and practice. Dollars price each pick over five seasons, discounted to 2027. KTC quotes its tier. The gap compares that quote with the usual KTC price for the individual value. ' +
+      '* Projected. Tap a slot for odds and practice. Lifetime prices use five career-adjusted seasons, discounted to 2027. KTC quotes its tier. The gap compares that quote with the usual KTC price for the individual value. ' +
       action('Read the gap', 'method', 'text'),
     ) +
     (state.yr === 2027 && my.length ? shortlist(my) : hint(link('draft/rookies/current', 'See the 2027 rookie board')))
@@ -1142,6 +1151,7 @@ document.addEventListener('change', (e) => {
     return data.tools.changePartner(next);
   } else if (el.id === 'horizon') {
     state.near = el.value === '1';
+    state.byPoints = el.value !== 'life';
     state.trades = 0;
   } else if (el.id === 'both') {
     state.both = el.checked;

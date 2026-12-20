@@ -58,7 +58,7 @@ async function run() {
               (page === 'players' ? document.querySelectorAll('#results tbody tr').length <= 50 :
                 document.body.scrollHeight < 3 * 844),
           ),
-          view,
+          view + ' ' + await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth, document.body.scrollHeight]),
         );
       };
       const tap = (q) => p.locator(q).first().click();
@@ -204,22 +204,31 @@ async function run() {
             assert.equal(mismatch, 0);
           }
           if (view === 'trades/history') {
-            const types = read('dynasty/trades-' + key + '.json').types;
+            const { types, examples } = read('dynasty/trades-' + key + '.json');
+            const money = v => (v < 0 ? '−' : v > 0 ? '+' : '') + '$' + Math.abs(v).toFixed(1);
             for (const [k, v] of Object.entries(types))
               if (v.n) {
-                await tap('[data-do="study:' + k + '"]');
+                const selector = '[data-do="study:' + k + '"]';
+                const actual = await p.locator(selector).locator('xpath=ancestor::tr').locator('td').allTextContents();
+                assert.deepEqual(actual, [v.margin, v.cash, v.market].map(money));
+                await tap(selector);
                 const text = await p.innerText('dialog');
                 assert(
                   text.includes(Math.abs(v.margin).toFixed(1)) &&
                     text.includes('Provisional') &&
-                    text.includes(Math.abs(v.sides.real.sideB).toFixed(1)),
+                    text.includes(Math.abs(v.sides.real.sideB).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })),
                 );
                 if (k === 'picks') await audit('pick evidence');
                 await p.keyboard.press('Escape');
               }
-            await tap('[data-do^=sample]');
-            assert.match(await p.innerText('dialog'), /Replay margin/);
-            await p.keyboard.press('Escape');
+            for (const [i, sample] of examples.entries()) {
+              await tap('[data-do="sample:' + i + '"]');
+              const {teamA:a,teamB:b} = sample;
+              const text = await p.innerText('dialog');
+              assert.match(text,/Lifetime margin/);
+              assert(text.includes(money((a.real + a.left) - (b.real + b.left))));
+              await p.keyboard.press('Escape');
+            }
           }
           if (view === 'draft') {
             const rights = season.picks;
@@ -285,6 +294,7 @@ async function run() {
               const detail = await p.innerText('dialog');
               assert.match(detail, /Not confirmed yet/);
               assert.match(detail, /95% range by player/);
+              assert(detail.includes(money(lead.marketNet)));
               assert.match(detail, /Return per \$100 paid/);
               assert(detail.includes(lead.grade) && detail.includes(lead.context[0]));
               assert(await p.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth + 1));

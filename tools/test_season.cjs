@@ -203,7 +203,7 @@ async function journey(b, key, width, theme) {
       const displayed = quoted.find((r) => r[0] === t.n.slice(5));
       assert.deepEqual(displayed, [
         t.n.slice(5),
-        n(t.t5),
+        '$' + Math.round(t.t5 * 37).toLocaleString('en-US'),
         t.k.toLocaleString('en-US'),
         (t.gap > 0 ? '+' : '') + t.gap.toLocaleString('en-US').replace('-', '−'),
       ]);
