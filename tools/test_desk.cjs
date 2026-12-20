@@ -156,6 +156,7 @@ async function run() {
             assert.equal(await p.inputValue('#jump-end'), '1');
           }
           if (view === 'trades') {
+            await tap('[data-do=example]');
             if (key === 'sf') assert.match(await p.innerText('.calc'), /497[\s\S]*−9\.3[\s\S]*\+8\.7/);
             assert.match(await p.innerText('.partner'), /Example trade/);
             assert(await p.locator('#partner').evaluate(e => e.offsetWidth > 260));

@@ -85,6 +85,8 @@ function positionPlot() {
     true,
   );
 }
+// Same precision and half-point convention as the exported trade finder.
+const lineupPoints = v => Math.round((v + 1e-9) * 100) / 100;
 function tradePlots(left, right, a, b) {
   const send = yrs.map((_, i) => add(left, (p) => p.t[i]) * 37),
     get = yrs.map((_, i) => add(right, (p) => p.t[i]) * 37);
@@ -171,7 +173,7 @@ function tradePlots(left, right, a, b) {
         k && h > 3 ? 'var(--bg)' : col,
         k && h > 3 ? 'stroke="' + col + '" stroke-width="2"' : '',
       );
-      const change = Math.round((v + 1e-9) * 100) / 100;
+      const change = lineupPoints(v);
       plot += txt(x2(i), bottom + 48 + 18 * k,
         change ? sign(change, 2) : v > .00001 ? '+<0.01' : v < -.00001 ? '−<0.01' : '0',
         'middle', 'exact ' + (v < 0 ? 'down' : v > 0 ? 'up' : ''));
@@ -404,7 +406,10 @@ function windowPlot(owner, inline = false) {
   const unit = (p, first = false) => p.pos + (first ? 's rank ' : 's ') + p.rank + (['', 'st', 'nd', 'rd'][p.rank] || 'th');
   let context = '';
   if (inline) {
-    context = 'In <strong>' + yrs[year] + '</strong>, ';
+    const diff = ss[0].me - ss[0].cut;
+    context = '<strong>' + yrs[0] + ' lineup: ' + (Math.abs(diff) < .005 ? 'level with' :
+      Math.abs(diff).toFixed(2) + ' points ' + (diff > 0 ? 'above' : 'below')) +
+      ' the sixth-best rival.</strong> In <strong>' + yrs[year] + '</strong>, ';
     if (ss[year].rank < ss[0].rank && best.rank === 1)
       context += 'your ' + best.pos + 's lead the league. ';
     else if (best.rank <= 6 && weak.rank > 6)

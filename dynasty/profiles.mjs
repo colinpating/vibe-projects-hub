@@ -280,8 +280,8 @@ function top(m, tab) {
     .join('');
   return `<nav class="panes" aria-label="Player views">${nav}</nav>`;
 }
-function controls() {
-  return `<div class="switcher">${btn('switch', 'Switch player')}${select(
+function controls(m) {
+  return `<div class="switcher">${btn('switch', 'Switch player')}${m?.active ? action('Compare', 'duel:' + m.active.id, 'text') : ''}${select(
     'format',
     'League for player',
     [
@@ -339,7 +339,7 @@ async function show(t, id, tab, initial) {
   const oldTop = initial ? sheet.scrollTop : 0;
   if (overview && (active || m.rook)) {
     if (!initial) active ? playerSheet(active) : rookieSheet(m.rook);
-    sheet.querySelector('.sheetTitle').insertAdjacentHTML('afterend', top(m, tab) + controls());
+    sheet.querySelector('.sheetTitle').insertAdjacentHTML('afterend', top(m, tab) + controls(m));
     if (m.year) {
       const details = active ? hint(summary(m)) : practice(m);
       sheet.querySelector('.facts').insertAdjacentHTML('afterend', details);
@@ -357,7 +357,7 @@ async function show(t, id, tab, initial) {
       comps: () => comps(m),
       value: () => value(m),
     }[tab]();
-    openSheet(pos(m.p) + esc(m.n), top(m, tab) + controls() + (m.year ? hint(summary(m)) : '') + content);
+    openSheet(pos(m.p) + esc(m.n), top(m, tab) + controls(m) + (m.year ? hint(summary(m)) : '') + content);
   }
   sheet.classList.add('playerResearch');
   if (tab === 'college') chart(m, view);

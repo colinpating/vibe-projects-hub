@@ -1,0 +1,160 @@
+.asset-search {
+  align-self: stretch;
+  justify-content: center;
+  margin: auto;
+  height: 62px;
+  font-size: 14px;
+}
+.asset-tools {
+  position: sticky;
+  top: 53px;
+  background: var(--sheet);
+  z-index: 2;
+}
+#options .option {
+  padding-block: 8px;
+  scroll-margin-top: 175px;
+  text-align: left;
+}
+#options .option b {
+  text-align: right;
+  white-space: nowrap;
+}
+#options small {
+  font-weight: 400;
+}
+.calc .count {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+dialog:has(.asset-tools) {
+  height: min(85dvh, 720px);
+}
+.asset-tools .filters {
+  margin-top: 6px;
+}
+.counter table {
+  table-layout: fixed;
+}
+.counter td,
+.counter th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+  padding: 7px var(--s);
+  font-size: 13px;
+}
+.counter .group th {
+  background: var(--band);
+  color: var(--text);
+  font-weight: 600;
+}
+.counter td button {
+  font-size: 13px;
+  text-align: right;
+}
+.counter td div + div {
+  border-top: 1px solid var(--line);
+}
+.counter td small {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+}
+.counter .section button {
+  flex-shrink: 0;
+}
+.counter .hint strong {
+  color: var(--text);
+}
+@media (max-width: 480px) {
+  .counter td,
+  .counter th {
+    padding-inline: 7px;
+  }
+}
+
+.counter thead {
+  position: sticky;
+  top: var(--bar);
+  z-index: 2;
+}
+.counter .section h2 {
+  overflow-wrap: anywhere;
+}
+.counter .section + .hint {
+  padding-block: 6px 10px;
+}
+.finder-tools .finder-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 41px;
+}
+.finder-player .check {
+  gap: 6px;
+  min-width: 0;
+}
+.finder-player span {
+  font-size: 13px;
+  min-width: 0;
+}
+.finder-player span button {
+  text-align: left;
+}
+.finder-player > button {
+  flex-shrink: 0;
+}
+.finder-tools .recv {
+  font-size: 13px;
+  color: var(--sub);
+  margin-top: 8px;
+}
+.finder-player select {
+  width: auto;
+  max-width: 45%;
+  font-size: 14px;
+}
+.finder-tools + .hint button {
+  min-height: 28px;
+}
+.deals td small {
+  margin-top: 6px;
+}
+.deals td:nth-child(2) {
+  font-size: 12px;
+}
+.deals thead th:last-child {
+  width: auto;
+}
+.deals td,
+.deals th {
+  padding-inline: 6px;
+}
+.deals .deal {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+@media (max-width: 440px) {
+  .deals th:first-child {
+    width: 44%;
+  }
+  .deals td,
+  .deals th {
+    padding-inline: 4px;
+  }
+  .deals th:first-child {
+    padding-left: 9px;
+  }
+  .deals td:last-child,
+  .deals th:last-child {
+    padding-right: 9px;
+  }
+}
+.deals td:nth-child(2) button {
+  display: block;
+  margin-left: auto;
+  font-size: 12px;
+}

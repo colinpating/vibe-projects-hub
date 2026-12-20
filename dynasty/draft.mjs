@@ -209,6 +209,7 @@ async function practice(k, model) {
     return (
       '<div class="draftSplit"><section>' +
       head('Practice draft') +
+      (location.hash.includes('/from2028') ? hint('Slot rehearsal only. Players and pick ownership below are for 2027. The 2028 board isn’t available.') : '') +
       '<div class="roomTools"><label>Pick ' +
       select(
         'slot',

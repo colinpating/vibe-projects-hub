@@ -30,6 +30,7 @@ const errors = [];
     }
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(base + '#trades');
+    await p.click('[data-do=example]');
     await p.waitForSelector('.piece');
     await p.click('[data-do^=remove]');
     const offer = () => p.evaluate(() => [partner, [...selected]]);

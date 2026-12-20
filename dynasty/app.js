@@ -66,13 +66,14 @@ async function load(k, section, view) {
     season.attach(model, summary);
     return model;
   }
-  const [v, c, s, board, deals, basis] = await Promise.all([
+  const [v, c, s, board, deals, basis, tools] = await Promise.all([
     market('values'),
     market('insights'),
     tab('maxpf/data', 'desk').catch(() => null),
     section === 'draft' ? tab('nfl-prospect-model', 'board') : null,
     view === 'finder' ? market('trades') : null,
     section === 'trades' ? market('basis').catch(() => null) : null,
+    section === 'trades' ? import('./trades.mjs') : section === 'players' && view === 'compare' ? import('./compare.mjs') : null,
   ]);
   if (
     v.league !== k ||
@@ -84,6 +85,7 @@ async function load(k, section, view) {
     throw Error('Different releases');
   const model = {
     ...v,
+    tools,
     deadline: basis?.league === k && basis.run === v.run ? basis.deadline && basis.scored >= basis.deadline && basis.deadline : null,
     market: c.market,
     built: c.built,
@@ -225,7 +227,11 @@ function init(k, model) {
   me = data.me;
   assets = data.assets;
   ranked = assets.filter((p) => p.p !== 'PICK').sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
-  ranked.forEach((p, i) => (p.rank = p.t ? i + 1 : '—'));
+  const ranks = {};
+  ranked.forEach((p, i) => {
+    p.rank = p.t ? i + 1 : '—';
+    if (p.t) p.place = ranks[p.p] = (ranks[p.p] || 0) + 1;
+  });
   const contributions = data.teams.map(() =>
     yrs.map(() => ({ QB: 0, RB: 0, WR: 0, TE: 0, PICK: 0 })));
   const scores = data.teams.map((_, o) => {
@@ -268,7 +274,8 @@ function init(k, model) {
     mockPick: null,
     tradePos: 'All',
   };
-  example();
+  partner = -1;
+  selected = new Set();
   if (sessions.has(k + data.run)) ({state, selected, partner} = sessions.get(k + data.run));
 }
 function example() {
@@ -286,7 +293,7 @@ function example() {
 function loadDeal(names) {
   state.example = false;
   const all = names.map((n) => assets.find((p) => p.n === n));
-  partner = all.find((p) => p.o !== me)?.o ?? partner;
+  partner = all.find((p) => p.o !== me)?.o ?? -1;
   selected = new Set(all.map((a) => a.id));
 }
 function tabs(arr, extra = '') {
@@ -385,6 +392,32 @@ function pendingPicks() {
     hint('Prices will return after the roster update. ' + fullLink('season', 'Check MaxPF'))
   );
 }
+// History is optional. Render the current snapshot first, then check its matching
+// archive row before comparing it with an earlier forecast for the same season.
+async function previousOdds(node, model) {
+  const s = model.season;
+  const owner = model.teams[model.me];
+  const league = model.league === 'sf' ? '1312929287795400704' : '1312235232723730432';
+  const archive = await read('../maxpf/data/history.json').catch(() => null);
+  if (!node.isConnected) return;
+  node.textContent = 'No comparable playoff forecast';
+  const rows = archive?.[league];
+  if (!Array.isArray(rows)) return;
+  const chance = r => r.next?.[owner]?.[4];
+  const same = rows.filter(r => (r.season ?? Number(r.at.slice(0, 4))) === s.season &&
+    Number.isFinite(chance(r)) && chance(r) >= 0 && chance(r) <= 1);
+  if (!same.some(r => r.at === s.run && chance(r) === s.next.playoffs)) return;
+  const old = same.filter(r => Date.parse(r.at) < Date.parse(s.run))
+    .sort((a,b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  if (!old) return;
+  const delta = (s.next.playoffs - chance(old)) * 100;
+  const since = shortDate(old.at).replace(', ' + s.run.slice(0, 4), '');
+  // Archive rows omit settings. Mark the known forecast transition across the Dec 18 release.
+  const changed = old.at.slice(0, 10) < '2026-12-18' && s.run.slice(0, 10) >= '2026-12-18';
+  const note = changed ? (model.league === 'sf' ? 'TE scoring and projections changed.' : 'Projections changed.') : '';
+  node.innerHTML = 'Playoffs ' + sign(delta) + ' percentage points since ' + since + '.<br>' +
+    'Then ' + pct(chance(old)) + '. ' + note;
+}
 function desk() {
   const current = data.matched ? data.season.now : null,
     season = data.matched && data.season.next,
@@ -429,15 +462,18 @@ function desk() {
       [
         row([
           link('league/standings', current?.record?.replaceAll('-', '–') || '—'),
-          link('league', season ? pct(season.playoffs) : '—'),
-          link('league', season ? pct(season.title) : '—'),
+          link('league/odds/team/me', season ? pct(season.playoffs) : '—'),
+          link('league/odds/title/team/me', season ? pct(season.title) : '—'),
         ]),
       ],
       'record',
     ) +
+    (season?.playoffs != null
+      ? '<div class="change-line"><span id="odds-change">Checking earlier runs…</span>' + link('league/history/next/playoffs/' + me, 'History') + '</div>' : '') +
     (current
       ? hint(
-          link('league/standings', year + ' playoffs ' + pct(current.playoffs) + ', title ' + pct(current.title)) +
+          link('league/standings', year + ' playoffs ' + pct(current.playoffs) +
+            (current.playoffs === 0 && current.title === 0 ? '' : ', title ' + pct(current.title))) +
           (current.exp_pick == null ? '' : '. ' + link('league/order',
             (data.season.originalFixed
               ? 'Original 1.' + String(current.exp_pick).padStart(2, '0')
@@ -526,7 +562,7 @@ function method() {
       '.</p></div>',
   );
 }
-function playerSheet(p) {
+function playerSheet(p, back) {
   const pick = p.p === 'PICK',
     flag = p.flag,
     low = flag === 'low',
@@ -558,9 +594,9 @@ function playerSheet(p) {
       'market/rb_capital/RESULTS.md">Draft history</a></details></div>'
     : '';
   const context = pick
-    ? 'Originally ' + name(p.frm) + '. ' +
+    ? (p.o === p.frm ? 'Original pick of ' + name(p.frm) : 'Owned by ' + name(p.o) + '. Originally ' + name(p.frm)) + '. ' +
       (p.fixed
-        ? 'The slot is fixed.'
+        ? ''
         : 'Projected slot ' + p.x + ' with a central 80% range of ' + p.lo + ' to ' + p.hi + '.')
     : blurb(p) + '<br>Rostered by ' + name(p.o);
   const history = pick
@@ -612,14 +648,22 @@ function playerSheet(p) {
             : 'At the typical market price.',
       ) +
       (p.extra != null ? hint('Price includes $' + num(p.extra * 37) + ' for 2032. The lineup and chart stop in 2031.') : '') +
+      (pick && p.o === me ? '<div id="pick-odds">Checking slot odds…</div>' : '') +
       fitNote(p) +
       (p.t ? career(p) : hint('Too little playing time to price this player.')) +
       history +
       '<div class="section">' +
       action('How prices work', 'method', 'text') +
-      link('trades/finder', 'Trade finder') +
+      (pick ? link('trades/finder', 'Trade finder') : action('Find trades for this player', 'pin:' + p.id, 'text')) +
       '</div>',
   );
+  const slot = $('#pick-odds');
+  if (slot) {
+    const model = data;
+    import('./season.mjs').then(ui => ui.pickOdds(slot, model, p, back)).catch(() => {
+      slot.innerHTML = hint('Slot odds unavailable.');
+    });
+  }
 }
 const search = (id, t, v = '') =>
   '<input type="search" autocomplete="off" id="' +
@@ -632,12 +676,14 @@ const search = (id, t, v = '') =>
   esc(v) +
   '">';
 function players() {
+  if (sub === 'compare') return data.tools.comparison();
   const owners = data.teams
     .map((t, i) => [i, i === me ? 'My team' : t])
     .sort((a, b) => (b[0] === me) - (a[0] === me));
   const nfl = [...new Set(ranked.map((p) => p.nfl))].sort().map((t) => [t, t]);
   return (
-    title('Player values') + directoryLinks() +
+    title('Player values') + '<div class="section">' + action('Compare', 'duel', 'text') +
+    action('All prospects', 'directory', 'text') + action('Young backs', 'young', 'text') + action('Price guide', 'guide', 'text') + '</div>' +
     '<div class="tools">' +
     search('find', 'Search ' + ranked.length + ' players', state.q) +
     filters('pos') +
@@ -688,7 +734,7 @@ function playerRows() {
       '<button class="identity" data-do="player:' +
         p.id +
         '">' +
-        pos(p.p) +
+        '<span class="badge ' + p.p + '">' + p.p + (p.place || '') + '</span>' +
         '<span>' +
         esc(p.n) +
         '<small>' +
@@ -755,184 +801,7 @@ function trade() {
       ['finder', 'Trade finder'],
       ['history', 'Trades that happened'],
     ]) +
-    (sub === 'finder' ? finder() : sub === 'history' ? data.ui.completed() : calc())
-  );
-}
-function calc() {
-  const { left, right, g, r, mine: gain, theirs, ktc, ownSeasons, otherSeasons } = compare();
-  const valid = left.length && right.length,
-    priced = [...left, ...right].every((p) => p.t),
-    side = (labelSide, list, o, total) =>
-      '<div class="side"><div class="party"><h2>' +
-      labelSide +
-      '</h2>' +
-      action('Add', 'add:' + o, 'text') +
-      '</div><div class="pieces">' +
-      list
-        .map(
-          (p) =>
-            '<div class="offerPart"><button class="piece" data-do="player:' + p.id + '"><span>' +
-            pos(p.p) +
-            label(p) +
-            '</span><span><small>' +
-            (p.p === 'PICK' ? name(p.frm) : esc(blurb(p))) +
-            '</small><b>' +
-            price(p.value) +
-            '</b></span></button>' +
-            action('Remove', 'remove:' + p.id, 'remove') + '</div>',
-        )
-        .join('') +
-      (list.length ? '' : hint('Add a player or pick.')) +
-      '</div><div class="subtotal">Total <b>' +
-      price(list.every((p) => p.t) ? total : null) +
-      '</b></div></div>';
-  const amount = Math.round(r - g),
-    floor = ktc ? Math.round(ktc.t2 * (1 - data.haircut)) : 0;
-  const verdict = !valid
-    ? 'Choose both sides'
-    : !priced
-      ? 'One player has no model price'
-      : amount === 0
-        ? 'Even on projected payouts'
-        : (amount < 0 ? 'You send ' : 'You receive ') + usd(Math.abs(amount)) + ' more in value';
-  const market = ktc
-    ? hint(
-        'Allowing 3% for a quick sale, your minimum is ' +
-          num(floor) +
-          ' KTC. ' +
-          (ktc.t1 < floor
-            ? 'This falls short by ' + num(floor - ktc.t1) + '.'
-            : 'This clears it by ' + num(ktc.t1 - floor) + '.'),
-      )
-    : hint('No market comparison for this package.');
-  return (
-    '<div class="twocol calc"><div><div class="partner"><label for="partner">' +
-    (state.example ? 'Example trade / ' : '') + 'Trade with</label>' +
-    select(
-      'partner',
-      'Trade partner',
-      data.teams.map((t, i) => [i, t]).filter((a) => a[0] !== me),
-      partner,
-    ) +
-    action('Clear', 'clear', 'text') +
-    '</div>' +
-    '<div class="split">' +
-    side('Send', left, me, g) +
-    side('Receive', right, partner, r) +
-    '</div>' +
-    ([...left, ...right].some(p => p.s) ? hint(statusNote()) : '') +
-    ([...left, ...right].some(p => p.extra != null) ? hint('Prices include 2032 for 2028 picks. Charts and lineup stop in 2031.') : '') +
-    '<div class="verdict ' +
-    (valid && priced ? (amount < 0 ? 'down' : amount > 0 ? 'up' : '') : '') +
-    '">' +
-    verdict +
-    '</div>' +
-    (valid && priced
-      ? table(
-          ['Comparison', 'You', 'Partner'],
-          [
-            row([
-              'Lineup pts, 2027–31',
-              dif(gain, Math.abs(gain) < 1 ? 2 : 1),
-              dif(theirs, Math.abs(theirs) < 1 ? 2 : 1),
-            ]),
-            row(['2027 alone', dif(ownSeasons[0], 2), dif(otherSeasons[0], 2)]),
-            row(['Adjusted KTC received', fmt(ktc?.t1), fmt(ktc?.t2)]),
-          ],
-        ) + market
-      : '') +
-    '<div class="count">' +
-    action('Load example', 'example', 'text') +
-    action('How prices work', 'method', 'text') +
-    '</div></div>' +
-    '<div>' +
-    (valid && priced
-      ? tradePlots(left, right, ownSeasons, otherSeasons)
-      : hint('The charts appear when both sides have a price.')) +
-    '</div></div>'
-  );
-}
-function addSheet(o) {
-  openSheet(
-    o === me ? 'Send from my roster' : 'Receive from ' + name(o),
-    '<div class="tools">' +
-      search('picksearch', 'Search players and picks') +
-      '</div><div id="options" data-owner="' +
-      o +
-      '"></div>',
-  );
-  addOptions(o, '');
-  $('#picksearch').focus();
-}
-function addOptions(o, q) {
-  const pool = assets.filter(
-    (p) => p.o === o && !selected.has(p.id) && normalized(p.n + ' ' + (p.x ? p.season + ' ' + p.x + ' ' + data.teams[p.frm] : '')).includes(normalized(q)),
-  );
-  $('#options').innerHTML =
-    pool
-      .map((p) =>
-        action(
-          '<span>' +
-            pos(p.p) +
-            label(p) +
-            '<small>' +
-            blurb(p) +
-            '</small></span><b>' +
-            price(p.value) +
-            '</b>',
-          'include:' + p.id,
-          'option',
-        ),
-      )
-      .join('') || hint('No matching assets.');
-}
-function statusNote() {
-  return 'Status on ' + shortDate(data.rosters) + '. Recheck availability for 2027.';
-}
-function finder() {
-  if (!data.comparable)
-    return hint('Check both rosters before pricing a deal. ' + link('trades', 'Use the dated calculator'));
-  const list = data.finder
-    .filter(
-      (r) =>
-        r.get >= r.floor && (!state.both || (r.other > 0 && r.mine > 0)) && (state.tradePos === 'All' || state.tradePos === r.pos),
-    )
-    .sort((a, b) => b.mine - a.mine);
-  return (
-    '<div class="tools">' +
-    filters('tradePos') +
-    '<label class="check"><input id="both" type="checkbox" ' +
-    (state.both ? 'checked' : '') +
-    '> Both lineups improve</label></div>' +
-    hint(
-      list.length +
-        ' of ' +
-        data.finder.length +
-        ' swaps within your 3% limit match the filters. Totals are discounted 2027–31 lineup points with four backups at 25%. ' + statusNote(),
-    ) +
-    pager(list.length) +
-    table(
-      ['Send / receive', 'Your total<small>2027</small>', 'Their total<small>2027</small>'],
-      batch(list).map((r) =>
-        row([
-          action(
-            '<small>Send ' +
-              esc(r.send) + (r.status[0] ? ' (' + esc(r.status[0]) + ')' : '') +
-              '</small>' +
-              pos(r.pos) +
-              esc(r.receive) + (r.status[1] ? ' (' + esc(r.status[1]) + ')' : '') +
-              '<small>' +
-              esc(r.partner) + '</small>' +
-              (Math.abs(r.mine) < .1 ? '<small>Near tie. Verify the 2027 role.</small>' : ''),
-            'deal:' + data.finder.indexOf(r),
-            'deal',
-          ),
-          ...[r.mine, r.other].map((v,i) => dif(v, 2) + '<small>' + sign(r.first[i], 2) + '</small>'),
-        ]),
-      ),
-      'deals',
-    ) +
-    (list.length ? pager(list.length, true) : hint('No matching swaps. Try another position.'))
+    (sub === 'finder' ? data.tools.finder() : sub === 'history' ? data.ui.completed() : data.tools.calc())
   );
 }
 // Margins belong to the named receiving side. Preserve negative replay dollars.
@@ -1032,7 +901,7 @@ function draft() {
       'picks',
     ) +
     hint(
-      '* Projected. Tap for the 80% range. Dollars price each pick over five seasons, discounted to 2027. KTC quotes its tier. The gap compares that quote with the usual KTC price for the individual value. ' +
+      '* Projected. Tap a slot for odds and practice. Dollars price each pick over five seasons, discounted to 2027. KTC quotes its tier. The gap compares that quote with the usual KTC price for the individual value. ' +
       action('Read the gap', 'method', 'text'),
     ) +
     (state.yr === 2027 && my.length ? shortlist(my) : hint(link('draft/rookies/current', 'See the 2027 rookie board')))
@@ -1120,6 +989,10 @@ function render(top = false) {
     sourceNote() +
     { desk, players, trades: trade, draft, league, insights }[page]() +
     (more ? hint(fullLink(...more)) : '');
+  const change = $('#odds-change');
+  if (change) requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (change.isConnected) previousOdds(change, data);
+  }));
   data.room?.mount();
   if (data.priceStudy) data.ui.mount($('#prices'), data.priceStudy, data.curves);
   document.title = $('h1').textContent + ' | Dynasty Desk';
@@ -1163,6 +1036,7 @@ async function route() {
   }
   page = sections.includes(k) ? k : 'desk';
   sub = {
+    players: ['compare'],
     insights: ['positions'],
     trades: ['finder', 'history'],
     draft: ['rookies', 'practice', 'classes', 'explorer', 'values'],
@@ -1179,11 +1053,13 @@ async function route() {
     const model = await load(leagueKey, page, sub);
     if (version !== ticket) return;
     init(leagueKey, model);
+    if (page === 'trades' && !sub) model.tools.restore();
     if (page === 'draft' && (!sub || sub === 'values')) {
       const year = Number(url.hash.split('/')[2]);
       if (yrs.slice(0, 2).includes(year)) state.yr = year;
     }
-    if (page === 'trades' || (page === 'draft' && !model.room)) state[page] = 0;
+    if (page === 'trades' && sub === 'finder') model.tools.restoreFinder();
+    if (page === 'draft' && !model.room) state[page] = 0;
     date = model.priceStudy ? shortDate(model.curves?.dates.built || model.priceStudy.asOf) : model.study
       ? shortDate(model.study.asOf)
       : model.research?.asof ||
@@ -1201,7 +1077,23 @@ async function route() {
       const ui = await profiles();
       if (version !== ticket) return;
       await ui.restore(version, view);
-    } else render(true);
+    } else {
+      render(true);
+      if (history.state?.compareScroll) scrollTo(0, history.state.compareScroll);
+      if (page === 'trades' && sub === 'finder' && history.state?.finderScroll)
+        scrollTo(0, history.state.finderScroll);
+    }
+    const back = history.state?.owned;
+    if (back && !view) {
+      const { owned, ...rest } = history.state;
+      history.replaceState(rest, '');
+      const p = assets?.[back.id];
+      if (back.key === key && back.run === data.run && p?.o === me && p.p === 'PICK' &&
+          back.identity === [p.season, p.rd, p.frm].join('/')) {
+        scrollTo(0, back.y);
+        playerSheet(p, back);
+      }
+    }
   } catch (e) {
     if (version !== ticket) return;
     sources.clear();
@@ -1228,7 +1120,7 @@ document.addEventListener('input', (e) => {
     state.players = 0;
     $('#results').innerHTML = playerRows();
   }
-  if (el.id === 'picksearch') addOptions(+$('#options').dataset.owner, el.value);
+  if (el.id === 'picksearch') data.tools.addOptions(+$('#options').dataset.owner, el.value);
 });
 document.addEventListener('change', (e) => {
   const el = e.target;
@@ -1239,9 +1131,12 @@ document.addEventListener('change', (e) => {
   }
   if (el.id === 'projected') state.mockPick = Number(el.value);
   else if (el.id === 'partner') {
-    state.example = false;
-    partner = +el.value;
-    selected = new Set([...selected].filter((id) => assets[id].o === me));
+    const next = +el.value;
+    el.value = partner;
+    return data.tools.changePartner(next);
+  } else if (el.id === 'horizon') {
+    state.near = el.value === '1';
+    state.trades = 0;
   } else if (el.id === 'both') {
     state.both = el.checked;
     state.trades = 0;
@@ -1274,7 +1169,8 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   const [k, v] = el.dataset.do.split(':'),
     id = +v;
-  if (['remove', 'clear', 'include', 'against', 'offer'].includes(k)) state.example = false;
+  if (['start','against','offer','deal'].includes(k)) state.newOffer = true;
+  if (['remove', 'clear', 'against', 'offer'].includes(k)) state.example = false;
   switch (k) {
     case 'retry':
       return route();
@@ -1286,6 +1182,21 @@ document.addEventListener('click', (e) => {
       return sheet.close();
     case 'needs':
       return needs();
+    case 'duel': {
+      // Prefer one player per side in multi-asset offers. A profile always pins that player.
+      const players = page === 'trades' ? [...selected].filter(i => assets[i].p !== 'PICK') : [];
+      const other = players.find(i => assets[i].o !== assets[players[0]].o);
+      const ids = v ? el.dataset.do.split(':').slice(1).map(Number)
+        : other == null ? players.slice(0, 2) : [players[0], other];
+      if (!sheet.open) {
+        const { desk, ...rest } = history.state || {};
+        const scrollKey = sub === 'finder' ? 'finderScroll' : 'compareScroll';
+        history.replaceState({ ...rest, [scrollKey]: scrollY }, '');
+      }
+      history.pushState({ duel: { ids, key, run: data.run, built: data.built } }, '', '#players/compare');
+      routed = location.href;
+      return route();
+    }
     case 'player':
       return assets[id].p === 'PICK' ? playerSheet(assets[id]) : inspect(assets[id]);
     case 'young':
@@ -1297,7 +1208,9 @@ document.addEventListener('click', (e) => {
     case 'method':
       return method();
     case 'start':
-      loadDeal([assets[id].n]);
+      state.example = false;
+      partner = assets[id].o === me ? -1 : assets[id].o;
+      selected = new Set([id]);
       return go('trades');
     case 'against':
       partner = id;
@@ -1332,25 +1245,43 @@ document.addEventListener('click', (e) => {
       state[page] += id;
       return render(true);
     case 'include':
-      sheet.close();
-      selected.add(id);
-      break;
+      return data.tools.choose(id);
+    case 'replace':
+      return data.tools.changePartner(id, +el.dataset.do.split(':')[2], true);
+    case 'counter':
+    case 'resume':
+    case 'discard':
+    case 'original':
+    case 'accept':
+      data.tools.change(k);
+      return render(true);
     case 'remove':
       selected.delete(id);
       break;
     case 'clear':
+      partner = -1;
       selected.clear();
       break;
     case 'example':
       example();
       break;
     case 'add':
-      return addSheet(id);
-    case 'deal': {
-      const deal = data.finder[id];
-      loadDeal([deal.send, deal.receive]);
-      return go('trades');
-    }
+      return data.tools.addSheet(id);
+    case 'target':
+      return data.tools.findPlayer();
+    case 'pin':
+    case 'unpin':
+      state.target = k === 'pin' ? id : null;
+      state.tradePos = 'All';
+      state.trades = 0;
+      if (k === 'pin') return go('trades/finder');
+      break;
+    case 'show-all':
+      state.both = false;
+      state.trades = 0;
+      break;
+    case 'deal':
+      return data.tools.openDeal(id);
     case 'yr':
       state.yr = id;
       history.replaceState(history.state, '', '#draft/' + (sub || 'mine') + '/' + id);

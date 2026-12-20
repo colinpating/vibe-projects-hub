@@ -305,3 +305,29 @@
     display: none;
   }
 }
+
+#pick-odds summary {
+  padding: 12px var(--s);
+  font-weight: 600;
+  color: var(--brand);
+  cursor: pointer;
+}
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0 var(--s);
+  gap: 2px;
+}
+.slot-grid div {
+  padding: 5px 0;
+  text-align: center;
+  background: color-mix(in srgb, var(--brand) var(--heat), var(--bg));
+}
+.slot-grid span {
+  display: block;
+  font-size: 13px;
+}
+.groups button.text {
+  min-width: 24px;
+  min-height: 30px;
+}
