@@ -374,7 +374,11 @@ export function finder() {
       ? pager(list.length, true)
       : hint(
           !related.length
-            ? target.check ? 'No automatic offers while under review.' : 'No saved swap for this player. Try a manual offer.'
+            ? !target
+              ? 'No saved swaps are available. Try the calculator.'
+              : target.check
+                ? 'No automatic offers while under review.'
+                : 'No saved swap for this player. Try a manual offer.'
             : !pool.length
               ? 'Try another receive position.'
               : 'No match improves both lineups over this period.',

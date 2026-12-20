@@ -384,6 +384,10 @@ for key, lid in IDS.items():
     assert prices["review"] == review
     flags = audit["flags"]
     assert len(flags) == len({f["asset"] for f in flags}) == len({f["id"] for f in flags})
+    identities = {(r["owner"], r["pos"], r["name"]): "n" + str(r["pid"]) for r in lg["rosters"]}
+    screened = audit["passed"] + [[f["asset"], f["id"]] for f in flags]
+    assert sorted(screened) == [[i, identities[p["o"], p["p"], p["n"]]]
+                                for i, p in enumerate(prices["assets"]) if p["p"] != "PICK"]
     for side,sign in (("above",1),("below",-1)):
         ordered = sorted((i for i,p in enumerate(prices["assets"]) if p["p"] != "PICK" and p.get("k")
                           and (p.get("gap") or 0)*sign>0), key=lambda i: -sign*prices["assets"][i]["gap"])
@@ -391,11 +395,13 @@ for key, lid in IDS.items():
     for f in flags:
         player = prices["assets"][f["asset"]]
         r, = [r for r in lg["rosters"] if (r["name"],r["owner"],r["pos"]) == (player["n"],player["o"],player["p"])]
-        assert f["id"]=="n"+str(r["pid"]) and (f["name"],f["pos"],f["gap"])==(player["n"],player["p"],player["gap"])
+        assert f["id"]=="n"+str(r["pid"]) and (f["name"],f["pos"],f["gap"])==(player["n"],player["p"],player.get("gap"))
         assert f["type"] in ("suspected_model_flaw","missing_information","plausible_market_disagreement")
         assert f["reason"].strip() and f["tags"]
     blocked = {f["asset"]:f["reason"] for f in flags if f["type"]!="plausible_market_disagreement"}
     assert cards["checks"] == {str(i):v for i,v in blocked.items()}
+    holds = json.loads((ROOT / "ktc-redux/index.html").read_text().split("const HOLDS = ")[1].split(";")[0])
+    assert holds[key] == sorted(blocked)
     assert cards["cleared"] == [f["asset"] for f in flags if f["asset"] not in blocked]
     assert cards["provisional"] == [f["asset"] for f in flags if audit["jobs"].get(f["id"],{}).get("provisional")]
     needs = chunk("ktc-redux/needs", key, 30000)

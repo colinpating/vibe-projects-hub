@@ -960,7 +960,7 @@ body :is(table, svg text, input, button, select, .mast, .mp-entry) {
       <p>The lineup index divides a team’s value points by that season’s league average and multiplies by 100. A positive trade net means a higher lineup score. MaxPF separately simulates games and playoffs to estimate championship probabilities.</p>
       <p>We fill the starting slots each season, prioritizing a second starting quarterback in superflex, then count a quarter of each of the four best reserves. Picks can fill flex slots. A two-for-one trade may promote a reserve, so the lineup change can differ from the sum of the pieces. KTC’s calculator adjusts packages separately.</p>
       <h3>Trade finder</h3>
-      <p>We compare your team with each other roster. We test one player or pick for one, two for one and one for two. All pieces need KTC prices. In pairs, the smaller piece must be worth at least 15% of the larger one.</p>
+      <p>The finder and surplus list skip players under model review. You can still price them manually. We compare your team with each other roster. We test one player or pick for one, two for one and one for two. All pieces need KTC prices. In pairs, the smaller piece must be worth at least 15% of the larger one.</p>
       <p>We keep KTC-close trades returning at least 97% of what you send after adjustment. We rank them by your lineup gain. By default, the other lineup must improve too. Turn that filter off to include offers that appeal on price alone. Check both lineups before you offer.</p>
       <h3>Contenders</h3>
       <p>The top four by projected strength form a comparison group. In historical replays scoring gains tended to matter more for stronger teams. The trade box shows a separate sensitivity check using the team's 2027 rank. A small gap around fourth place is weak evidence for an all-in move.</p>
@@ -1008,9 +1008,11 @@ const f1 = x => x == null ? '—' : (Math.abs(x) < 0.05 ? '0.0' : x.toFixed(1));
 const sg = x => Math.abs(x) < 0.05 ? '0.0' : (x > 0 ? '+' : '−') + Math.abs(x).toFixed(1);
 const kf = x => x == null ? '—' : x.toLocaleString('en-US');
 const ks = x => x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-US');
+const HOLDS = {"sf":[6,7,27,29,49,55,81,89,92,95,99,100,121,129,131,132,163,176,184,194,201,204,211,220,224,226,232,233,235,239,241,248,250,265,267,268,275,290,291,292,293,294,298,305,306,308,311,312,314,328,331,332,334,335,340,343,344,345,346,348,352,356,361,362,364,366,367,368,369,370,371,372,373,375,376,384,388,389,393,398,399,400,401,402,403,404,405,406,407,408,412,415,418,419,422,424,426,427,430],"1qb":[4,5,22,50,61,76,81,85,86,102,114,121,137,148,152,155,172,199,203,207,215,223,230,232,235,236,242,244,247,248,264,265,271,279,284,288,289,290,297,310,315,316,325,327,328,333,334,336,338,340,349,351,352,353,354,356,359,360,362,364,371,372,373,377,381,382,384,385,386,388,390,392,393,395,397,398,401,403,404,405,406,409,411,412,413]};
 const LG = {}, KEYS = [];
 for (const L of D.leagues) {
   L.ix = {};
+  L.held = new Set((HOLDS[L.key] || []).map(i => L.players[i]));
   for (const p of L.players) { p.id = p.n + '|' + p.p; L.ix[p.id] = p; }
   L.ktop = Math.max(...L.players.map(p => p.k || 0));
   LG[L.key] = L; KEYS.push(L.key);
@@ -1620,7 +1622,7 @@ function renderNeeds(L) {
     + rows.map((r, i) => `<tr class="${i === 0 ? 'me' : ''}"><td class="pl">${r.role}</td>${r.rank.map((k, h) => `<td>${ordn(k)}<small>${f1(parts[t][h][r.pos])}</small></td>`).join('')}<td>${fmt(r.add[0])}</td><td><b>${fmt(r.add5)}</b></td>`
       + `<td>${L.curve ? `<button type="button" data-need="${r.pos}">Find ${r.pos} deals</button>` : ''}</td></tr>`).join('') + '</tbody>';
   // depth: what the lineup loses without each player, against his own value points
-  const sur = R[t].filter(p => p.p !== 'PICK' && p.t && p.k > 0 && Number.isFinite(p.gap) && p.t.reduce((a,b)=>a+b,0) >= 1).map(p => {
+  const sur = R[t].filter(p => HOLDS[L.key] && !L.held.has(p) && p.p !== 'PICK' && p.t && p.k > 0 && Number.isFinite(p.gap) && p.t.reduce((a,b)=>a+b,0) >= 1).map(p => {
     const without = R[t].filter(q => q !== p);
     const loss = L.years.reduce((a, _, h) => a + base[h] - teamValue(L, without, h), 0);
     return {p, loss, value: p.t.reduce((a,b)=>a+b,0)};
@@ -1628,7 +1630,7 @@ function renderNeeds(L) {
   const kc = !!L.curve;
   $('surT').innerHTML = sur.length ? `<thead><tr><th class="pl">Player</th><th>Pos</th><th>Value points, ${L.years[0]}–${String(L.years[H - 1]).slice(2)}</th><th>Your lineup loses</th>${kc ? `<th>${esc(L.ktc)}</th><th>vs KTC</th>` : ''}</tr></thead><tbody>`
     + sur.map(z => `<tr data-id="${esc(z.p.id)}"><td class="pl"><b>${esc(z.p.n)}</b></td><td>${esc(z.p.p)}</td><td>${f1(z.p.t5)}</td><td>${fmt(z.loss)}</td>${kc ? `<td>${kf(z.p.k)}</td><td>${ks(z.p.gap)}</td>` : ''}</tr>`).join('') + '</tbody>'
-    : '<tbody><tr><td class="pl dim">No player is worth much more than he adds to this lineup.</td></tr></tbody>';
+    : '<tbody><tr><td class="pl dim">No screened surplus to show.</td></tr></tbody>';
   $('needN').textContent = `Rank: where the value points ${t === L.me ? 'your' : 'its'} players at the position supply to the lineup (flex spots included, backups at a quarter) place among the ${T} teams, the value beside it. Ranks cover the whole position. Upgrades use the league median for each roster spot. WR2 means each team’s second-best receiver. Depth: players whose own values are well above what the lineup loses without them (at most 60% of their value; each on his own, so selling two at once can cost more), the currency for a trade that fills a need. Find deals opens the trade finder on deals that bring back that position.`;
 }
 
@@ -1718,7 +1720,7 @@ function tfStart(L, key) {
   TF_RUN[key] = true;
   const me = S.as[L.key], top = L.ktop, H = L.years.length;
   const R = L.teams.map((_, t) => L.players.filter(p => p.o === t));
-  const ok = p => p.k != null && p.k > 0 && p.t5 != null;
+  const ok = p => !L.held.has(p) && p.k != null && p.k > 0 && p.t5 != null;
   const base = R.map(r => L.years.map((_, h) => teamValue(L, r, h)));
   const gain = (t, out, inn) => {
     const gone = new Set(out), after = R[t].filter(p => !gone.has(p)).concat(inn);
@@ -1763,7 +1765,7 @@ function tfStart(L, key) {
 // throw-in)
 const tfBrings = (d, pos) => { const top = Math.max(...d.get.map(p => p.t5 || 0)); return d.get.some(p => p.p === pos && (p.t5 || 0) >= 0.5 * top); };
 function renderFinder(L) {
-  const kc = !!L.curve;
+  const kc = !!L.curve && !!HOLDS[L.key];
   $('tfWrap').hidden = !kc;
   if (!kc) return;
   const me = S.as[L.key], key = tfKey(L);

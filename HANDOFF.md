@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 20 · #37 follow-up
+
+Use the paired MaxPF #48 exports. Every rostered player gets screened, including players outside the top gaps. Verify the standalone holds against the Desk and run tools/test_review_fixes.cjs for an empty finder and the scoring and confidence controls. No price or schedule change.
+
 ## December 20 · model versus market evidence
 
 The Insights, Positions and Trades panels use the six paired MaxPF research exports. [Method and reproduction](https://github.com/colinpating/MaxPF/blob/master/fit/market/v2/CONFIDENCE.md). Keep all three study copy gates in sync. Review research after January scoring, outside weekly prices. The historical review list and individual holds have different purposes.
