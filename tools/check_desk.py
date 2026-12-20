@@ -479,6 +479,8 @@ for key, lid in IDS.items():
             if a["verdict"]=="likely model deficiency":
                 reviews[group]=[a["ours"],a["theirs"],a["n"]]
     assert research["review"]==reviews
+    assert set(research["reviewNotes"]) == set(reviews)
+    assert all(isinstance(note, str) and note.strip() for note in research["reviewNotes"].values())
     assert len(research["close"]) == 4 and len(research["deals"]) == 3
     for deal in research["deals"]:
         source = history_types[deal["type"]]
