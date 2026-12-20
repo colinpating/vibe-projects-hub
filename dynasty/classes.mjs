@@ -1,0 +1,1328 @@
+import { slotName } from './draft.mjs';
+import {
+  positions,
+  years,
+  catalog,
+  prices,
+  quantile,
+  legacy,
+  gaps,
+  strength,
+  mean,
+  payoutDepth,
+  present,
+} from './class-data.mjs';
+import { columns, lines, ageTrace, fmt, amount } from './draft-charts.mjs';
+
+const modes = [
+  ['depth', 'Depth'],
+  ['consensus', 'Consensus'],
+  ['position', 'Position table'],
+  ['profiles', 'Age charts'],
+  ['history', 'Class strength'],
+  ['explorer', 'All prospects'],
+];
+const units = [
+  ['value', 'Dollars'],
+  ['points', 'Payout points'],
+  ['par', 'Trade PAR'],
+];
+const yearsAll = [2029, 2028, ...years],
+  base = '../nfl-prospect-model/';
+const pairs = (items) => items.map((v) => [v, v]);
+const fold = (name, body) => '<details><summary>' + name + '</summary>' + body + '</details>';
+const tools = (inner) => '<div class="roomTools">' + inner + '</div>';
+const control = (field, value, name, active) =>
+  `<button data-field="${field}" data-val="${value}" aria-pressed="${active}">${esc(name)}</button>`;
+const choose = (id, opts, v) => tools(opts.map(([key, name]) => control(id, key, name, key === v)).join(''));
+const launch = (r, text) => (r ? action(text || esc(r.n), 'record:' + r.id, 'text') : '—');
+const delta = (x) => (present(x) ? sign(x) : '—');
+const cut = (p, k) => (p === 'TE' || (p === 'QB' && k === '1qb') ? 12 : 24);
+const result = (y) => (y <= 2021 ? 'Produced' : y < 2027 ? 'So far' : 'No NFL games');
+const labels = {
+  rank: 'Model',
+  posRank: 'Pos.',
+  n: 'Player',
+  p: 'Position',
+  year: 'Class',
+  slot: 'NFL pick',
+  school: 'School',
+  par: 'Trade PAR',
+  points: 'Payout pts',
+  value: 'Payout $',
+  mock: 'Consensus',
+  age: 'Age',
+  score: 'College score',
+  seasons: 'College years',
+  projected: 'Projection',
+  gain: 'Added',
+  hit: 'Starter',
+  hit12: 'Top 12',
+  actual: 'NFL value',
+  ppg: 'Half-PPR PPG',
+  games: 'NFL games',
+  finish: 'Best season',
+  estimated: 'Estimated birth date',
+  assumed: 'Assumed NFL slot',
+  round: 'NFL round',
+  partial: 'Partial NFL window',
+  capped: 'Capped legacy projection',
+  typical: 'Typical',
+  returned: 'Past return',
+};
+function cell(r, k) {
+  const x = r[k];
+  if (x == null) return '—';
+  switch (k) {
+    case 'rank':
+    case 'mock':
+      return slotName(x);
+    case 'posRank':
+      return r.p + x;
+    case 'slot':
+      return (r.year >= 2027 ? '~' : 'R' + r.round + ' / ') + x;
+    case 'finish':
+      return esc(x) + (r.year > 2021 ? ' so far' : '');
+    case 'actual':
+      return fmt(x, 2) + (r.year > 2021 ? ' so far' : '');
+    case 'gain':
+      return delta(x) + (r.base >= 1 ? ' (' + fmt(r.projected / r.base, 1) + '×)' : '');
+    case 'age':
+      return fmt(x, 2) + (r.estimated ? '*' : '');
+    case 'hit':
+    case 'hit12':
+      return fmt(100 * x, 1) + '%';
+    case 'projected':
+      return fmt(x) + (r.capped ? '†' : '');
+
+    case 'points':
+    case 'value':
+    case 'par':
+      return amount(x, k);
+    case 'score':
+    case 'ppg':
+    case 'typical':
+    case 'returned':
+      return fmt(x, 2);
+    default:
+      return esc(x);
+  }
+}
+function sortRows(list, k, dir) {
+  if (!k) return list;
+  return list.slice().sort((a, b) => {
+    const tier = ['None', 'Full season only', 'Top 24', 'Top 12', 'Top 6'];
+    const sortKey = (r) => (k === 'finish' && r.finish ? tier.indexOf(r.finish) : r[k]);
+    const x = sortKey(a),
+      y = sortKey(b);
+    if (x == null || y == null) return Number(x == null) - Number(y == null);
+    return dir * (typeof x === 'string' ? x.localeCompare(y) : x - y);
+  });
+}
+function guide(k) {
+  return (
+    hint(
+      (k === 'sf' ? 'Superflex with 1 point per TE catch.' : 'One QB with half PPR.') +
+        ' * Estimated birthday. ~ Assumed NFL pick. † Projection capped at the edge of the training sample.',
+    ) +
+    fold(
+      'How to read the numbers',
+      hint(
+        'Prices are draft estimates. One payout point is $37 of expected prize value. Trade PAR measures production above replacement. A blank means no estimate.',
+      ) +
+        hint(
+          'Projection, typical and past return are older fantasy value points, separate from payout prices. Typical is the median at that rank in other drafts since 2008. Past return averages actual five-year results at that rank and its two neighbors in held-out classes through 2021.',
+        ) +
+        hint(
+          'Added measures the change from including college production over draft pick and age. For tight ends the pick drives the projection. Starter means at least one top-24 season by points per game in five years, top 12 for tight ends and one-QB passers.',
+        ) +
+        hint(
+          'NFL results cover five seasons through the 2021 class. Later classes have only results so far. Projected NFL picks can move. Missing results are unknown, not zero.',
+        ),
+    )
+  );
+}
+function grid(list, fields, s, group = false) {
+  const sorted = sortRows(list, s.sort, s.dir),
+    visible = sorted.slice(0, s.limit);
+  if (!visible.length) return hint('No players match. Try another class or filter.');
+  const compact = matchMedia('(max-width: 720px)').matches && !s.wide;
+  const suggested = fields.includes('rank')
+    ? ['rank', 'mock', 'value']
+    : fields.includes('points')
+      ? ['slot', 'value', 'projected']
+      : ['age', 'score'];
+  const summary = fields.includes(s.sort) && !suggested.includes(s.sort) ? [suggested[0], s.sort] : suggested;
+  const columns = compact ? summary : fields;
+  const short = {
+    mock: list[0]?.year === 2027 ? 'Mock' : 'Rank',
+    rank: 'Pick',
+    projected: 'Proj.',
+    slot: 'NFL',
+    value: 'Price',
+    points: 'Points',
+    score: 'Score',
+    finish: 'Finish',
+    returned: 'Return',
+    typical: 'Typical',
+    posRank: 'Pos.',
+    seasons: 'Years',
+    hit12: 'Top 12',
+  };
+  const headings = ['n', ...columns].map(
+    (k) =>
+      `<button class="text" data-sort="${k}" title="${labels[k]}">${compact ? short[k] || labels[k] : labels[k]}${s.sort === k ? (s.dir === 1 ? ' ↑' : ' ↓') : ''}</button>`,
+  );
+  if (compact) headings.push('Stats');
+  const cells = visible.map((r, i) => {
+    const round =
+      group && !s.sort && i % 12 === 0
+        ? `<tr><th class="roundRow" colspan="${headings.length}">Round ${i / 12 + 1}</th></tr>`
+        : '';
+    const name = launch(r) + '<small>' + r.p + ' / ' + r.year + '</small>';
+    const cells = [name, ...columns.map((k) => cell(r, k))];
+    const expanded = s.expanded === r.id;
+    if (compact)
+      cells.push(
+        `<button aria-label="Details for ${esc(r.n)}" aria-expanded="${expanded}" data-expand="${r.id}">${expanded ? 'Hide' : 'View'}</button>`,
+      );
+    const details =
+      compact && expanded
+        ? `<tr><td class="allStats" colspan="${headings.length}"><dl>${fields.map((k) => `<dt>${labels[k]}</dt><dd>${cell(r, k)}</dd>`).join('')}</dl></td></tr>`
+        : '';
+    return round + row(cells) + details;
+  });
+  const sortOptions = [['', 'Default order'], ...['n', ...fields].map((k) => [k, labels[k]])];
+  const menu = tools(
+    select('column', 'Sort by', sortOptions, s.sort) +
+      (s.sort ? `<button id="reverse">${s.dir === 1 ? 'Ascending' : 'Descending'}</button>` : '') +
+      control('wide', 1 - s.wide, s.wide ? 'Fit phone' : 'All columns', !!s.wide),
+  );
+  return (
+    '<div class="narrow">' +
+    menu +
+    '</div>' +
+    '<div class="gridRoll ' +
+    (compact ? 'compact' : '') +
+    '" role="region" tabindex="0" aria-label="Sortable player table">' +
+    table(headings, cells) +
+    '</div>' +
+    (sorted.length > 50 ? tools(actionLimit(s.limit, sorted.length)) : '')
+  );
+}
+function sortColumn(s, k) {
+  s.dir =
+    s.sort === k
+      ? -s.dir
+      : ['age', 'year', 'n', 'school', 'rank', 'slot', 'mock', 'posRank'].includes(k)
+        ? 1
+        : -1;
+  s.sort = k;
+  s.expanded = '';
+}
+function actionLimit(limit, total) {
+  return (
+    (total > limit + 50 ? control('limit', limit + 50, 'Show 50 more', false) : '') +
+    control('limit', limit < total ? total : 50, limit < total ? 'Show all ' + total : 'First 50', false)
+  );
+}
+function yearMenu(s, options = yearsAll) {
+  return select(
+    'year',
+    'Draft class',
+    options.map((y) => [y, y + (y >= 2028 ? ' college' : y === 2027 ? ' projected' : '')]),
+    s.year,
+  );
+}
+const positionsFor = (y) => (y > 2027 ? ['WR', 'RB'] : positions);
+function board(db, s, k, model, blends) {
+  const y = s.year,
+    all = db.pool(y, s.p),
+    ordered = prices(all);
+  const style = choose(
+    'detail',
+    [
+      [0, 'Prices'],
+      [1, 'Detailed'],
+    ],
+    s.detail,
+  );
+  const controls =
+    tools(
+      yearMenu(s) +
+        link(
+          y > 2027 ? 'draft/classes/profiles' : 'draft/classes',
+          y > 2027 ? 'Age charts' : 'Compare classes',
+        ),
+    ) +
+    '<div class="filters">' +
+    ['All', ...positionsFor(y)].map((p) => pill('rook:' + p, p, p === s.p)).join('') +
+    '</div>';
+  if (!ordered.length)
+    return (
+      controls +
+      head(y + ' watch list') +
+      hint('College profiles only. No payout prices yet.') +
+      grid(sortRows(all, 'slot', 1), ['slot', 'school', 'age', 'score', 'seasons'], s) +
+      guide(k)
+    );
+  const prefix = controls + style;
+  if (s.detail) {
+    const market = new Map(db.consensus(y).map((r) => [r.n, r.rank]));
+    const list = legacy(db, y)
+      .rows.filter((r) => s.p === 'All' || s.p === r.p)
+      .map((r) => ({ ...r, mock: market.get(r.n) }));
+    return (
+      prefix +
+      head('Model picks', link('draft/classes/consensus', 'Consensus')) +
+      hint(
+        (market.size
+          ? 'Model pick vs ' + (y === 2027 ? 'mock draft' : 'rankings') + ' in 12-team rounds. '
+          : 'No archived consensus. ') +
+          'Ties use the higher legacy projection. ' +
+          (y < 2027
+            ? y <= 2021
+              ? 'Five years of results.'
+              : 'Partial NFL results.'
+            : 'NFL picks are estimates.'),
+      ) +
+      grid(
+        list,
+        [
+          'rank',
+          'mock',
+          'value',
+          'points',
+          'par',
+          'posRank',
+          'projected',
+          ...(y < 2027 ? ['actual'] : []),
+          'typical',
+          'returned',
+          'hit',
+          'slot',
+          'school',
+          'age',
+        ],
+        s,
+        s.p === 'All',
+      ) +
+      guide(k)
+    );
+  }
+  const unit = s.unit;
+  const round = Math.min(s.round, Math.ceil(ordered.length / 12) - 1);
+  const start = round * 12,
+    idx = Math.min(ordered.length - 1, start + s.spot);
+  const peers = years.filter((t) => t < 2027 && t !== y).map((t) => prices(db.pool(t, s.p)));
+  const points = Array.from({ length: 12 }, (_, i) => ({
+    name: start + i + 1,
+    v: ordered[start + i]?.[unit],
+    ref: quantile(peers.map((a) => a[start + i]?.[unit])),
+  }));
+  const player = ordered[idx],
+    slice = s.full ? ordered : ordered.slice(start, start + 12);
+  const rank = (i) => (s.p === 'All' ? slotName(i + 1) : s.p + (i + 1));
+  const buttons = Array.from({ length: Math.ceil(ordered.length / 12) }, (_, i) => [
+    i,
+    s.p === 'All' ? 'R' + (i + 1) : i * 12 + 1 + '–' + Math.min(ordered.length, (i + 1) * 12),
+  ]);
+  function identity(r) {
+    const current = blends[r.id.slice(1)];
+    const ix = y === 2027 ? model.rook.findIndex((p) => p.n === r.n && p.p === r.p) : -1;
+    return action(
+      '<span>' +
+        pos(r.p) +
+        esc(r.n) +
+        '<small>' +
+        esc(r.school || '') +
+        ' / ' +
+        cell(r, 'age') +
+        '</small>' +
+        (current != null ? '<small>NFL blend ' + price(37 * current) + '</small>' : '') +
+        '</span>',
+      ix >= 0 ? 'rookie:' + ix : 'record:' + r.id,
+      'identity',
+    );
+  }
+  return (
+    prefix +
+    '<div class="draftSplit"><section>' +
+    head('Value by rank', ordered.length + ' players') +
+    choose('unit', units, unit) +
+    columns('spot', points, idx - start, 'Value by rank', unit) +
+    tools(
+      '<b>' + rank(idx) + '</b>' + launch(player) + '<strong>' + amount(player[unit], unit) + '</strong>',
+    ) +
+    hint(
+      'Mark on each bar shows the median since 2008. At this rank ' +
+        amount(points[idx - start].ref, unit) +
+        '. Order stays by payout value.',
+    ) +
+    choose('round', buttons, round) +
+    fold('Full curve and dollar tiers', prospectPlots(ordered, s.p)) +
+    '</section><section>' +
+    head(
+      y + ' draft',
+      control('full', 1 - s.full, s.full ? 'Back to ' + rank(idx) : 'All ' + ordered.length, !!s.full),
+    ) +
+    table(
+      ['#', 'Player', 'PAR', 'Pts', 'Value'],
+      slice.map((r, i) => {
+        const n = (s.full ? 0 : start) + i;
+        return `<tr ${n === idx ? 'class="pickedRow"' : ''}><th scope="row">${n + 1}</th><td>${identity(r)}</td><td>${fmt(r.par)}</td><td>${fmt(r.points, 2)}</td><td>${price(r.value)}</td></tr>`;
+      }),
+      'rank draftRank',
+    ) +
+    hint(
+      (y < 2027 ? 'NFL blends where available, as of ' + shortDate(model.built) + '. ' : '') +
+        'Draft prices. $37 per payout point. * Estimated birthday. Ties favor the earlier NFL pick. ' +
+        (all.length > ordered.length
+          ? all.length - ordered.length + ' missing prices. See the position table. '
+          : '') +
+        link('draft/classes/position', 'Position table'),
+    ) +
+    '</section></div>'
+  );
+}
+
+function depth(db, s, k) {
+  const y = s.year,
+    u = s.unit;
+  const stat = legacy(db, y),
+    d = stat.depth(s.group),
+    a = d.selected;
+  const typical = d.average('mean'),
+    samples = db.consensus(y);
+  const mix = stat.depth(0);
+  const bars = d.series.map((t) => ({ name: t.y, v: t.mean, ref: typical }));
+  const h = d.series.find((t) => t.y === s.trace) || a;
+  const depthLabel = (x) =>
+    x >= 1.5 ? 'Very deep' : x >= 1.15 ? 'Deep' : x > 0.87 ? 'Typical' : x > 0.67 ? 'Thin' : 'Very thin';
+  const compareGroups = payoutDepth(db, y, u);
+  const amountMax = Math.max(1, ...compareGroups.flatMap((r) => [r.amount, r.median]));
+  const counts = (p) => (samples.length >= 36 ? samples.slice(0, 36).filter((m) => m.p === p).length : '—');
+  return (
+    head('Draft prices', y) +
+    choose('unit', units, u) +
+    table(
+      ['Group', 'Mean', 'Median', 'Drafts'],
+      compareGroups.map((t) =>
+        row([
+          t.name +
+            `<span class="meter" aria-hidden="true"><i style="width:${(Math.max(0, t.amount) / amountMax) * 100}%"></i><b style="left:${(t.median / amountMax) * 100}%"></b></span>`,
+          amount(t.amount, u),
+          amount(t.median, u),
+          t.n,
+        ]),
+      ),
+      'compareBars',
+    ) +
+    hint(
+      'Top six at each position and 12 picks per round, in payout order. The mark is the median of other complete groups since 2008.',
+    ) +
+    head('Legacy production') +
+    hint('These comparisons use fantasy value points over five NFL seasons. They don’t measure winnings.') +
+    choose(
+      'group',
+      [
+        [0, 'Top 36'],
+        [1, 'Round 1'],
+        [2, 'Round 2'],
+        [3, 'Round 3'],
+      ],
+      s.group,
+    ) +
+    hint(
+      y +
+        ' ranks ' +
+        (a.rank || '—') +
+        ' of ' +
+        d.ranked.length +
+        ' for projected production. Tap a year to see its leaders.',
+    ) +
+    columns('trace', bars, d.series.indexOf(h), 'Production by draft year', 'projected') +
+    tools('<b>' + h.y + '</b> ' + fmt(h.mean) + ' vs median ' + fmt(typical) + ' / Rank ' + (h.rank || '—')) +
+    hint(h.leaders.map((r) => launch(r)).join(', ')) +
+    fold(
+      'Numbers by draft',
+      table(
+        ['Year', 'Rank', 'Projected', 'Actual'],
+        d.ranked.map((t) => row([t.y, t.rank, fmt(t.mean), fmt(t.actual)])),
+      ) +
+        hint(
+          'In ' +
+            d.tests +
+            ' complete classes, the rank correlation of projected vs actual group averages was ' +
+            fmt(d.r, 2) +
+            '. This check uses forecasts made with that class held out. The chart uses one common fit for other years, so the ranks can differ.',
+        ),
+    ) +
+    fold(
+      'Top 36 by position',
+      table(
+        ['Pos', 'Model', 'Typical', y === 2027 ? 'Mocks' : 'Rankings'],
+        positions.map((p) =>
+          row([
+            pos(p),
+            mix.selected.composition[p].count,
+            fmt(quantile(mix.prior.map((t) => t.composition[p].count)), 1),
+            counts(p),
+          ]),
+        ),
+      ),
+    ) +
+    fold(
+      'What college production adds',
+      hint(
+        'Draft picks and ages alone rank this group ' +
+          (a.before || '—') +
+          ' of ' +
+          d.ranked.length +
+          '. For the same players in the final group, the average moves from ' +
+          fmt(a.base) +
+          ' to ' +
+          fmt(a.mean) +
+          ' (' +
+          delta(a.gain) +
+          ').',
+      ) +
+        table(
+          ['Pos', 'Pick + age', 'Full', 'Added each'],
+          positions.map((p) => {
+            const r = a.composition[p];
+            return row([pos(p), r.base, r.count, delta(r.gain)]);
+          }),
+        ) +
+        hint(
+          'Counts come from reordering with and without production. Added points average over the final group. Tight ends use draft capital alone.',
+        ),
+    ) +
+    fold(
+      'At a glance by position',
+      table(
+        ['Pos', 'Count', 'Leader', 'Top six'],
+        positions.map((p) => {
+          const t = stat.places[p],
+            ratio = t.mean6 / t.median6;
+          return row([
+            pos(p),
+            t.today.length,
+            launch(t.today[0]),
+            t.mean6 == null ? 'Too few' : fmt(100 * ratio, 0) + '%<small>' + depthLabel(ratio) + '</small>',
+          ]);
+        }),
+        'glance',
+      ) + hint('100% means the top six match the average of the six typical ranks.'),
+    ) +
+    head('Pick by pick') +
+    lines(
+      'pickIndex',
+      stat.rows.slice(0, 36).map((r) => ({ ...r, name: slotName(r.rank), label: r.rank })),
+      [
+        ['projected', 'Forecast'],
+        ['typical', 'Typical'],
+        ['returned', 'Return'],
+      ],
+      s.pickIndex,
+      'Picks 1–36 in payout order, legacy points',
+      (r) => launch(r),
+      true,
+    ) +
+    fold(
+      'Compare positions',
+      positions
+        .map((p) => {
+          const t = stat.places[p];
+          return (
+            head(p) +
+            lines(
+              'place' + p,
+              t.ref.map((r, i) => ({
+                ...r,
+                label: i + 1,
+                name: p + (i + 1),
+                projected: t.today[i]?.projected,
+              })),
+              [
+                ['projected', 'Forecast'],
+                ['typical', 'Typical'],
+                ['returned', 'Return'],
+              ],
+              s['place' + p] || 0,
+              'Position rank, legacy points',
+              (r) => launch(t.today[r.label - 1]),
+            )
+          );
+        })
+        .join(''),
+    ) +
+    guide(k)
+  );
+}
+function consensus(db, s, model) {
+  const y = s.year,
+    group = db.consensus(y);
+  if (!group.length)
+    return (
+      head('No comparison for ' + y) +
+      hint(
+        'Choose 2027 for mock drafts or 2021–25 for archived rookie rankings. The model board is still available.',
+      )
+    );
+  const { rows } = legacy(db, y),
+    ranks = new Map(rows.map((r) => [r.n, r]));
+  const diff = gaps(rows, group),
+    src = y === 2027 ? 'Mocks' : 'Ranks';
+  function offsets(list) {
+    return list.length
+      ? table(
+          ['Player', 'Model', 'Picks 1–48', src],
+          list.map(({ player: r, mock: m }) => {
+            const a = Math.min(100, (100 * (r.rank - 1)) / 47),
+              b = Math.min(100, (100 * ((m?.rank || 49) - 1)) / 47);
+            const mark = `<span class="interval" aria-hidden="true"><i style="left:${Math.min(a, b)}%;width:${Math.abs(b - a)}%"></i><b style="left:${a}%"></b>${m ? `<em style="left:${b}%"></em>` : ''}</span>`;
+            return row([launch(r), slotName(r.rank), mark, m ? slotName(m.rank) : '—']);
+          }),
+        )
+      : hint('No gaps of six picks or more.');
+  }
+  return (
+    head('First round', diff.shared + ' of 12 in common') +
+    hint(
+      y === 2027
+        ? db.mocks[y].count +
+            ' public rookie mocks through ' +
+            shortDate(model.consensus) +
+            '. This is a draft order, not the odds a player lasts to your pick.'
+        : 'Late August rookie rankings from FantasyPros, archived by DynastyProcess. These are rankings, not actual picks.',
+    ) +
+    hint(
+      'First two rounds on either list, at least six spots apart. Filled dot is our pick. Ring is consensus. Later picks sit at the right edge. A dash means unranked.',
+    ) +
+    '<div class="draftSplit"><section>' +
+    head('Earlier in our model') +
+    offsets(diff.up) +
+    '</section><section>' +
+    head('Earlier in consensus') +
+    offsets(diff.down) +
+    '</section></div>' +
+    fold(
+      'Missing from this board',
+      hint(
+        group
+          .filter((m) => !ranks.has(m.n))
+          .map(
+            (m) =>
+              slotName(m.rank) + ' ' + (m.player ? launch(m.player) : esc(m.n)) + (m.later ? ' (2028)' : ''),
+          )
+          .join(', ') || 'Every ranked player is on this board.',
+      ),
+    ) +
+    fold(
+      'All ' + group.length + ' consensus ranks',
+      table(
+        [src, 'Player', 'Model', 'Price'],
+        group.map((m) => {
+          const r = ranks.get(m.n);
+          return row([
+            slotName(m.rank),
+            pos(m.p) + (m.player ? launch(m.player) : esc(m.n)),
+            r ? slotName(r.rank) : m.later ? '2028' : '—',
+            price(r?.value),
+          ]);
+        }),
+      ),
+    ) +
+    hint(link('draft/rookies/detail', 'See every model pick on the detailed board'))
+  );
+}
+function projection(db, s, k) {
+  const p = s.pos,
+    y = s.year,
+    pool = db.pool(y, p),
+    [n, r, c] = db.accuracy(p);
+  const first = prices(pool)[0],
+    legacyLead = sortRows(pool, 'projected', -1)[0],
+    fields = ['slot', 'age', 'school', 'score', 'seasons'];
+  const target = cut(p, k);
+  return (
+    head(p + ' class', pool.length + ' players') +
+    (first
+      ? hint(
+          'Highest draft price ' +
+            launch(first) +
+            ' at ' +
+            price(first.value) +
+            '. ' +
+            (y === 2027
+              ? 'Assumed NFL picks.'
+              : 'Actual draft order. ' + (y <= 2021 ? 'Five NFL seasons.' : 'NFL results so far.')),
+        )
+      : hint('Only college results are available for this group.')) +
+    fold(
+      'About this position',
+      (legacyLead?.projected != null
+        ? hint(
+            'Legacy projection leader ' +
+              launch(legacyLead) +
+              ' at ' +
+              fmt(legacyLead.projected) +
+              ' points.',
+          )
+        : '') +
+        hint(
+          'Starter means a top-' +
+            target +
+            ' season. ' +
+            (p === 'TE'
+              ? 'The NFL pick sets the legacy forecast.'
+              : 'Added is the effect of college production on the pick and age forecast.'),
+        ) +
+        hint(
+          '2008–21, ' +
+            n +
+            ' players. Held-out rank correlation ' +
+            fmt(r, 3) +
+            (c != null ? ' vs ' + fmt(c, 3) + ' for pick and age' : ' for draft pick') +
+            '. Closer to 1 means the order tracked actual NFL results more closely.',
+        ),
+    ) +
+    grid(
+      sortRows(pool, 'slot', 1),
+      y > 2027
+        ? fields.slice(1)
+        : [
+            'points',
+            'value',
+            'par',
+            'projected',
+            'hit',
+            ...fields,
+            ...(p === 'TE' ? [] : ['gain']),
+            ...(['WR', 'RB'].includes(p) ? ['hit12'] : []),
+            'actual',
+            'finish',
+          ],
+      s,
+    ) +
+    guide(k)
+  );
+}
+const finishes = [
+  ['', 'All NFL results'],
+  ['12', 'Top 12'],
+  ['24', 'Top 24 including top 12'],
+  ['only24', '13th to 24th'],
+  ['Full season only', 'Full season only'],
+  ['None', 'No qualifying finish'],
+  ['missing', 'No NFL result recorded'],
+];
+function filtered(db, s) {
+  return db.all
+    .filter(
+      (r) =>
+        (!s.find || (r.n + ' ' + r.school).toLowerCase().includes(s.find.trim().toLowerCase())) &&
+        s.pos === r.p &&
+        (!s.cohort || r.year === +s.cohort) &&
+        (!s.rounds || (r.round && s.rounds.includes(String(r.round)))) &&
+        (!s.finish ||
+          (s.finish === 'missing'
+            ? r.finish == null
+            : s.finish === 'only24'
+              ? r.finish === 'Top 24'
+              : ['12', '24'].includes(s.finish)
+                ? r.finish?.startsWith('Top ') && +r.finish.slice(4) <= +s.finish
+                : r.finish === s.finish)),
+    )
+    .sort((a, b) => b.year - a.year || a.slot - b.slot);
+}
+const explorerFields = [
+  'year',
+  'slot',
+  'age',
+  'school',
+  'points',
+  'par',
+  'value',
+  'score',
+  'projected',
+  'hit',
+  'hit12',
+  'gain',
+  'actual',
+  'ppg',
+  'games',
+  'finish',
+  'seasons',
+];
+function explorer(db, s, k) {
+  return (
+    tools(
+      search('classSearch', 'Name or school', s.find) +
+        select(
+          'cohort',
+          'Draft year',
+          [['', 'All classes'], ...pairs(yearsAll.filter((y) => positionsFor(y).includes(s.pos)))],
+          s.cohort,
+        ) +
+        select(
+          'rounds',
+          'NFL draft rounds',
+          [
+            ['', 'All rounds'],
+            ['1', 'Round 1'],
+            ['23', 'Rounds 2–3'],
+            ['4567', 'Rounds 4–7'],
+          ],
+          s.rounds,
+        ) +
+        select('finish', 'Best NFL season', finishes, s.finish),
+    ) +
+    '<div id="classResults">' +
+    explorerResults(db, s) +
+    '</div>' +
+    guide(k)
+  );
+}
+function explorerResults(db, s) {
+  const list = filtered(db, s);
+  return (
+    head(
+      list.length + ' matches',
+      '<button id="csv" ' + (list.length ? '' : 'disabled') + '>Save CSV</button>',
+    ) +
+    hint(
+      'Sort by a heading. NFL results for recent classes are partial. Round filters require an actual NFL pick.',
+    ) +
+    grid(
+      list,
+      explorerFields.filter(
+        (k) => !((k === 'gain' && s.pos === 'TE') || (k === 'hit12' && !['RB', 'WR'].includes(s.pos))),
+      ),
+      s,
+    )
+  );
+}
+function download(db, s, k, date) {
+  const rows = sortRows(filtered(db, s), s.sort, s.dir);
+  const keys = ['n', 'p', ...explorerFields, 'round', 'estimated', 'capped', 'assumed', 'partial'];
+  const quote = (v) =>
+    '"' +
+    (typeof v === 'string' && /^\s*[=+@-]/.test(v) ? "'" : '') +
+    String(v ?? '').replaceAll('"', '""') +
+    '"';
+  const csv = [
+    ['Snapshot', 'League', ...keys.map((x) => labels[x] || x)],
+    ...rows.map((r) => [
+      date,
+      k,
+      ...keys.map((x) =>
+        x === 'assumed' ? r.year >= 2027 : x === 'partial' ? r.year > 2021 && r.year < 2027 : r[x],
+      ),
+    ]),
+  ];
+  const url = URL.createObjectURL(
+    new Blob([csv.map((r) => r.map(quote).join(',')).join('\r\n')], { type: 'text/csv' }),
+  );
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'draft-' + s.pos + '-' + k + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function historyCharts(db, s, k) {
+  const p = s.pos,
+    metric = s.measure,
+    top = strength(db, p, metric),
+    y = s.year;
+  const now = top.series.find((t) => t.y === y);
+  const count = p === 'WR' ? 12 : 10;
+  const prior = top.series.filter((t) => t.y !== y && t.y < 2027);
+  const number = (t) => (s.by === 'full' ? t.full : t.leaders);
+  const observed = s.by === metric ? top.series : strength(db, p, s.by).series;
+  const selected = observed.find((t) => t.y === y);
+  const at = (t, i) => {
+    const arr = number(t);
+    if (!arr[i]) return null;
+    return s.sum ? add(arr.slice(0, i + 1), (r) => r[s.by]) : arr[i][s.by];
+  };
+  const ranks = Array.from({ length: count }, (_, i) => ({
+    label: i + 1,
+    name: p + (i + 1),
+    player: number(selected)[i],
+    chosen: at(selected, i),
+    median: quantile(observed.filter((t) => t.y < 2027 && t.y !== y).map((t) => at(t, i))),
+  }));
+  const returns = top.series.filter((t) => t.y <= 2021).map((t) => ({ ...t, label: t.y }));
+  const median = quantile(prior.map((t) => t.strength));
+  const bars = top.series.map((t) => ({ name: t.y, v: t.strength, ref: median }));
+  const measures = [
+    ['college', 'Without NFL pick'],
+    ['score', 'College score'],
+  ];
+  return (
+    head('Top ' + top.n + ' ' + p + 's', y) +
+    choose('measure', measures, metric) +
+    columns('historyYear', bars, top.series.indexOf(now), 'Strength by year', 'projected') +
+    hint(
+      y +
+        ' average ' +
+        fmt(now.strength, 2) +
+        ' vs ' +
+        fmt(median, 2) +
+        ' median. ' +
+        Math.min(now.leaders.length, top.n) +
+        ' players. ' +
+        (metric === 'college' ? 'Legacy points from college production and age.' : 'College scores.'),
+    ) +
+    hint(
+      now.leaders
+        .slice(0, 3)
+        .map((r) => launch(r) + ' ' + fmt(r[metric], 2))
+        .join(', '),
+    ) +
+    fold(
+      'Numbers by class',
+      table(
+        ['Year', 'Players', 'Mean', 'Top 3'],
+        top.series.map((t) =>
+          row([
+            t.y,
+            t.leaders.length,
+            fmt(t.strength, 2),
+            fmt(t.leaders.length >= 3 ? mean(t.leaders.slice(0, 3).map((r) => r[metric])) : null, 2),
+          ]),
+        ),
+      ),
+    ) +
+    head('By position rank') +
+    choose('by', [...measures, ['full', 'With pick']], s.by) +
+    choose(
+      'sum',
+      [
+        [0, 'At each rank'],
+        [1, 'Running total'],
+      ],
+      s.sum,
+    ) +
+    lines(
+      'rankIndex',
+      ranks,
+      [
+        ['chosen', String(y)],
+        ['median', 'Median'],
+      ],
+      s.rankIndex,
+      'Rank by ' + (s.by === 'score' ? 'score' : 'legacy points'),
+      (r) => launch(r.player),
+    ) +
+    head('Five NFL seasons') +
+    lines(
+      'returnIndex',
+      returns,
+      [
+        ['actual', 'Actual'],
+        ['capital', 'Pick + age'],
+        ['college', 'College'],
+      ],
+      s.returnIndex,
+      'Draft year, total legacy points',
+      (r) =>
+        r.produced
+          .slice(0, 3)
+          .map((x) => launch(x))
+          .join(' '),
+    ) +
+    fold(
+      'How well did classes track?',
+      hint(
+        'Rank correlations over 2008–21 with actual five-season totals. Top group ' +
+          fmt(top.r[0], 2) +
+          ', pick and age ' +
+          fmt(top.r[1], 2) +
+          ', college only ' +
+          fmt(top.r[2], 2) +
+          '.',
+      ) +
+        hint(
+          'One fit covers all completed drafts. This describes past classes, not a held-out test. Larger classes can produce higher totals. Top averages include fewer players in small classes. Incomplete years are excluded from NFL returns. ' +
+            (k === 'sf' ? 'Superflex and one point per TE catch.' : 'One QB and half PPR.'),
+        ) +
+        table(
+          ['Draft', 'Actual', 'Pick + age', 'College'],
+          returns.map((r) => row([r.y, fmt(r.actual), fmt(r.capital), fmt(r.college)])),
+        ),
+    )
+  );
+}
+function profilesGrid(db, s, k, chart) {
+  const p = s.pos,
+    passing = p === 'QB';
+  const names = passing
+    ? ['Adjusted yards per attempt', 'Rush yards per game']
+    : ['Adjusted, games played', 'Adjusted, all games', 'Raw, games played'];
+  const unit = passing
+    ? names[s.metric]
+    : p === 'RB'
+      ? 'Half-PPR points per 100 plays'
+      : 'Yards per team pass attempt';
+  const band = chart.bands[s.band === 'r1' ? 'r1' : passing ? k : 'hit'];
+  const list = sortRows(db.pool(s.year, p), s.order, ['slot', 'age'].includes(s.order) ? 1 : -1);
+  return (
+    tools(
+      select(
+        'order',
+        'Order player charts',
+        [
+          ['slot', 'NFL pick'],
+          ...(s.year > 2027 ? [] : [['projected', 'Projection']]),
+          ['score', 'College score'],
+          ['age', 'Youngest'],
+        ],
+        s.order,
+      ) +
+        select(
+          'gridMetric',
+          'College measure',
+          names.map((n, i) => [i, n]),
+          s.metric,
+        ) +
+        select(
+          'gridBand',
+          'Comparison group',
+          [
+            ['r1', p === 'TE' ? 'Rounds 1–2 picks' : 'Round 1 picks'],
+            ['hit', 'NFL top ' + cut(p, k)],
+          ],
+          s.band,
+        ),
+    ) +
+    hint(
+      unit +
+        ' by age. Open dots are excluded seasons. Solid line is the player. The dashed line and shading show the group median and middle half. Each chart has its own scale. Select a name for season logs.',
+    ) +
+    '<div class="miniProfiles">' +
+    list
+      .slice(0, s.show)
+      .map((r) => {
+        const series = (chart.series[r.id] || []).filter(
+          (a) => present(a[0]) && present(a[1 + Number(s.metric)]),
+        );
+        return (
+          '<section>' +
+          tools('<strong>' + launch(r) + '</strong> ' + cell(r, 'slot') + ' / ' + esc(r.school)) +
+          (series.length ? ageTrace(series, band, +s.metric) : hint('No dated seasons for this measure.')) +
+          hint(
+            'Age ' +
+              cell(r, 'age') +
+              ' / Score ' +
+              fmt(r.score, 2) +
+              (present(r.projected) ? ' / Projected ' + cell(r, 'projected') : '') +
+              (present(r.gain) ? ' / Added ' + delta(r.gain) : '') +
+              (present(r.actual) ? ' / ' + result(r.year) + ' ' + fmt(r.actual) : ''),
+          ) +
+          '<span class="reader">' +
+          series.map((a) => 'Age ' + a[0] + ' ' + fmt(a[1 + Number(s.metric)], 2)).join(', ') +
+          '</span></section>'
+        );
+      })
+      .join('') +
+    '</div>' +
+    (list.length > 6
+      ? tools(
+          control(
+            'show',
+            s.show >= list.length ? 6 : s.show + 6,
+            s.show >= list.length ? 'First six' : 'Show six more',
+            false,
+          ),
+        )
+      : '') +
+    guide(k)
+  );
+}
+
+// Each league remembers its own filters. Never reuse them across a public profile revision.
+const sessions = new Map();
+async function context(k, model) {
+  if (!sessions.has(k)) {
+    const [doc, index] = await Promise.all([
+      read(base + 'classes-' + k + '.json'),
+      read(base + 'profiles/index.json'),
+    ]);
+    if (index.snapshot !== model.boardDate || doc.league !== k) throw Error('Wrong class format');
+    const db = catalog(doc, index);
+    const board = prices(db.pool(2027));
+    const mocks = db.consensus(2027);
+    if (
+      board.length !== model.rook.length ||
+      board.some(
+        (r) =>
+          !model.rook.some(
+            (t) => t.n === r.n && t.p === r.p && Math.abs(r.value - t.value) < 0.001 && t.par === r.par,
+          ),
+      ) ||
+      mocks.length !== model.board.length ||
+      mocks.some(
+        (r, i) =>
+          r.n !== model.board[i][0] ||
+          r.p !== model.board[i][1] ||
+          Math.abs((r.player?.points ?? 0) - (model.board[i][2] ?? 0)) > 0.0001,
+      )
+    )
+      throw Error('Rookie data are out of sync');
+    const storage = 'draft.class.' + k;
+    let saved;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(storage));
+    } catch {}
+    sessions.set(k, { db, rev: doc.rev, storage, state: saved?.rev === doc.rev ? saved : {} });
+  }
+  return sessions.get(k);
+}
+export async function prepare(view, k, model) {
+  const { db, rev, storage, state: store } = await context(k, model);
+  const path = location.hash.split('/profile/')[0].split('/')[2];
+  const mode = view === 'classes' ? modes.find(([m]) => m === path)?.[0] || 'depth' : view;
+  const s = (store[mode] ??= {
+    year: 2027,
+    pos: 'WR',
+    p: 'All',
+    round: 0,
+    unit: 'value',
+    spot: 0,
+    detail: 0,
+    full: 0,
+    sort: '',
+    dir: 1,
+    limit: 50,
+    wide: 0,
+    expanded: '',
+    group: 0,
+    trace: 2027,
+    pickIndex: 0,
+    find: '',
+    cohort: '',
+    rounds: '',
+    finish: '',
+    measure: 'college',
+    by: 'college',
+    sum: 0,
+    rankIndex: 0,
+    returnIndex: 13,
+    metric: 0,
+    band: 'r1',
+    order: 'slot',
+    show: 6,
+  });
+  const mixed = mode === 'rookies' || mode === 'depth' || mode === 'consensus';
+  const cohort = ['rookies', 'profiles', 'position'].includes(mode);
+  if (mode === 'rookies' && ['current', 'detail'].includes(path)) {
+    if (path === 'current' || store.year > 2027) store.year = 2027;
+    Object.assign(s, {
+      p: 'All',
+      full: 0,
+      round: 0,
+      sort: '',
+      spot: 0,
+      detail: Number(path === 'detail'),
+      limit: 50,
+    });
+    // One-shot shortcuts from practice and consensus should not override a later
+    // selection on refresh or a profile round trip.
+    const url = location.hash.replace('/rookies/' + path, '/rookies');
+    history.replaceState(history.state, '', url);
+    routed = location.href;
+    save();
+  }
+  if (cohort && store.year && s.year !== store.year) {
+    Object.assign(s, { year: store.year, round: 0, spot: 0, sort: '', limit: 50, expanded: '' });
+  }
+  if (!cohort && mode !== 'explorer') s.year = store.year <= 2027 ? store.year : 2027;
+  if (mode === 'depth' && s.previous !== s.year) {
+    s.trace = s.year;
+    s.previous = s.year;
+  }
+  if (store.pos && s.pos !== store.pos) {
+    s.metric = 0;
+    s.pos = store.pos;
+  }
+  function reconcile() {
+    if (s.year > 2027) {
+      if (s.order === 'projected') s.order = 'slot';
+      if (!positionsFor(s.year).includes(s.p)) s.p = 'All';
+      if (!positionsFor(s.year).includes(s.pos)) {
+        s.pos = 'WR';
+        s.metric = 0;
+      }
+    }
+    if (mode === 'explorer' && s.cohort > 2027 && !positionsFor(+s.cohort).includes(s.pos)) s.cohort = '';
+  }
+  function save() {
+    store.rev = rev;
+    try {
+      sessionStorage.setItem(storage, JSON.stringify(store));
+    } catch {}
+  }
+  reconcile();
+  let chart;
+  async function fetchChart() {
+    const path = s.pos;
+    const next = await read(base + 'profiles/' + path.toLowerCase() + '.json');
+    if (next.rev !== rev) throw Error('Wrong chart revision');
+    if (path === s.pos) chart = next;
+  }
+  if (mode === 'profiles') await fetchChart();
+  let blends = {};
+  if (mode === 'rookies') {
+    const needs = await read('../ktc-redux/needs-' + k + '.json').catch(() => null);
+    if (needs?.league === k && needs.run === model.run && needs.built === model.built) blends = needs.blends;
+  }
+  function html() {
+    if (mode === 'rookies') return board(db, s, k, model, blends) + directoryLinks();
+    const menu = tools(
+      select('classView', 'Class view', modes, mode) +
+        (mode === 'explorer' ? '' : yearMenu(s, cohort ? yearsAll : years)) +
+        (mixed ? '' : select('pos', 'Position', pairs(positionsFor(s.year)), s.pos)),
+    );
+    return (
+      menu +
+      {
+        depth: () => depth(db, s, k),
+        consensus: () => consensus(db, s, model),
+        position: () => projection(db, s, k),
+        explorer: () => explorer(db, s, k),
+        history: () => historyCharts(db, s, k),
+        profiles: () => profilesGrid(db, s, k, chart),
+      }[mode]()
+    );
+  }
+  function update(selector) {
+    const root = $('#room');
+    const opened = Array.from(root.querySelectorAll('details')).map((t) => t.open);
+    const scroller = root.querySelector('.gridRoll'),
+      left = scroller?.scrollLeft,
+      top = scroller?.scrollTop;
+    const active = document.activeElement,
+      offset = active?.getBoundingClientRect().top;
+    root.innerHTML = html();
+    root.querySelectorAll('details').forEach((t, i) => (t.open = !!opened[i]));
+    const after = root.querySelector('.gridRoll');
+    if (scroller && after) {
+      after.scrollLeft = left;
+      after.scrollTop =
+        selector?.startsWith('[data-sort') ||
+        ['#reverse', '#column', '#classSearch', '#year', '#pos', '#finish', '#rounds', '#cohort'].includes(
+          selector,
+        )
+          ? 0
+          : top;
+    }
+    const target = selector && root.querySelector(selector);
+    if (target) {
+      target.focus({ preventScroll: true });
+      if (active?.matches('button,select') && offset > 0 && window.scrollY > 0)
+        window.scrollBy(0, target.getBoundingClientRect().top - offset);
+    }
+  }
+  async function set(field, v, selector) {
+    if (field === 'classView') {
+      location.hash = v === 'explorer' ? 'draft/explorer' : 'draft/classes/' + v;
+      return;
+    }
+    const root = $('#room');
+    s[field] = typeof s[field] === 'number' ? +v : v;
+    if (['p', 'pos', 'year', 'cohort', 'rounds', 'finish', 'detail'].includes(field)) {
+      Object.assign(s, { limit: 50, show: 6, sort: '', spot: 0, round: 0, full: 0, expanded: '' });
+      if (field === 'year') {
+        store.year = s.year;
+        s.trace = s.year;
+        s.previous = s.year;
+      }
+      if (field === 'pos') {
+        s.metric = 0;
+        store.pos = s.pos;
+      }
+      if (field === 'p' && s.p !== 'All') store.pos = s.p;
+      reconcile();
+    }
+    if (field === 'round') s.spot = 0;
+    save();
+    if (mode === 'profiles' && (field === 'pos' || field === 'year')) {
+      root.querySelectorAll('select').forEach((el) => (el.disabled = true));
+      try {
+        await fetchChart();
+      } catch {
+        if ($('#room') === root) root.innerHTML = hint('Charts unavailable. Reload to retry.');
+        return;
+      }
+      if (root !== $('#room') || (field === 'pos' && v !== s.pos)) return;
+    }
+    update(selector);
+  }
+  function mount() {
+    const root = $('#room');
+    root.onchange = (e) => {
+      if (e.target.id === 'column') {
+        sortColumn(s, e.target.value);
+        save();
+        update('#column');
+        return;
+      }
+
+      if (e.target.matches('select'))
+        set(
+          { gridMetric: 'metric', gridBand: 'band' }[e.target.id] || e.target.id,
+          e.target.value,
+          '#' + e.target.id,
+        );
+    };
+    root.oninput = (e) => {
+      if (e.target.id !== 'classSearch') return;
+      // Keep the native search field (and the phone keyboard) mounted while typing.
+      s.find = e.target.value;
+      s.limit = 50;
+      s.expanded = '';
+      save();
+      $('#classResults').innerHTML = explorerResults(db, s);
+    };
+    root.onclick = (e) => {
+      const el = e.target.closest('button,[data-axis],[data-span]');
+      if (!el) return;
+      const d = el.dataset;
+      if (d.field) set(d.field, d.val, '[data-field="' + d.field + '"][aria-pressed="true"]');
+      if (d.plot) set(d.plot, +d.index, '[data-plot][data-index="' + d.index + '"]');
+      if (d.span) {
+        const rect = el.querySelector('.pillar').getBoundingClientRect();
+        const i = Math.floor((years.length * (e.clientX - rect.left)) / rect.width);
+        if (i >= 0 && i < years.length)
+          set(d.span === 'trace' ? 'trace' : 'year', years.at(-1 - i), d.span === 'trace' ? '#trace' : null);
+      }
+      if (d.axis) {
+        const box = el.getBoundingClientRect(),
+          fraction = (((e.clientX - box.left) * 350) / box.width - 35) / 301;
+        const i = Math.round(Math.max(0, Math.min(1, fraction)) * (d.length - 1));
+        set(d.axis, i, '#' + d.axis);
+      }
+      if (d.expand) {
+        s.expanded = s.expanded === d.expand ? '' : d.expand;
+        save();
+        update('[data-expand="' + d.expand + '"]');
+      }
+      if (el.id === 'reverse') {
+        s.dir *= -1;
+        save();
+        update('#reverse');
+      }
+      if (d.sort) {
+        sortColumn(s, d.sort);
+        save();
+        update('[data-sort="' + d.sort + '"]');
+      }
+      if (el.id === 'csv') download(db, s, k, model.boardDate);
+    };
+  }
+  return { html, mount, position: (v) => set('p', v, '[data-do="rook:' + v + '"]') };
+}

@@ -75,6 +75,7 @@ async function load(k, section, view) {
     history: v.history,
     top: Math.max(...v.assets.map((a) => a.k || 0)),
     finder: deals?.comparisons,
+    board: board?.board,
     rook: board?.rankings,
     boardDate: board?.snapshot,
     consensus: board?.consensus,
@@ -113,6 +114,10 @@ async function load(k, section, view) {
       if (!league.next?.error) model.next = league.next?.rows;
       model.sims = league.sims;
     }
+  }
+  if (section === 'draft' && view && view !== 'values') {
+    const draftPage = await import('./draft.mjs');
+    model.room = await draftPage.prepare(view, k, model);
   }
   return model;
 }
@@ -281,7 +286,7 @@ function tabs(arr) {
           page +
           (i ? '/' + id : '') +
           '" ' +
-          (sub === id ? 'aria-current="page"' : '') +
+          (sub === id || (sub === 'explorer' && id === 'classes') ? 'aria-current="page"' : '') +
           '>' +
           t +
           '</a>',
@@ -945,61 +950,15 @@ function draft() {
     [2027, 2028].map((y) => pill('yr:' + y, y, state.yr === y)).join('') +
     '</div>';
   const nav =
-    title('Draft') + (sub === 'rookies' ? directoryLinks() : '') +
+    title('Draft') +
     tabs([
       ['', 'My picks'],
-      ['rookies', 'Rookie rankings'],
+      ['rookies', 'Board'],
+      ['practice', 'Practice'],
+      ['classes', 'Classes'],
       ['values', 'Pick values'],
     ]);
-  if (sub === 'rookies') {
-    let prev = 0;
-    const list = data.rook
-      .filter((p) => state.rook === 'All' || p.p === state.rook)
-      .sort((a, b) => b.value - a.value || (a.cons ?? Infinity) - (b.cons ?? Infinity));
-    const rows = batch(list, 7).map((p) => {
-      const tier = priceTier(p.value);
-      const band =
-        tier === prev
-          ? ''
-          : '<tr class="tier"><th colspan="4">Tier ' +
-            tier +
-            '<span>' +
-            ['', '$250 and up', '$150–249', '$75–149', 'Under $75'][tier] +
-            '</span></th></tr>';
-      prev = tier;
-      return (
-        band +
-        row([
-          list.indexOf(p) + 1,
-          '<button data-do="rookie:' +
-            data.rook.indexOf(p) +
-            '" class="identity">' +
-            pos(p.p) +
-            '<span>' +
-            esc(p.n) +
-            '<small>' +
-            esc(p.school) +
-            (p.age ? ' / ' + (p.est ? '~' : '') + p.age.toFixed(1) : '') +
-            '</small></span></button>',
-          val(p.par, 1),
-          price(p.value),
-        ])
-      );
-    });
-    return (
-      nav +
-      '<div class="twocol"><div>' +
-      head('2027 class', action('How to read this', 'pars', 'text')) +
-      '<div class="tools">' +
-      filters('rook') +
-      '</div>' +
-      prospectPlots(list, state.rook) +
-      '</div><div>' +
-      table(['#', 'Player', 'Trade PAR', 'Model'], rows, 'rank rook') +
-      pager(list.length, 7) +
-      '</div></div>'
-    );
-  }
+  if (data.room) return nav + '<div id="room">' + data.room.html() + '</div>';
   if (sub === 'values') {
     const tiers = data.tiers
       .filter((t) => t.n.startsWith(state.yr))
@@ -1039,7 +998,7 @@ function draft() {
       'picks',
     ) +
     hint('* Projected slot. Tap for the central 80% range. Five seasons per pick, discounted to 2027.') +
-    (state.yr === 2027 && my.length ? shortlist(my) : hint(link('draft/rookies', 'See the 2027 rookie board')))
+    (state.yr === 2027 && my.length ? shortlist(my) : hint(link('draft/rookies/current', 'See the 2027 rookie board')))
   );
 }
 
@@ -1060,8 +1019,9 @@ function shortlist(my) {
         'Pick for rookie preview',
         my.map((p) => [p.id, p.x + (p.fixed ? '' : '*')]),
         target.id,
-      ) + link('draft/rookies', 'All rankings'),
+      ) + link('draft/rookies/current', 'All rankings'),
     ) +
+    hint(link('draft/practice/' + slot, 'Practice at ' + target.x + ' and change who’s taken')) +
     hint(
       'Best among ranked players if earlier picks follow ' +
         shortDate(data.consensus) +
@@ -1096,7 +1056,7 @@ function rookieSheet(p) {
       hint(p.cons ? 'Consensus rank ' + p.cons + ' overall.' : 'No consensus rank available.') +
       '<div class="section">' +
       action('About Trade PAR', 'pars', 'text') +
-      link('draft/rookies', 'Rookie rankings') +
+      link('draft/rookies/current', 'Rookie rankings') +
       '</div>',
   );
 }
@@ -1205,6 +1165,7 @@ function render(top = false) {
     sourceNote() +
     { desk, players, trades: trade, draft, league, insights }[page]() +
     (more ? hint(fullLink(...more)) : '');
+  data.room?.mount();
   if (data.priceStudy) data.ui.mount($('#prices'), data.priceStudy);
   document.title = $('h1').textContent + ' | Dynasty Desk';
   if (top) {
@@ -1228,6 +1189,9 @@ function inspect(p, kind) {
 }
 async function route() {
   if (sheet.open) sheet.close();
+  // A league change invalidates the old controls as well as the prices.
+  // Do not expose an updated select value in a dismissed, stale player sheet.
+  sheet.replaceChildren();
   const url = new URL(location.href);
   let [k, v] = url.hash.slice(1).split('/');
   if (/^#((qb-|rb-|te-)?model-notes|method-notes|model-all)$/.test(url.hash)) {
@@ -1242,9 +1206,12 @@ async function route() {
     history.replaceState(null, '', '#' + k);
   }
   page = sections.includes(k) ? k : 'desk';
-  sub = { insights: ['positions'], trades: ['finder', 'history'], draft: ['rookies', 'values'], league: ['window', 'standings'] }[
-    page
-  ]?.includes(v)
+  sub = {
+    insights: ['positions'],
+    trades: ['finder', 'history'],
+    draft: ['rookies', 'practice', 'classes', 'explorer', 'values'],
+    league: ['window', 'standings'],
+  }[page]?.includes(v)
     ? v
     : '';
   const version = ++ticket,
@@ -1256,13 +1223,13 @@ async function route() {
     const model = await load(leagueKey, page, sub);
     if (version !== ticket) return;
     init(leagueKey, model);
-    if (['trades', 'draft'].includes(page)) state[page] = 0;
+    if (page === 'trades' || (page === 'draft' && !model.room)) state[page] = 0;
     date = model.priceStudy ? shortDate(model.priceStudy.asOf) : model.study
       ? shortDate(model.study.asOf)
       : model.research?.asof ||
         (page === 'league' && model.season
           ? shortDate(model.season.run)
-          : sub === 'rookies'
+          : model.room
             ? new Date(model.boardDate).toLocaleDateString('en-US', {
                 month: 'short',
                 day: 'numeric',
@@ -1273,7 +1240,7 @@ async function route() {
     if (view || history.state?.desk) {
       const ui = await profiles();
       if (version !== ticket) return;
-      ui.restore(version, view);
+      await ui.restore(version, view);
     } else render(true);
   } catch (e) {
     if (version !== ticket) return;
@@ -1336,7 +1303,7 @@ document.addEventListener('click', (e) => {
     route();
     return;
   }
-  if (!e.target.closest('button,a')) {
+  if (!e.target.closest('button,a,input,select,label,summary')) {
     const hit = e.target.closest('tbody tr')?.querySelector('button');
     if (hit) {
       hit.click();
@@ -1384,6 +1351,7 @@ document.addEventListener('click', (e) => {
     case 'pos':
     case 'tradePos':
     case 'rook':
+      if (k === 'rook' && data.room) return data.room.position(v);
       state[k] = v;
       state[page] = 0;
       break;
@@ -1421,6 +1389,8 @@ document.addEventListener('click', (e) => {
     case 'yr':
       state.yr = id;
       break;
+    case 'record':
+      return inspect(null, v);
     case 'rookie':
       return inspect(data.rook[id], 'rookie');
     case 'pars':
@@ -1455,7 +1425,7 @@ function navigate() {
   const returning = routed?.includes('/profile/') && routed.split('/profile/')[0] === location.href &&
     history.state?.desk?.league === key && office.league === key && history.state.desk.run === data.run && history.state.desk.built === data.built;
   routed = location.href;
-  if (returning) {
+  if (returning && body.ariaBusy !== 'true') {
     ++ticket;
     sheet.close();
     const s = history.state.desk;

@@ -250,6 +250,17 @@ function leave() {
     navigate();
   }
 }
+// Escape can arrive between closing the old league and loading the new sheet.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || body.ariaBusy !== 'true' || sheet.open || !location.hash.includes('/profile/'))
+    return;
+  event.preventDefault();
+  if (history.state?.depth) history.go(-history.state.depth);
+  else {
+    history.replaceState(null, '', path());
+    navigate();
+  }
+});
 sheet.addEventListener('cancel', (e) => {
   if (stampOK(stamp) && depth && location.hash.includes('/profile/')) {
     e.preventDefault();
@@ -418,6 +429,7 @@ function practice(m) {
         ' This assumes consensus order, not availability odds.',
     ) +
     btn('taken', view.taken ? 'Put him back' : 'Mark him taken') +
+    hint(link('draft/practice/' + slot, 'Edit the full practice board at ' + pick.x)) +
     (view.taken
       ? choices
           .map((p) => '<p>' + jump({ id: makeId(p) }, esc(p.n)) + ' ' + price(p.value) + '</p>')
@@ -902,6 +914,7 @@ function pageView(id) {
         ) +
         select('classYear', 'Draft class', [['', 'All years'], ...years.map((y) => [y, y])], view.year) +
         '</div>' +
+        hint(link('draft/explorer', 'Explore classes, rounds and NFL results')) +
         '<div id="suggestions">' +
         directoryRows() +
         '</div>',
