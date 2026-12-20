@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 20 draft room
+
+Local work from d49804e on `codex/parity-2`. Stage the two class JSON files with the dashboard, both boards and profiles at every prospect refresh. See [refresh ownership](README.md#refresh-ownership). Keep all full tools linked pending approval. Tests and entry points are in [Draft room](README.md#draft-room). Land the prospect builder before the hub. The MaxPF producer is unchanged.
+
 ## December 20 · player sheet parity
 
 Local work from 9e6e74c. Keep the three full tools live through final approval. Read [refresh ownership](README.md#refresh-ownership) for the new paths to stage. Land the prospect and MaxPF producers before this consumer. The sheet has comparison navigation and a single-slot scenario. Full draft-room practice and the other parity phases remain separate. Test the player flows with [journeys](tools/test_profiles.cjs), [source comparisons](tools/test_profile_reference.cjs) and [edge cases](tools/test_profile_edges.cjs).

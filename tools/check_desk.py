@@ -178,6 +178,97 @@ def check_profiles():
 
 check_profiles()
 
+
+def check_classes():
+    directory = read("nfl-prospect-model/profiles/index.json")
+    players = {(p, r["player"]): r for p in ("QB", "RB", "WR", "TE") for r in tables[p.lower() + "_players"]}
+    fields = (
+        "id par price age estimated capped score seasons projected base hit hit12 actual ppg games "
+        "finish full capital college result held"
+    ).split()
+    for key, fmt in [("sf", "superflex"), ("1qb", "1qb")]:
+        data = chunk("nfl-prospect-model/classes", key, 280000)
+        assert set(data) == {"league", "rev", "schema", "columns", "rows", "mocks", "accuracy"}
+        assert data["columns"] == fields and data["rev"] == directory["rev"]
+        assert {r[0] for r in data["rows"]} == set(directory["index"])
+        assert len(data["rows"]) == len(players)
+        assert set(data["accuracy"]) == {"QB", "TE"}
+        for p, triple in data["accuracy"].items():
+            model = {r["key"]: r["value"] for r in tables[p.lower() + "_model"]}
+            assert triple == [
+                int(model["n"]),
+                model["pick_overall" if p == "TE" else "full_overall"],
+                None if p == "TE" else model["cap_overall"],
+            ]
+        for values in data["rows"]:
+            assert len(values) == len(fields)
+            n, p, year, *rest = directory["index"][values[0]]
+            r = players[p, n]
+            t = dict(zip(fields, values))
+            assert all(
+                x is None or isinstance(x, (float, int)) and math.isfinite(x)
+                for field, x in t.items()
+                if field not in ("id", "finish")
+            )
+            assert t["par"] == r.get("par_" + fmt) and t["age"] == r["draft_age"]
+            assert t["price"] == r["title_tep_superflex" if p == "TE" and key == "sf" else "title_" + fmt]
+            assert t["score"] == r["college_score" if p == "QB" else "career"]
+            assert t["estimated"] == r["birth_date_estimated"] and t["capped"] == r.get("beyond_range", False)
+            assert t["seasons"] == r["n_seasons"] and t["held"] == (r.get("cap_source") == "held out")
+            assert t["hit"] == r["hit_" + fmt if p == "QB" else "hit" if p == "TE" else "capcar_hit"]
+            assert t["hit12"] == r.get("capcar_hit12")
+            suffix = "" if p in ("QB", "TE") else "3" if r.get("nfl_value3") is not None else "_so_far"
+            assert t["ppg"] == r.get("nfl_ppg" + suffix) and t["games"] == r.get("nfl_played" + suffix)
+            assert t["finish"] == (
+                r.get("nfl_tier" + ("_any" if not suffix else "" if suffix == "3" else suffix)) or None
+            )
+            if p == "QB":
+                names = ["value_", "cap_value_", "full_", "cap_full_", "proj_full_", "nfl_value3_", "nfl_"]
+                values = [r[q + fmt] for q in names]
+            elif p == "TE":
+                names = (
+                    ["value_tep", "full_tep", "proj_full_tep", "nfl_value3_tep", "nfl_tep"]
+                    if key == "sf"
+                    else ["capcar_value3", "capcar_full", "proj_full", "nfl_value3", "nfl_value"]
+                )
+                forecast, full, college, outcome, actual = [r[q] for q in names]
+                values = [forecast, forecast, full, full, college, outcome, actual]
+            else:
+                actual = r["nfl_value3"]
+                if actual is None and r["nfl_seasons"]:
+                    actual = r["nfl_value_so_far"]
+                values = [
+                    r[q]
+                    for q in ("capcar_value3", "cap_value3", "capcar_full", "cap_full", "proj_full", "nfl_value3")
+                ] + [actual]
+            assert [
+                t[q] for q in ("projected", "base", "full", "capital", "college", "result", "actual")
+            ] == values
+            if year > 2027:
+                assert p in ("RB", "WR") and t["price"] is None and t["projected"] is None
+        # Aggregate ranks only. This also catches extra keys, source identifiers and ballots.
+        expected = {}
+        for m in sorted(tables["rookie_mocks"], key=lambda t: t["n"]):
+            assert not m.get("source") or (m["cls"] < 2027 and m["source"] == "FantasyPros")
+            if m["format"] != fmt:
+                continue
+            part = expected.setdefault(
+                str(m["cls"]), dict(count=m["mocks"] if m["cls"] == 2027 else None, order=[])
+            )
+            assert m["n"] == len(part["order"]) + 1
+            part["order"].append([m["player"], m["pos"], m.get("note") == "left for 2028"])
+        assert data["mocks"] == expected
+        print(
+            key,
+            len(data["rows"]),
+            "class rows and",
+            sum(len(t["order"]) for t in expected.values()),
+            "aggregate ranks",
+        )
+
+
+check_classes()
+
 if options.prospects_only:
     raise SystemExit(0)
 

@@ -84,7 +84,7 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 | Desk | One league's MaxPF summary, Redux values and insights. The watchlist uses price gaps, no listed status and at least $37 of model value. A player to check must add at least one gross lineup point. This is a display filter. |
 | Players | The same files, including the RB cautions and up to four prior KTC quotes. Current model estimates include the years-six-and-later adjustment. |
 | Trades | Shared Redux lineup and market calculations. Finder adds the one-for-one comparisons. Completed trades load a separate research export. |
-| Draft | Both years of picks and values. The selected league's board supplies public 2027 rankings. The pick scenario assumes earlier selections follow consensus. |
+| Draft | Owned picks and prices, editable practice through 5.12, historical and projected boards, class depth, consensus and player profiles. |
 | League | Full MaxPF snapshot on demand. Desk and League rank all 12 lineups for each season. A team sheet compares that lineup with its sixth-best rival. MaxPF simulates odds separately. |
 | Insights | Dated research leads and [Position prices](dynasty/index.html#insights/positions) with model, KTC and realized payout shares. No current trading rule clears the confirmation threshold. |
 
@@ -94,7 +94,7 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 | --- | --- |
 | `maxpf/data/{desk-sf,desk-1qb,latest,history}.json` | The existing Tuesday Action runs MaxPF's publisher. Keep the two-league allowlist in `maxpf/desk.json` alongside the unchanged config. |
 | `ktc-redux/{index.html,lineup.js}` and `{values,basis,insights,needs,trades}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
-| `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json,profiles/}` | Wednesday prospect public builder. Commit the full set together after the scoped check. |
+| `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json,classes-sf.json,classes-1qb.json,profiles/}` | Wednesday prospect public builder. Commit the full set together after the scoped check. |
 | `dynasty/positional-*.json` | Reviewed aggregate studies from MaxPF. Copy and verify as described below. |
 | `dynasty/trades-*.json`, `dynasty/research-*.json` | Separate reviewed studies. Keep their own dates. |
 
@@ -113,6 +113,16 @@ python3 -I tools/copy_redux.py "$HUB"
 
 The full check compares the embedded prices, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for browser checks. Also run `node tools/test_review.cjs` for history, full-tool links, archived deals, mobile tables and navigation hit tests. Set `DESK_THEME=light` for the second pass of `node tools/test_desk.cjs`. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
 
+### Draft room
+
+Open `#draft/practice` or follow a pick from My picks. Each slot starts at consensus. Edit the checkboxes until the count matches. Practice edits are per league and slot in this tab, with an in-memory fallback. A new board, mock date or roster run invalidates the edits. Owned slots require matching season and roster files. A projected slot can move.
+
+`#draft/rookies` ranks by draft payout. The rank chart changes units without reordering. The compact order breaks ties by earlier NFL pick. Detailed preserves the dashboard comparison order, which breaks identical prices by higher legacy projection. `#draft/classes` compares complete price groups and legacy production separately. Its view selector opens consensus, position tables, age charts, strength by year or the filterable `#draft/explorer`. Cohorts after 2027 have college information only. Model payouts are distinct from legacy fantasy points and NFL results so far.
+
+The class files load on demand for one format. Both use the profile revision and IDs. The reader checks the 2027 price list and mock ordering against the smaller board. The practice editor can run without class files. The explorer exports only the filtered public columns, with snapshot and scoring format. No source ballots or private charting rows are used.
+
+With a local server and `DESK_URL` set to the site root including its trailing slash, run `node tools/test_draft_reference.cjs` against the standalone dashboard, `node tools/test_practice.cjs` for the retired editor's choice rules and `node tools/test_draft.cjs` in each theme (`DESK_THEME=dark` and `DESK_THEME=light`). Set `AXE_PATH` for accessibility checks and `DRAFT_SHOTS` for captures.
+
 ### Player research
 
 Start from a player, an offer or the 2027 board. All prospects also searches older classes. The phone sheet opens one player at a time, with more space for the age plot and season table on desktop. Use the season selector or arrow keys for exact values. A comparison opens a new history entry. Changing views replaces that entry. For example, `dynasty/?league=sf#trades/profile/d2025-6/college` opens Ashton Jeanty's production. The URL carries no offer. Browser history carries the offer, selection and scroll locally. Restore requires the same league, build, run and current ownership.
@@ -125,7 +135,7 @@ After a prospect build, use these commands from the hub.
 
 ```sh
 python3 -I tools/check_desk.py --prospects-only
-git add -- nfl-prospect-model/index.html nfl-prospect-model/board-sf.json nfl-prospect-model/board-1qb.json nfl-prospect-model/profiles/
+git add -- nfl-prospect-model/index.html nfl-prospect-model/board-sf.json nfl-prospect-model/board-1qb.json nfl-prospect-model/classes-sf.json nfl-prospect-model/classes-1qb.json nfl-prospect-model/profiles/
 ```
 
 For browser checks set DESK_URL to the local Pages base including its trailing slash. AXE_PATH and PROFILE_SHOTS are optional. Both themes run by default. To split longer runs set DESK_THEME to dark or light.

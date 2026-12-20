@@ -43,7 +43,7 @@ const slots = (m) =>
 const makeId = (p) => 'b2027-' + p.p.toLowerCase() + '-' + slug(p.n);
 const href = (id, tab = 'overview') => path() + '/profile/' + id + '/' + tab;
 const jump = (m, label, tab) =>
-  `<a href="${href(m.id, tab)}" data-profile="${m.id}">${label || esc(m.n)}</a>`;
+  `<a href="${href(m.id, tab)}" data-profile="${m.id}" data-tab="${tab || 'overview'}">${label || esc(m.n)}</a>`;
 const btn = (doWhat, text, extra = '') =>
   `<button type="button" data-profile-action="${doWhat}" ${extra}>${text}</button>`;
 const stack = (rows) =>
@@ -250,6 +250,17 @@ function leave() {
     navigate();
   }
 }
+// Escape can arrive between closing the old league and loading the new sheet.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || body.ariaBusy !== 'true' || sheet.open || !location.hash.includes('/profile/'))
+    return;
+  event.preventDefault();
+  if (history.state?.depth) history.go(-history.state.depth);
+  else {
+    history.replaceState(null, '', path());
+    navigate();
+  }
+});
 sheet.addEventListener('cancel', (e) => {
   if (stampOK(stamp) && depth && location.hash.includes('/profile/')) {
     e.preventDefault();
@@ -418,6 +429,7 @@ function practice(m) {
         ' This assumes consensus order, not availability odds.',
     ) +
     btn('taken', view.taken ? 'Put him back' : 'Mark him taken') +
+    hint(link('draft/practice/' + slot, 'Edit the full practice board at ' + pick.x)) +
     (view.taken
       ? choices
           .map((p) => '<p>' + jump({ id: makeId(p) }, esc(p.n)) + ' ' + price(p.value) + '</p>')
@@ -902,6 +914,7 @@ function pageView(id) {
         ) +
         select('classYear', 'Draft class', [['', 'All years'], ...years.map((y) => [y, y])], view.year) +
         '</div>' +
+        hint(link('draft/explorer', 'Explore classes, rounds and NFL results')) +
         '<div id="suggestions">' +
         directoryRows() +
         '</div>',
@@ -961,10 +974,14 @@ function pane(tab) {
 }
 sheet.addEventListener('click', (e) => {
   const a = e.target.closest('[data-profile],[data-pane],[data-profile-action]');
-  if (!a || e.ctrlKey || e.metaKey) return;
+  if (!a) return;
+  // The document handler closes the dialog for links leaving the sheet.
+  // Profile links and pane switches already manage their own history here.
+  e.stopPropagation();
+  if (e.ctrlKey || e.metaKey) return;
   e.preventDefault();
   const { profile, pane: tab, profileAction: act } = a.dataset;
-  if (profile) return follow(profile);
+  if (profile) return follow(profile, a.dataset.tab || 'overview');
   if (tab) return pane(tab);
   if (act === 'switch') {
     if (current.m) remember(current.m.p);
