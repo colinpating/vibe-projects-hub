@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 20 League and draft order
+
+Local Phase 3 starts from hub 9ac6ad6. Land MaxPF's history exporter first. League reads the existing snapshots and keeps all three full tools linked. No rerun or price update. The weekly job already stages the MaxPF directory. See [League checks](README.md#season-and-draft-order) for current and archived browser cases.
+
 ## December 20 draft room
 
 Local work from d49804e on `codex/parity-2`. Stage the two class JSON files with the dashboard, both boards and profiles at every prospect refresh. See [refresh ownership](README.md#refresh-ownership). Keep all full tools linked pending approval. Tests and entry points are in [Draft room](README.md#draft-room). Land the prospect builder before the hub. The MaxPF producer is unchanged.
