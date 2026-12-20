@@ -106,6 +106,78 @@ for key in IDS:
         assert (p["value"],p["par"],p["school"],p["age"],p["est"],p["cons"])==expected.pop((p["n"],p["p"]))
     assert board["snapshot"] in html
     print(key, "public consensus rows", len(mocks))
+# Reconcile every public profile with the standalone source, not just a sample.
+def check_profiles():
+    folder = ROOT / "nfl-prospect-model/profiles"
+    index = read(folder / "index.json")
+    assert index["schema"] == 1 and len(index["rev"]) == 16
+    assert set(index) == {"index", "snapshot", "weeks", "schema", "rev", "flags"}
+    assert index["flags"] == {k: v["flags"] for k, v in display.items()}
+    assert index["weeks"] == {r["key"]: r["value"] for r in tables["wr_model"]
+                              if r["key"] in ("nfl_through_week", "college_through_week", "nfl_min_games")}
+    assert index["snapshot"] == read("nfl-prospect-model/board-sf.json")["snapshot"]
+    seen, expected_files = set(), {"index.json"}
+    for pos in ("qb", "rb", "wr", "te"):
+        def load_chunk(name, fields):
+            expected_files.add(name + ".json")
+            path = folder / (name + ".json")
+            obj = read(path)
+            assert obj["schema"] == 1 and obj["rev"] == index["rev"]
+            assert set(obj) == {"schema", "rev", *fields} and path.stat().st_size < 280000
+            return obj
+
+        plot = load_chunk(pos, ["series", "bands", "metrics"])
+        reference = {p["player"]: p for p in tables[pos + "_players"]}
+        assert len(reference) == len(tables[pos + "_players"])
+        logs = {n: {"college": [], "nfl": []} for n in reference}
+        for field, suffix in (("college", "seasons"), ("nfl", "nfl")):
+            for s in tables[pos + "_" + suffix]:
+                logs[s["player"]][field].append(s)
+        rows = {}
+        for y in {p["draft_class"] for p in reference.values()}:
+            chunk_rows = load_chunk(f"{pos}-{y}", ["rows"])["rows"]
+            assert not seen.intersection(chunk_rows)
+            assert all(index["index"][pid][2] == y for pid in chunk_rows)
+            rows.update(chunk_rows)
+            seen.update(chunk_rows)
+        assert len(rows) == len(reference)
+        assert {index["index"][i][0] for i in rows} == set(reference)
+        assert set(plot["series"]) <= set(rows)
+        for pid, item in rows.items():
+            n, tag, year, school, slot, rd = index["index"][pid]
+            src = reference[n]
+            assert tag == pos.upper() and year == src["draft_class"] and school == src["college"]
+            assert rd == src["draft_round"] and slot == (src["pick"] or src.get("mdd_rank") or src.get("consensus_rank"))
+            slug = re.sub("[^a-z0-9]", "", n.lower())
+            assert pid == (f"d{year}-{slot}" if rd else f"b{year}-{pos}-{slug}")
+            assert item.keys() <= {"p", "college", "nfl", "comps"}
+            assert all(src[k] == v for k, v in item["p"].items())
+            for k in ("draft_age", "career", "capcar_value3", "capcar_hit", "title_superflex", "title_1qb",
+                      "title_tep_superflex", "par_superflex", "par_1qb", "value_superflex", "value_1qb"):
+                assert src.get(k) == item["p"].get(k)
+            for f in ("college", "nfl"):
+                for row, old in zip(item[f], logs[n][f], strict=True):
+                    assert all(old[k] == v for k, v in row.items())
+                    assert row["season"] == old["season"]
+            points = [[s.get("age", s.get("age_sep1")), *(s[k] for k in plot["metrics"]), i, s["counted"]]
+                      for i, s in enumerate(logs[n]["college"])]
+            assert points == plot["series"].get(pid, [])
+            if "comps" in item:
+                c = item["comps"]
+                assert set(c) == {"ages", "near", "any"}
+                assert all(points[i][-1] for i in c["ages"])
+                for mode in ("near", "any"):
+                    assert len(c[mode]) <= 6
+                    for other, score, ids in c[mode]:
+                        assert other in rows and 0 <= score <= 100 and len(ids) == len(c["ages"])
+                        assert all(i is None or rows[other]["college"][i]["counted"] for i in ids)
+        print(tag, len(rows), "profiles, NFL and college seasons and series verified")
+    assert seen == index["index"].keys()
+    assert {f.name for f in folder.iterdir()} == expected_files
+
+
+check_profiles()
+
 if options.prospects_only:
     raise SystemExit(0)
 
@@ -198,6 +270,21 @@ for key, lid in IDS.items():
         assert part["run"] == season["run"] and part["market"] == redux["ktc_asof"]
         assert part["built"] == redux["built"] and part["rosters"] == redux["asof"]
         assert part["discount"] == .08 and part["years"] == model["years"][:len(part["years"])] and 0 <= part["haircut"] < .1
+    basis = chunk("ktc-redux/basis", key, 65000)
+    assert basis["run"] == prices["run"] and basis["scored"] == lg["last_scored"]
+    assert basis["deadline"] == lg["trade_deadline"] and basis["season"] == lg["season"]
+    assert all(basis[k] == needs[k] for k in ("levels", "years", "week", "market", "built"))
+    roster = {(p["owner"], p["pos"], p["name"]): p for p in lg["rosters"]}
+    for (uid, x), a in zip(basis["rows"].items(), model["players"], strict=True):
+        assert all(x[k] == a[k] for k in ("n", "p", "o", "g", "r", "weight", "f", "career", "cls", "pick", "src") if k in a)
+        if a["p"] == "PICK":
+            assert uid == f"{key}-{a['season']}-{a['rd']}-{a['frm']}"
+        else:
+            player = roster[a["o"], a["p"], a["n"]]
+            assert uid == "n" + player["pid"]
+            if x.get("entry") and x.get("cls"):
+                assert x["entry"] == x["cls"]
+
     assert cards["rbFlags"] == needs["rbFlags"] == trades["rbFlags"]
     assert prices["roles"]=={y:v["roles"] for y,v in needs["needs"].items()}
     assert needs["levels"] == display[key]["levels"]
