@@ -285,18 +285,23 @@ export function finder() {
   if (!data.comparable)
     return hint('Check both rosters before pricing a deal. ' + link('trades', 'Use the dated calculator'));
   const target = assets[state.target];
-  const { target: id, tradePos, both, near, trades } = state;
+  const { target: id, tradePos, both, near, byPoints, trades } = state;
   const scores = (r) => (near ? r.first : [r.mine, r.other]);
   const eligible = data.finder.filter((r) => r.get >= r.floor && sides(r).length === 2);
+  const net = new Map(eligible.map((r) => {
+    const [give, get] = sides(r);
+    return [r, Math.round(100 * (get.value - give.value)) / 100];
+  }));
   const related = eligible.filter((r) => !target || sides(r).includes(target));
   const pool = related.filter((r) => tradePos === 'All' || r.pos === tradePos);
   const improves = (r) => scores(r).every((x) => x > 0);
-  const list = pool.filter((r) => !both || improves(r)).sort((a, b) => scores(b)[0] - scores(a)[0]);
+  const list = pool.filter((r) => !both || improves(r)).sort((a, b) =>
+    (byPoints ? 0 : net.get(b) - net.get(a)) || scores(b)[0] - scores(a)[0]);
   history.replaceState(
     {
       ...history.state,
       ...(location.hash.includes('/profile/') ? {} : { desk: null }),
-      finder: { key, run: data.run, filters: { target: id, tradePos, both, near, trades } },
+      finder: { key, run: data.run, filters: { target: id, tradePos, both, near, byPoints, trades } },
     },
     '',
   );
@@ -320,17 +325,18 @@ export function finder() {
  <div class="finder-player"><label class="check"><input id="both" type="checkbox" ${both ? 'checked' : ''}>Both lineups gain</label>
  ${select(
    'horizon',
-   'Filter and sort by lineup gain',
+   'Sort trades by',
    [
-     [0, '2027–31 total'],
-     [1, '2027 alone'],
+     ['life', 'Lifetime gain ($)'],
+     [0, '2027–31 points'],
+     [1, '2027 points'],
    ],
-   Number(!!near),
+   byPoints ? Number(!!near) : 'life',
  )}</div></div>` +
-    hint(info + ' ' + expand) +
+    hint(info + ' Dollars show your lifetime gain or loss. Points show lineup fit.' + ' ' + expand) +
     pager(list.length) +
     table(
-      ['Send / receive', 'Period', 'You', 'Partner'],
+      ['Send / receive', 'Period', 'You (pts)', 'Partner (pts)'],
       batch(list).map((r) =>
         row([
           action(
@@ -339,7 +345,7 @@ export function finder() {
               (r.status[0] ? ' (' + esc(r.status[0]) + ')' : '') +
               '</small>' +
               pos(r.pos) +
-              esc(r.receive) +
+              esc(r.receive) + ' <b>' + lifeCash(net.get(r)) + '</b>' +
               (r.status[1] ? ' (' + esc(r.status[1]) + ')' : '') +
               '<small>' +
               esc(r.partner) +
@@ -367,7 +373,7 @@ export function finder() {
               : 'No match improves both lineups over this period.',
         )) +
     hint(
-      `${eligible.length} saved swaps meet the 3% market limit. Sorted by your ${period} lineup gain in points. Four backups count at 25%. ${statusNote()}`,
+      `${eligible.length} saved swaps meet the 3% market limit. Sorted by your ${byPoints ? period + ' lineup gain in points' : 'lifetime dollar gain'}. Four backups count at 25%. ${statusNote()}`,
     )
   );
 }

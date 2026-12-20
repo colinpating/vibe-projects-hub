@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 DEST = Path(__file__).resolve().parents[1] / "dynasty"
-# MaxPF 58acb4a. Re-review new exports before changing this allowlist.
+# MaxPF export_trades.py. Re-review new exports before changing this allowlist.
 DIGEST = {
-    "sf": "d234e502c7bb3f53550ec7b7ace388d811ba546388ff4359999d5de279e8a830",
-    "1qb": "f1e4880c83fc44d2e358c4022a047918ca0e89b9dcc89321035deec5863b224e",
+    "sf": "2e5ca8f3d86872021f9fc16cf1c2a28d2d80fb4d76f9165ddf60ec3842beac0b",
+    "1qb": "1baafba8acbfbb62259ac76a5cf6bd42ce14e31e8d82da619fbc50473d6dcd60",
 }
 
 
@@ -21,6 +21,15 @@ def sync(source=None, copy=False):
             raise ValueError(f"Unreviewed trade study for {key}")
         doc = json.loads(approved)
         assert doc["format"] == key and all(r["grade"] == "Provisional" for r in doc["types"].values())
+        if (doc["basis"], doc["through"], doc["close"], doc["discount"]) != (
+            "model_end", 2025, "2026-08-28", .08
+        ):
+            raise ValueError("Trade settlement mismatch")
+        for row in doc["types"].values():
+            for field, name in [("margin", "left"), ("market", "marketLeft")]:
+                v = row["sides"][name]
+                if abs(row[field] - row["cash"] - v["sideA"] + v["sideB"]) > .00002:
+                    raise ValueError("Trade totals disagree")
         if copy:
             target.write_bytes(approved)
         if target.read_bytes() != approved:

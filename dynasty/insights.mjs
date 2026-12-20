@@ -13,7 +13,7 @@ const advice = {
   D: ['Keep two starters. Check job security before paying for a third.', 'Ask a QB-short contender for a pick while the job is secure.'],
   TE: ['Start the TE earning targets. A full point per catch rewards volume.', 'Keep a young route runner. Pass on paying extra for a backup.'],
   G: ['Only move the pick for a weekly starter.', 'Wait for draft demand. Keep the pick if offers stall.'],
-  QB: ['Start your best QB. Buy cheap injury cover.', 'Keep a secure starter unless a buyer pays for several seasons.'],
+  QB: ['Check the gap to your starter before paying for depth.', 'Keep a secure starter unless a buyer pays for several seasons.'],
   swap: ['Check goal-line roles before giving up a receiver.', 'Keep the WR over a short-term committee back.'],
 };
 
@@ -55,11 +55,11 @@ function note(code, r) {
     case 'G':
       return 'Hold unless offered a starter. Recheck in April.';
     case 'QB':
-      return 'Add a cheap backup. Rebuild? Sell only at a premium.';
+      return 'One starter counts. Check the upgrade before paying for depth.';
     case 'D':
       return 'Contend? Protect QB2. Rebuild? Ask a QB-needy team for picks.';
     case 'swap':
-      return 'Ask for a starter. Rebuild? Hold. ' + r.comparison.peers.length + ' RB matches.';
+      return 'Check workload and cost first. ' + r.comparison.peers.length + ' RB matches.';
   }
 }
 
@@ -160,18 +160,15 @@ function priceChart({ gaps, published, date }) {
 
 export function summaries({ close, positions, deals }) {
   return head('Close calls', 'Lifetime gap') +
-    close.map(({label, net, reason}) => '<div class="count"><span><b>' + esc(label) + '</b> ' + esc(reason) + '</span><b>' + lifeCash(net) + '</b></div>').join('') +
+    close.map(({label, net, marketNet, reason}) => '<div class="count close-call"><span><b>' + esc(label) + '</b> ' + esc(reason) + (marketNet * net < 0 ? ' With market value left, ' + lifeCash(marketNet) + '.' : '') + '</span><b>' + lifeCash(net) + '</b></div>').join('') +
     '<div class="leads">' + priceChart(positions) +
     '<div>' + head('Trades that happened', link('trades/history', 'All deals')) +
-    table(['Trade', 'Deals', 'Prize gap'], deals.map(({type, n, margin, rawMargin, season95, ready}) => {
+    table(['Trade', 'Lifetime', 'Earned', 'Market'], deals.map(({type, n, margin, rawMargin, cash, market}) => {
       const [a, b] = categories[type];
-      const uncertain = season95[0] <= 0 && season95[1] >= 0;
-      return row([a + ' <small>vs ' + b + '</small>', num(n), signedCash(margin) +
-        (uncertain ? '<small>Range spans $0</small>' : '') +
-        (rawMargin * margin < 0 ? '<small>Per trade ' + signedCash(rawMargin) + '</small>' : '') +
-        (ready != null ? '<small>Draft-ready ' + signedCash(ready) + '</small>' : '')]);
+      return row([a + ' <small>vs ' + b + ' · ' + num(n) + ' deals</small>', signedCash(margin) +
+        (rawMargin * margin < 0 ? '<small>Per trade ' + signedCash(rawMargin) + '</small>' : ''), signedCash(cash), signedCash(market)]);
     }), 'summary-deals') +
-    hint('First season only. Equal weight by season, then league, then deal. Future picks start at $0. Provisional.') + '</div></div>';
+    hint('Plus favors the first side. Both totals include prizes. Market swaps our August estimate for theirs. Provisional. See all deals for ranges.') + '</div></div>';
 }
 
 function lifeSample(x) {
@@ -203,7 +200,7 @@ export function insights() {
     data.ui.roster() +
     head('Leads we’re testing', 'Provisional') +
     hint(
-      'Prices within 5%. Prizes through 2025 plus an estimated August 2026 exit price. No sale observed. Discounted 8% yearly. Recheck Jan 31, 2027.',
+      'Prices within 5%. We discount replayed prizes through 2025 and our August 2026 estimate of remaining value at 8% a year. Recheck Jan 31, 2027.',
     ) +
     '<div class="leads">' +
     leads.map(card).join('') +
@@ -249,17 +246,18 @@ export function leadSheet(x) {
         ['Difference', lifeCash(x.net)],
         [
           row(['Prizes less price', lifeCash(x.real)]),
-          row(['Future value gap', lifeCash(x.terminal)]),
+          row(['Our remaining value gap', lifeCash(x.terminal)]),
+          row(['Lifetime with market instead', lifeCash(x.marketNet)]),
           row(['95% range by year', lifeRange(x.season)]),
           row(['95% range by player', lifeRange(x.player)]),
           row(['Years with a gain', x.positive + ' of ' + x.years]),
         ],
       ) +
       hint(
-        'We replayed the NFL results under your league’s rules. The last price is a market estimate, not a sale. Players off the board count as $0. All years use the same exit date.',
+        'We replayed the NFL results under your league’s rules. Our model estimates remaining value on August 28, 2026. Players off that board count as $0. Using DynastyProcess instead shows how much the result depends on who sets that price.',
       ) +
       hint(
-        'Without the market price for the remaining years, the 95% range by year was ' +
+        'Counting only replayed prizes less cost, the 95% range by year was ' +
           lifeRange(x.cashRange) +
           '. Removing the three players who most favored the result left a lifetime gap of ' +
           lifeCash(x.trim) +

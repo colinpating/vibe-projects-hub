@@ -25,10 +25,10 @@ def size(path):
     return len(gzip.compress((ROOT / path).read_bytes()))
 
 
-def chunk(prefix, key, budget):
+def chunk(prefix, key, budget, schema=1):
     name = f"{prefix}-{key}.json"
     doc = read(name)
-    assert doc["schema"] == 1 and doc["league"] == key and (ROOT / name).stat().st_size < budget, name
+    assert doc["schema"] == schema and doc["league"] == key and (ROOT / name).stat().st_size < budget, name
     return doc
 
 
@@ -433,7 +433,7 @@ for key, lid in IDS.items():
         assert all(x["team"] in names and x["gain"] > x["loss"] for x in sub["incoming"] + sub["outgoing"])
         assert all(min(x["mine"], x["other"]) >= .05 and x["get"] >= x["floor"] and x["partner"] in names
                    for x in sub["targets"] + sub["reverse"])
-    research = chunk("dynasty/research", key, 12000)
+    research = chunk("dynasty/research", key, 12000, schema=2)
     assert research["tradingCost"] == 0
     chart = read(f"dynasty/positional-{key}.json")
     assert research["positions"]["date"] == chart["asOf"]
@@ -442,7 +442,7 @@ for key, lid in IDS.items():
     assert len(research["close"]) == 4 and len(research["deals"]) == 3
     for deal in research["deals"]:
         source = history_types[deal["type"]]
-        assert source["n"] == deal["n"] and source["margin"] == deal["margin"]
+        assert all(source[k] == deal[k] for k in ("n", "margin", "market", "cash", "rawMargin", "season95"))
     assert set(prices["comparisons"]) == {lead["id"] for lead in research["leads"]}
     for code, matches in prices["comparisons"].items():
         for match in matches:

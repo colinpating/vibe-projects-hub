@@ -1493,7 +1493,7 @@ tbody tr:has(button) {
 #prices .settlement {
   font-size: 13px;
   font-weight: 500;
-  color: var(--good);
+  color: var(--text);
   margin-top: 3px;
 }
 #prices .settlement:empty {
@@ -1528,3 +1528,8 @@ tbody tr:has(button) {
  padding:5px var(--s) 0;font-size:13px;color:var(--sub)}
 .change-line a {display:inline-flex;align-items:center;min-height:30px;flex-shrink:0}
 .change-line+.hint {padding-top:3px}
+
+.close-call > b { white-space: nowrap; }
+.summary-deals td, .summary-deals th { padding-inline: 4px; font-size: 13px; }
+.summary-deals th:first-child { padding-left: var(--s); }
+.summary-deals :is(td,th):last-child { padding-right: var(--s); }

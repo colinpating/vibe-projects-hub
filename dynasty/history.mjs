@@ -1,133 +1,104 @@
+// Same trades and entry call across all three columns. Only the closing mark changes.
+const usdSigned = (x) => (x < 0 ? '−' : '') + '$' + val(Math.abs(x), 1);
+const total = (r, end = 'left') => r.real + r[end];
+
 export function completed() {
-  const list = Object.entries(data.study.types).filter(([, r]) => r.n);
+  const { types, examples } = data.study;
+  const r = types.full_call;
   return (
-    head('Payouts in the first full season', 'Unconfirmed') +
+    head('Lifetime margin per trade', 'Provisional') +
     hint(
-      'We replayed trades from ' +
-        num(data.study.availability.pairedHistories) +
-        ' histories with your scoring. Seasons count equally, then leagues, then deals. A plus favors the first side. Future picks earn $0 before entry. No resale or later years. ' +
-        link('insights', 'See lifetime comparisons.'),
+      'A plus favors the first side. Lifetime adds our August 2026 value to prizes replayed through 2025. Earned counts prizes alone. Market uses the same prizes plus the market’s estimate instead. All three discount 8% a year.',
     ) +
     table(
-      ['Trade', 'Deals', 'Extra payout', '95% range'],
-      list.map(([k, r]) =>
-        row([
-          action(categories[k][0] + '<small>vs ' + categories[k][1] + (r.small ? ' / Small sample' : '') + '</small>', 'study:' + k, 'text study'),
-          r.n,
-          signedCash(r.margin) + (r.rawMargin * r.margin < 0 ? '<small>Per trade ' + signedCash(r.rawMargin) + '</small>' : '') +
-            (k === 'picks' && r.entered?.n ? '<small>Draft-ready<br>' + signedCash(r.entered.margin) + '</small>' : ''),
-          range(r.season95),
-        ]),
-      ),
+      ['Trade / deals', 'Lifetime', 'Earned', 'Market'],
+      Object.entries(types).map(([k, item]) => {
+        const [a, b] = categories[k];
+        return row([
+          action(a + '<small>vs ' + b + ' · ' + num(item.n) + (item.small ? ' deals, small sample' : ' deals') +
+            '</small>', 'study:' + k, 'text study'),
+          '<strong>' + signedCash(item.margin) + '</strong>',
+          signedCash(item.cash),
+          signedCash(item.market),
+        ]);
+      }),
       'results',
     ) +
+    hint('Tap a row for both sides and 95% ranges. We weight seasons equally, then leagues, then trades. Categories can overlap.') +
+    head('When our price disagreed with the market') +
     hint(
-      'Extra payout weights seasons equally. Where the sign flips, we also show equal weight per trade. Draft-ready means all picks could play that season. The range shows how it varied when we resampled seasons. Tap a trade type for both payouts. A trade can count in several rows.',
+      'On ' + num(r.n) + ' deals, the side we preferred was ' + signedCash(r.cash) + ' on prizes alone. ' +
+      'It reached ' + signedCash(r.margin) + ' with our remaining value and ' + signedCash(r.market) +
+      ' with the market’s. Each source favors its own picks. Check what the other manager still owns before calling a winner.',
     ) +
-    head('Anonymous deals', data.study.examples.length + ' examples') +
-    data.study.examples
-      .map((x, j) =>
-        action(
-          '<span>' +
-            esc(x.label) +
-            '<small>' +
-            esc(x.teamA.received.join(' + ')) +
-            ' for ' +
-            esc(x.teamB.received.join(' + ')) +
-            '</small></span>View deal',
-          'sample:' + j,
-          'option text',
-        ),
-      )
-      .join('')
+    hint('The last row tests the old one-season forecast on the same lifetime basis. It asks a different question from the first row.') +
+    head('Anonymous deals', examples.length + ' examples') +
+    examples.map((x, j) => action(
+      '<span>' + categories[x.type][0] + ' vs ' + categories[x.type][1] +
+      '<small>' + esc(x.teamA.received.join(' + ')) + ' for ' + esc(x.teamB.received.join(' + ')) + '</small></span>View deal',
+      'sample:' + j, 'option text',
+    )).join('') +
+    hint('We hold each package, follow picks to the selected rookies and ignore later trades. Actual motives, injuries and roster needs vary. These averages can’t price a specific offer. ' + link('trades', 'Check an offer'))
   );
 }
+
+function settlementTable(a, b, left, right, margin) {
+  const pair = (name, x, y) => row([name, usdSigned(x), usdSigned(y)]);
+  return table(
+    ['Per side', a, b],
+    [
+      ...(left.opening != null ? [pair('Opening model', left.opening, right.opening)] : []),
+      pair('Earned through 2025', left.real, right.real),
+      pair('Our value left', left.left, right.left),
+      pair('Lifetime', total(left), total(right)),
+      row(['Lifetime margin', signedCash(margin), signedCash(-margin)]),
+      pair('Market value left', left.marketLeft, right.marketLeft),
+      pair('Total with market', total(left, 'marketLeft'), total(right, 'marketLeft')),
+    ],
+  );
+}
+
 export function studySheet(k) {
   const r = data.study.types[k],
     [a, b, why] = categories[k];
-  const pair = (name, s) => row([name, usdSigned(s.sideA), usdSigned(s.sideB)]);
+  const side = (name) => Object.fromEntries(Object.entries(r.sides).map(([field, s]) => [field, s[name]]));
   openSheet(
     a + ' vs ' + b,
-    hint(
-      'Provisional. ' +
-        why +
-        ' ' +
-        num(r.n) +
-        ' trades across ' +
-        r.histories +
-        ' league histories.' +
-        (r.small ? ' Small sample.' : ''),
-    ) +
-      table(
-        ['First full season', a, b],
-        [
-          pair('Forecast', r.sides.first),
-          pair('Replay payout', r.sides.real),
-          row(['Extra payout', signedCash(r.margin), signedCash(-r.margin)]),
-        ],
-      ) +
+    hint('Provisional. ' + why + ' ' + num(r.n) + ' trades across ' + r.histories + ' league histories and ' + r.years +
+      ' entry years. ' + r.excluded + ' more lacked complete results.' + (r.small ? ' Small sample.' : '')) +
+      settlementTable('First', 'Second', side('sideA'), side('sideB'), r.margin) +
       hint(
-        'With equal season weight, the first side won ' +
-          val(r.winPct, 1) +
-          '%, counting ties as half. Equal weight per trade gives ' + signedCash(r.rawMargin) + ' and ' + val(r.rawWinPct,1) +
-          '% wins. Excludes trading costs and later deals.',
+        'First means ' + a + '. With equal season weights this side won ' + val(r.winPct, 1) +
+        '%, counting ties as half. Equal weight per trade gives ' + signedCash(r.rawMargin) + ' and ' + val(r.rawWinPct, 1) +
+        '% wins.' + (r.rawMargin * r.margin < 0 ? ' Weighting alone reverses the result.' : ''),
       ) +
       table(
-        ['95% ranges', 'First side’s extra payout'],
-        [
-          ['Season', r.season95],
-          ['League', r.league95],
-          ['Player', r.player95],
-        ].map(([t, x]) => row([t, range(x)])),
+        ['95% ranges', 'Lifetime margin'],
+        [['Season', r.season95], ['League', r.league95], ['Player or pick', r.player95]].map(([t, x]) => row([t, range(x)])),
       ) +
       hint(
-        'We weight seasons equally, then leagues within each season. Ranges vary one group at a time. Sparse samples can look more certain because some draws omit a season and are excluded.',
+        'We vary one group at a time. A year with very few trades counts as much as a busy one. Some samples omit a whole year and are excluded, which can narrow the ranges.',
       ) +
-      (k === 'picks' && r.entered?.n
-        ? hint(
-            'If all picks were entering the NFL by that season, the extra payout was ' +
-              signedCash(r.entered.margin) +
-              ' across ' +
-              r.entered.n +
-              ' trades. The 95% season range was ' +
-              range(r.entered.season95) +
-              '.',
-          )
-        : '') +
       hint(
-        'A future pick pays zero before entry. One season cannot settle a rebuild. Different players, prices and team goals could reverse the result. Study updated ' +
-          shortDate(data.study.asOf) +
-          '.',
+        'Each full season after the trade through 2025 uses your league’s prize rules. A pick earns nothing before entry. We discount prizes and one August 28, 2026 estimate back to the trade date at 8% a year. Unlisted players count as $0 at the close. No trade fees. Market values come from DynastyProcess. Recheck after another season.',
       ),
   );
 }
-const usdSigned = (x) => (x < 0 ? '−' : '') + '$' + val(Math.abs(x), 1);
+
 export function sampleSheet(j) {
   const x = data.study.examples[j],
     a = x.teamA,
     b = x.teamB;
   openSheet(
-    esc(x.label),
-    hint('Provisional. ' + esc(data.study.types[x.type].label) + '.') +
-      '<div class="prose"><p><b>A received</b> ' +
-      esc(a.received.join(' + ')) +
-      '</p><p><b>B received</b> ' +
-      esc(b.received.join(' + ')) +
-      '</p></div>' +
-      table(
-        ['First full season', 'Side A', 'Side B'],
-        [
-          row(['Market share', a.marketSharePct + '%', b.marketSharePct + '%']),
-          row(['Forecast', usdSigned(a.first), usdSigned(b.first)]),
-          row(['Replay', usdSigned(a.real), usdSigned(b.real)]),
-          row(['Replay margin', signedCash(a.real - b.real), signedCash(b.real - a.real)]),
-        ],
-      ) +
+    categories[x.type][0] + ' vs ' + categories[x.type][1],
+    '<div class="prose"><p><b>A received</b> ' + esc(a.received.join(' + ')) +
+      '</p><p><b>B received</b> ' + esc(b.received.join(' + ')) + '</p></div>' +
+      settlementTable('Side A', 'Side B', a, b, total(a) - total(b)) +
       hint(
-        'Approximate margins from rounded figures. These are replayed prizes for the assets, before trading costs. Future picks can contribute nothing in year one.',
+        'Provisional. Opening model is the forecast at the trade. Lifetime adds ' + x.seasons +
+        (x.seasons === 1 ? ' full season' : ' full seasons') +
+        ' of replayed prizes to our August 2026 estimate. Both are discounted to the trade date. Totals can differ by rounding.',
       ) +
-      '<div class="section">' +
-      action('See the whole category', 'study:' + x.type, 'text') +
-      '</div>',
+      '<div class="section">' + action('See the whole category', 'study:' + x.type, 'text') + '</div>',
   );
 }
