@@ -85,7 +85,7 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 | Players | The same files, including the RB cautions and up to four prior KTC quotes. Current model estimates include the years-six-and-later adjustment. |
 | Trades | Shared Redux lineup and market calculations. Finder adds the one-for-one comparisons. Completed trades load a separate research export. |
 | Draft | Owned picks and prices, editable practice through 5.12, historical and projected boards, class depth, consensus and player profiles. |
-| League | Full MaxPF snapshot on demand. Desk and League rank all 12 lineups for each season. A team sheet compares that lineup with its sixth-best rival. MaxPF simulates odds separately. |
+| League | Full MaxPF snapshot on demand. History loads separately for pick, playoff and title trends. Desk and League rank all 12 lineups for each season. A team sheet compares that lineup with its sixth-best rival. MaxPF simulates odds separately. |
 | Insights | Dated research leads and [Position prices](dynasty/index.html#insights/positions) with model, KTC and realized payout shares. No current trading rule clears the confirmation threshold. |
 
 ### Refresh ownership
@@ -112,6 +112,14 @@ python3 -I tools/copy_redux.py "$HUB"
 ```
 
 The full check compares the embedded prices, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for browser checks. Also run `node tools/test_review.cjs` for history, full-tool links, archived deals, mobile tables and navigation hit tests. Set `DESK_THEME=light` for the second pass of `node tools/test_desk.cjs`. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
+
+### Season and draft order
+
+Open `#league` for next season or `#league/standings` for the current season. The original slot follows the team's finish even when it sold its first. `#league/order/now/grid` and `#league/order/next/grid` show the two draft distributions. Use the team selector for exact odds or arrow across a row. Read `#league/about` for roster dates, rules and the model's historical checks. The League module reads the saved results only. A missed release disables links to mismatched lineups and prices.
+
+The weekly publisher appends playoff and title probabilities to the existing four history values (mean slot, top three, first and projected MaxPF). Each run carries a season. A missing value creates a gap. For the initial backfill, both leagues matched by ID, roster position, timestamp and all four values at each of 13 dates. Title odds first appeared December 12. The old MaxPF chart still reads the first value.
+
+Serve the hub locally. Set `DESK_URL` to the root with a trailing slash, `AXE_PATH` to a local axe-core script and optionally `SEASON_SHOTS` to a directory outside this repo. Run `node tools/test_season.cjs` for both formats, themes and widths. Run `node tools/test_season_edges.cjs` from a clone containing 994103e, 8f6f310 and 1baf201 for the archived live races and missing-data cases. Neither test starts a simulation.
 
 ### Draft room
 

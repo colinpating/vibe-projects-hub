@@ -339,8 +339,30 @@ for key, lid in IDS.items():
         assert p["from"] == names[p["origin"]] and 1 <= p["exp"] <= 12
         if p["fixed"]:
             assert p["exp"].is_integer() and lg["now"]["rows"][p["origin"]]["playoffs"] == 0
+    origin = lg["me"]
+    fixed = (lg["last_scored"] >= lg["reg_end"] and lg["now"]["rows"][origin]["playoffs"] == 0
+             and max(lg["now"]["probs"][origin]) == 1)
+    assert season["originalFixed"] == fixed
+    assert history[lid][-1]["season"] == lg["season"]
     for period in ("now", "next"):
         rows = lg[period]["rows"]
+        fields = ("exp_pick", "top3", "p1", "proj", "playoffs", "title")
+        for field in ("exp_pick", "owner_1st", "proj", "record", "top3"):
+            assert season[period].get(field) == rows[origin].get(field)
+        # History stores each team's original slot, never the current pick owner's.
+        assert history[lid][-1][period] == {r["team"]: [r[f] for f in fields] for r in rows}
+        grid = lg[period]["probs"]
+        assert len(grid) == 12 and all(len(v) == 12 for v in grid)
+        # Each published probability is rounded to .001. Allow half a unit per cell.
+        for axis in (grid, zip(*grid)):
+            for values in axis:
+                assert all(0 <= v <= 1 for v in values) and abs(sum(values) - 1) <= .006001
+        for i, r in enumerate(rows):
+            assert r["i"] == i and grid[i][0] == r["p1"]
+            assert abs(sum(grid[i][:3]) - r["top3"]) <= .002001
+            assert abs(sum(j * v for j, v in enumerate(grid[i], 1)) - r["exp_pick"]) <= .039501
+            assert r["lo"] <= r["hi"]
+            assert r["owner_1st"] is None or r["owner_1st"] in names
         assert [r["team"] for r in rows] == names
         # Earlier snapshots follow the current roster order.
         assert set(history[lid][-1][period]) == set(names)
