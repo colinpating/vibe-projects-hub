@@ -1,3 +1,46 @@
+import { assessment, rule } from './assessment.mjs';
+// Margins belong to the named receiving side. Preserve negative replay dollars.
+export const categories = {
+  consolidation: [
+    'One player or pick',
+    'Two or three',
+    'One asset priced above each of the two or three assets on the other side.',
+  ],
+  picks: [
+    'Picks',
+    'Players',
+    'All picks for all players. A future pick earns zero until its rookie enters the NFL.',
+  ],
+  younger: ['Younger', 'Older', 'Players only. The average ages differ by at least three years.'],
+  qb: ['Got a QB', 'No QB', 'Only one side received a quarterback in a superflex league.'],
+  te: [
+    'Got a TE (premium only)',
+    'No TE',
+    'Only one side received a tight end. These are TE premium trades, even when viewing 1QB.',
+  ],
+  rb: ['RBs', 'WRs', 'Only running backs for only wide receivers. No picks.'],
+  contender: [
+    'Top third in standings',
+    'Bottom third',
+    'Standings at the time of the deal, after at least four full weeks.',
+  ],
+  drop: [
+    'Bought after drop',
+    'Other side',
+    'Only one side got a player whose DynastyProcess price fell at least 20% in 30 days. He had to start in the top 180.',
+  ],
+  full_call: [
+    'Our full price',
+    'Market',
+    'At the trade, our discounted career forecast favored one package and the market favored the other.',
+  ],
+  disagree: [
+    'Next season only',
+    'Market',
+    'The old forecast chose by next season alone. We now follow those packages over their lifetimes.',
+  ],
+};
+
 // Same trades and entry call across all three columns. Only the closing mark changes.
 const usdSigned = (x) => (x < 0 ? '−' : '') + '$' + val(Math.abs(x), 1);
 const total = (r, end = 'left') => r.real + r[end];
@@ -6,7 +49,7 @@ export function completed() {
   const { types, examples } = data.study;
   const r = types.full_call;
   return (
-    head('Lifetime margin per trade', 'Provisional') +
+    head('Lifetime margin per trade', 'Market confidence') +
     hint(
       'A plus favors the first side. Lifetime adds our August 2026 value to prizes replayed through 2025. Earned counts prizes alone. Market uses the same prizes plus the market’s estimate instead. All three discount 8% a year.',
     ) +
@@ -15,7 +58,7 @@ export function completed() {
       Object.entries(types).map(([k, item]) => {
         const [a, b] = categories[k];
         return row([
-          action(a + '<small>vs ' + b + ' · ' + num(item.n) + (item.small ? ' deals, small sample' : ' deals') +
+          action(a + '<small>vs ' + b + ' · ' + num(item.n) + (item.small ? ' deals, small sample' : ' deals') + ' · ' + esc(item.grade) +
             '</small>', 'study:' + k, 'text study'),
           '<strong>' + signedCash(item.margin) + '</strong>',
           signedCash(item.cash),
@@ -25,6 +68,9 @@ export function completed() {
       'results',
     ) +
     hint('Tap a row for both sides and 95% ranges. We weight seasons equally, then leagues, then trades. Categories can overlap.') +
+    hint('Grades use only deals with at least five full seasons of replayed prizes. We compare the forecast difference between packages with the earned difference. Market prices use the same dollars. No resale or closing estimate counts.') +
+    '<details class="review"><summary>How confidence works</summary>' + hint(rule) +
+    hint('A miss within 10% of the average package price counts as close. We screen both sides for thin records, injury, role changes, young QBs and early draft weight.') + '</details>' +
     head('When our price disagreed with the market') +
     hint(
       'On ' + num(r.n) + ' deals, the side we preferred was ' + signedCash(r.cash) + ' on prizes alone. ' +
@@ -64,7 +110,10 @@ export function studySheet(k) {
   const side = (name) => Object.fromEntries(Object.entries(r.sides).map(([field, s]) => [field, s[name]]));
   openSheet(
     a + ' vs ' + b,
-    hint('Provisional. ' + why + ' ' + num(r.n) + ' trades across ' + r.histories + ' league histories and ' + r.years +
+    head('Who priced the margin better?') +
+    assessment(r.audit, true) +
+    head('All deals · estimated lifetime') +
+    hint(why + ' ' + num(r.n) + ' trades across ' + r.histories + ' league histories and ' + r.years +
       ' entry years. ' + r.excluded + ' more lacked complete results.' + (r.small ? ' Small sample.' : '')) +
       settlementTable('First', 'Second', side('sideA'), side('sideB'), r.margin) +
       hint(
@@ -95,7 +144,7 @@ export function sampleSheet(j) {
       '</p><p><b>B received</b> ' + esc(b.received.join(' + ')) + '</p></div>' +
       settlementTable('Side A', 'Side B', a, b, total(a) - total(b)) +
       hint(
-        'Provisional. Opening model is the forecast at the trade. Lifetime adds ' + x.seasons +
+        'This example cannot establish a pattern. Opening model is the forecast at the trade. Lifetime adds ' + x.seasons +
         (x.seasons === 1 ? ' full season' : ' full seasons') +
         ' of replayed prizes to our August 2026 estimate. Both are discounted to the trade date. Totals can differ by rounding.',
       ) +

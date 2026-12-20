@@ -71,22 +71,23 @@ function annual(a, b) {
   );
 }
 function summary(a, b) {
+  const warning = [a,b].filter(p => p.check).map(p => hint(label(p) + ' ' + modelCheck(p))).join('');
   if (!a.t || !b.t) return hint('A model price is missing. No swap estimate.');
   const [send, get] = a.o === me ? [a, b] : [b, a];
   const gap = Math.round(Math.abs(a.value - b.value));
-  const note = gap
+  const note = warning ? 'Review the forecast before acting.' : gap
     ? `${label(a.value > b.value ? a : b)} is worth ${usd(gap)} more in the model.`
     : 'The model prices are tied to the nearest dollar.';
   if (send.o !== me || get.o === me)
-    return hint(note + ' To see a swap, choose one player from your roster and one from another team.');
+    return warning + hint(note + ' To see a swap, choose one player from your roster and one from another team.');
   if (!data.matched || !data.teams[get.o])
-    return hint(note + ' Verify ownership when the roster updates match.');
+    return warning + hint(note + ' Verify ownership when the roster updates match.');
   const c = compare([send], [get], get.o);
   return (
-    hint(
+    warning + hint(
       `<strong>${note}</strong> Sending ${label(send)} for ${label(get)} changes your discounted lineup value by ${lineCash(c.ownSeasons[0])} in 2027 and ${lineCash(c.mine)} over 2027–31.`,
     ) +
-    `<div class="section">${action('Check this swap', 'offer:' + send.id + ':' + get.id, 'primary')}${link('insights/positions' + (a.p === b.p ? '/' + a.p : ''), 'Value curves')}</div>`
+    `<div class="section">${action(warning ? 'Compare manually' : 'Check this swap', 'offer:' + send.id + ':' + get.id, 'primary')}${link('insights/positions' + (a.p === b.p ? '/' + a.p : ''), 'Value curves')}</div>`
   );
 }
 

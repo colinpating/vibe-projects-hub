@@ -8,8 +8,8 @@ from pathlib import Path
 DEST = Path(__file__).resolve().parents[1] / "dynasty"
 # Reviewed MaxPF exports from fit/market/v2/export_leads.py.
 DIGEST = {
-    "sf": "45986a4b8989be0fecbfbf20bbbd5c0853f50db87da77e83bd96b18f0d8b8b7f",
-    "1qb": "1bea1c96246b7ae4ca38ddb35b83941db8fd351f092de6aac8c20b28e3d5b6a8",
+    "sf": "f2cbc165e6d33b4dcc0b69347ed007b576ea1fd0bee2550f6900f3afe6797685",
+    "1qb": "4ed310b8b21ab1e65f3101b8efe3ea7be98c29691dee4bf100c129eeff60363b",
 }
 
 

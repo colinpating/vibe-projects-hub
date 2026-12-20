@@ -43,7 +43,7 @@ async function load(k, section, view) {
       market('values').catch(() => null),
       market('insights').catch(() => null),
     ]);
-    if (history.format !== k || !history.settlement) throw Error('Position study format mismatch');
+    if (history.format !== k || !history.settlement || !history.audit) throw Error('Position study format mismatch');
     const current = values?.league === k && dates?.league === k && values.run && values.run === dates.run &&
       Array.isArray(values.assets) && dates.built && dates.market;
     return { priceStudy: history, ui, curves: current ? { assets: values.assets, dates } : null };
@@ -52,12 +52,12 @@ async function load(k, section, view) {
     const [research, ui, roster] = await Promise.all([
       tab('dynasty', 'research'), import('./insights.mjs'), load(k, 'desk').catch(() => ({})),
     ]);
-    if (research.league !== k || research.residual !== 'model') throw Error('Research format mismatch');
+    if (research.league !== k || research.residual !== 'model' || !research.audit) throw Error('Research format mismatch');
     return { ...roster, research, ui };
   }
   if (section === 'trades' && view === 'history') {
     const study = await tab('dynasty', 'trades');
-    if (study.format !== k || study.basis !== 'model_end') throw Error('Trade study mismatch');
+    if (study.format !== k || study.basis !== 'model_end' || !study.types.full_call.audit) throw Error('Trade study mismatch');
     return { study, ui: await import('./history.mjs') };
   }
   if (section === 'league') {
@@ -82,8 +82,8 @@ async function load(k, section, view) {
   if (
     v.league !== k ||
     c.league !== k ||
-    v.run !== c.run ||
-    (deals && (deals.league !== k || deals.run !== c.run)) ||
+    v.run !== c.run || !v.review || v.review !== c.review ||
+    (deals && (deals.league !== k || deals.run !== c.run || deals.review !== c.review)) ||
     (board && board.league !== k)
   )
     throw Error('Different releases');
@@ -109,6 +109,9 @@ async function load(k, section, view) {
     id,
     value: modelDollars(p),
     flag: c.rbFlags[p.n],
+    check: c.checks[id],
+    reviewed: c.cleared.includes(id),
+    provisional: c.provisional.includes(id),
   }));
   const fresh = s && !s.failed && s.league === k && s.owner === v.me && s.season + 1 === c.years[0];
   model.season = fresh ? s : null;
@@ -129,6 +132,7 @@ async function load(k, section, view) {
       p.fixed = pick.fixed;
       model.picks.push(p.id);
     }
+  if (section === 'draft') model.picksUI = await import('./picks.mjs');
   if (section === 'draft' && view && view !== 'values') {
     const draftPage = await import('./draft.mjs');
     model.room = await draftPage.prepare(view, k, model);
@@ -359,6 +363,15 @@ function openSheet(h, s) {
   if (!sheet.open) sheet.showModal();
   sheet.scrollTop = 0;
 }
+function modelCheck(p) {
+  return p?.check ? '<small class="flag">Check model: ' + esc(p.check) + '</small>' : '';
+}
+function reviews(all = false) {
+  const list = (all ? ranked : mine()).filter(p => p.check);
+  return list.length ? '<details class="review"><summary>Under review' + (all ? ' in this league' : ' on your roster') + ' (' + list.length + ')</summary>' +
+    hint('These players sit out suggestions while we check a specific risk. A position-wide gap alone does not disqualify anyone.') +
+    list.map(p => hint(playerLink(p) + ' ' + modelCheck(p))).join('') + '</details>' : '';
+}
 function flagText(p) {
   return p.flag === 'low' ? 'Early-drafted RBs have sometimes beaten our forecasts' : 'Model may run high';
 }
@@ -372,7 +385,7 @@ function fitNote(p) {
   if (!p.t) return '';
   const owned = p.o === me;
   const caution =
-    owned && p.p === data.roles[5][0][0].slice(0, 2)
+    !p.check && owned && p.p === data.roles[5][0][0].slice(0, 2)
       ? ' This is your top five-year need. Check the replacement before selling.'
       : '';
   return hint(
@@ -434,7 +447,7 @@ function desk() {
     year = data.season?.season ?? yrs[0] - 1,
     need = data.roles['5'][0],
     flags = mine().filter((p) => p.flag),
-    pool = ranked.filter((p) => p.k > 0 && p.gap != null && !p.s && p.value >= 37),
+    pool = ranked.filter((p) => p.reviewed && !p.check && p.k > 0 && p.gap != null && (!p.s || p.s === 'Questionable') && p.value >= 37),
     buy = pool
       .filter((p) => p.o !== me && p.gap < 0)
       .sort((a, b) => a.gap - b.gap)
@@ -442,7 +455,7 @@ function desk() {
     sell = pool.filter((p) => p.o === me && p.gap > 0).sort((a, b) => b.gap - a.gap)[0];
   const anytime = (t, p) =>
     !p
-      ? hint(t + ' unavailable')
+      ? hint('No reviewed ' + (t === 'Shop' ? 'sale' : 'target') + ' qualifies.')
       : '<button class="move" data-do="player:' +
         p.id +
         '"><b>' +
@@ -527,6 +540,7 @@ function desk() {
     '<div class="wide">' +
     (data.matched ? hint('Choose a pick for its original team and value.') : '') +
     '</div></div><div class="flags">' +
+    reviews() +
     head('RB model flags', action('See roster', 'roster:' + me, 'text')) +
     (flags.length ? '' : hint('No current flags on your backs.')) +
     ['low', 'high']
@@ -565,7 +579,7 @@ function needs() {
 function method() {
   openSheet(
     'Reading the prices',
-    '<div class="prose"><h3>Model dollars</h3><p>These estimate the extra prizes a player could earn for an average roster. A payout unit is $37. Lineup dollars estimate roster fit, not a guaranteed prize. Prices discount five seasons at 8% a year and include an adjustment for later years. Your lineup fit can change the result. First pays $3,700, second $1,250 and third $500. The weekly high score pays $40 in the regular season only.</p><h3>KTC gap</h3><p>We compare KeepTradeCut (KTC) with the usual KTC price of veterans at the same model value. A minus sign means cheaper. A plus sign means pricier. Neither proves the market is wrong.</p><h3>RB flags</h3><p>These describe past forecast errors. We hide the early-round note when the usual KTC quote for a player’s model value is at least 20% above his market price. This is a display choice.</p><h3>Offseason watchlist</h3><p>Check shows the largest discount that adds at least $37 in lineup value over five seasons before trade costs. This cutoff is a browsing aid. Shop shows the largest premium on your roster. We only count players with at least $37 in value, a market quote and no listed injury or other status. For a quick sale, the calculator allows a 3% discount on the adjusted KTC price. That allowance is untested.</p><p>Top need tests adding a league median starter for 2027–31. The trade calculator checks the actual cost to each lineup.</p><p>Market ' +
+    '<div class="prose"><h3>Model dollars</h3><p>These estimate the extra prizes a player could earn for an average roster. A payout unit is $37. Lineup dollars estimate roster fit, not a guaranteed prize. Prices discount five seasons at 8% a year and include an adjustment for later years. Your lineup fit can change the result. First pays $3,700, second $1,250 and third $500. The weekly high score pays $40 in the regular season only.</p><h3>KTC gap</h3><p>We compare KeepTradeCut (KTC) with the usual KTC price of veterans at the same model value. A minus sign means cheaper. A plus sign means pricier. Neither proves the market is wrong.</p><h3>RB flags</h3><p>These describe past forecast errors. We hide the early-round note when the usual KTC quote for a player’s model value is at least 20% above his market price. This is a display choice.</p><h3>Offseason watchlist</h3><p>Check shows the largest discount that adds at least $37 in lineup value over five seasons before trade costs. This cutoff is a browsing aid. Shop shows the largest premium on your roster. Only reviewed gaps qualify. We count players with at least $37 in value, a market quote and no listed injury or other status. For a quick sale, the calculator allows a 3% discount on the adjusted KTC price. That allowance is untested.</p><p>Top need tests adding a league median starter for 2027–31. The trade calculator checks the actual cost to each lineup.</p><p>Market ' +
       shortDate(data.market) +
       '. Rosters ' +
       shortDate(data.rosters) +
@@ -616,11 +630,13 @@ function playerSheet(p, back) {
       '</span>' +
       action('Start trade', 'start:' + p.id, 'primary') +
       '</div>' +
+      (p.check ? hint(modelCheck(p)) : '') +
+      (p.provisional ? hint('Provisional QB starts forecast. Sustained starts can soften later declines. Recheck in January 2027.') : '') +
       (jeanty ? '<div class="warning">Already priced as our RB2. His receiving workload supports that price, but there\'s limited evidence for another increase.</div>' : '') +
       caution +
       table(['Model value', 'KTC', 'KTC gap'], [row([price(p.value), fmt(p.k), gap(p.gap)])]) +
       hint(
-        p.gap == null
+        p.check ? 'Verify the forecast before using this gap.' : p.gap == null
           ? 'No comparable KTC price.'
           : p.gap
             ? num(Math.abs(p.gap)) +
@@ -727,7 +743,7 @@ function playerRows() {
         (p.age?.toFixed(1) ?? '—') +
         (p.o === me ? ' / Yours' : '') +
         '</small>' +
-        (p.flag ? '<small class="flag">' + flagText(p) + '</small>' : '') +
+        (modelCheck(p) || (p.flag ? '<small class="flag">' + flagText(p) + '</small>' : '')) +
         '</span></button>',
       price(p.value),
       fmt(p.k),
@@ -788,157 +804,8 @@ function trade() {
     (sub === 'finder' ? data.tools.finder() : sub === 'history' ? data.ui.completed() : data.tools.calc())
   );
 }
-// Margins belong to the named receiving side. Preserve negative replay dollars.
-const categories = {
-  consolidation: [
-    'One player or pick',
-    'Two or three',
-    'One asset priced above each of the two or three assets on the other side.',
-  ],
-  picks: [
-    'Picks',
-    'Players',
-    'All picks for all players. A future pick earns zero until its rookie enters the NFL.',
-  ],
-  younger: ['Younger', 'Older', 'Players only. The average ages differ by at least three years.'],
-  qb: ['Got a QB', 'No QB', 'Only one side received a quarterback in a superflex league.'],
-  te: [
-    'Got a TE (premium only)',
-    'No TE',
-    'Only one side received a tight end. These are TE premium trades, even when viewing 1QB.',
-  ],
-  rb: ['RBs', 'WRs', 'Only running backs for only wide receivers. No picks.'],
-  contender: [
-    'Top third in standings',
-    'Bottom third',
-    'Standings at the time of the deal, after at least four full weeks.',
-  ],
-  drop: [
-    'Bought after drop',
-    'Other side',
-    'Only one side got a player whose DynastyProcess price fell at least 20% in 30 days. He had to start in the top 180.',
-  ],
-  full_call: [
-    'Our full price',
-    'Market',
-    'At the trade, our discounted career forecast favored one package and the market favored the other.',
-  ],
-  disagree: [
-    'Next season only',
-    'Market',
-    'The old forecast chose by next season alone. We now follow those packages over their lifetimes.',
-  ],
-};
 const signedCash = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + val(Math.abs(x), 1);
 const range = (arr) => arr.map(signedCash).join(' to ');
-function draft() {
-  const selectYear =
-    '<div class="filters year">' +
-    [2027, 2028].map((y) => pill('yr:' + y, y, state.yr === y)).join('') +
-    '</div>';
-  const nav =
-    title('Draft') +
-    tabs([
-      ['', 'My picks'],
-      ['rookies', 'Board'],
-      ['practice', 'Practice'],
-      ['classes', 'Classes'],
-      ['values', 'Pick values'],
-    ]);
-  if (data.room) return nav + '<div id="room">' + data.room.html() + '</div>';
-  if (sub === 'values') {
-    const tiers = data.tiers
-      .filter((t) => t.n.startsWith(state.yr))
-      .sort((a, b) => a.n.match(/\d(?=\w+$)/)[0] - b.n.match(/\d(?=\w+$)/)[0] || b.k - a.k);
-    return (
-      nav +
-      head('Market by pick range', selectYear) +
-      table(
-        ['Pick', 'Lifetime', 'KTC', 'Gap'],
-        tiers.map((t) => row([t.n.slice(5), price(37 * t.t5), num(t.k), gap(t.gap)])),
-      ) +
-      hint(
-        'Tier averages use career-adjusted dollars. Five forecasts per pick include 2032 for 2028 picks. Discounted 8% a year to 2027. Gaps use KTC units. ' +
-          action('Read the gap', 'method', 'text'),
-      )
-    );
-  }
-  if (!data.matched) return nav + pendingPicks() + hint(link('league/order', 'Draft order and slot odds'));
-  const my = mine()
-    .filter((p) => p.season === state.yr)
-    .sort((a, b) => a.x.localeCompare(b.x));
-  return (
-    nav +
-    head('My draft capital', selectYear) +
-    hint(
-      link('league/order/' + (state.yr === data.season.season + 1 ? 'now' : 'next'), 'Draft order and slot odds') +
-      ' / ' + link('draft/values/' + state.yr, 'Compare tiers'),
-    ) +
-    table(
-      ['Slot', 'Original team', 'Model', 'KTC', 'Gap'],
-      my
-        .map((p) =>
-          row([
-            action(p.x + (p.fixed ? '' : '*'), 'player:' + p.id, 'text'),
-            p.frm === me ? 'Yours' : name(p.frm),
-            price(p.value),
-            fmt(p.k),
-            gap(p.gap),
-          ]),
-        )
-        .concat([row([my.length + ' picks', 'Total', usd(add(my, (p) => p.value)), '', ''])]),
-      'picks',
-    ) +
-    hint(
-      '* Projected. Tap a slot for odds and practice. Lifetime prices use five career-adjusted seasons, discounted to 2027. KTC quotes its tier. The gap compares that quote with the usual KTC price for the individual value. ' +
-      action('Read the gap', 'method', 'text'),
-    ) +
-    (state.yr === 2027 && my.length ? shortlist(my) : hint(link('draft/rookies/current', 'See the 2027 rookie board')))
-  );
-}
-
-// Show a draft-room scenario, without treating consensus as availability odds.
-function shortlist(my) {
-  const target = my.find((p) => p.id === state.mockPick) || my[0];
-  const slot = (target.rd - 1) * data.teams.length + Number(target.x.split('.')[1]);
-  const unranked = data.rook.filter(p => p.cons == null).sort((a,b) => b.value - a.value)[0];
-  const available = data.rook
-    .filter((p) => p.cons >= slot)
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 3);
-  return (
-    head(
-      'At my pick',
-      select(
-        'projected',
-        'Pick for rookie preview',
-        my.map((p) => [p.id, p.x + (p.fixed ? '' : '*')]),
-        target.id,
-      ) + link('draft/rookies/current', 'All rankings'),
-    ) +
-    hint(link('draft/practice/' + slot, 'Practice at ' + target.x + ' and change who’s taken')) +
-    hint(
-      'Best among ranked players if earlier picks follow ' +
-        shortDate(data.consensus) +
-        ' consensus. Ranks are consensus, not availability odds.',
-    ) +
-    table(
-      ['Rank', 'Player', 'Trade PAR', 'Model'],
-      available.map((p) =>
-        row([
-          p.cons,
-          action(pos(p.p) + esc(p.n), 'rookie:' + data.rook.indexOf(p), 'text'),
-          val(p.par, 1),
-          price(p.value),
-        ]),
-      ),
-      'preview',
-    ) + (unranked && unranked.value > (available[2]?.value || 0)
-      ? hint('No mock rank. Check if ' + action(esc(unranked.n), 'rookie:' + data.rook.indexOf(unranked), 'text') +
-          ' (' + price(unranked.value) + ') is still available.') : '')
-  );
-}
-
 function rookieSheet(p) {
   openSheet(
     pos(p.p) + esc(p.n),
@@ -976,7 +843,7 @@ function render(top = false) {
   }[page];
   body.innerHTML =
     sourceNote() +
-    { desk, players, trades: trade, draft, league, insights }[page]() +
+    { desk, players, trades: trade, draft: data.picksUI?.draft, league, insights }[page]() +
     (more ? hint(fullLink(...more)) : '');
   const change = $('#odds-change');
   if (change) requestAnimationFrame(() => requestAnimationFrame(() => {

@@ -146,7 +146,7 @@ function summary(base, edit) {
         const fresh = working && !base[side].includes(a);
         const value = a.value == null ? null : a.value * (side === 'left' ? -1 : 1);
 
-        return `<div>${playerLink(a)}${a.p === 'PICK' ? '<small>From ' + name(a.frm) + '</small>' : ''}
+        return `<div>${playerLink(a)}${modelCheck(a)}${a.p === 'PICK' ? '<small>From ' + name(a.frm) + '</small>' : ''}
  <small>${fresh ? 'Added ' + signed(value) : price(a.value)}</small>
  ${working ? `<button class="text" data-do="remove:${a.id}" aria-label="Remove ${label(a)}">Remove</button>` : ''}</div>`;
       })

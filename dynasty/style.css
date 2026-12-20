@@ -1533,3 +1533,9 @@ tbody tr:has(button) {
 .summary-deals td, .summary-deals th { padding-inline: 4px; font-size: 13px; }
 .summary-deals th:first-child { padding-left: var(--s); }
 .summary-deals :is(td,th):last-child { padding-right: var(--s); }
+
+.review summary {
+  cursor: pointer;
+  padding-block: 12px;
+  font-weight: 500;
+}

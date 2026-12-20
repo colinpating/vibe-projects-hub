@@ -7,7 +7,31 @@
  "basis": "model_end",
  "types": {
   "full_call": {
-   "grade": "Provisional",
+   "grade": "Low",
+   "audit": {
+    "grade": "Low",
+    "verdict": "unresolved",
+    "n": 2,
+    "screen": false,
+    "mechanism": false,
+    "sign": 1,
+    "ours": 146.78,
+    "theirs": 17.63,
+    "gap": 129.14,
+    "cleanN": 0,
+    "band": 12.45,
+    "sensitive": true,
+    "why": "A ranking gap alone says nothing about what a manager missed.",
+    "years": [
+     2020,
+     2021
+    ],
+    "price": 116.63,
+    "model": 239.08,
+    "earned": 90.28,
+    "edge": -33.41,
+    "heldDrivers": 0
+   },
    "n": 182,
    "excluded": 5,
    "histories": 19,
@@ -48,7 +72,30 @@
    ]
   },
   "consolidation": {
-   "grade": "Provisional",
+   "grade": "Low",
+   "audit": {
+    "grade": "Low",
+    "verdict": "unresolved",
+    "n": 1,
+    "screen": false,
+    "mechanism": true,
+    "sign": -1,
+    "ours": -85.9,
+    "theirs": -11.94,
+    "gap": -73.97,
+    "cleanN": 0,
+    "band": 2.9,
+    "sensitive": false,
+    "why": "Managers like a star in one slot. The open roster spot can be valuable too.",
+    "years": [
+     2021
+    ],
+    "price": 40.08,
+    "model": 184.94,
+    "earned": 34.14,
+    "edge": 34.14,
+    "heldDrivers": 0
+   },
    "n": 142,
    "excluded": 1,
    "histories": 21,
@@ -90,6 +137,20 @@
   },
   "picks": {
    "grade": "Provisional",
+   "audit": {
+    "grade": "Provisional",
+    "verdict": "unresolved",
+    "n": 0,
+    "screen": false,
+    "mechanism": false,
+    "sign": 1,
+    "why": "A pick can be traded again. Its value depends on timing and draft class.",
+    "short": [
+     13,
+     26.11,
+     10.5
+    ]
+   },
    "n": 105,
    "excluded": 4,
    "histories": 18,
@@ -130,7 +191,30 @@
    ]
   },
   "younger": {
-   "grade": "Provisional",
+   "grade": "Low",
+   "audit": {
+    "grade": "Low",
+    "verdict": "likely model deficiency",
+    "n": 2,
+    "screen": false,
+    "mechanism": true,
+    "sign": -1,
+    "ours": 189.23,
+    "theirs": 3.63,
+    "gap": 185.6,
+    "cleanN": 0,
+    "band": 11.18,
+    "sensitive": false,
+    "why": "A long runway attracts buyers. A young player still needs a starting role.",
+    "years": [
+     2020
+    ],
+    "price": 110.55,
+    "model": 226.23,
+    "earned": 99.82,
+    "edge": -6.04,
+    "heldDrivers": 0
+   },
    "n": 35,
    "excluded": 0,
    "histories": 15,
@@ -172,6 +256,15 @@
   },
   "te": {
    "grade": "Provisional",
+   "audit": {
+    "grade": "Provisional",
+    "verdict": "unresolved",
+    "n": 0,
+    "screen": false,
+    "mechanism": false,
+    "sign": -1,
+    "why": "League premiums vary. Target volume matters more than the TE label."
+   },
    "n": 15,
    "excluded": 1,
    "histories": 4,
@@ -213,6 +306,15 @@
   },
   "rb": {
    "grade": "Provisional",
+   "audit": {
+    "grade": "Provisional",
+    "verdict": "unresolved",
+    "n": 0,
+    "screen": false,
+    "mechanism": true,
+    "sign": 1,
+    "why": "Managers may prefer a longer WR career even when the back owns valuable touches."
+   },
    "n": 9,
    "excluded": 0,
    "histories": 6,
@@ -253,7 +355,30 @@
    ]
   },
   "contender": {
-   "grade": "Provisional",
+   "grade": "Low",
+   "audit": {
+    "grade": "Low",
+    "verdict": "unresolved",
+    "n": 1,
+    "screen": false,
+    "mechanism": false,
+    "sign": 1,
+    "ours": -205.49,
+    "theirs": -418.9,
+    "gap": 213.41,
+    "cleanN": 0,
+    "band": 21.83,
+    "sensitive": false,
+    "why": "Teams at opposite ends of the standings can rationally buy different seasons.",
+    "years": [
+     2021
+    ],
+    "price": 15.35,
+    "model": 3.9,
+    "earned": 0.0,
+    "edge": 13.02,
+    "heldDrivers": 0
+   },
    "n": 36,
    "excluded": 2,
    "histories": 12,
@@ -295,6 +420,20 @@
   },
   "drop": {
    "grade": "Provisional",
+   "audit": {
+    "grade": "Provisional",
+    "verdict": "unresolved",
+    "n": 0,
+    "screen": false,
+    "mechanism": false,
+    "sign": -1,
+    "why": "One bad month can scare buyers, though the depth chart can change for good.",
+    "short": [
+     14,
+     583.29,
+     393.13
+    ]
+   },
    "n": 95,
    "excluded": 4,
    "histories": 18,
@@ -335,7 +474,31 @@
    ]
   },
   "disagree": {
-   "grade": "Provisional",
+   "grade": "Low",
+   "audit": {
+    "grade": "Low",
+    "verdict": "unresolved",
+    "n": 2,
+    "screen": false,
+    "mechanism": false,
+    "sign": -1,
+    "ours": 146.78,
+    "theirs": 17.63,
+    "gap": 129.14,
+    "cleanN": 0,
+    "band": 12.45,
+    "sensitive": true,
+    "why": "A ranking gap alone says nothing about what a manager missed.",
+    "years": [
+     2020,
+     2021
+    ],
+    "price": 116.63,
+    "model": 239.08,
+    "earned": 90.28,
+    "edge": -33.41,
+    "heldDrivers": 0
+   },
    "n": 139,
    "excluded": 2,
    "histories": 21,

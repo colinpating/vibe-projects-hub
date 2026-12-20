@@ -1,5 +1,17 @@
 # Projects hub handoff
 
+## December 20 · #37 follow-up
+
+Land MaxPF #48 first. This includes the QB and medical follow-up in the reviewed research pair and the four-start check even in weeks without a job forecast. Every rostered player gets screened, including players outside the top gaps. Verify the standalone holds against the Desk and run tools/test_review_fixes.cjs for an empty finder and the scoring and confidence controls. No price or schedule change.
+
+## December 20 · model versus market evidence
+
+The Insights, Positions and Trades panels use the six paired MaxPF research exports. [Method and reproduction](https://github.com/colinpating/MaxPF/blob/master/fit/market/v2/CONFIDENCE.md). Keep all three study copy gates in sync. Review research after January scoring, outside weekly prices. The historical review list and individual holds have different purposes.
+
+## December 20 · review a price gap before recommending a trade
+
+Stage with the matching MaxPF model-flags release. Use its tools/copy_redux.py for both flag files and matching price and suggestion data. The public flags contain player IDs. The first view receives the same warnings in the small insights file. A mismatched review pauses recommendations. Compare flagged players manually and keep them out of suggested offers and roster examples. Run tools/check_desk.py and tools/test_flags.cjs on loopback after a copy. The second review distinguishes hard holds from evidence on the player sheet. Position-wide patterns never withhold by themselves. Keep the basis file and its audit digest paired. Show Colin the provisional QB and TE changes before publishing. Recheck both in January.
+
 ## December 20 team values and player history
 
 Hub only, after the lifetime Desk. League → Teams values owned rights and bench players in full. Fit still calls the lineup engine. Multiply its discounted units by $37 once, before rounding. In individual season charts the discount is optional and only applies to forecasts.

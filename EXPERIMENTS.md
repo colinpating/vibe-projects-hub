@@ -1,5 +1,9 @@
 # Hub validation log
 
+December 20 · [Price-error review](https://github.com/colinpating/MaxPF/blob/master/fit/market/v2/CONFIDENCE-RESULTS.md). Compare earned money to both opening prices before calling a gap a market mistake. Grades and the model-review list carry no remaining-value component. Existing lifetime amounts and statistical ranges stay visible.
+
+December 20 · [Second MaxPF review](https://github.com/colinpating/MaxPF/blob/master/fit/young_qb/SECOND.md). Withhold only specific forecast risks. Verified 34/39 and 27/35 otherwise eligible offer comparisons remain on the dated snapshots. A large gap or a cleared check alone cannot tell a manager both lineups gain.
+
 December 19 · [Research update](README.md#desk-research-leads) from MaxPF `481903f`. No grade changed after removing research trading costs. The 1QB disagreement result clears Holm but misses the player range. Young WR resale in 1QB is an additional exploratory lead only.
 
 ## December 19 · [Desk research leads](README.md#desk-research-leads)

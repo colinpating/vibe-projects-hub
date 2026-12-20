@@ -2,6 +2,7 @@
 import argparse
 import sys
 import gzip
+import hashlib
 import json
 import math
 import re
@@ -377,13 +378,43 @@ for key, lid in IDS.items():
         if p["p"]!="PICK":
             assert len(item["history"])==len(prices["history"])
     cards = chunk("ktc-redux/insights", key, 12000)
+    audit = chunk("ktc-redux/flags", key, 64000)
+    assert all(audit[k] == cards[k] for k in ("run", "market", "built", "week"))
+    review = hashlib.sha256((ROOT / f"ktc-redux/flags-{key}.json").read_bytes()).hexdigest()
+    assert prices["review"] == review
+    flags = audit["flags"]
+    assert len(flags) == len({f["asset"] for f in flags}) == len({f["id"] for f in flags})
+    identities = {(r["owner"], r["pos"], r["name"]): "n" + str(r["pid"]) for r in lg["rosters"]}
+    screened = audit["passed"] + [[f["asset"], f["id"]] for f in flags]
+    assert sorted(screened) == [[i, identities[p["o"], p["p"], p["n"]]]
+                                for i, p in enumerate(prices["assets"]) if p["p"] != "PICK"]
+    for side,sign in (("above",1),("below",-1)):
+        ordered = sorted((i for i,p in enumerate(prices["assets"]) if p["p"] != "PICK" and p.get("k")
+                          and (p.get("gap") or 0)*sign>0), key=lambda i: -sign*prices["assets"][i]["gap"])
+        assert [(f["rank"],f["asset"]) for f in flags if f["side"] == side and f["rank"]] == list(enumerate(ordered[:25],1))
+    for f in flags:
+        player = prices["assets"][f["asset"]]
+        r, = [r for r in lg["rosters"] if (r["name"],r["owner"],r["pos"]) == (player["n"],player["o"],player["p"])]
+        assert f["id"]=="n"+str(r["pid"]) and (f["name"],f["pos"],f["gap"])==(player["n"],player["p"],player.get("gap"))
+        assert f["type"] in ("suspected_model_flaw","missing_information","plausible_market_disagreement")
+        assert f["reason"].strip() and f["tags"]
+    blocked = {f["asset"]:f["reason"] for f in flags if f["type"]!="plausible_market_disagreement"}
+    assert cards["checks"] == {str(i):v for i,v in blocked.items()}
+    holds = json.loads((ROOT / "ktc-redux/index.html").read_text().split("const HOLDS = ")[1].split(";")[0])
+    assert holds[key] == sorted(blocked)
+    assert cards["cleared"] == [f["asset"] for f in flags if f["asset"] not in blocked]
+    assert cards["provisional"] == [f["asset"] for f in flags if audit["jobs"].get(f["id"],{}).get("provisional")]
     needs = chunk("ktc-redux/needs", key, 30000)
     trades = chunk("ktc-redux/trades", key, 120000)
     for part in (cards, needs, trades):
+        assert part["review"] == review
         assert part["run"] == season["run"] and part["market"] == redux["ktc_asof"]
         assert part["built"] == redux["built"] and part["rosters"] == redux["asof"]
         assert part["discount"] == .08 and part["years"] == model["years"][:len(part["years"])] and 0 <= part["haircut"] < .1
     basis = chunk("ktc-redux/basis", key, 65000)
+    assert basis["review"] == review
+    notes = {f["id"]:f["reason"] for f in flags if f["asset"] not in blocked}
+    assert {i:x["context"] for i,x in basis["rows"].items() if "context" in x} == notes
     assert basis["run"] == prices["run"] and basis["scored"] == lg["last_scored"]
     assert basis["deadline"] == lg["trade_deadline"] and basis["season"] == lg["season"]
     assert all(basis[k] == needs[k] for k in ("levels", "years", "week", "market", "built"))
@@ -427,6 +458,7 @@ for key, lid in IDS.items():
         for side, who in enumerate(("send", "receive")):
             owner = lg["me"] if not side else names.index(swap["partner"])
             player, = [x for x in model["players"] if x["n"] == swap[who] and x["o"] == owner]
+            assert model["players"].index(player) not in blocked
             assert swap["raw"][side] == player["k"] and swap["gaps"][side] == player["gap"]
     for horizon in {1, 3, len(cards["years"])}:
         sub = needs["needs"][str(horizon)]
@@ -445,6 +477,16 @@ for key, lid in IDS.items():
     assert research["positions"]["date"] == chart["asOf"]
     assert research["positions"]["gaps"] == chart["today"][f"ktc-{chart['players']}"]["live"]["perTeam"]
     history_types = read(f"dynasty/trades-{key}.json")["types"]
+    reviews = {}
+    for family in [research["audit"],chart["audit"],{k:r["audit"] for k,r in history_types.items()}]:
+        for group, a in family.items():
+            passed = sum([a["verdict"]=="likely market inefficiency",a["screen"],a["mechanism"]])
+            assert a["grade"] == (["Low","Low","Medium","High"][passed] if a["n"] else "Provisional")
+            if a["verdict"]=="likely model deficiency":
+                reviews[group]=[a["ours"],a["theirs"],a["n"]]
+    assert research["review"]==reviews
+    assert set(research["reviewNotes"]) == set(reviews)
+    assert all(isinstance(note, str) and note.strip() for note in research["reviewNotes"].values())
     assert len(research["close"]) == 4 and len(research["deals"]) == 3
     for deal in research["deals"]:
         source = history_types[deal["type"]]
@@ -452,6 +494,7 @@ for key, lid in IDS.items():
     assert set(prices["comparisons"]) == {lead["id"] for lead in research["leads"]}
     for code, matches in prices["comparisons"].items():
         for match in matches:
+            assert match["asset"] not in blocked
             asset = prices["assets"][match["asset"]]
             assert asset["o"] == lg["me"]
             if code == "depth":
@@ -462,6 +505,7 @@ for key, lid in IDS.items():
                 assert asset["rd"] == 1 and asset["season"] == lg["season"] + 1
             comp = match["comparison"]
             if comp:
+                assert not set(comp["peers"]).intersection(blocked)
                 peers = [prices["assets"][i] for i in comp["peers"]]
                 assert match["eligible"] and peers and len(set(comp["peers"])) == len(peers)
                 for peer in peers:
@@ -475,7 +519,7 @@ for key, lid in IDS.items():
     assert len({r["id"] for r in research["leads"]}) == len(research["leads"])
     for lead in research["leads"]:
         assert all(lead[k] for k in ("title", "why", "now", "later", "context", "caution"))
-        assert lead["grade"] == "Provisional" and lead["real"] * lead["net"] > 0
+        assert lead["grade"] == research["audit"][lead["id"]]["grade"] and lead["real"] * lead["net"] > 0
         assert 0 <= lead["positive"] <= lead["years"] <= lead["n"]
         assert len(lead["season"]) == len(lead["player"]) == 2
         assert lead["end"] == 2025 and lead["years"] == 2026 - lead["start"]

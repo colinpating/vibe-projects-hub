@@ -1,3 +1,4 @@
+import { assessment, rule } from './assessment.mjs';
 import { mountCurve } from './curves.mjs';
 
 // Aggregate snapshots only. One scoring scenario for the whole line and its lifetime settlement.
@@ -34,14 +35,14 @@ export function mount(root, doc, curves) {
     all = doc.months,
     last = all.at(-1);
   const rows = all.slice(all.findIndex((x) => x.ktc));
-  const rule = sf
+  const scoringControl = sf
     ? `<select id="scoring" aria-label="TE scoring for every month">
  <option value="live">Desk · TE 1.00 all years</option><option value="current">What if TE 1.25</option></select>`
     : '<span>1QB · TE 0.50</span>';
   root.innerHTML = `
  <div class="section"><a href="#insights">‹ All insights</a><a href="#players">Players</a></div>
  <figure id="curves"></figure>
- <div class="section"><h2>Position history</h2>${rule}</div>
+ <div class="section"><h2>Position history</h2>${scoringControl}</div>
  <p class="hint">Through ${shortDate(doc.asOf)}. This study uses one draft class of ${doc.slots} generic picks. Gaps compare lifetime model value with KTC’s share per team.</p>
  <table aria-label="Position shares and model minus KTC dollars per team">
  <thead><tr><th scope="col">Pos</th><th scope="col">KTC</th><th scope="col">Model</th><th scope="col">Gap/team</th><th scope="col">95% range</th></tr></thead>
@@ -49,6 +50,7 @@ export function mount(root, doc, curves) {
  <p class="hint" id="quotecheck"></p>
  <p class="take" id="split"></p>
  <p class="hint">Positive means the model assigns more discounted winnings than KTC’s share of the same budget. Ranges vary the player mix. They don’t predict trade profits. In the history charts, dashes show estimated KTC prices.</p>
+ <div id="checks"></div>
  ${figure('shares', 'Share of value', '<span>Shaded = all estimated</span>', roles, 'WR')}
  ${figure('relative', 'Price relative to WR12', '<span>1× = same price</span>', ranks, 'WR24')}
  <details><summary>How to read the numbers</summary>
@@ -71,6 +73,13 @@ export function mount(root, doc, curves) {
         return `<tr><th scope="row"><span class="badge ${p}">${role(p)}</span></th><td>${pct(last.ktc.share[p])}</td><td>${pct(g.share[p])}</td><td class="${v > 0 ? 'up' : 'down'}"><strong>${money(v)}</strong></td><td>${g.composition95[p].map(money).join(' to ')}</td></tr>`;
       })
       .join('');
+    $('#checks').innerHTML = scoring === 'live'
+      ? '<details class="review"><summary>Who priced each position better?</summary>' +
+        hint('The checks use DynastyProcess prices in older August comparisons and April firsts and seconds for picks. They test the direction of the gap, not today’s exact KTC price. We grade against five to seven full seasons of prizes, with no closing estimate.') +
+        hint(rule) +
+        roles.map(p => '<details class="review"><summary>' + role(p) + ' · ' + esc(doc.audit[p].grade) + ' · ' +
+          esc(doc.audit[p].verdict) + '</summary>' + assessment(doc.audit[p]) + '</details>').join('') + '</details>'
+      : hint('We checked pricing errors only under the Desk’s 1.00 rule.');
     const actual = doc.published[scoring].perTeam;
     $('#quotecheck').textContent =
       'Published Week 14 prices with 2027 picks' +
