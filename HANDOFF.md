@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 20 · player sheet parity
+
+Local work from 9e6e74c. Keep the three full tools live through final approval. Read [refresh ownership](README.md#refresh-ownership) for the new paths to stage. Land the prospect and MaxPF producers before this consumer. The sheet has comparison navigation and a single-slot scenario. Full draft-room practice and the other parity phases remain separate. Test the player flows with [journeys](tools/test_profiles.cjs), [source comparisons](tools/test_profile_reference.cjs) and [edge cases](tools/test_profile_edges.cjs).
+
 ## December 20 release corrections
 
 The December 18 roster and consensus run was replayed on December 20 with career payout prices for Colin’s selections. The matching source changes are MaxPF #41 and prospect #22. Land both before hub #27. The public snapshot reports remaining cash prizes separately from draft gains and the later production a return must cover. Five years of pick value includes 2032 for a 2028 pick. Lineup projections end in 2031.

@@ -47,13 +47,14 @@ async function load(k, section, view) {
     return { ...roster, research, ui };
   }
   if (section === 'trades' && view === 'history') return { study: await tab('dynasty', 'trades'), ui: await import('./history.mjs') };
-  const [v, c, s, board, deals, latest] = await Promise.all([
+  const [v, c, s, board, deals, latest, basis] = await Promise.all([
     market('values'),
     market('insights'),
     tab('maxpf/data', 'desk').catch(() => null),
     section === 'draft' ? tab('nfl-prospect-model', 'board') : null,
     view === 'finder' ? market('trades') : null,
     section === 'league' ? read('../maxpf/data/latest.json') : null,
+    section === 'trades' ? market('basis').catch(() => null) : null,
   ]);
   if (
     v.league !== k ||
@@ -65,6 +66,7 @@ async function load(k, section, view) {
     throw Error('Different releases');
   const model = {
     ...v,
+    deadline: basis?.league === k && basis.run === v.run ? basis.deadline && basis.scored >= basis.deadline && basis.deadline : null,
     market: c.market,
     built: c.built,
     rosters: c.rosters,
@@ -117,6 +119,7 @@ async function load(k, section, view) {
 function sourceNote() {
   if (data.study || data.research || data.priceStudy) return '';
   const labels = [];
+  if (Date.now() - Date.parse(data.built) > 8 * 86400000) labels.push('Prices are over a week old. Check recent moves.');
   if (data.market !== data.built) labels.push('KTC ' + shortDate(data.market));
   if (data.rosters !== data.built) labels.push('Rosters ' + shortDate(data.rosters));
   if (!data.matched)
@@ -170,7 +173,7 @@ const fmt = (x) => (x == null ? '—' : num(x)),
   link = (hash, t) => '<a href="#' + hash + '">' + t + '</a>',
   head = (h, aside = '') => '<div class="section"><h2>' + h + '</h2>' + aside + '</div>',
   hint = (t) => '<p class="hint">' + t + '</p>',
-  title = (t, d = date) => '<div class="title"><h1>' + t + '</h1><time>' + d + '</time></div>',
+  title = (t, d = date) => '<div class="title"><h1>' + t + '</h1><button class="text" data-do="dates" aria-label="Data dates"><span>Data&nbsp;</span><time>' + d + '</time></button></div>',
   row = (a) =>
     '<tr>' + a.map((v, i) => (i ? '<td>' + v + '</td>' : '<th scope="row">' + v + '</th>')).join('') + '</tr>',
   table = (h, rows, cls = '') =>
@@ -190,6 +193,7 @@ function median(a) {
   return (a[5] + a[6]) / 2;
 }
 function init(k, model) {
+  if (key && selected && key !== k && data.assets) sessions.set(key + data.run, {state, selected, partner});
   data = model;
   if (!state || key !== k) {
     state = null;
@@ -247,6 +251,7 @@ function init(k, model) {
     tradePos: 'All',
   };
   example();
+  if (sessions.has(k + data.run)) ({state, selected, partner} = sessions.get(k + data.run));
 }
 function example() {
   const names =
@@ -312,6 +317,7 @@ function filters(field) {
   );
 }
 function openSheet(h, s) {
+  sheet.classList.remove('playerResearch');
   sheet.innerHTML =
     '<div class="sheetTitle"><h2 id="sheet-title">' + h + '</h2>' + action('Close', 'close') + '</div>' + s;
   if (!sheet.open) sheet.showModal();
@@ -600,7 +606,7 @@ function players() {
     .sort((a, b) => (b[0] === me) - (a[0] === me));
   const nfl = [...new Set(ranked.map((p) => p.nfl))].sort().map((t) => [t, t]);
   return (
-    title('Player values') +
+    title('Player values') + directoryLinks() +
     '<div class="tools">' +
     search('find', 'Search ' + ranked.length + ' players', state.q) +
     filters('pos') +
@@ -710,7 +716,7 @@ function compare(
 }
 function trade() {
   return (
-    title('Trades') +
+    title('Trades') + (data.assets ? '<div id="deadline">' + (data.deadline ? hint('Week ' + data.deadline + ' trade deadline reached. Examples only until trading reopens.') : data.deadline == null ? hint('Verify the trade window before making offers.') : '') + '</div>' : '') +
     tabs([
       ['', 'Calculator'],
       ['finder', 'Trade finder'],
@@ -732,18 +738,15 @@ function calc() {
       list
         .map(
           (p) =>
-            '<button class="piece" aria-label="Remove ' +
-            esc(p.n) +
-            '" data-do="remove:' +
-            p.id +
-            '"><span>' +
+            '<div class="offerPart"><button class="piece" data-do="player:' + p.id + '"><span>' +
             pos(p.p) +
             label(p) +
             '</span><span><small>' +
             (p.p === 'PICK' ? name(p.frm) : esc(blurb(p))) +
             '</small><b>' +
             price(p.value) +
-            '</b></span></button>',
+            '</b></span></button>' +
+            action('Remove', 'remove:' + p.id, 'remove') + '</div>',
         )
         .join('') +
       (list.length ? '' : hint('Add a player or pick.')) +
@@ -942,7 +945,7 @@ function draft() {
     [2027, 2028].map((y) => pill('yr:' + y, y, state.yr === y)).join('') +
     '</div>';
   const nav =
-    title('Draft') +
+    title('Draft') + (sub === 'rookies' ? directoryLinks() : '') +
     tabs([
       ['', 'My picks'],
       ['rookies', 'Rookie rankings'],
@@ -1209,11 +1212,28 @@ function render(top = false) {
     body.focus({ preventScroll: true });
   }
 }
+const sessions = new Map();
+const directoryLinks = () => '<div class="section">' + action('All prospects', 'directory', 'text') +
+  action('Young backs', 'young', 'text') + action('Price guide', 'guide', 'text') + '</div>';
+const profiles = () => import('./profiles.mjs');
 let ticket = 0;
+function inspect(p, kind) {
+  const trigger = document.activeElement?.dataset.do;
+  if (p) (kind === 'rookie' ? rookieSheet : playerSheet)(p);
+  else openSheet('Research', hint('Loading…'));
+  const stamp = ++ticket;
+  profiles().then(ui => ui.open(stamp, p, kind, trigger)).catch(() => {
+    if (stamp === ticket && sheet.open) sheet.insertAdjacentHTML('beforeend', hint('Research unavailable. Try reloading.'));
+  });
+}
 async function route() {
   if (sheet.open) sheet.close();
   const url = new URL(location.href);
   let [k, v] = url.hash.slice(1).split('/');
+  if (/^#((qb-|rb-|te-)?model-notes|method-notes|model-all)$/.test(url.hash)) {
+    location.replace(office.link('prospects').split('#')[0] + url.hash);
+    return;
+  }
   const legacy = url.hash.match(/^#\/(sf|1qb)\/(\w+)/);
   if (legacy) {
     office.sync(legacy[1], true);
@@ -1249,7 +1269,12 @@ async function route() {
                 year: 'numeric',
               })
             : shortDate(model.built));
-    render(true);
+    const view = url.hash.split('/profile/')[1];
+    if (view || history.state?.desk) {
+      const ui = await profiles();
+      if (version !== ticket) return;
+      ui.restore(version, view);
+    } else render(true);
   } catch (e) {
     if (version !== ticket) return;
     sources.clear();
@@ -1280,7 +1305,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const el = e.target;
-  if (el.id === 'league') return;
+  if (el.id === 'league' || sheet.contains(el)) return;
   if (el.id === 'jump') {
     state[page] = Number(el.value);
     return render(true);
@@ -1335,7 +1360,12 @@ document.addEventListener('click', (e) => {
     case 'needs':
       return needs();
     case 'player':
-      return playerSheet(assets[id]);
+      return assets[id].p === 'PICK' ? playerSheet(assets[id]) : inspect(assets[id]);
+    case 'young':
+    case 'directory':
+    case 'guide':
+    case 'dates':
+      return inspect(null, k);
     case 'method':
       return method();
     case 'start':
@@ -1392,7 +1422,7 @@ document.addEventListener('click', (e) => {
       state.yr = id;
       break;
     case 'rookie':
-      return rookieSheet(data.rook[id]);
+      return inspect(data.rook[id], 'rookie');
     case 'pars':
       return openSheet(
         'Rookie rankings',
@@ -1421,7 +1451,18 @@ document.addEventListener('click', (e) => {
 let routed;
 function navigate() {
   if (location.href === routed) return;
+  // Back to the still-mounted list. Avoid replacing inputs as the next search starts.
+  const returning = routed?.includes('/profile/') && routed.split('/profile/')[0] === location.href &&
+    history.state?.desk?.league === key && office.league === key && history.state.desk.run === data.run && history.state.desk.built === data.built;
   routed = location.href;
+  if (returning) {
+    ++ticket;
+    sheet.close();
+    const s = history.state.desk;
+    [...body.querySelectorAll('[data-do]')].find(b => b.dataset.do === s.focus)?.focus({preventScroll:true});
+    scrollTo(0,s.scroll);
+    return;
+  }
   route();
 }
 window.addEventListener('popstate', navigate);

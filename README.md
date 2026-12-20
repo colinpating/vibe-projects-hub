@@ -93,8 +93,8 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 | Paths | Producer |
 | --- | --- |
 | `maxpf/data/{desk-sf,desk-1qb,latest,history}.json` | The existing Tuesday Action runs MaxPF's publisher. Keep the two-league allowlist in `maxpf/desk.json` alongside the unchanged config. |
-| `ktc-redux/{index.html,lineup.js}` and `{values,insights,needs,trades}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
-| `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json}` | Wednesday prospect public builder. Commit all three together after the scoped check. |
+| `ktc-redux/{index.html,lineup.js}` and `{values,basis,insights,needs,trades}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
+| `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json,profiles/}` | Wednesday prospect public builder. Commit the full set together after the scoped check. |
 | `dynasty/positional-*.json` | Reviewed aggregate studies from MaxPF. Copy and verify as described below. |
 | `dynasty/trades-*.json`, `dynasty/research-*.json` | Separate reviewed studies. Keep their own dates. |
 
@@ -107,11 +107,34 @@ python3 -I tools/copy_redux.py "$HUB"
 (
   cd "$HUB"
   python3 -I tools/check_desk.py
-  git add -- ktc-redux/index.html ktc-redux/lineup.js ktc-redux/{insights,needs,trades,values}-{sf,1qb}.json maxpf/data/latest.json
+  git add -- ktc-redux/index.html ktc-redux/lineup.js ktc-redux/{insights,needs,trades,values,basis}-{sf,1qb}.json maxpf/data/latest.json
 )
 ```
 
 The full check compares the embedded prices, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for browser checks. Also run `node tools/test_review.cjs` for history, full-tool links, archived deals, mobile tables and navigation hit tests. Set `DESK_THEME=light` for the second pass of `node tools/test_desk.cjs`. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
+
+### Player research
+
+Start from a player, an offer or the 2027 board. All prospects also searches older classes. The phone sheet opens one player at a time, with more space for the age plot and season table on desktop. Use the season selector or arrow keys for exact values. A comparison opens a new history entry. Changing views replaces that entry. For example, `dynasty/?league=sf#trades/profile/d2025-6/college` opens Ashton Jeanty's production. The URL carries no offer. Browser history carries the offer, selection and scroll locally. Restore requires the same league, build, run and current ownership.
+
+The on-demand index keys drafted players by class and overall pick. Board players use projected class, position and a normalized name independent of school and rank. Roster identities use public player IDs. Where a pick is unknown, only an unambiguous position, entry year and normalized name can link a record. Separate NFL-only sheets cover unmatched players. Each pick key includes league, year, round and original roster. The owner is checked independently. Review any class or name changes before rollover. The index revision must match the class and chart files. Dates differ between the prospect and roster runs and are shown independently.
+
+Prices come straight from the existing annual values, approved board estimates and current blends. Quotes are KTC points. Earlier quotes stay dated. No earlier model price is inferred. Historical projections, contribution scores and hit rates remain separate from payout points and do not reprice an asset.
+
+After a prospect build, use these commands from the hub.
+
+```sh
+python3 -I tools/check_desk.py --prospects-only
+git add -- nfl-prospect-model/index.html nfl-prospect-model/board-sf.json nfl-prospect-model/board-1qb.json nfl-prospect-model/profiles/
+```
+
+For browser checks set DESK_URL to the local Pages base including its trailing slash. AXE_PATH and PROFILE_SHOTS are optional. Both themes run by default. To split longer runs set DESK_THEME to dark or light.
+
+```sh
+node tools/test_profile_reference.cjs
+node tools/test_profiles.cjs
+node tools/test_profile_edges.cjs
+```
 
 ### Trades that happened
 

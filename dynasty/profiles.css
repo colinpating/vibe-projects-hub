@@ -1,0 +1,195 @@
+dialog.playerResearch {
+  font-variant-numeric: tabular-nums;
+  width: min(100%, 570px);
+  max-height: 94dvh;
+}
+.playerResearch :is(.panes, .switcher, .fold, .metrics, .readout) {
+  font-size: 14px;
+  margin: 0;
+  padding: 9px var(--s);
+  border-bottom: 1px solid var(--line);
+}
+.panes,
+.switcher,
+.metrics div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.playerResearch .panes {
+  gap: 0;
+  padding-block: 0;
+  font-weight: 600;
+  font-size: clamp(12px, 3.4vw, 15px);
+}
+.playerResearch .panes a {
+  color: var(--sub);
+  padding: 11px 0;
+  border-bottom: 3px solid transparent;
+}
+.playerResearch .panes a[aria-current] {
+  color: var(--brand);
+  border-color: currentColor;
+}
+.playerResearch a,
+.playerResearch [data-profile-action] {
+  color: var(--brand);
+}
+.playerResearch [data-profile-action] {
+  min-height: 36px;
+  padding: 5px 10px;
+  font-weight: 600;
+}
+.playerResearch [data-profile-action='more'],
+.trial [data-profile-action] {
+  margin-left: var(--s);
+}
+.playerResearch .fold {
+  line-height: 1.5;
+}
+.playerResearch .fold summary {
+  padding: 4px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.playerResearch .fold label,
+.playerResearch .switcher label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-block: 3px;
+}
+.playerResearch .fold fieldset {
+  margin: 10px 0 0;
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.playerResearch .metrics div {
+  padding: 5px 0;
+}
+.playerResearch dd {
+  margin: 0;
+  font-weight: 600;
+}
+.playerResearch dt {
+  color: var(--sub);
+}
+.playerResearch select,
+.trial select {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+}
+.trial select {
+  max-width: 60%;
+}
+.playerResearch #prospect {
+  width: 100%;
+  min-height: 40px;
+}
+.playerResearch table {
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+.playerResearch :is(td, th) {
+  padding: 9px 4px;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+.playerResearch tr > :first-child {
+  padding-left: var(--s);
+}
+.playerResearch tr > :last-child {
+  padding-right: var(--s);
+}
+.playerResearch .matches th {
+  max-width: 48%;
+  overflow-wrap: anywhere;
+}
+.playerResearch .matches a {
+  display: inline-block;
+  padding-block: 5px;
+}
+.playerResearch .pair {
+  table-layout: fixed;
+}
+.playerResearch :is(.seasonLog, .nflLog) :is(th, td) {
+  font-size: 12px;
+  padding-inline: 4px;
+}
+.playerResearch .production > div {
+  min-width: 0;
+}
+.playerResearch #agePlot {
+  margin: 0 var(--s);
+  cursor: crosshair;
+}
+#agePlot svg {
+  display: block;
+  width: 100%;
+  font: 12px var(--body);
+  fill: var(--sub);
+}
+#agePlot line {
+  stroke: var(--line);
+}
+.playerResearch .readout {
+  line-height: 1.45;
+  background: var(--sheet);
+}
+@media (min-width: 900px) {
+  dialog.playerResearch:has(.production) {
+    width: min(1100px, 96vw);
+  }
+  .production {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .production > div + div {
+    border-left: 1px solid var(--line);
+  }
+  .playerResearch :is(.seasonLog, .nflLog) :is(th, td) {
+    font-size: 14px;
+    padding: 10px 6px;
+  }
+}
+@media print {
+  dialog.playerResearch {
+    position: static;
+    overflow: visible;
+    max-height: none;
+    width: 100%;
+  }
+  body:has(.playerResearch[open]) main {
+    display: none;
+  }
+}
+.playerResearch .switcher select,
+.playerResearch .section select,
+.playerResearch .fold select {
+  width: auto;
+}
+.playerResearch .switcher select {
+  max-width: 100%;
+}
+.playerResearch .fold select {
+  flex: 1;
+}
+.playerResearch .section select {
+  max-width: 49%;
+}
+.playerResearch .switcher {
+  padding-block: 5px;
+}
+.playerResearch .switcher [data-profile-action] {
+  padding-inline: 0;
+}
+.playerResearch #filter,
+.playerResearch #classYear {
+  width: 48%;
+}
