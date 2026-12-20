@@ -81,19 +81,21 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 
 | View | Data loaded as needed |
 | --- | --- |
-| Desk | One league's MaxPF summary, Redux values and insights. The watchlist uses price gaps, no listed status and at least $37 of model value. A player to check must add at least one gross lineup point. This is a display filter. |
-| Players | The same files, including the RB cautions and up to four prior KTC quotes. Current model estimates include the years-six-and-later adjustment. |
+| Desk | One league's MaxPF summary, Redux values and insights. The watchlist uses reviewed price gaps, no listed status and at least $37 of model value. A player to check must add at least one gross lineup point. This is a display filter. |
+| Players | The same files, including unresolved price reviews, the RB cautions and up to four prior KTC quotes. Current model estimates include the years-six-and-later adjustment. |
 | Trades | Shared Redux lineup and market calculations. Finder adds the one-for-one comparisons. Completed trades load a separate research export. |
 | Draft | Owned picks and prices, editable practice through 5.12, historical and projected boards, class depth, consensus and player profiles. |
 | League | Full MaxPF snapshot on demand. History loads separately for pick, playoff and title trends. Desk and League rank all 12 lineups for each season. A team sheet compares that lineup with its sixth-best rival. MaxPF simulates odds separately. |
 | Insights | Dated research leads and [Position prices](dynasty/index.html#insights/positions) with model, KTC and realized payout shares. No current trading rule clears the confirmation threshold. |
+
+Use the weekly review in MaxPF before calling a market gap a trading opportunity. Suspected model flaws and missing information appear under “Check model” on the Desk. Manual comparisons stay available. Suggested trades and roster matches omit both flagged names and flagged alternatives. Player identity and the same review digest must match across files. Run `node tools/test_flags.cjs` on the loopback preview with DESK_URL, AXE_PATH and optionally SHOTS.
 
 ### Refresh ownership
 
 | Paths | Producer |
 | --- | --- |
 | `maxpf/data/{desk-sf,desk-1qb,latest,history}.json` | The existing Tuesday Action runs MaxPF's publisher. Keep the two-league allowlist in `maxpf/desk.json` alongside the unchanged config. |
-| `ktc-redux/{index.html,lineup.js}` and `{values,basis,insights,needs,trades}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
+| `ktc-redux/{index.html,lineup.js}` and `{values,basis,insights,needs,trades,flags}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
 | `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json,classes-sf.json,classes-1qb.json,profiles/}` | Wednesday prospect public builder. Commit the full set together after the scoped check. |
 | `dynasty/positional-*.json` | Reviewed aggregate studies from MaxPF. Copy and verify as described below. |
 | `dynasty/trades-*.json`, `dynasty/research-*.json` | Separate reviewed studies. Keep their own dates. |

@@ -32,6 +32,7 @@ For the fantasy football pages (`dynasty/`, `ktc-redux/`, `maxpf/`, `nfl-prospec
 
 For research results, model changes and PR reviews touching the fantasy football pages, raise these questions without waiting for Colin to ask.
 
+- **Model first.** Before calling a model–market gap an inefficiency, have we checked the [weekly disagreement audit](https://github.com/colinpating/MaxPF/blob/master/fit/ktc/current/FLAGS.md) and ruled out a model flaw? What evidence would change the call? Investigate repeated misses and fix confirmed flaws proactively, without waiting for Colin. Keep unresolved cases out of recommendations.
 - **NFL context.** Why is the player here? Was he injured, blocked, benched or moved into a new scheme? What changed in coaching, contract, free agency or team investment? Would a scout or beat writer recognize this role and find the price plausible?
 - **Manager psychology.** Could recency, rookie fever, name value, fear of age or a preference for consolidating explain the market price? What does the other manager gain, and would a leaguemate accept this offer?
 - **Usefulness.** Which offseason or draft decision changes for Colin? What single sentence would belong on Dynasty Desk?

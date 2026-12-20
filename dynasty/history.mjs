@@ -1,3 +1,45 @@
+// Margins belong to the named receiving side. Preserve negative replay dollars.
+export const categories = {
+  consolidation: [
+    'One player or pick',
+    'Two or three',
+    'One asset priced above each of the two or three assets on the other side.',
+  ],
+  picks: [
+    'Picks',
+    'Players',
+    'All picks for all players. A future pick earns zero until its rookie enters the NFL.',
+  ],
+  younger: ['Younger', 'Older', 'Players only. The average ages differ by at least three years.'],
+  qb: ['Got a QB', 'No QB', 'Only one side received a quarterback in a superflex league.'],
+  te: [
+    'Got a TE (premium only)',
+    'No TE',
+    'Only one side received a tight end. These are TE premium trades, even when viewing 1QB.',
+  ],
+  rb: ['RBs', 'WRs', 'Only running backs for only wide receivers. No picks.'],
+  contender: [
+    'Top third in standings',
+    'Bottom third',
+    'Standings at the time of the deal, after at least four full weeks.',
+  ],
+  drop: [
+    'Bought after drop',
+    'Other side',
+    'Only one side got a player whose DynastyProcess price fell at least 20% in 30 days. He had to start in the top 180.',
+  ],
+  full_call: [
+    'Our full price',
+    'Market',
+    'At the trade, our discounted career forecast favored one package and the market favored the other.',
+  ],
+  disagree: [
+    'Next season only',
+    'Market',
+    'The old forecast chose by next season alone. We now follow those packages over their lifetimes.',
+  ],
+};
+
 // Same trades and entry call across all three columns. Only the closing mark changes.
 const usdSigned = (x) => (x < 0 ? '−' : '') + '$' + val(Math.abs(x), 1);
 const total = (r, end = 'left') => r.real + r[end];

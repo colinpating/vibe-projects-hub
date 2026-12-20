@@ -1,0 +1,108 @@
+// Load the pick tables only on Draft.
+export function draft() {
+  const selectYear =
+    '<div class="filters year">' +
+    [2027, 2028].map((y) => pill('yr:' + y, y, state.yr === y)).join('') +
+    '</div>';
+  const nav =
+    title('Draft') +
+    tabs([
+      ['', 'My picks'],
+      ['rookies', 'Board'],
+      ['practice', 'Practice'],
+      ['classes', 'Classes'],
+      ['values', 'Pick values'],
+    ]);
+  if (data.room) return nav + '<div id="room">' + data.room.html() + '</div>';
+  if (sub === 'values') {
+    const tiers = data.tiers
+      .filter((t) => t.n.startsWith(state.yr))
+      .sort((a, b) => a.n.match(/\d(?=\w+$)/)[0] - b.n.match(/\d(?=\w+$)/)[0] || b.k - a.k);
+    return (
+      nav +
+      head('Market by pick range', selectYear) +
+      table(
+        ['Pick', 'Lifetime', 'KTC', 'Gap'],
+        tiers.map((t) => row([t.n.slice(5), price(37 * t.t5), num(t.k), gap(t.gap)])),
+      ) +
+      hint(
+        'Tier averages use career-adjusted dollars. Five forecasts per pick include 2032 for 2028 picks. Discounted 8% a year to 2027. Gaps use KTC units. ' +
+          action('Read the gap', 'method', 'text'),
+      )
+    );
+  }
+  if (!data.matched) return nav + pendingPicks() + hint(link('league/order', 'Draft order and slot odds'));
+  const my = mine()
+    .filter((p) => p.season === state.yr)
+    .sort((a, b) => a.x.localeCompare(b.x));
+  return (
+    nav +
+    head('My draft capital', selectYear) +
+    hint(
+      link('league/order/' + (state.yr === data.season.season + 1 ? 'now' : 'next'), 'Draft order and slot odds') +
+      ' / ' + link('draft/values/' + state.yr, 'Compare tiers'),
+    ) +
+    table(
+      ['Slot', 'Original team', 'Model', 'KTC', 'Gap'],
+      my
+        .map((p) =>
+          row([
+            action(p.x + (p.fixed ? '' : '*'), 'player:' + p.id, 'text'),
+            p.frm === me ? 'Yours' : name(p.frm),
+            price(p.value),
+            fmt(p.k),
+            gap(p.gap),
+          ]),
+        )
+        .concat([row([my.length + ' picks', 'Total', usd(add(my, (p) => p.value)), '', ''])]),
+      'picks',
+    ) +
+    hint(
+      '* Projected. Tap a slot for odds and practice. Lifetime prices use five career-adjusted seasons, discounted to 2027. KTC quotes its tier. The gap compares that quote with the usual KTC price for the individual value. ' +
+      action('Read the gap', 'method', 'text'),
+    ) +
+    (state.yr === 2027 && my.length ? shortlist(my) : hint(link('draft/rookies/current', 'See the 2027 rookie board')))
+  );
+}
+
+// Show a draft-room scenario, without treating consensus as availability odds.
+function shortlist(my) {
+  const target = my.find((p) => p.id === state.mockPick) || my[0];
+  const slot = (target.rd - 1) * data.teams.length + Number(target.x.split('.')[1]);
+  const unranked = data.rook.filter(p => p.cons == null).sort((a,b) => b.value - a.value)[0];
+  const available = data.rook
+    .filter((p) => p.cons >= slot)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 3);
+  return (
+    head(
+      'At my pick',
+      select(
+        'projected',
+        'Pick for rookie preview',
+        my.map((p) => [p.id, p.x + (p.fixed ? '' : '*')]),
+        target.id,
+      ) + link('draft/rookies/current', 'All rankings'),
+    ) +
+    hint(link('draft/practice/' + slot, 'Practice at ' + target.x + ' and change who’s taken')) +
+    hint(
+      'Best among ranked players if earlier picks follow ' +
+        shortDate(data.consensus) +
+        ' consensus. Ranks are consensus, not availability odds.',
+    ) +
+    table(
+      ['Rank', 'Player', 'Trade PAR', 'Model'],
+      available.map((p) =>
+        row([
+          p.cons,
+          action(pos(p.p) + esc(p.n), 'rookie:' + data.rook.indexOf(p), 'text'),
+          val(p.par, 1),
+          price(p.value),
+        ]),
+      ),
+      'preview',
+    ) + (unranked && unranked.value > (available[2]?.value || 0)
+      ? hint('No mock rank. Check if ' + action(esc(unranked.n), 'rookie:' + data.rook.indexOf(unranked), 'text') +
+          ' (' + price(unranked.value) + ') is still available.') : '')
+  );
+}

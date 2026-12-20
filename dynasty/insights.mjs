@@ -1,3 +1,4 @@
+import { categories } from './history.mjs';
 // Loaded only on Insights. Use the Desk shell's table, sheet and SVG helpers.
 const titles = {
   depth: 'WR13 and below',
@@ -18,7 +19,7 @@ const advice = {
 };
 
 function candidates(code) {
-  return data.comparisons[code].map((r) => ({ ...r, p: assets[r.asset] }));
+  return data.comparisons[code].filter(r => !assets[r.asset].check && !r.comparison?.peers.some(i => assets[i].check)).map((r) => ({ ...r, p: assets[r.asset] }));
 }
 function focus(code) {
   const list = candidates(code);
@@ -31,10 +32,10 @@ function focus(code) {
 function readout(code, r) {
   if (!r) {
     if (code === 'D') {
-      const oldest = mine().filter((p) => p.p === 'QB' && p.age).sort((a, b) => b.age - a.age)[0];
+      const oldest = mine().filter((p) => !p.check && p.p === 'QB' && p.age).sort((a, b) => b.age - a.age)[0];
       if (oldest && oldest.age < 30) return 'No match. ' + esc(oldest.n) + ' is your oldest at ' + oldest.age.toFixed(1) + '.';
     }
-    return candidates(code).length ? 'No clear comparison at current prices.' : 'None on your roster.';
+    return candidates(code).length ? 'No clear comparison at current prices.' : 'No eligible player on your roster.';
   }
   const tag = r.rank ? 'KTC WR' + r.rank : r.p.p === 'PICK' ? 'pick' : r.p.p;
   const signed = r.comparison ? price(Math.abs(r.comparison.gap)) +
@@ -84,7 +85,7 @@ export function roster() {
 // Stress-test the most conspicuous WR discount against a manager's incentive.
 // Use the same lineup calculation as the calculator. Never treat a quote as a bid.
 function bestSwap(r) {
-  return r.comparison.peers.map(i => assets[i]).filter(q => !q.s)
+  return r.comparison.peers.map(i => assets[i]).filter(q => !q.s && !q.check)
     .map(q => ({ q, ...compare([r.p], [q], q.o) }))
     .filter(d => d.mine > 0 && d.theirs > 0 && d.r >= d.g &&
       d.ktc && d.ktc.t1 >= Math.round(d.ktc.t2 * (1 - data.haircut)))
@@ -198,6 +199,7 @@ export function insights() {
   return (
     title('Insights', asof) +
     data.ui.roster() +
+    (data.comparable ? reviews(true) : '') +
     head('Leads we’re testing', 'Provisional') +
     hint(
       'Prices within 5%. We discount replayed prizes through 2025 and our August 2026 estimate of remaining value at 8% a year. Recheck Jan 31, 2027.',

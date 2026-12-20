@@ -648,6 +648,7 @@ function pricePair(m) {
   const pair = (label, x, y) => row([label, x ?? empty, y ?? empty]);
   return (
     head('Draft and current value') +
+    modelCheck(a) +
     table(
       ['Basis', 'Draft estimate', m.blend != null ? 'NFL blend' : 'NFL today'],
       [

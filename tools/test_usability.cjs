@@ -74,6 +74,7 @@ tests.compare = async ({ p, lg, check, open }) => {
     await p.innerText('.duel'),
     lg === 'sf' ? /\$186[\s\S]*\$79[\s\S]*\+\$15[\s\S]*\+\$39/ : /\$113[\s\S]*\$48/,
   );
+  if (lg === 'sf') assert.match(await p.innerText('.duel'), /Check model:/);
   await check('compare');
   await p.locator('.paired [data-do]').last().click();
   await p.waitForSelector('[data-pane=college]');
@@ -203,7 +204,7 @@ tests.finder = async ({ p, lg, check, open }) => {
   if (lg === '1qb') assert.doesNotMatch(await p.innerText('.deals'), /McCaffrey/);
   await p.selectOption('#horizon', '0');
   await p.click('[data-do=target]');
-  const player = lg === 'sf' ? 'Mason Taylor' : 'KC Concepcion';
+  const player = lg === 'sf' ? 'Isaiah Likely' : 'Brock Purdy';
   await p.fill('#target', player);
   await p.locator('[data-pin]').first().click();
   if (lg === 'sf') {

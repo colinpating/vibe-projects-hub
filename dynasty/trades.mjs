@@ -19,7 +19,7 @@ export function calc() {
             p.id +
             '"><span>' +
             pos(p.p) +
-            label(p) +
+            label(p) + modelCheck(p) +
             '</span><span><small>' +
             (p.p === 'PICK' ? name(p.frm) : esc(blurb(p))) +
             '</small><b>' +
@@ -151,7 +151,7 @@ export function addOptions(o, q) {
         action(
           '<span>' +
             pos(p.p) +
-            label(p) +
+            label(p) + modelCheck(p) +
             '<small>' +
             (p.p === 'PICK'
               ? 'From ' +
@@ -270,7 +270,7 @@ export function findPlayer() {
       list
         .map(
           (a) =>
-            `<button class="option" data-pin="${a.id}"><span>${pos(a.p)}${label(a)}</span><b>${a.o === me ? 'Send' : 'Receive'}</b></button>`,
+            `<button class="option" data-pin="${a.id}"><span>${pos(a.p)}${label(a)}${modelCheck(a)}</span><b>${a.check ? 'Review' : a.o === me ? 'Send' : 'Receive'}</b></button>`,
         )
         .join('') || hint('No matching players.');
   };
@@ -287,7 +287,7 @@ export function finder() {
   const target = assets[state.target];
   const { target: id, tradePos, both, near, byPoints, trades } = state;
   const scores = (r) => (near ? r.first : [r.mine, r.other]);
-  const eligible = data.finder.filter((r) => r.get >= r.floor && sides(r).length === 2);
+  const eligible = data.finder.filter((r) => r.get >= r.floor && sides(r).length === 2 && sides(r).every(p => !p.check));
   const net = new Map(eligible.map((r) => {
     const [give, get] = sides(r);
     return [r, Math.round(100 * (get.value - give.value)) / 100];
@@ -307,7 +307,7 @@ export function finder() {
   );
   const period = near ? '2027' : '2027–31';
   const choice = target
-    ? `<div class="finder-player"><span>${target.o === me ? 'Send' : 'Receive'} ${playerLink(target)}</span>${action('Clear player', 'unpin', 'text')}</div>`
+    ? `<div class="finder-player"><span>${target.check ? 'Review' : target.o === me ? 'Send' : 'Receive'} ${playerLink(target)}</span>${action('Clear player', 'unpin', 'text')}</div>`
     : '';
   const info = `${list.length} of ${pool.length} matching swaps. ${pool.filter(improves).length} improve both lineups in ${period}.`;
   const expand =
@@ -321,6 +321,7 @@ export function finder() {
     `<div class="tools finder-tools">
  <div class="finder-player">${action(target ? 'Change player' : 'Find a player', 'target', 'primary')}${manual}</div>
  ${choice}
+ ${target?.check ? hint(modelCheck(target) + ' Suggestions paused. You can still compare manually.') : ''}
  <div class="recv">Receive position</div>${filters('tradePos')}
  <div class="finder-player"><label class="check"><input id="both" type="checkbox" ${both ? 'checked' : ''}>Both lineups gain</label>
  ${select(
@@ -373,7 +374,7 @@ export function finder() {
       ? pager(list.length, true)
       : hint(
           !related.length
-            ? 'No saved swap for this player. Try a manual offer.'
+            ? target.check ? 'No automatic offers while under review.' : 'No saved swap for this player. Try a manual offer.'
             : !pool.length
               ? 'Try another receive position.'
               : 'No match improves both lineups over this period.',
