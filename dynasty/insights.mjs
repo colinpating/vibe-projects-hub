@@ -96,7 +96,7 @@ function comparisonExample(code, r) {
   if (!best) return hint('No straight swap clears both lineups and your price. We require a nonnegative dollar return, the 3% minimum and no listed status.');
   return hint('Example only. ' + label(best.q) + ' adds ' + price(best.r - best.g) +
     '. Adjusted KTC ' + num(best.ktc.t1) + ' vs minimum ' + num(Math.round(best.ktc.t2 * (1 - data.haircut))) +
-    '. Lineup points over 2027–31 change by ' + sign(best.mine, 2) + ' for you and ' + sign(best.theirs, 2) +
+    '. Discounted lineup dollars over 2027–31 change by ' + lineCash(best.mine) + ' for you and ' + lineCash(best.theirs) +
     ' for ' + name(best.q.o) + '. Check 2027 needs before offering. ' +
     action('Compare both sides', 'offer:' + r.asset + ':' + best.q.id, 'text'));
 }

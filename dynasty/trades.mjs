@@ -86,11 +86,11 @@ export function calc() {
           ['Comparison', 'You', 'Partner'],
           [
             row([
-              'Lineup pts, 2027–31',
-              dif(lineupPoints(gain), 2),
-              dif(lineupPoints(theirs), 2),
+              'Lineup $, 2027–31',
+              lineCash(gain),
+              lineCash(theirs),
             ]),
-            row(['2027 alone', dif(lineupPoints(ownSeasons[0]), 2), dif(lineupPoints(otherSeasons[0]), 2)]),
+            row(['2027 alone', lineCash(ownSeasons[0]), lineCash(otherSeasons[0])]),
             row(['Adjusted KTC received', fmt(ktc?.t1), fmt(ktc?.t2)]),
           ],
         ) + market
@@ -328,17 +328,23 @@ export function finder() {
    'Sort trades by',
    [
      ['life', 'Lifetime gain ($)'],
-     [0, '2027–31 points'],
-     [1, '2027 points'],
+     [0, '2027–31 lineup $'],
+     [1, '2027 lineup $'],
    ],
    byPoints ? Number(!!near) : 'life',
  )}</div></div>` +
-    hint(info + ' Dollars show your lifetime gain or loss. Points show lineup fit.' + ' ' + expand) +
+    hint(info + ' Beside the player is your lifetime gain or loss. The last columns show discounted lineup changes.' + ' ' + expand) +
     pager(list.length) +
     table(
-      ['Send / receive', 'Period', 'You (pts)', 'Partner (pts)'],
-      batch(list).map((r) =>
-        row([
+      ['Send / receive', 'Period', 'You ($)', 'Partner ($)'],
+      batch(list).map((r) => {
+        // Finder snapshots round to hundredths of a unit. Reuse the calculator
+        // before converting visible rows so a tap never changes the dollar figure.
+        const [send, receive] = sides(r);
+        const swap = compare([send], [receive], receive.o);
+        const first = [swap.ownSeasons[0], swap.otherSeasons[0]];
+        const five = [swap.mine, swap.theirs];
+        return row([
           action(
             '<small>Send ' +
               esc(r.send) +
@@ -356,11 +362,11 @@ export function finder() {
           ),
           period + '<small>' + (near ? '2027–31' : '2027') + '</small>' +
             action('Compare', 'duel:' + sides(r).map(a => a.id).join(':'), 'text'),
-          ...scores(r).map(
-            (v, i) => dif(v, 2) + '<small>' + sign((near ? [r.mine, r.other] : r.first)[i], 2) + '</small>',
+          ...(near ? first : five).map(
+            (v, i) => lineCash(v) + '<small>' + lineCash((near ? five : first)[i]) + '</small>',
           ),
-        ]),
-      ),
+        ]);
+      }),
       'deals',
     ) +
     (list.length
@@ -373,7 +379,7 @@ export function finder() {
               : 'No match improves both lineups over this period.',
         )) +
     hint(
-      `${eligible.length} saved swaps meet the 3% market limit. Sorted by your ${byPoints ? period + ' lineup gain in points' : 'lifetime dollar gain'}. Four backups count at 25%. ${statusNote()}`,
+      `${eligible.length} saved swaps meet the 3% market limit. Sorted by your ${byPoints ? period + ' lineup gain in dollars' : 'lifetime dollar gain'}. Four backups count at 25%. ${statusNote()}`,
     )
   );
 }

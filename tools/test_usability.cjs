@@ -72,7 +72,7 @@ tests.compare = async ({ p, lg, check, open }) => {
   await p.waitForSelector('.duel');
   assert.match(
     await p.innerText('.duel'),
-    lg === 'sf' ? /\$186[\s\S]*\$79[\s\S]*\+0.40[\s\S]*\+1.07/ : /\$113[\s\S]*\$48/,
+    lg === 'sf' ? /\$186[\s\S]*\$79[\s\S]*\+\$15[\s\S]*\+\$39/ : /\$113[\s\S]*\$48/,
   );
   await check('compare');
   await p.locator('.paired [data-do]').last().click();
@@ -82,7 +82,7 @@ tests.compare = async ({ p, lg, check, open }) => {
   if (lg === 'sf') {
     await p.click('[data-do^=offer]');
     await p.waitForSelector('.calc');
-    assert.match(await p.innerText('.calc'), /\$107[\s\S]*\+1\.07/);
+    assert.match(await p.innerText('.calc'), /\$107[\s\S]*\+\$39/);
     await p.goBack();
     await p.waitForSelector('.duel');
   } else assert.equal(await p.locator('[data-do^=offer]').count(), 0);
@@ -219,8 +219,15 @@ tests.finder = async ({ p, lg, check, open }) => {
   await p.goBack();
   await p.waitForSelector('.deal');
   assert.deepEqual(await p.locator('.deal').allTextContents(), list);
+  const changes = await p.locator('.deals tbody tr').first().evaluate(row =>
+    [...row.cells].slice(2).map(td => [td.firstChild.textContent, td.querySelector('small').textContent])
+  );
   await p.locator('.deal').first().click();
   await p.waitForSelector('.calc');
+  const checkRows = await p.locator('.calc table tbody tr').evaluateAll(rows =>
+    rows.slice(0, 2).map(row => [...row.cells].slice(1).map(td => td.textContent))
+  );
+  assert.deepEqual(checkRows, [changes.map(c => c[0]), changes.map(c => c[1])]);
   assert((await p.innerText('.calc')).includes(player));
   await p.goBack();
   await p.waitForSelector('.deal');
@@ -247,8 +254,8 @@ tests.odds = async ({ p, lg, open, check }) => {
   const change = Math.round(now * 1000) - Math.round(old * 1000);
   const signed = (change < 0 ? '−' : change > 0 ? '+' : '') + (Math.abs(change) / 10).toFixed(1);
   assert((await p.innerText('#odds-change')).includes(signed + ' percentage points'));
-  const expected = await p.evaluate(() => Math.abs(windows[me][0].me - windows[me][0].cut).toFixed(2));
-  assert((await p.innerText('#window')).includes(expected + ' points'));
+  const expected = await p.evaluate(() => Math.round(37*Math.abs(windows[me][0].me - windows[me][0].cut)));
+  assert((await p.innerText('#window')).includes('$' + expected));
   await check('outlook');
   for (const metric of ['playoffs', 'title']) {
     await p.click(metric === 'title' ? '.record a[href*="title"]' : '.record a[href="#league/odds/team/me"]');

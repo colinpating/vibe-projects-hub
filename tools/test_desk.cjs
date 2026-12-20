@@ -122,7 +122,7 @@ async function run() {
           }
           if (view === 'desk') {
             await tap('.move');
-            assert((await p.innerText('dialog')).includes(prices.roles[5][0][1].toFixed(2)));
+            assert((await p.innerText('dialog')).includes('+$' + Math.round(37*prices.roles[5][0][1])));
             await p.keyboard.press('Escape');
             await tap('.strip button');
             assert(
@@ -157,7 +157,11 @@ async function run() {
           }
           if (view === 'trades') {
             await tap('[data-do=example]');
-            if (key === 'sf') assert.match(await p.innerText('.calc'), /497[\s\S]*−9\.3[\s\S]*\+8\.7/);
+            if (key === 'sf') {
+              const {mine,theirs} = await p.evaluate(()=>{const {mine,theirs}=compare();return {mine,theirs};});
+              const text=await p.innerText('.calc');
+              assert(text.includes('497') && text.includes('−$'+Math.round(-37*mine)) && text.includes('+$'+Math.round(37*theirs)));
+            }
             assert.match(await p.innerText('.partner'), /Example trade/);
             assert(await p.locator('#partner').evaluate(e => e.offsetWidth > 260));
             await tap('[data-do^=remove]');

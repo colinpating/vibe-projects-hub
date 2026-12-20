@@ -24,7 +24,7 @@ const modes = [
 ];
 const units = [
   ['value', 'Dollars'],
-  ['points', 'Payout points'],
+  ['points', 'Payout units'],
   ['par', 'Trade PAR'],
 ];
 const yearsAll = [2029, 2028, ...years],
@@ -48,7 +48,7 @@ const labels = {
   slot: 'NFL pick',
   school: 'School',
   par: 'Trade PAR',
-  points: 'Payout pts',
+  points: 'Payout units',
   value: 'Payout $',
   mock: 'Consensus',
   age: 'Age',
@@ -128,7 +128,7 @@ function guide(k) {
     fold(
       'How to read the numbers',
       hint(
-        'Prices are draft estimates. One payout point is $37 of expected prize value. Trade PAR measures production above replacement. A blank means no estimate.',
+        'Prices are draft estimates. One payout unit is $37 of expected prize value. Trade PAR measures production above replacement. A blank means no estimate.',
       ) +
         hint(
           'Projection, typical and past return are older fantasy value points, separate from payout prices. Typical is the median at that rank in other drafts since 2008. Past return averages actual five-year results at that rank and its two neighbors in held-out classes through 2021.',
@@ -160,7 +160,7 @@ function grid(list, fields, s, group = false) {
     projected: 'Proj.',
     slot: 'NFL',
     value: 'Price',
-    points: 'Points',
+    points: '$37 units',
     score: 'Score',
     finish: 'Finish',
     returned: 'Return',
@@ -368,7 +368,7 @@ function board(db, s, k, model, blends) {
       control('full', 1 - s.full, s.full ? 'Back to ' + rank(idx) : 'All ' + ordered.length, !!s.full),
     ) +
     table(
-      ['#', 'Player', 'PAR', 'Pts', 'Value'],
+      ['#', 'Player', 'PAR', 'Units', 'Value'],
       slice.map((r, i) => {
         const n = (s.full ? 0 : start) + i;
         return `<tr ${n === idx ? 'class="pickedRow"' : ''}><th scope="row">${n + 1}</th><td>${identity(r)}</td><td>${fmt(r.par)}</td><td>${fmt(r.points, 2)}</td><td>${price(r.value)}</td></tr>`;
@@ -377,7 +377,7 @@ function board(db, s, k, model, blends) {
     ) +
     hint(
       (y < 2027 ? 'NFL blends where available, as of ' + shortDate(model.built) + '. ' : '') +
-        'Draft prices. $37 per payout point. * Estimated birthday. Ties favor the earlier NFL pick. ' +
+        'Draft prices. $37 per payout unit. * Estimated birthday. Ties favor the earlier NFL pick. ' +
         (all.length > ordered.length
           ? all.length - ordered.length + ' missing prices. See the position table. '
           : '') +

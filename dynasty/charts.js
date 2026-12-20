@@ -23,8 +23,6 @@ const point = (n, left, right) => d3.scalePoint(d3.range(n), [left, right]);
 const scale = (max, bottom, top, min = 0) => d3.scaleLinear([min, max], [bottom, top]);
 const val = (n, digits = 2) => d3.format(',.' + digits + 'f')(n);
 const cash = (n) => '$' + val(n);
-const exactPt = (n) => d3.format('.5~f')(n);
-const exactChange = (d) => d3.format('+.4~f')(d);
 const frame = (id, label, bits, units, other, w, h, draw, marks, take = '', vertical = false) => {
   plots.set(id, { w, h, marks, vertical });
   return `<figure id="${id}"><figcaption><h2>${label}</h2><span>${bits}</span></figcaption>
@@ -45,17 +43,21 @@ function axis(y, left, right, ticks, format = String) {
 function yearsAt(x, y) {
   return yrs.map((year, i) => txt(x(i), y, year)).join('');
 }
+// Roster fit uses already discounted payout units. Convert once, at display.
+const lineCash = n => lifeCash(Math.round(n * 3700) / 100);
 function positionPlot() {
   const w = chartWidth(),
     l = 40,
     r = w - 106,
     b = 176,
-    high = Math.max(10, ...data.positions.flatMap((p) => [p.me, p.median])),
+    high = Math.max(10, ...data.positions.flatMap((p) => [37 * p.me, 37 * p.median])),
     x = scale(high, l, r).nice(4),
     ticks = x.ticks(4);
   let svg = txt(w - 60, 13, 'You', 'end', 'exact') + txt(w - 1, 13, 'Median', 'end');
   svg += ticks.map((t) => ln(x(t), 23, x(t), b) + txt(x(t), 13, t)).join('');
   let marks = data.positions.map(({ pos, me, median }, i) => {
+    me *= 37;
+    median *= 37;
     const y = 39 + i * 30,
       name = pos === 'PICK' ? 'Picks' : pos;
     svg +=
@@ -63,19 +65,19 @@ function positionPlot() {
       box(l, y - 6, x(me) - l, 12, colors(pos)) +
       ln(x(median), y - 10, x(median), y + 10, '', 'stroke="var(--bg)" stroke-width="5"') +
       ln(x(median), y - 10, x(median), y + 10, 'ink', 'stroke-width="2"') +
-      txt(w - 60, y + 4, val(me, 1), 'end', 'strong') +
-      txt(w - 1, y + 4, val(median, 1), 'end');
+      txt(w - 60, y + 4, usd(me), 'end', 'strong') +
+      txt(w - 1, y + 4, usd(median), 'end');
     return {
       x: x(me),
       y,
-      info: [name + ' lineup points', 'cpdodger  ' + exactPt(me), 'League median  ' + exactPt(median)],
+      info: [name + ' lineup value', 'cpdodger  ' + cash(me), 'League median  ' + cash(median)],
     };
   });
   return frame(
     'positions',
     'Lineup value by position',
     '2027–31',
-    'Your lineup points',
+    'Discounted dollars ($)',
     'Tick = league median',
     w,
     177,
@@ -85,8 +87,6 @@ function positionPlot() {
     true,
   );
 }
-// Same precision and half-point convention as the exported trade finder.
-const lineupPoints = v => Math.round((v + 1e-9) * 100) / 100;
 function tradePlots(left, right, a, b) {
   const send = yrs.map((_, i) => add(left, (p) => p.t[i]) * 37),
     get = yrs.map((_, i) => add(right, (p) => p.t[i]) * 37);
@@ -145,17 +145,17 @@ function tradePlots(left, right, a, b) {
         ', receive ' + cash(add(right, p => p.extra || 0) * 37) + '.'
       : '',
   );
-  const x2 = point(5, 66, w - 31),
-    maxabs = Math.max(0.1, ...a.map(Math.abs), ...b.map(Math.abs));
+  const x2 = point(5, 72, w - 31),
+    maxabs = Math.max(0.1, ...a.map(Math.abs), ...b.map(Math.abs)) * 37;
   const yc = scale(maxabs, 163, 24, -maxabs).nice(4),
     bottom = yc.range()[0];
   let plot =
     axis(
       yc,
-      28,
+      40,
       w,
       yc.ticks(4).filter((t) => Math.abs(t) <= maxabs),
-      (n) => (n > 0 ? '+' + n : n),
+      (n) => n < 0 ? '−' + Math.abs(n) : n,
     ) + yearsAt(x2, bottom + 28);
   // Keep the two readouts on separate baselines even when both bars are zero.
   plot += txt(1, bottom + 48, 'You', 'start', 'strong') +
@@ -166,7 +166,7 @@ function tradePlots(left, right, a, b) {
       [b[i], 1],
     ]) {
       const px = x2(i) + (k ? 14 : -14),
-        py = yc(v),
+        py = yc(37 * v),
         col = v < 0 ? 'var(--bad)' : v > 0 ? 'var(--good)' : 'var(--sub)';
       const h = Math.abs(yc(0) - py);
       plot += box(
@@ -177,18 +177,18 @@ function tradePlots(left, right, a, b) {
         k && h > 3 ? 'var(--bg)' : col,
         k && h > 3 ? 'stroke="' + col + '" stroke-width="2"' : '',
       );
-      const change = lineupPoints(v);
+      const change = Math.round(Math.abs(v) * 37);
       plot += txt(x2(i), bottom + 48 + 18 * k,
-        change ? sign(change, 2) : v > .00001 ? '+<0.01' : v < -.00001 ? '−<0.01' : '0',
+        change ? (v < 0 ? '−' : '+') + usd(change) : '$0',
         'middle', 'exact ' + (v < 0 ? 'down' : v > 0 ? 'up' : ''));
     }
     return {
       x: x2(i),
-      y: yc(a[i]),
+      y: yc(37 * a[i]),
       info: [
         yr + ' lineup change',
-        'You  ' + exactChange(a[i]) + ' pts',
-        data.teams[partner] + '  ' + exactChange(b[i]) + ' pts',
+        'You  ' + lineCash(a[i]),
+        data.teams[partner] + '  ' + lineCash(b[i]),
       ],
     };
   });
@@ -197,7 +197,7 @@ function tradePlots(left, right, a, b) {
     frame(
       'change',
       'Lineup change',
-      'Points per season',
+      'Discounted dollars',
       '<i class="keymark filled"></i>You',
       '<i class="keymark open"></i>' + esc(data.teams[partner]),
       w,
@@ -400,9 +400,9 @@ function windowPlot(owner, inline = false) {
     svg += dot(cx, cy, 11, 'var(--bg)', 'var(--text)', 1.5) + txt(cx, cy + 4, r.rank, 'middle', 'strong');
     return { x: cx, y: cy, info: [
       yrs[i] + '   Rank ' + r.rank + ' of 12',
-      'Discounted lineup  ' + val(r.me) + ' pts',
-      'Sixth rival  ' + val(r.cut) + ' pts',
-      'Gap  ' + sign(r.me - r.cut, 2) + ' pts',
+      'Discounted lineup  ' + cash(r.me * 37),
+      'Sixth rival  ' + cash(r.cut * 37),
+      'Gap  ' + lineCash(r.me - r.cut),
     ] };
   });
   const year = 2;
@@ -411,8 +411,8 @@ function windowPlot(owner, inline = false) {
   let context = '';
   if (inline) {
     const diff = ss[0].me - ss[0].cut;
-    context = '<strong>' + yrs[0] + ' lineup: ' + (Math.abs(diff) < .005 ? 'level with' :
-      Math.abs(diff).toFixed(2) + ' points ' + (diff > 0 ? 'above' : 'below')) +
+    context = '<strong>' + yrs[0] + ' lineup: ' + (Math.round(Math.abs(diff) * 37) === 0 ? 'level with' :
+      usd(Math.abs(diff) * 37) + ' ' + (diff > 0 ? 'above' : 'below')) +
       ' the sixth-best rival.</strong> In <strong>' + yrs[year] + '</strong>, ';
     if (ss[year].rank < ss[0].rank && best.rank === 1)
       context += 'your ' + best.pos + 's lead the league. ';
@@ -422,7 +422,7 @@ function windowPlot(owner, inline = false) {
   }
   return frame(
     inline ? 'window' : 'teamWindow', 'Contend window',
-    inline ? '<a href="#league/window">All teams</a>' : 'Rank out of 12',
+    inline ? '<a href="#league/teams">All teams</a>' : 'Rank out of 12',
     'Lineup rank', '<i class="sample"></i>Top six cutoff',
     w, 132, svg, marks, context + windowBasis(),
   );
@@ -437,7 +437,7 @@ function career(p) {
   const marks = amounts.map((d, i) => {
     svg +=
       box(x(i) - 15, y(d), 30, b - y(d), colors(p.p)) + txt(x(i), y(d) - 6, usd(d), 'middle', 'exact halo');
-    return { x: x(i), y: y(d), info: [yrs[i] + '   ' + cash(d), val(p.t[i], 2) + ' payout points'] };
+    return { x: x(i), y: y(d), info: [yrs[i] + '   ' + cash(d), 'Discounted'] };
   });
   return frame(
     'career',

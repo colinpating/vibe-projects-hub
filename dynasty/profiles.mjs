@@ -1,3 +1,4 @@
+import { mountAnnual } from './annual.mjs';
 // On-demand player research. One dialog, one history entry per player, no offer in the URL.
 import { college, pin, chart } from './production.mjs';
 const css = document.createElement('link');
@@ -67,10 +68,11 @@ function assetKey(p) {
   return [p.o, p.p, p.n].join('|');
 }
 async function directory(k, model) {
-  const [index, b, needs] = await Promise.all([
+  const [index, b, needs, earned] = await Promise.all([
     read(root + 'index.json'),
     model.assets ? basis(k) : null,
     model.assets ? read('../ktc-redux/needs-' + k + '.json') : null,
+    model.assets ? read('earned-' + k + '.json').catch(() => null) : null,
   ]);
   if (
     index.schema !== 1 ||
@@ -127,7 +129,7 @@ async function directory(k, model) {
     if (m.active) throw Error('Ambiguous identity');
     if (m.blend != null && (a.value == null || Math.abs(m.blend * 37 - a.value) > 0.01))
       throw Error('Conflicting prices');
-    Object.assign(m, { active: a, x, uid });
+    Object.assign(m, { active: a, x, uid, past: earned?.league === k && !x.r ? earned.rows[uid] : null });
     byId.set(uid, m);
     roster.set(a.id, m);
   }
@@ -366,6 +368,11 @@ async function show(t, id, tab, initial) {
     openSheet(pos(m.p) + esc(m.n), top(m, tab) + controls(m) + (m.year ? hint(summary(m)) : '') + content);
   }
   sheet.classList.add('playerResearch');
+  if (active && (overview || tab === 'value')) {
+    mountAnnual(active, m.past, m.x);
+    const host = sheet.querySelector('.history-placeholder');
+    if (host) host.innerHTML = priceHistory(active);
+  }
   if (tab === 'college') chart(m, view);
   if (!initial) sheet.querySelector('[aria-current]')?.focus({ preventScroll: true });
 }
@@ -645,7 +652,6 @@ function pricePair(m) {
       ['Basis', 'Draft estimate', m.blend != null ? 'NFL blend' : 'NFL today'],
       [
         pair('Price', price(dp == null ? null : dp * 37), price(amount)),
-        pair('Payout pts', fmtN(dp, 2), fmtN(amount == null ? null : amount / 37, 2)),
         pair('Forecast', dp == null ? null : range(m.year), amount != null ? range(b.years[0]) : null),
         pair(
           'Updated',
@@ -701,13 +707,7 @@ function value(m) {
                 : 'Based on NFL production. ') +
             'Volume can change with opportunity or health. Future roles and injury recovery are unknown. No study bonus is added.',
         ) +
-        (a.t
-          ? table(
-              ['Season', 'Payout pts', 'Discounted $'],
-              a.t.map((n, i) => row([b.years[i], fmtN(n, 2), '$' + fmtN(n * 37, 2)])),
-            ) + career(a)
-          : '') +
-        hint('Overview shows market quotes by date. No comparable earlier model snapshots.')
+        '<div class="annual"></div>' + priceHistory(a)
       : '') +
     guide() +
     (m.year ? linkModel(m) : '')
@@ -721,10 +721,10 @@ function guide() {
     table(['QB', 'RB', 'WR', 'TE'], [row(['QB', 'RB', 'WR', 'TE'].map((k) => fmtN(b.levels[k], 2)))]) +
     hint(
       (key === 'sf' ? 'Superflex, TE catches worth 1.00.' : 'One QB, TE catches worth 0.50.') +
-        ' Trade PAR measures fantasy points above replacement. A missed game adds no surplus. Payout points translate production into expected prize money on an average roster. Each point is $37.',
+        ' Trade PAR measures fantasy points above replacement. A missed game adds no surplus. Payout units translate production into expected prize money on an average roster. Each unit is $37.',
     ) +
     hint(
-      'The first year counts in full. Later years are discounted 8% annually. The model estimates years 6–10 from year five, age and survival, then applies 75% of the adjustment on the original price scale. The five bars already include that adjustment. The calculator’s 3% allowance applies only to a quick sale.',
+      'The first year counts in full. Later years are discounted 8% annually. The model estimates years 6–10 from year five, age and survival, then applies 75% of the adjustment on the original price scale. The five forecasts already include that adjustment. The calculator’s 3% allowance applies only to a quick sale.',
     ) +
     hint(
       'NFL Week ' +
@@ -1107,3 +1107,31 @@ export function lookup(id) {
   return context.byId.get(id);
 }
 export { fmtN, stack, btn };
+function priceHistory(p) {
+  return (
+    head('Price history') +
+    table(
+      ['Date', 'KTC', 'Model $'],
+      [
+        row([shortDate(data.market), fmt(p.k), price(p.value)]),
+        ...p.history
+          .map((v, j) =>
+            v
+              ? row([
+                  new Date(data.history[j] + 'T12:00Z').toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    timeZone: 'UTC',
+                  }),
+                  num(v),
+                  '—',
+                ])
+              : '',
+          )
+          .reverse(),
+      ],
+    ) +
+    hint('Earlier forecasts used different prize assumptions, so only the KTC quotes are comparable.')
+  );
+}
