@@ -67,6 +67,7 @@ async function journey(browser, width, theme, league) {
     p.evaluate(() => [partner, [...selected], scrollY, document.querySelector('.calc').innerText]);
   try {
     await open('trades');
+    if (league === 'sf') await p.click('[data-do=example]');
     if (league === '1qb') {
       await p.selectOption('#partner', String(a.o));
       await p.click('[data-do="add:' + a.o + '"]');

@@ -25,7 +25,7 @@ export function calc() {
             '</div>',
         )
         .join('') +
-      (list.length ? '' : hint('Add a player or pick.')) +
+      (list.length ? '' : action('Find player or pick', 'add:' + o, 'asset-search text')) +
       '</div><div class="subtotal">Total <b>' +
       price(list.every((p) => p.t) ? total : null) +
       '</b></div></div>';
@@ -45,7 +45,7 @@ export function calc() {
           ' KTC. ' +
           (ktc.t1 < floor
             ? 'This falls short by ' + num(floor - ktc.t1) + '.'
-            : 'This clears it by ' + num(ktc.t1 - floor) + '.'),
+            : 'This clears it by ' + num(ktc.t1 - floor) + '. Your minimum only checks your side.'),
       )
     : hint('No market comparison for this package.');
   return (
@@ -55,7 +55,7 @@ export function calc() {
     select(
       'partner',
       'Trade partner',
-      data.teams.map((t, i) => [i, t]).filter((a) => a[0] !== me),
+      [[-1, 'Choose by player or pick'], ...data.teams.map((t, i) => [i, t]).filter((a) => a[0] !== me)],
       partner,
     ) +
     action('Clear', 'clear', 'text') +
@@ -64,6 +64,9 @@ export function calc() {
     side('Send', left, me, g) +
     side('Receive', right, partner, r) +
     '</div>' +
+    (partner >= 0
+      ? '<div class="section">' + action('Search all other rosters', 'add:-1', 'text') + '</div>'
+      : '') +
     ([...left, ...right].some((p) => p.s) ? hint(statusNote()) : '') +
     ([...left, ...right].some((p) => p.extra != null)
       ? hint('Prices include 2032 for 2028 picks. Charts and lineup stop in 2031.')
@@ -99,27 +102,44 @@ export function calc() {
     '</div></div>'
   );
 }
-export function addSheet(o) {
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = new URL('trades.css', import.meta.url);
+document.head.append(css);
+
+export function addSheet(o, q = '') {
   openSheet(
-    o === me ? 'Send from my roster' : 'Receive from ' + name(o),
-    '<div class="tools">' +
-      search('picksearch', 'Search players and picks') +
-      '</div><div id="options" data-owner="' +
-      o +
-      '"></div>',
+    o === me ? 'Send from my roster' : o < 0 ? 'Receive from any roster' : 'Receive from ' + name(o),
+    '<div class="tools asset-tools">' +
+      search('picksearch', 'Search players and picks', q) +
+      '<div class="filters">' +
+      ['All', 'Players', 'Picks']
+        .map((t, i) => `<button data-kind="${i}" aria-pressed="${!i}">${t}</button>`)
+        .join('') +
+      '</div></div>' +
+      `<div id="options" data-owner="${o}"></div>`,
   );
-  addOptions(o, '');
+  $('.asset-tools .filters').onclick = (e) => {
+    const b = e.target.closest('[data-kind]');
+    if (!b) return;
+    for (const c of b.parentElement.children) c.setAttribute('aria-pressed', String(c === b));
+    addOptions(o, $('#picksearch').value);
+    sheet.scrollTop = 0;
+  };
+  addOptions(o, q);
   $('#picksearch').focus();
 }
+
 export function addOptions(o, q) {
-  const pool = assets.filter(
-    (p) =>
-      p.o === o &&
-      !selected.has(p.id) &&
-      normalized(p.n + ' ' + (p.x ? p.season + ' ' + p.x + ' ' + data.teams[p.frm] : '')).includes(
-        normalized(q),
-      ),
-  );
+  const kind = +$('.asset-tools [aria-pressed=true]').dataset.kind;
+  const pool = assets.filter((p) => {
+    if (selected.has(p.id) || (o < 0 ? p.o === me : p.o !== o)) return false;
+    const pick = p.p === 'PICK';
+    if (kind && (kind === 2) !== pick) return false;
+    const text = [p.n, p.p, data.teams[p.o], p.nfl];
+    if (pick) text.push(`${p.season} ${p.x} ${data.teams[p.frm]}`, `${p.season} round ${p.rd}`);
+    return normalized(text.filter(Boolean).join(' ')).includes(normalized(q));
+  });
   $('#options').innerHTML =
     pool
       .map((p) =>
@@ -128,16 +148,76 @@ export function addOptions(o, q) {
             pos(p.p) +
             label(p) +
             '<small>' +
-            blurb(p) +
+            (p.p === 'PICK'
+              ? 'From ' +
+                name(p.frm) +
+                (p.fixed ? ' / Fixed' : p.lo ? ' / ' + esc(p.lo) + '–' + esc(p.hi) : ' / Projected')
+              : esc(blurb(p))) +
+            (o < 0 ? '<br>Held by ' + name(p.o) : '') +
             '</small></span><b>' +
-            price(p.value) +
-            '</b>',
+            (p.t ? price(p.value) : 'Unpriced') +
+            '<small>' +
+            fmt(p.k) +
+            ' KTC</small></b>',
           'include:' + p.id,
           'option',
         ),
       )
-      .join('') || hint('No matching assets.');
+      .join('') ||
+    hint(
+      o === me
+        ? 'No matches available on your roster.'
+        : o < 0
+          ? 'No matching assets on other rosters.'
+          : 'No matching assets on this roster.',
+    );
+  if (o >= 0 && o !== me) {
+    $('#options').insertAdjacentHTML(
+      'beforeend',
+      '<div class="section"><button class="text" id="other-rosters">Search all other rosters</button></div>',
+    );
+    $('#other-rosters').onclick = () => addSheet(-1, q);
+  }
+  sheet.scrollTop = 0;
 }
+
+export function choose(id) {
+  const p = assets[id];
+  changePartner(p.o === me ? partner : p.o, id);
+}
+
+export function changePartner(next, id = -1, confirmed = false) {
+  const incoming = assets.filter((a) => selected.has(a.id) && a.o !== me);
+  if (!confirmed && incoming.length && partner !== next) {
+    openSheet(
+      'Replace the return?',
+      hint(
+        'Remove ' +
+          incoming.map((p) => label(p) + (p.p === 'PICK' ? ' from ' + name(p.frm) : '')).join(', ') +
+          ' from ' +
+          name(partner) +
+          '? Your send side stays in place.',
+      ) +
+        hint(
+          next < 0
+            ? 'Search all rosters for a new return.'
+            : 'New partner: ' + name(next) + (id >= 0 ? ' / ' + label(assets[id]) : ''),
+        ) +
+        '<div class="section">' +
+        action('Keep offer', 'close', 'text') +
+        action('Replace return', `replace:${next}:${id}`, 'primary') +
+        '</div>',
+    );
+    return;
+  }
+  state.example = false;
+  if (next !== partner) for (const p of incoming) selected.delete(p.id);
+  partner = next;
+  if (id >= 0) selected.add(id);
+  if (sheet.open) sheet.close();
+  render();
+}
+
 function statusNote() {
   return 'Status on ' + shortDate(data.rosters) + '. Recheck availability for 2027.';
 }

@@ -1,0 +1,35 @@
+.asset-search {
+  align-self: stretch;
+  justify-content: center;
+  margin: auto;
+  height: 62px;
+  font-size: 14px;
+}
+.asset-tools {
+  position: sticky;
+  top: 53px;
+  background: var(--sheet);
+  z-index: 2;
+}
+#options .option {
+  padding-block: 8px;
+  scroll-margin-top: 175px;
+  text-align: left;
+}
+#options .option b {
+  text-align: right;
+  white-space: nowrap;
+}
+#options small {
+  font-weight: 400;
+}
+.calc .count {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+dialog:has(.asset-tools) {
+  height: min(85dvh, 720px);
+}
+.asset-tools .filters {
+  margin-top: 6px;
+}

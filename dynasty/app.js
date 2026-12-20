@@ -274,7 +274,8 @@ function init(k, model) {
     mockPick: null,
     tradePos: 'All',
   };
-  example();
+  partner = -1;
+  selected = new Set();
   if (sessions.has(k + data.run)) ({state, selected, partner} = sessions.get(k + data.run));
 }
 function example() {
@@ -292,7 +293,7 @@ function example() {
 function loadDeal(names) {
   state.example = false;
   const all = names.map((n) => assets.find((p) => p.n === n));
-  partner = all.find((p) => p.o !== me)?.o ?? partner;
+  partner = all.find((p) => p.o !== me)?.o ?? -1;
   selected = new Set(all.map((a) => a.id));
 }
 function tabs(arr, extra = '') {
@@ -1074,9 +1075,9 @@ document.addEventListener('change', (e) => {
   }
   if (el.id === 'projected') state.mockPick = Number(el.value);
   else if (el.id === 'partner') {
-    state.example = false;
-    partner = +el.value;
-    selected = new Set([...selected].filter((id) => assets[id].o === me));
+    const next = +el.value;
+    el.value = partner;
+    return data.tools.changePartner(next);
   } else if (el.id === 'both') {
     state.both = el.checked;
     state.trades = 0;
@@ -1109,7 +1110,7 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   const [k, v] = el.dataset.do.split(':'),
     id = +v;
-  if (['remove', 'clear', 'include', 'against', 'offer'].includes(k)) state.example = false;
+  if (['remove', 'clear', 'against', 'offer'].includes(k)) state.example = false;
   switch (k) {
     case 'retry':
       return route();
@@ -1145,7 +1146,9 @@ document.addEventListener('click', (e) => {
     case 'method':
       return method();
     case 'start':
-      loadDeal([assets[id].n]);
+      state.example = false;
+      partner = assets[id].o === me ? -1 : assets[id].o;
+      selected = new Set([id]);
       return go('trades');
     case 'against':
       partner = id;
@@ -1180,13 +1183,14 @@ document.addEventListener('click', (e) => {
       state[page] += id;
       return render(true);
     case 'include':
-      sheet.close();
-      selected.add(id);
-      break;
+      return data.tools.choose(id);
+    case 'replace':
+      return data.tools.changePartner(id, +el.dataset.do.split(':')[2], true);
     case 'remove':
       selected.delete(id);
       break;
     case 'clear':
+      partner = -1;
       selected.clear();
       break;
     case 'example':

@@ -21,8 +21,9 @@ async function run(b, width, lg, theme) {
     if (['error', 'warning'].includes(m.type())) errors.push(m.text());
   });
   const ready = () => p.waitForSelector('main[aria-busy=false] h1');
+  let seq = 0;
   const open = async (view) => {
-    await p.goto(DESK_URL + 'dynasty/?league=' + lg + '&theme=' + theme + '#' + view);
+    await p.goto(DESK_URL + 'dynasty/?league=' + lg + '&theme=' + theme + '&test=' + ++seq + '#' + view);
     await ready();
   };
   const check = async (name) => {
@@ -98,6 +99,47 @@ tests.compare = async ({ p, lg, check, open }) => {
   await p.selectOption('#league', lg === 'sf' ? '1qb' : 'sf');
   await p.waitForSelector('#compare-search');
 };
+tests.search = async ({ p, lg, open, check }) => {
+  await open('trades');
+  assert.equal(await p.locator('.piece').count(), 0);
+  await p.click('.side:last-child .asset-search');
+  await p.fill('#picksearch', 'taylor');
+  await check('search');
+  await p.locator('#options .option').filter({ hasText: 'Mason Taylor' }).click();
+  const target = await p.inputValue('#partner');
+  assert.equal(target, lg === 'sf' ? '2' : '9');
+  await p.click('.side:first-child .asset-search');
+  await p.click('[data-kind="2"]');
+  await p.fill('#picksearch', '2027');
+  await p.locator('#options .option').first().click();
+  await p.click('.side:last-child [data-do^=add]');
+  assert.equal(await p.locator('#options').getAttribute('data-owner'), target);
+  await p.fill('#picksearch', 'nonexistent');
+  assert.match(await p.innerText('#options'), /this roster/);
+  await p.click('#other-rosters');
+  await p.fill('#picksearch', '');
+  const other = await p.evaluate(() => assets.find((a) => a.o !== me && a.o !== partner && a.p !== 'PICK'));
+  await p.click('[data-do="include:' + other.id + '"]');
+  await p.click('dialog [data-do^=replace]');
+  assert.equal(await p.inputValue('#partner'), String(other.o));
+  assert.match(await p.innerText('.side:first-child'), /2027/);
+  await p.selectOption('#partner', target);
+  await p.click('dialog .section [data-do=close]');
+  assert.equal(await p.inputValue('#partner'), String(other.o));
+  await check('offer');
+  await p.click('[data-do=example]');
+  const offer = await p.locator('.piece').allTextContents();
+  assert.equal(offer.length, 3);
+  await p.click('[data-do=duel]');
+  await p.waitForSelector('.paired');
+  const names = await p.locator('.paired [data-do]').allTextContents();
+  assert(offer[0].includes(names[0]) && offer[2].includes(names[1]));
+  await p.goBack();
+  await p.waitForSelector('.piece');
+  assert.deepEqual(await p.locator('.piece').allTextContents(), offer);
+  await p.click('[data-do=clear]');
+};
+
 async function main() {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   try {
