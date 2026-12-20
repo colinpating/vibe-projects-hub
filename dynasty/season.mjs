@@ -183,49 +183,68 @@ function html() {
   );
 }
 
+// A fresh visit via the League tab resumes that league's last order. Each
+// history entry also keeps its own order, including the original default.
+const lastOdds = new Map();
+function oddsOrder() {
+  if (sub === 'odds') return at();
+  return history.state?.oddsOrder?.[key] ?? lastOdds.get(key) ?? [];
+}
 function odds(l) {
   const b = data.forecast;
   if (!b) return unavailable() + hint(link('league/standings', 'This season’s standings'));
   const rook = b.rows.some((r) => r.rookies != null);
-  const sorts = [
+  const forecast = [
+    ['name', 'Team'],
     ['playoffs', 'Playoffs'],
     ['title', 'Title'],
-    ['proj', 'MaxPF'],
-    ['vs_league', 'Change'],
-    ...(rook ? [['rookies', 'Rookies']] : []),
+    ['proj', 'Proj. MaxPF'],
   ];
-  const sort = sorts.find(([id]) => id === at()[0])?.[0] || 'playoffs';
-  const rows = b.rows.slice().sort((a, b) => (b[sort] ?? -Infinity) - (a[sort] ?? -Infinity));
-  const mode = ['vs_league', 'rookies'].includes(sort);
+  const changes = [['name', 'Team'], ['vs_league', 'Change'], ...(rook ? [['rookies', 'Rookies']] : [])];
+  // Keep legacy odds/title, odds/rookies, etc. readable. "team" is reserved for detail routes.
+  const path = oddsOrder();
+  if (!location.hash.includes('/team/')) {
+    lastOdds.set(key, path);
+    if (!sub)
+      history.replaceState({ ...history.state, oddsOrder: { ...history.state?.oddsOrder, [key]: path } }, '');
+  }
+  const [field, order, extra, extraOrder] = path;
+  const has = (cols, k) => cols.some(([id]) => id === k);
+  const primary = has(forecast, field) ? field : 'playoffs';
+  const dir = order === 'asc' ? 1 : -1;
+  // The change table follows the forecast until sorted separately.
+  const detached = has(changes, extra) ? extra : field !== primary && has(changes, field) ? field : null;
+  const secondary = detached || primary;
+  const otherDir = detached ? (extraOrder === 'asc' ? 1 : -1) : dir;
+  const sorted = (k, d) =>
+    b.rows.slice().sort((a, b) => {
+      if (k === 'name') return d * a.team.localeCompare(b.team, 'en', { sensitivity: 'base' });
+      if (a[k] == null || b[k] == null) return Number(a[k] == null) - Number(b[k] == null);
+      return d * (a[k] - b[k]);
+    });
+  const headers = (cols, active, direction) =>
+    cols.map(([k, label]) => {
+      const current = active === k && direction;
+      const next = current ? -current : k === 'name' ? 1 : -1;
+      const part = (col, n) => col + (n > 0 ? '/asc' : '/desc');
+      const suffix =
+        cols === changes
+          ? part(primary, dir) + '/' + part(k, next)
+          : part(k, next) + (detached ? '/' + part(secondary, otherDir) : '');
+      const id = (cols === changes ? 'change-' : 'odds-') + k;
+      return sortHeader(label, current, `id="${id}" data-jump value="odds/${suffix}"`);
+    });
   return (
-    head(
-      l.season + 1 + ' before trades',
-      selectPath(
-        'odds-sort',
-        'Sort by',
-        sorts.map(([id, t]) => ['odds/' + id, t]),
-        'odds/' + sort,
-      ),
-    ) +
+    head(l.season + 1 + ' before trades') +
     hint(
       num(l.sims) +
         ' simulations. Tap a team for its range, picks and history. ' +
         link('league/about', 'How it works'),
     ) +
     table(
-      [
-        'Team',
-        ...(mode ? [] : ['Playoffs', 'Title']),
-        'Proj. MaxPF',
-        ...(mode ? ['Change', ...(rook ? ['Rookies'] : [])] : []),
-      ],
-      rows.map((r) =>
-        line(r, [
-          teamBtn(r.i),
-          ...(mode ? [] : [pct(r.playoffs), pct(r.title)]),
-          points(r.proj) + below(mid(r)),
-          ...(mode ? [delta(r.vs_league), ...(rook ? [delta(r.rookies)] : [])] : []),
-        ]),
+      headers(forecast, primary, dir),
+      sorted(primary, dir).map((r) =>
+        line(r, [teamBtn(r.i), pct(r.playoffs), pct(r.title), points(r.proj) + below(mid(r))]),
       ),
       'league forecast',
     ) +
@@ -233,14 +252,14 @@ function odds(l) {
       'Each range covers the middle 80% of simulated MaxPF totals. ' +
         link('league/history/next/playoffs/' + l.me, 'Track your playoff odds'),
     ) +
-    (mode
-      ? ''
-      : head('Change from ' + l.season) +
-        table(
-          ['Team', 'Change', ...(rook ? ['Rookies'] : [])],
-          rows.map((r) => line(r, [labelTeam(r.i), delta(r.vs_league), ...(rook ? [delta(r.rookies)] : [])])),
-          'league changes',
-        )) +
+    head('Change from ' + l.season) +
+    table(
+      headers(changes, secondary, otherDir),
+      sorted(secondary, otherDir).map((r) =>
+        line(r, [labelTeam(r.i), delta(r.vs_league), ...(rook ? [delta(r.rookies)] : [])]),
+      ),
+      'league changes',
+    ) +
     hint(
       'Change is the gain or loss in MaxPF after subtracting the league’s average change.' +
         (rook ? ' Rookies compares the same team with and without its incoming draft class.' : '') +
@@ -333,7 +352,7 @@ function showTeam(i) {
         link(
           'league/history/' +
             (['', 'odds', 'window'].includes(sub) || second() ? 'next' : 'now') +
-            (at()[0] === 'title' ? '/title/' : '/playoffs/') +
+            ((!sub || sub === 'odds') && oddsOrder()[0] === 'title' ? '/title/' : '/playoffs/') +
             i,
           'Odds history',
         ),
@@ -1088,12 +1107,18 @@ function mount() {
     }
   };
   for (const event of ['focusin', 'pointermove', 'click']) host.addEventListener(event, inspect);
+  function jump(control) {
+    const pos = { ...saveView(), field: control.id };
+    history.replaceState({ ...history.state, seasonScroll: pos }, '');
+    history.pushState({ seasonScroll: pos }, '', '#league/' + control.value);
+    navigate();
+  }
   host.addEventListener('change', (e) => {
-    if (e.target.matches('[data-jump]')) {
-      history.replaceState({ ...history.state, seasonScroll: saveView() }, '');
-      history.pushState({ seasonScroll: saveView() }, '', '#league/' + e.target.value);
-      navigate();
-    }
+    if (e.target.matches('select[data-jump]')) jump(e.target);
+  });
+  host.addEventListener('click', (e) => {
+    const button = e.target.closest('button[data-jump]');
+    if (button) jump(button);
   });
   const id = location.hash.match(/\/team\/(me|\d+)$/);
   const pos = history.state?.seasonScroll;

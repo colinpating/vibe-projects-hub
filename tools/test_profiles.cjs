@@ -107,11 +107,10 @@ async function journey(browser, width, theme, league) {
     await inspect('paths');
     await p.selectOption('#compMode', 'any');
     await p.waitForFunction(() => !document.querySelector('dialog').innerText.includes('NFL picks from'));
-    await p.click('[data-profile-action=direction]');
-    await p.waitForFunction(
-      () => document.querySelector('[data-profile-action=direction]')?.innerText === 'Ascending',
-    );
+    await p.click('.matches [data-key=similarity]');
+    await p.waitForSelector('.matches th[aria-sort=ascending] [data-key=similarity]');
     await clickComp();
+    await p.waitForSelector('.matches th[aria-sort=ascending] [data-key=similarity]');
     assert.equal(await p.inputValue('#compMode'), 'any');
     await p.goBack();
     await p.waitForSelector('.piece');

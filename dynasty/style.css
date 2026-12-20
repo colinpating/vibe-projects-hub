@@ -628,12 +628,18 @@ figcaption {
   min-height: 32px;
   align-items: center;
 }
-.rank thead th {
+.rank thead th,
+thead th:has(.sort-key) {
   padding-block: 0;
 }
-.rank thead button {
-  min-height: 34px;
+.sort-key {
+  width: 100%;
+  min-height: 36px;
   font-size: 13px;
+  text-align: inherit;
+}
+.sort-key span {
+  white-space: pre;
 }
 .rank tbody th,
 .rank tbody td {

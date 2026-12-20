@@ -101,10 +101,10 @@ async function journey(b, key, width, theme) {
       changes.find((a) => a[0] === r.team),
       [r.team, sign(r.vs_league), sign(r.rookies)],
     );
-  await p.selectOption('#odds-sort', 'odds/rookies');
-  await p.waitForSelector('.forecast thead th:nth-child(4):has-text("Rookies")');
+  await p.click('#change-rookies');
+  await p.waitForSelector('.changes th[aria-sort="descending"] #change-rookies');
   assert.deepEqual(
-    (await cells(p, '.forecast')).map((c) => c[0]),
+    (await cells(p, '.changes')).map((c) => c[0]),
     [...L.next.rows].sort((a, b) => b.rookies - a.rookies).map((r) => r.team),
   );
   await p.click('.forecast .own button');
@@ -114,7 +114,7 @@ async function journey(b, key, width, theme) {
   await p.goBack();
   await ready(p);
   assert.equal(await p.locator('dialog[open]').count(), 0);
-  assert.equal(await p.inputValue('#odds-sort'), 'odds/rookies');
+  await p.waitForSelector('.changes th[aria-sort="descending"] #change-rookies');
   await go('league/standings', 'standings');
   const standings = await cells(p, '.league:not(.changes)'),
     totals = await cells(p, '.changes');

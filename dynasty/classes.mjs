@@ -169,9 +169,12 @@ function grid(list, fields, s, group = false) {
     seasons: 'Years',
     hit12: 'Top 12',
   };
-  const headings = ['n', ...columns].map(
-    (k) =>
-      `<button class="text" data-sort="${k}" title="${labels[k]}">${compact ? short[k] || labels[k] : labels[k]}${s.sort === k ? (s.dir === 1 ? ' ↑' : ' ↓') : ''}</button>`,
+  const headings = ['n', ...columns].map((k) =>
+    sortHeader(
+      compact ? short[k] || labels[k] : labels[k],
+      s.sort === k && s.dir,
+      `data-sort="${k}" title="${labels[k]}"`,
+    ),
   );
   if (compact) headings.push('Stats');
   const cells = visible.map((r, i) => {
@@ -192,14 +195,12 @@ function grid(list, fields, s, group = false) {
         : '';
     return round + row(cells) + details;
   });
-  const sortOptions = [['', 'Default order'], ...['n', ...fields].map((k) => [k, labels[k]])];
   const menu = tools(
-    select('column', 'Sort by', sortOptions, s.sort) +
-      (s.sort ? `<button id="reverse">${s.dir === 1 ? 'Ascending' : 'Descending'}</button>` : '') +
+    (s.sort ? '<button id="default-order">Default order</button>' : '') +
       control('wide', 1 - s.wide, s.wide ? 'Fit phone' : 'All columns', !!s.wide),
   );
   return (
-    '<div class="narrow">' +
+    '<div class="grid-options">' +
     menu +
     '</div>' +
     '<div class="gridRoll ' +
@@ -1214,7 +1215,7 @@ export async function prepare(view, k, model) {
       after.scrollLeft = left;
       after.scrollTop =
         selector?.startsWith('[data-sort') ||
-        ['#reverse', '#column', '#classSearch', '#year', '#pos', '#finish', '#rounds', '#cohort'].includes(
+        ['#classSearch', '#year', '#pos', '#finish', '#rounds', '#cohort'].includes(
           selector,
         )
           ? 0
@@ -1265,13 +1266,6 @@ export async function prepare(view, k, model) {
   function mount() {
     const root = $('#room');
     root.onchange = (e) => {
-      if (e.target.id === 'column') {
-        sortColumn(s, e.target.value);
-        save();
-        update('#column');
-        return;
-      }
-
       if (e.target.matches('select'))
         set(
           { gridMetric: 'metric', gridBand: 'band' }[e.target.id] || e.target.id,
@@ -1311,10 +1305,11 @@ export async function prepare(view, k, model) {
         save();
         update('[data-expand="' + d.expand + '"]');
       }
-      if (el.id === 'reverse') {
-        s.dir *= -1;
+      if (el.id === 'default-order') {
+        s.sort = '';
+        s.expanded = '';
         save();
-        update('#reverse');
+        update('[data-sort="n"]');
       }
       if (d.sort) {
         sortColumn(s, d.sort);
