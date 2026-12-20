@@ -5,6 +5,8 @@ const num = (x) => Math.round(x).toLocaleString('en-US');
 const usd = (x) => '$' + num(x);
 const sign = (x, n = 1) => (+x.toFixed(n) > 0 ? '+' : +x.toFixed(n) < 0 ? '−' : '') + Math.abs(x).toFixed(n);
 const add = (arr, fn) => arr.reduce((v, p, i) => v + fn(p, i), 0);
+const modelDollars = (p) =>
+  p.t ? Math.round((add(p.t, (x) => x) + (p.extra || 0)) * 3700) / 100 : null;
 const pos = (p) => '<span class="badge ' + p + '">' + (p === 'PICK' ? 'Pick' : p) + '</span>';
 const shortDate = (date) =>
   new Date(date.slice(0, 10) + 'T12:00Z').toLocaleDateString('en-US', {
@@ -35,9 +37,16 @@ async function load(k, section, view) {
   const tab = (dir, file) => read('../' + dir + '/' + file + '-' + k + '.json');
   const market = (file) => tab('ktc-redux', file);
   if (section === 'insights' && view === 'positions') {
-    const [history, ui] = await Promise.all([tab('dynasty', 'positional'), import('./positions.mjs')]);
+    const [history, ui, values, dates] = await Promise.all([
+      tab('dynasty', 'positional'),
+      import('./positions.mjs'),
+      market('values').catch(() => null),
+      market('insights').catch(() => null),
+    ]);
     if (history.format !== k) throw Error('Position study format mismatch');
-    return { priceStudy: history, ui };
+    const current = values?.league === k && dates?.league === k && values.run && values.run === dates.run &&
+      Array.isArray(values.assets) && dates.built && dates.market;
+    return { priceStudy: history, ui, curves: current ? { assets: values.assets, dates } : null };
   }
   if (section === 'insights') {
     const [research, ui, roster] = await Promise.all([
@@ -92,7 +101,7 @@ async function load(k, section, view) {
   model.assets = v.assets.map((p, id) => ({
     ...p,
     id,
-    value: p.t ? Math.round((add(p.t, (x) => x) + (p.extra || 0)) * 3700) / 100 : null,
+    value: modelDollars(p),
     flag: c.rbFlags[p.n],
   }));
   const fresh = s && !s.failed && s.league === k && s.owner === v.me && s.season + 1 === c.years[0];
@@ -299,7 +308,9 @@ function tabs(arr, extra = '') {
     '</div>'
   );
 }
-function pager(count, n = 8) {
+const pageSize = { players: 50, trades: 15 };
+function pager(count, bottom = false) {
+  const n = pageSize[page];
   const start = state[page] * n + 1;
   const ranges = Array.from({ length: Math.ceil(count / n) }, (_, i) => [
     i,
@@ -309,13 +320,12 @@ function pager(count, n = 8) {
     ? ''
     : '<div class="pager">' +
         (start === 1 ? '<span>Previous</span>' : action('Previous', 'pg:-1')) +
-        (ranges.length > 3
-          ? select('jump', 'Jump to rows', ranges, state[page])
-          : '<span>' + ranges[state[page]][1] + '</span>') +
+        select(bottom ? 'jump-end' : 'jump', 'Jump to rows', ranges, state[page]) +
         (start + n > count ? '<span>Next</span>' : action('Next', 'pg:1')) +
         '</div>';
 }
-function batch(rows, n = 8) {
+function batch(rows) {
+  const n = pageSize[page];
   return rows.slice(n * state[page], n * (state[page] + 1));
 }
 function filters(field) {
@@ -672,7 +682,7 @@ function playerRows() {
       : s.dir * (typeof v === 'string' ? v.localeCompare(u) : v - u);
   });
   const th = (k, t) => action(t + (s.sort === k ? (s.dir < 0 ? ' ▾' : ' ▴') : ''), 'sort:' + k);
-  const body = batch(list, 9).map((p) =>
+  const body = batch(list).map((p) =>
     row([
       p.rank,
       '<button class="identity" data-do="player:' +
@@ -698,11 +708,13 @@ function playerRows() {
     '<div class="count"><span>' +
     list.length +
     ' players</span>' +
-    action('How to read the gap', 'method', 'text') +
+    link('insights/positions' + (s.pos === 'All' ? '' : '/' + s.pos), 'Value curves') +
+    action('KTC gap', 'method', 'text') +
     action('Reset', 'reset', 'text') +
     '</div>' +
+    pager(list.length) +
     table(['#', th('n', 'Player'), th('value', 'Model'), th('k', 'KTC'), th('gap', 'Gap')], body, 'rank') +
-    (list.length ? pager(list.length, 9) : hint('No players match. Change a filter or reset.')) +
+    (list.length ? pager(list.length, true) : hint('No players match. Change a filter or reset.')) +
     hint('Ranks use model dollars across the league. Negative gaps mean a lower KTC price than usual.')
   );
 }
@@ -894,13 +906,14 @@ function finder() {
     '> Both lineups improve</label></div>' +
     hint(
       list.length +
-        ' shown of ' +
+        ' of ' +
         data.finder.length +
-        ' swaps within your 3% limit. Totals are discounted 2027–31 lineup points with four backups at 25%. ' + statusNote(),
+        ' swaps within your 3% limit match the filters. Totals are discounted 2027–31 lineup points with four backups at 25%. ' + statusNote(),
     ) +
+    pager(list.length) +
     table(
       ['Send / receive', 'Your total<small>2027</small>', 'Their total<small>2027</small>'],
-      batch(list, 6).map((r) =>
+      batch(list).map((r) =>
         row([
           action(
             '<small>Send ' +
@@ -919,7 +932,7 @@ function finder() {
       ),
       'deals',
     ) +
-    (list.length ? pager(list.length, 6) : hint('No matching swaps. Try another position.'))
+    (list.length ? pager(list.length, true) : hint('No matching swaps. Try another position.'))
   );
 }
 // Margins belong to the named receiving side. Preserve negative replay dollars.
@@ -1108,7 +1121,7 @@ function render(top = false) {
     { desk, players, trades: trade, draft, league, insights }[page]() +
     (more ? hint(fullLink(...more)) : '');
   data.room?.mount();
-  if (data.priceStudy) data.ui.mount($('#prices'), data.priceStudy);
+  if (data.priceStudy) data.ui.mount($('#prices'), data.priceStudy, data.curves);
   document.title = $('h1').textContent + ' | Dynasty Desk';
   if (top) {
     window.scrollTo(0, 0);
@@ -1171,7 +1184,7 @@ async function route() {
       if (yrs.slice(0, 2).includes(year)) state.yr = year;
     }
     if (page === 'trades' || (page === 'draft' && !model.room)) state[page] = 0;
-    date = model.priceStudy ? shortDate(model.priceStudy.asOf) : model.study
+    date = model.priceStudy ? shortDate(model.curves?.dates.built || model.priceStudy.asOf) : model.study
       ? shortDate(model.study.asOf)
       : model.research?.asof ||
         (page === 'league'
@@ -1220,7 +1233,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.id === 'league' || sheet.contains(el)) return;
-  if (el.id === 'jump') {
+  if (el.id === 'jump' || el.id === 'jump-end') {
     state[page] = Number(el.value);
     return render(true);
   }
@@ -1307,7 +1320,11 @@ document.addEventListener('click', (e) => {
       state.dir = state.sort === v ? -state.dir : v === 'n' || v === 'gap' ? 1 : -1;
       state.sort = v;
       state.players = 0;
-      break;
+      render();
+      body.querySelector('[data-do="sort:' + v + '"]').focus({ preventScroll: true });
+      if ($('#results').getBoundingClientRect().top < $('header').offsetHeight)
+        $('#results').scrollIntoView({ block: 'start' });
+      return;
     case 'reset':
       freshPlayers();
       break;

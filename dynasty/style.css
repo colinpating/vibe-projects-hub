@@ -615,6 +615,19 @@ figcaption {
 .rank tr > *:last-child {
   padding-right: 10px;
 }
+#results .rank thead, .deals thead {
+  position: sticky;
+  top: calc(var(--bar) + 1px);
+  z-index: 2;
+}
+#results .identity, .deals .deal {
+  scroll-margin-top: 64px;
+}
+#results .count a {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+}
 .rank thead th {
   padding-block: 0;
 }
@@ -1409,6 +1422,24 @@ tbody tr:has(button) {
 }
 #prices circle {
   fill: currentColor;
+}
+#curves .scrub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#curves .scrub button {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  text-align: center;
+  background: var(--sheet);
+  border-radius: var(--radius);
+  color: var(--brand);
+  font-size: 19px;
+}
+#curves .scrub button:disabled {
+  color: var(--sub);
 }
 #prices input {
   display: block;

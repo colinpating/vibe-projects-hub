@@ -34,7 +34,7 @@ async function main() {
         const check = async (name, shot = false) => {
           assert(!/NaN|undefined|unavailable|Infinity/i.test(await p.innerText('main')), name);
           assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
-          assert.equal(await p.locator('#prices svg path').count(), 3);
+          assert.equal(await p.locator('#shares svg path, #relative svg path').count(), 3);
           assert(await p.locator('#prices line.t0[stroke-dasharray="4 3"]').count() > 0);
           if (shot && POS_SHOTS) {
             const height = await p.evaluate(() => Math.max(844, document.body.scrollHeight));
