@@ -333,7 +333,7 @@ function showTeam(i) {
         link(
           'league/history/' +
             (['', 'odds', 'window'].includes(sub) || second() ? 'next' : 'now') +
-            '/playoffs/' +
+            (at()[0] === 'title' ? '/title/' : '/playoffs/') +
             i,
           'Odds history',
         ),
@@ -1070,9 +1070,9 @@ function mount() {
       navigate();
     }
   });
-  const id = location.hash.match(/\/team\/(\d+)$/);
+  const id = location.hash.match(/\/team\/(me|\d+)$/);
   const pos = history.state?.seasonScroll;
-  if (id) showTeam(Number(id[1]));
+  if (id) showTeam(id[1] === 'me' ? data.snapshot.me : Number(id[1]));
   else if (pos) {
     host.querySelectorAll('.s-fold').forEach((d, j) => (d.open = !!pos.folds[j]));
     if ($('.s-scroll')) $('.s-scroll').scrollLeft = pos.x;
@@ -1102,7 +1102,7 @@ sheet.addEventListener('cancel', (e) => {
   }
 });
 sheet.addEventListener('close', () => {
-  if (sheet.open || page !== 'league' || !location.hash.match(/\/team\/\d+$/) || body.ariaBusy === 'true')
+  if (sheet.open || page !== 'league' || !location.hash.match(/\/team\/(me|\d+)$/) || body.ariaBusy === 'true')
     return;
   if (history.state?.fromLeague) history.back();
   else {

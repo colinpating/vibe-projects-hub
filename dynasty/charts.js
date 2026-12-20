@@ -406,7 +406,10 @@ function windowPlot(owner, inline = false) {
   const unit = (p, first = false) => p.pos + (first ? 's rank ' : 's ') + p.rank + (['', 'st', 'nd', 'rd'][p.rank] || 'th');
   let context = '';
   if (inline) {
-    context = 'In <strong>' + yrs[year] + '</strong>, ';
+    const diff = ss[0].me - ss[0].cut;
+    context = '<strong>' + yrs[0] + ' lineup: ' + (Math.abs(diff) < .005 ? 'level with' :
+      Math.abs(diff).toFixed(2) + ' points ' + (diff > 0 ? 'above' : 'below')) +
+      ' the sixth-best rival.</strong> In <strong>' + yrs[year] + '</strong>, ';
     if (ss[year].rank < ss[0].rank && best.rank === 1)
       context += 'your ' + best.pos + 's lead the league. ';
     else if (best.rank <= 6 && weak.rank > 6)

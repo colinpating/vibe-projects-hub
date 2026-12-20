@@ -232,6 +232,27 @@ tests.finder = async ({ p, lg, check, open }) => {
   assert((await p.innerText('.finder-tools')).includes(player));
 };
 
+tests.odds=async({p,lg,open,check})=>{
+ await open('desk');
+ await p.waitForFunction(()=>document.querySelector('#odds-change')?.textContent.includes('since'));
+ assert.match(await p.innerText('#odds-change'),lg==='sf'?/\+6\.0/:/−0\.2/);
+ const expected=await p.evaluate(()=>Math.abs(windows[me][0].me-windows[me][0].cut).toFixed(2));
+ assert((await p.innerText('#window')).includes(expected+' points'));
+ await check('outlook');
+ for(const metric of ['playoffs','title']){
+ await p.click(metric==='title'?'.record a[href*="title"]':'.record a[href="#league/odds/team/me"]');
+ await p.waitForSelector('dialog[open] a[href*="history/next/'+metric+'"]');
+ assert.match(await p.innerText('dialog'),/cpdodger/);
+ await p.goBack();
+ await p.waitForSelector('.record');
+ }
+ await p.route('**/maxpf/data/history.json', r=>r.fulfill({json:{}}));
+ await p.reload();
+ await p.waitForSelector('#odds-change');
+ await p.waitForFunction(()=>document.querySelector('#odds-change')?.textContent.includes('No comparable'));
+ await p.unroute('**/maxpf/data/history.json');
+};
+
 async function main() {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   try {

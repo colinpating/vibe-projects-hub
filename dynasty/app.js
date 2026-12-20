@@ -392,6 +392,32 @@ function pendingPicks() {
     hint('Prices will return after the roster update. ' + fullLink('season', 'Check MaxPF'))
   );
 }
+// History is optional. Render the current snapshot first, then check its matching
+// archive row before comparing it with an earlier forecast for the same season.
+async function previousOdds(node, model) {
+  const s = model.season;
+  const owner = model.teams[model.me];
+  const league = model.league === 'sf' ? '1312929287795400704' : '1312235232723730432';
+  const archive = await read('../maxpf/data/history.json').catch(() => null);
+  if (!node.isConnected) return;
+  node.textContent = 'No comparable playoff forecast';
+  const rows = archive?.[league];
+  if (!Array.isArray(rows)) return;
+  const chance = r => r.next?.[owner]?.[4];
+  const same = rows.filter(r => (r.season ?? Number(r.at.slice(0, 4))) === s.season &&
+    Number.isFinite(chance(r)) && chance(r) >= 0 && chance(r) <= 1);
+  if (!same.some(r => r.at === s.run && chance(r) === s.next.playoffs)) return;
+  const old = same.filter(r => Date.parse(r.at) < Date.parse(s.run))
+    .sort((a,b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  if (!old) return;
+  const delta = (s.next.playoffs - chance(old)) * 100;
+  const since = shortDate(old.at).replace(', ' + s.run.slice(0, 4), '');
+  // Archive rows omit settings. Mark the known forecast transition across the Dec 18 release.
+  const changed = old.at.slice(0, 10) < '2026-12-18' && s.run.slice(0, 10) >= '2026-12-18';
+  const note = changed ? (model.league === 'sf' ? 'TE scoring and projections changed.' : 'Projections changed.') : '';
+  node.innerHTML = 'Playoffs ' + sign(delta) + ' percentage points since ' + since + '.<br>' +
+    'Then ' + pct(chance(old)) + '. ' + note;
+}
 function desk() {
   const current = data.matched ? data.season.now : null,
     season = data.matched && data.season.next,
@@ -436,15 +462,18 @@ function desk() {
       [
         row([
           link('league/standings', current?.record?.replaceAll('-', '–') || '—'),
-          link('league', season ? pct(season.playoffs) : '—'),
-          link('league', season ? pct(season.title) : '—'),
+          link('league/odds/team/me', season ? pct(season.playoffs) : '—'),
+          link('league/odds/title/team/me', season ? pct(season.title) : '—'),
         ]),
       ],
       'record',
     ) +
+    (season?.playoffs != null
+      ? '<div class="change-line"><span id="odds-change">Checking earlier runs…</span>' + link('league/history/next/playoffs/' + me, 'History') + '</div>' : '') +
     (current
       ? hint(
-          link('league/standings', year + ' playoffs ' + pct(current.playoffs) + ', title ' + pct(current.title)) +
+          link('league/standings', year + ' playoffs ' + pct(current.playoffs) +
+            (current.playoffs === 0 && current.title === 0 ? '' : ', title ' + pct(current.title))) +
           (current.exp_pick == null ? '' : '. ' + link('league/order',
             (data.season.originalFixed
               ? 'Original 1.' + String(current.exp_pick).padStart(2, '0')
@@ -952,6 +981,10 @@ function render(top = false) {
     sourceNote() +
     { desk, players, trades: trade, draft, league, insights }[page]() +
     (more ? hint(fullLink(...more)) : '');
+  const change = $('#odds-change');
+  if (change) requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (change.isConnected) previousOdds(change, data);
+  }));
   data.room?.mount();
   if (data.priceStudy) data.ui.mount($('#prices'), data.priceStudy, data.curves);
   document.title = $('h1').textContent + ' | Dynasty Desk';

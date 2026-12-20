@@ -1518,3 +1518,7 @@ tbody tr:has(button) {
   .home .section { min-height:35px }
   .deals th { white-space:normal }
 }
+.change-line {display:flex;align-items:center;justify-content:space-between;gap:8px;
+ padding:5px var(--s) 0;font-size:13px;color:var(--sub)}
+.change-line a {display:inline-flex;align-items:center;min-height:30px;flex-shrink:0}
+.change-line+.hint {padding-top:3px}
