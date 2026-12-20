@@ -193,6 +193,45 @@ tests.counter = async ({ p, lg, open, check }) => {
   assert.equal(await p.locator('.piece').count(), 0);
 };
 
+tests.finder = async ({ p, lg, check, open }) => {
+  await open('trades/finder');
+  await check('finder');
+  await p.selectOption('#horizon', '1');
+  assert.match(await p.innerText('.finder-tools+.hint'), /in 2027\./);
+  if (lg === '1qb') assert.doesNotMatch(await p.innerText('.deals'), /McCaffrey/);
+  await p.selectOption('#horizon', '0');
+  await p.click('[data-do=target]');
+  const player = lg === 'sf' ? 'Mason Taylor' : 'KC Concepcion';
+  await p.fill('#target', player);
+  await p.locator('[data-pin]').first().click();
+  if (lg === 'sf') {
+    assert.equal(await p.locator('.deal').count(), 0);
+    await p.click('[data-do=show-all]');
+  }
+  const list = await p.locator('.deal').allTextContents();
+  assert(list.length && list.every((t) => t.includes(player)));
+  await check('filtered');
+  await p.locator('.deals [data-do^="duel:"]').first().click();
+  await p.waitForSelector('.paired');
+  assert((await p.innerText('.paired')).includes(player));
+  await p.goBack();
+  await p.waitForSelector('.deal');
+  assert.deepEqual(await p.locator('.deal').allTextContents(), list);
+  await p.locator('.deal').first().click();
+  await p.waitForSelector('.calc');
+  assert((await p.innerText('.calc')).includes(player));
+  await p.goBack();
+  await p.waitForSelector('.deal');
+  assert.deepEqual(await p.locator('.deal').allTextContents(), list);
+  await p.click('[data-do=unpin]');
+  await p.click('[data-tab=players]');
+  await p.fill('#find', player);
+  await p.locator('.identity').first().click();
+  await p.click('dialog [data-do^="pin:"]');
+  await p.waitForSelector('.finder-tools');
+  assert((await p.innerText('.finder-tools')).includes(player));
+};
+
 async function main() {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   try {

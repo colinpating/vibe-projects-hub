@@ -85,3 +85,76 @@ dialog:has(.asset-tools) {
 .counter .section + .hint {
   padding-block: 6px 10px;
 }
+.finder-tools .finder-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 41px;
+}
+.finder-player .check {
+  gap: 6px;
+  min-width: 0;
+}
+.finder-player span {
+  font-size: 13px;
+  min-width: 0;
+}
+.finder-player span button {
+  text-align: left;
+}
+.finder-player > button {
+  flex-shrink: 0;
+}
+.finder-tools .recv {
+  font-size: 13px;
+  color: var(--sub);
+  margin-top: 8px;
+}
+.finder-player select {
+  width: auto;
+  max-width: 45%;
+  font-size: 14px;
+}
+.finder-tools + .hint button {
+  min-height: 28px;
+}
+.deals td small {
+  margin-top: 6px;
+}
+.deals td:nth-child(2) {
+  font-size: 12px;
+}
+.deals thead th:last-child {
+  width: auto;
+}
+.deals td,
+.deals th {
+  padding-inline: 6px;
+}
+.deals .deal {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+@media (max-width: 440px) {
+  .deals th:first-child {
+    width: 44%;
+  }
+  .deals td,
+  .deals th {
+    padding-inline: 4px;
+  }
+  .deals th:first-child {
+    padding-left: 9px;
+  }
+  .deals td:last-child,
+  .deals th:last-child {
+    padding-right: 9px;
+  }
+}
+.deals td:nth-child(2) button {
+  display: block;
+  margin-left: auto;
+  font-size: 12px;
+}

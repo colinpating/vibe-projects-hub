@@ -226,33 +226,111 @@ export function changePartner(next, id = -1, confirmed = false) {
 function statusNote() {
   return 'Status on ' + shortDate(data.rosters) + '. Recheck availability for 2027.';
 }
+// Finder records carry names. Only resolve an unambiguous match on the
+// specified side and roster; never infer a package from the first name hit.
+function sides(r) {
+  const send = assets.filter((p) => p.o === me && p.n === r.send);
+  const receive = assets.filter(
+    (p) => p.o !== me && p.n === r.receive && p.p === r.pos && data.teams[p.o] === r.partner,
+  );
+  return send.length === 1 && receive.length === 1 ? [send[0], receive[0]] : [];
+}
+export function openDeal(id) {
+  const [a, b] = sides(data.finder[id]);
+  if (!a || !b) return;
+  history.replaceState({ ...history.state, finderScroll: scrollY }, '');
+  partner = b.o;
+  state.example = false;
+  selected = new Set([a.id, b.id]);
+  go('trades');
+}
+
+export function restoreFinder() {
+  const f = history.state?.finder;
+  if (f && f.key === key && f.run === data.run) {
+    Object.assign(state, f.filters);
+  } else state.trades = 0;
+}
+function pickFilter(id) {
+  state.target = id;
+  state.trades = 0;
+  state.tradePos = 'All';
+  sheet.close();
+  render(true);
+}
+export function findPlayer() {
+  openSheet(
+    'Filter by player',
+    '<div class="tools">' + search('target', 'Search players') + '</div><div id="matches"></div>',
+  );
+  const field = $('#target');
+  field.oninput = () => {
+    const list = ranked.filter((a) => normalized(a.n).includes(normalized(field.value)));
+    $('#matches').innerHTML =
+      list
+        .map(
+          (a) =>
+            `<button class="option" data-pin="${a.id}"><span>${pos(a.p)}${label(a)}</span><b>${a.o === me ? 'Send' : 'Receive'}</b></button>`,
+        )
+        .join('') || hint('No matching players.');
+  };
+  $('#matches').onclick = (e) => {
+    const b = e.target.closest('[data-pin]');
+    if (b) pickFilter(+b.dataset.pin);
+  };
+  field.oninput();
+  field.focus();
+}
 export function finder() {
   if (!data.comparable)
     return hint('Check both rosters before pricing a deal. ' + link('trades', 'Use the dated calculator'));
-  const list = data.finder
-    .filter(
-      (r) =>
-        r.get >= r.floor &&
-        (!state.both || (r.other > 0 && r.mine > 0)) &&
-        (state.tradePos === 'All' || state.tradePos === r.pos),
-    )
-    .sort((a, b) => b.mine - a.mine);
+  const target = assets[state.target];
+  const { target: id, tradePos, both, near, trades } = state;
+  const scores = (r) => (near ? r.first : [r.mine, r.other]);
+  const eligible = data.finder.filter((r) => r.get >= r.floor && sides(r).length === 2);
+  const related = eligible.filter((r) => !target || sides(r).includes(target));
+  const pool = related.filter((r) => tradePos === 'All' || r.pos === tradePos);
+  const improves = (r) => scores(r).every((x) => x > 0);
+  const list = pool.filter((r) => !both || improves(r)).sort((a, b) => scores(b)[0] - scores(a)[0]);
+  history.replaceState(
+    {
+      ...history.state,
+      ...(location.hash.includes('/profile/') ? {} : { desk: null }),
+      finder: { key, run: data.run, filters: { target: id, tradePos, both, near, trades } },
+    },
+    '',
+  );
+  const period = near ? '2027' : '2027–31';
+  const choice = target
+    ? `<div class="finder-player"><span>${target.o === me ? 'Send' : 'Receive'} ${playerLink(target)}</span>${action('Clear player', 'unpin', 'text')}</div>`
+    : '';
+  const info = `${list.length} of ${pool.length} matching swaps. ${pool.filter(improves).length} improve both lineups in ${period}.`;
+  const expand =
+    both && list.length < pool.length
+      ? action('Show all ' + pool.length + ' matches', 'show-all', 'text')
+      : '';
+  const manual = target
+    ? action('Build manually', 'start:' + target.id, 'text')
+    : link('trades', 'Calculator');
   return (
-    '<div class="tools">' +
-    filters('tradePos') +
-    '<label class="check"><input id="both" type="checkbox" ' +
-    (state.both ? 'checked' : '') +
-    '> Both lineups improve</label></div>' +
-    hint(
-      list.length +
-        ' of ' +
-        data.finder.length +
-        ' swaps within your 3% limit match the filters. Totals are discounted 2027–31 lineup points with four backups at 25%. ' +
-        statusNote(),
-    ) +
+    `<div class="tools finder-tools">
+ <div class="finder-player">${action(target ? 'Change player' : 'Find a player', 'target', 'primary')}${manual}</div>
+ ${choice}
+ <div class="recv">Receive position</div>${filters('tradePos')}
+ <div class="finder-player"><label class="check"><input id="both" type="checkbox" ${both ? 'checked' : ''}>Both lineups gain</label>
+ ${select(
+   'horizon',
+   'Filter and sort by lineup gain',
+   [
+     [0, '2027–31 total'],
+     [1, '2027 alone'],
+   ],
+   Number(!!near),
+ )}</div></div>` +
+    hint(info + ' ' + expand) +
     pager(list.length) +
     table(
-      ['Send / receive', 'Your total<small>2027</small>', 'Their total<small>2027</small>'],
+      ['Send / receive', 'Period', 'You', 'Partner'],
       batch(list).map((r) =>
         row([
           action(
@@ -266,15 +344,30 @@ export function finder() {
               '<small>' +
               esc(r.partner) +
               '</small>' +
-              (Math.abs(r.mine) < 0.1 ? '<small>Near tie. Verify the 2027 role.</small>' : ''),
+              (Math.abs(scores(r)[0]) < 0.1 ? '<small>Near tie. Check the role.</small>' : ''),
             'deal:' + data.finder.indexOf(r),
             'deal',
           ),
-          ...[r.mine, r.other].map((v, i) => dif(v, 2) + '<small>' + sign(r.first[i], 2) + '</small>'),
+          period + '<small>' + (near ? '2027–31' : '2027') + '</small>' +
+            action('Compare', 'duel:' + sides(r).map(a => a.id).join(':'), 'text'),
+          ...scores(r).map(
+            (v, i) => dif(v, 2) + '<small>' + sign((near ? [r.mine, r.other] : r.first)[i], 2) + '</small>',
+          ),
         ]),
       ),
       'deals',
     ) +
-    (list.length ? pager(list.length, true) : hint('No matching swaps. Try another position.'))
+    (list.length
+      ? pager(list.length, true)
+      : hint(
+          !related.length
+            ? 'No saved swap for this player. Try a manual offer.'
+            : !pool.length
+              ? 'Try another receive position.'
+              : 'No match improves both lineups over this period.',
+        )) +
+    hint(
+      `${eligible.length} saved swaps meet the 3% market limit. Sorted by your ${period} lineup gain in points. Four backups count at 25%. ${statusNote()}`,
+    )
   );
 }

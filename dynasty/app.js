@@ -624,7 +624,7 @@ function playerSheet(p) {
       history +
       '<div class="section">' +
       action('How prices work', 'method', 'text') +
-      link('trades/finder', 'Trade finder') +
+      (pick ? link('trades/finder', 'Trade finder') : action('Find trades for this player', 'pin:' + p.id, 'text')) +
       '</div>',
   );
 }
@@ -1017,7 +1017,8 @@ async function route() {
       const year = Number(url.hash.split('/')[2]);
       if (yrs.slice(0, 2).includes(year)) state.yr = year;
     }
-    if (page === 'trades' || (page === 'draft' && !model.room)) state[page] = 0;
+    if (page === 'trades' && sub === 'finder') model.tools.restoreFinder();
+    if (page === 'draft' && !model.room) state[page] = 0;
     date = model.priceStudy ? shortDate(model.curves?.dates.built || model.priceStudy.asOf) : model.study
       ? shortDate(model.study.asOf)
       : model.research?.asof ||
@@ -1038,6 +1039,8 @@ async function route() {
     } else {
       render(true);
       if (history.state?.compareScroll) scrollTo(0, history.state.compareScroll);
+      if (page === 'trades' && sub === 'finder' && history.state?.finderScroll)
+        scrollTo(0, history.state.finderScroll);
     }
   } catch (e) {
     if (version !== ticket) return;
@@ -1079,6 +1082,9 @@ document.addEventListener('change', (e) => {
     const next = +el.value;
     el.value = partner;
     return data.tools.changePartner(next);
+  } else if (el.id === 'horizon') {
+    state.near = el.value === '1';
+    state.trades = 0;
   } else if (el.id === 'both') {
     state.both = el.checked;
     state.trades = 0;
@@ -1128,10 +1134,12 @@ document.addEventListener('click', (e) => {
       // Prefer one player per side in multi-asset offers. A profile always pins that player.
       const players = page === 'trades' ? [...selected].filter(i => assets[i].p !== 'PICK') : [];
       const other = players.find(i => assets[i].o !== assets[players[0]].o);
-      const ids = v ? [id] : other == null ? players.slice(0, 2) : [players[0], other];
+      const ids = v ? el.dataset.do.split(':').slice(1).map(Number)
+        : other == null ? players.slice(0, 2) : [players[0], other];
       if (!sheet.open) {
         const { desk, ...rest } = history.state || {};
-        history.replaceState({ ...rest, compareScroll: scrollY }, '');
+        const scrollKey = sub === 'finder' ? 'finderScroll' : 'compareScroll';
+        history.replaceState({ ...rest, [scrollKey]: scrollY }, '');
       }
       history.pushState({ duel: { ids, key, run: data.run, built: data.built } }, '', '#players/compare');
       routed = location.href;
@@ -1207,11 +1215,21 @@ document.addEventListener('click', (e) => {
       break;
     case 'add':
       return data.tools.addSheet(id);
-    case 'deal': {
-      const deal = data.finder[id];
-      loadDeal([deal.send, deal.receive]);
-      return go('trades');
-    }
+    case 'target':
+      return data.tools.findPlayer();
+    case 'pin':
+    case 'unpin':
+      state.target = k === 'pin' ? id : null;
+      state.tradePos = 'All';
+      state.trades = 0;
+      if (k === 'pin') return go('trades/finder');
+      break;
+    case 'show-all':
+      state.both = false;
+      state.trades = 0;
+      break;
+    case 'deal':
+      return data.tools.openDeal(id);
     case 'yr':
       state.yr = id;
       history.replaceState(history.state, '', '#draft/' + (sub || 'mine') + '/' + id);
