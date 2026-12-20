@@ -1,5 +1,5 @@
-// Run with DESK_URL pointing to a locally served Pages root. Optional FONT_DIR,
-// AXE_PATH and DESK_SHOTS supply cached Fontsource files, axe and a capture dir.
+// Run with DESK_URL pointing to a locally served Pages root. Optional
+// AXE_PATH and DESK_SHOTS supply axe and a capture dir.
 const { chromium } = require('playwright'),
   assert = require('node:assert/strict'),
   fs = require('node:fs'),
@@ -8,6 +8,7 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
 const read = (p) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', p), 'utf8'));
 const failures = [],
   shots = process.env.DESK_SHOTS;
+const theme = process.env.DESK_THEME || 'dark';
 const views = [
   'desk',
   'players',
@@ -34,14 +35,9 @@ async function run() {
         if (['error', 'warning'].includes(m.type())) failures.push(m.text());
       });
       p.on('popup', () => failures.push('unexpected new tab'));
-      if (process.env.FONT_DIR)
-        await p.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/@fontsource\//, (r) =>
-          r.fulfill({
-            path: path.join(process.env.FONT_DIR, path.basename(r.request().url())),
-            headers: { 'access-control-allow-origin': '*' },
-            contentType: 'font/woff2',
-          }),
-        );
+      p.on('request', r => {
+          if (r.resourceType() === 'font') failures.push('Unexpected font request ' + r.url());
+        });
       const goto = async (view) => {
         await p.evaluate((v) => {
           location.hash = v;
@@ -86,7 +82,7 @@ async function run() {
           rookies = read('nfl-prospect-model/board-' + key + '.json').rankings;
         const loads = [];
         p.on('request', (r) => loads.push(r.url()));
-        await p.goto(base + 'dynasty/?league=' + key + '&theme=dark#desk');
+        await p.goto(base + 'dynasty/?league=' + key + '&theme=' + theme + '#desk');
         await p.waitForSelector('.home');
         if (process.env.AXE_PATH) await p.addScriptTag({ path: process.env.AXE_PATH });
         assert(
@@ -97,10 +93,31 @@ async function run() {
         assert.equal(await p.locator('.strip button').count(), season.picks.length);
         assert((await p.innerText('.record')).includes((season.next.playoffs * 100).toFixed(1) + '%'));
         const team = key === 'sf' ? 'sf' : '1qb';
+        const deskRanks = await p.locator('#window svg text.strong').evaluateAll(nodes =>
+          nodes.map(n => +n.textContent));
+        assert.equal(deskRanks.length, 5);
         for (const view of views) {
           await goto(view);
-          if (small || ['desk', 'trades'].includes(view)) await capture((key === 'sf' ? '' : '1qb-') + view);
+          await capture(key + '-' + view);
           await audit(team + ' ' + view + ' ' + width);
+          if (view === 'league') {
+            const names = await p.locator('.teamname').allTextContents();
+            assert.deepEqual(names.sort(), [...prices.teams].sort());
+          }
+          if (view === 'league/window') {
+            // Compare every displayed season to the original Redux lineup calculator.
+            const rows = await p.locator('.windowtable tbody tr').evaluateAll(nodes =>
+              nodes.map(tr => [tr.querySelector('button').dataset.do, ...[...tr.cells].slice(1).map(c => +c.textContent)]));
+            const scores = await p.evaluate(({teams, assets, lineup}) =>
+              teams.map((_, o) => [0,1,2,3,4].map(i =>
+                teamValue({lineup}, assets.filter(p => p.o === o), i))), prices);
+            assert.equal(rows.length, scores.length);
+            for (const [id, ...ranks] of rows) {
+              const o = Number(id.split(':')[1]);
+              assert.deepEqual(ranks, scores[o].map((v, i) => 1 + scores.filter(s => s[i] > v + 1e-9).length));
+              if (o === prices.me) assert.deepEqual(ranks, deskRanks);
+            }
+          }
           if (view === 'desk') {
             await tap('.move');
             assert((await p.innerText('dialog')).includes(prices.roles[5][0][1].toFixed(2)));
@@ -119,6 +136,10 @@ async function run() {
             await tap('.identity');
             const a = prices.assets.find((x) => x.n === 'Ashton Jeanty');
             assert((await p.innerText('dialog')).includes('$' + Math.round(a.t.reduce((a, b) => a + b) * 37)));
+            const note = await p.innerText('dialog');
+            assert.doesNotMatch(note, /Early-drafted RBs/);
+            assert.match(note, /Already priced as our RB2/);
+            if (small && shots) await p.screenshot({ path: path.join(shots, key + '-jeanty-390.png') });
             await tap('#career .graph');
             assert(await p.isVisible('dialog .tip'));
             await audit('Jeanty');
@@ -131,9 +152,25 @@ async function run() {
           }
           if (view === 'trades') {
             if (key === 'sf') assert.match(await p.innerText('.calc'), /497[\s\S]*−9\.3[\s\S]*\+8\.7/);
+            assert.match(await p.innerText('.partner'), /Example trade/);
+            assert(await p.locator('#partner').evaluate(e => e.offsetWidth > 260));
             await tap('[data-do^=remove]');
+            assert.doesNotMatch(await p.innerText('.partner'), /Example trade/);
             await tap('[data-do^=add]');
+            await audit('open Add picker');
+            const duplicates = prices.assets.filter(a => a.o === prices.me && a.season === 2028 && a.x === '3.08');
+            if (duplicates.length > 1) {
+              await p.fill('#picksearch', '2028 3.08');
+              assert.equal(await p.locator('.option').count(), duplicates.length);
+              for (const x of duplicates) {
+                await p.fill('#picksearch', prices.teams[x.frm]);
+                const matches = await p.locator('.option').allInnerTexts();
+                assert(matches.some(t => t.includes('2028 3.08*') && t.includes(prices.teams[x.frm])));
+              }
+              await p.fill('#picksearch', '2028 3.08');
+            }
             await tap('.option');
+            if (duplicates.length > 1) assert((await p.innerText('.calc')).includes('2028 3.08*'));
             await tap('[data-do=clear]');
             assert.equal(await p.locator('#prices').count(), 0);
             await tap('[data-do=example]');
@@ -147,6 +184,9 @@ async function run() {
                 return (
                   Math.abs(c.mine - r.mine) > 0.00501 ||
                   Math.abs(c.theirs - r.other) > 0.00501 ||
+                  c.ktc.t1 < r.floor ||
+                  Math.abs(c.ownSeasons[0] - r.first[0]) > 0.00501 ||
+                  Math.abs(c.otherSeasons[0] - r.first[1]) > 0.00501 ||
                   c.ktc.t1 !== r.get ||
                   c.ktc.t2 !== r.give ||
                   Math.round(c.ktc.t2 * (1 - data.haircut)) !== r.floor
@@ -183,6 +223,9 @@ async function run() {
               const slot = (rights[i].round - 1) * 12 + Math.round(rights[i].exp);
               const best = rookies.filter((r) => r.cons >= slot).sort((a, b) => b.value - a.value)[0];
               assert((await p.innerText('.preview')).includes(best.n));
+              const unranked = rookies.filter(r => r.cons == null).sort((a,b)=>b.value-a.value)[0];
+              const third = rookies.filter(r => r.cons >= slot).sort((a,b)=>b.value-a.value)[2];
+              if (unranked?.value > (third?.value || 0)) assert((await p.innerText('main')).includes(unranked.n));
             }
           }
           if (view === 'draft/rookies') {
@@ -200,9 +243,48 @@ async function run() {
             await p.keyboard.press('Escape');
           }
           if (view === 'insights') {
-            await tap('.lead button');
-            assert.match(await p.innerText('dialog'), /95% range/);
-            await p.keyboard.press('Escape');
+            const { leads } = read('dynasty/research-' + key + '.json');
+            assert.equal(await p.locator('.lead').count(), leads.length);
+            const money = (n) => (n < 0 ? '−' : '+') + '$' + Math.abs(n).toFixed(Math.abs(n) < 1 ? 2 : 0);
+            assert.equal(await p.locator('[data-do^="fit:"]').count(), leads.length);
+            if (small) assert(await p.evaluate(() => document.body.scrollHeight >= 2 * innerHeight));
+            assert.equal(await p.locator('#price-gaps svg rect').count(), 5);
+            for (const [group, matches] of Object.entries(prices.comparisons)) {
+              await tap('[data-do="fit:' + group + '"]');
+              const dialog = p.locator('dialog');
+              assert.equal(await dialog.locator('tbody tr').count(), matches.length);
+              for (const match of matches) {
+                const asset = prices.assets[match.asset];
+                const text = await dialog.locator('tbody tr').filter({
+                  has: p.locator('[data-do="player:' + match.asset + '"]'),
+                }).innerText();
+                assert(text.includes(asset.p === 'PICK' ? asset.x : asset.n));
+                if (match.comparison && match.comparison.gap) assert(text.includes(money(match.comparison.gap)));
+              }
+              assert(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+              await audit(team + ' roster ' + group);
+              await p.keyboard.press('Escape');
+            }
+            for (const [i, lead] of leads.entries()) {
+              const card = p.locator('.lead').nth(i);
+              assert.equal(await card.locator('h3').textContent(), lead.title);
+              const summary = await card.innerText();
+              assert.match(summary, /Contending/);
+              assert.match(summary, /Rebuilding/);
+              assert.match(await p.innerText('main'), /Recheck Jan 31, 2027/);
+              assert(summary.includes(money(lead.net) + ' per purchase'));
+              assert(summary.includes('Prize gap after cost ' + money(lead.real)));
+              assert(summary.includes('Future value gap ' + money(lead.terminal)));
+              await card.locator('button').click();
+              const detail = await p.innerText('dialog');
+              assert.match(detail, /Not confirmed yet/);
+              assert.match(detail, /95% range by player/);
+              assert.match(detail, /Return per \$100 paid/);
+              assert(detail.includes(lead.grade) && detail.includes(lead.context[0]));
+              assert(await p.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+              if (small) await audit(key + ' evidence ' + lead.id);
+              await p.keyboard.press('Escape');
+            }
           }
         }
         await tap('#theme');
@@ -214,7 +296,7 @@ async function run() {
         await p.reload();
         await p.waitForSelector('.lead');
         assert.equal(await p.inputValue('#league'), key === 'sf' ? '1qb' : 'sf');
-        assert.equal(await p.getAttribute('html', 'data-theme'), 'light');
+        assert.equal(await p.getAttribute('html', 'data-theme'), theme === 'dark' ? 'light' : 'dark');
         console.log(key, width, 'all sections and prices checked');
       }
       await p.route('**/desk-sf.json', async (r) =>

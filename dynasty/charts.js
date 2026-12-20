@@ -139,7 +139,7 @@ function tradePlots(left, right, a, b) {
     svg,
     marks,
   );
-  const x2 = point(5, 56, w - 31),
+  const x2 = point(5, 66, w - 31),
     maxabs = Math.max(0.1, ...a.map(Math.abs), ...b.map(Math.abs));
   const yc = scale(maxabs, 163, 24, -maxabs).nice(4),
     bottom = yc.range()[0];
@@ -151,6 +151,9 @@ function tradePlots(left, right, a, b) {
       yc.ticks(4).filter((t) => Math.abs(t) <= maxabs),
       (n) => (n > 0 ? '+' + n : n),
     ) + yearsAt(x2, bottom + 28);
+  // Keep the two readouts on separate baselines even when both bars are zero.
+  plot += txt(1, bottom + 48, 'You', 'start', 'strong') +
+    txt(1, bottom + 66, 'Them', 'start', 'strong');
   const bars = yrs.map((yr, i) => {
     for (const [v, k] of [
       [a[i], 0],
@@ -168,13 +171,10 @@ function tradePlots(left, right, a, b) {
         k && h > 3 ? 'var(--bg)' : col,
         k && h > 3 ? 'stroke="' + col + '" stroke-width="2"' : '',
       );
-      plot += txt(
-        px,
-        py + (v < 0 ? 15 : -6),
-        sign(v),
-        'middle',
-        'halo exact ' + (v < 0 ? 'down' : v > 0 ? 'up' : ''),
-      );
+      const change = Math.round((v + 1e-9) * 100) / 100;
+      plot += txt(x2(i), bottom + 48 + 18 * k,
+        change ? sign(change, 2) : v > .00001 ? '+<0.01' : v < -.00001 ? '−<0.01' : '0',
+        'middle', 'exact ' + (v < 0 ? 'down' : v > 0 ? 'up' : ''));
     }
     return {
       x: x2(i),
@@ -195,7 +195,7 @@ function tradePlots(left, right, a, b) {
       '<i class="keymark filled"></i>You',
       '<i class="keymark open"></i>' + esc(data.teams[partner]),
       w,
-      bottom + 35,
+      bottom + 73,
       plot,
       bars,
       'Both teams refill their lineups after the trade. Four backups count at 25% each.',
@@ -378,40 +378,44 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   showReadout(g, keys[e.key]);
 });
+function windowBasis() {
+  return shortDate(data.rosters) + ' rosters + owned ’27–28 picks. Replacement players fill gaps. No other moves.';
+}
 function windowPlot(owner, inline = false) {
-  const w = chartWidth(),
-    b = 109,
-    ss = windows[owner],
-    x = point(5, 49, w - 29),
-    y = scale(Math.max(...ss.flatMap((v) => [v.me, v.cut])), b, 9).nice(3);
-  let svg = axis(y, 21, w, y.ticks(3)) + yearsAt(x, b + 18);
-  ss.forEach((r, i) => {
-    svg += box(x(i) - 17, y(r.me), 34, b - y(r.me), 'var(--control)');
-  });
-  svg += path(ss, x, (r) => y(r.cut), 'ink', '5 3');
+  const w = chartWidth(), ss = windows[owner], x = point(ss.length, 47, w - 25);
+  // A lower rank is better. Separate sixth and seventh even for a tiny points gap.
+  const y = d3.scaleLinear([1, data.teams.length], [13, 101]);
+  let svg = [1, 12].map(rank => ln(25, y(rank), w, y(rank)) + txt(16, y(rank) + 4, rank, 'end')).join('');
+  svg += ln(25, y(6.5), w, y(6.5), 'muteline', 'stroke-dasharray="4 4"') +
+    txt(16, y(6.5) + 4, '6', 'end') + yearsAt(x, 127);
+  svg += path(ss, x, r => y(r.rank), 'ink');
   const marks = ss.map((r, i) => {
-    svg += dot(x(i), y(r.cut), 3, 'var(--bg)', 'var(--text)', 2);
-    return {
-      x: x(i),
-      y: y(r.cut),
-      info: [
-        yrs[i] + '   Rank ' + r.rank + ' of 12',
-        'Lineup  ' + val(r.me) + ' pts',
-        'Playoff line  ' + val(r.cut) + ' pts',
-        'Gap  ' + sign(r.me - r.cut, 2) + ' pts',
-      ],
-    };
+    const cx = x(i), cy = y(r.rank);
+    svg += dot(cx, cy, 11, 'var(--bg)', 'var(--text)', 1.5) + txt(cx, cy + 4, r.rank, 'middle', 'strong');
+    return { x: cx, y: cy, info: [
+      yrs[i] + '   Rank ' + r.rank + ' of 12',
+      'Discounted lineup  ' + val(r.me) + ' pts',
+      'Sixth rival  ' + val(r.cut) + ' pts',
+      'Gap  ' + sign(r.me - r.cut, 2) + ' pts',
+    ] };
   });
+  const year = 2;
+  const [best, , weak, last] = ss[year].positionRanks;
+  const unit = (p, first = false) => p.pos + (first ? 's rank ' : 's ') + p.rank + (['', 'st', 'nd', 'rd'][p.rank] || 'th');
+  let context = '';
+  if (inline) {
+    context = 'In <strong>' + yrs[year] + '</strong>, ';
+    if (ss[year].rank < ss[0].rank && best.rank === 1)
+      context += 'your ' + best.pos + 's lead the league. ';
+    else if (best.rank <= 6 && weak.rank > 6)
+      context += unit(best, true) + ', ' + unit(weak) + ' and ' + unit(last) + '. ';
+    else context += unit(best, true) + ' and ' + unit(last) + '. ';
+  }
   return frame(
-    inline ? 'window' : 'teamWindow',
-    'Contend window',
-    inline ? '<a href="#league/window">All teams</a>' : 'Current roster',
-    '<i class="keymark"></i>' + (inline ? 'Your lineup points' : 'Lineup points'),
-    '<i class="sample"></i>Estimated playoff line',
-    w,
-    b + 24,
-    svg,
-    marks,
+    inline ? 'window' : 'teamWindow', 'Contend window',
+    inline ? '<a href="#league/window">All teams</a>' : 'Rank out of 12',
+    'Lineup rank', '<i class="sample"></i>Top six cutoff',
+    w, 132, svg, marks, context + windowBasis(),
   );
 }
 function career(p) {

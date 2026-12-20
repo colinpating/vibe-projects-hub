@@ -55,7 +55,7 @@ for folder in (["nfl-prospect-model"] if options.prospects_only else ["nfl-prosp
     for name in ("office.css", "office.js"):
         assert built.count((ROOT / "office" / name).read_bytes()) == 1, (folder, name)
 for asset in files:
-    if asset.suffix in (".html", ".js"):
+    if asset.suffix in (".html", ".js", ".mjs"):
         assert not re.search(rb"""target\s*=\s*['"]?_blank|window\.open\s*\(""", asset.read_bytes(), re.I), asset
 tables = json.JSONDecoder().raw_decode(html.split("const FILES = ")[1])[0]
 display = json.JSONDecoder().raw_decode(html.split("window.PAYOUT_DISPLAY=")[1])[0]
@@ -67,12 +67,13 @@ assert all(set(r) == {"stat", "adds", "lo", "hi", "players"} and isinstance(r["p
            for r in tables["qb_pff_tests"])
 for key in IDS:
     extra = display[key]
-    assert set(extra) == {"week", "built", "flags", "blends", "levels"}
+    assert set(extra) == {"week", "built", "flags", "blends", "levels", "hiddenRB"}
     assert set(extra["levels"]) == {"QB", "RB", "WR", "TE"}
     assert all(0 < x < 40 for x in extra["levels"].values())
     assert 1 <= extra["week"] <= 18 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", extra["built"])
     assert extra["blends"] and extra["blends"].keys() <= drafted.keys()
     assert all(math.isfinite(n) and n >= 0 for n in extra["blends"].values())
+    assert all(extra["flags"].get(pick) == "low" for pick in extra["hiddenRB"])
     for pick, flag in extra["flags"].items():
         rb = drafted[pick]
         assert rb in tables["rb_players"] and rb["draft_class"] in (2025, 2026)
@@ -111,9 +112,11 @@ if options.prospects_only:
 sys.path.insert(0,str(ROOT/"tools"))
 sys.dont_write_bytecode=True
 from trade_study import sync
+from research_study import sync as check_leads
 from position_study import sync as check_positions
 sync()
 check_positions()
+check_leads()
 redux = json.loads((ROOT / "ktc-redux/index.html").read_text().split('id="data">')[1].split("</script>")[0])
 lineup = (ROOT / "ktc-redux/lineup.js").read_text()
 assert "function teamValue(" in lineup and lineup in (ROOT / "ktc-redux/index.html").read_text()
@@ -130,13 +133,39 @@ for key, lid in IDS.items():
     lg, = [x for x in latest["leagues"] if x["id"] == lid]
     model, = [x for x in redux["leagues"] if x["key"] == key]
     names = lg["teams"]
-    assert len(set(names)) == 12 and model["teams"] == names and names[lg["me"]] == "cpdodger"
-    assert names==["cpdodger" if i==lg["me"] else f"Team {i+1}" for i in range(12)]
+    assert len(set(names)) == 12 and model["teams"] == names and (names[lg["me"]] == "cpdodger" or names[lg["me"]].endswith(" (cpdodger)"))
+    assert all(n.strip() and not re.search(r"^Team [0-9]+$|[<>|]|[0-9]{17,}",n) for n in names)
+    # Only the two configured leagues publish display names. Study inputs stay anonymous.
+    for study in ("trades", "research", "positional"):
+        text = (ROOT / f"dynasty/{study}-{key}.json").read_text().lower()
+        for n in names:
+            owner = n.rsplit(" (", 1)[-1].rstrip(")").lower()
+            assert not re.search(r"(?<!\w)" + re.escape(owner) + r"(?!\w)", text), (study, key)
     assert all(set(s.get(k,{}))<=set(names) for s in history[lid] for k in ("now","next"))
     assert not lg["error"] and lg["updated"] == latest["generated"] == history[lid][-1]["at"]
     assert not any(k.endswith("_error") for d in (lg, lg["now"], lg["next"]) for k in d)
     assert "unavailable" not in str(lg["notes"]) + lg["next"]["note"]
     assert lg["next"]["tank"]["ktc_asof"] == redux["built"]
+    assert lg["board_unit"] == "payout37"
+    tank = lg["next"]["tank"]
+    assert tank["basis"] == "five-season-all-prizes" and tank["valued"]
+    def pick_price(row):
+        assert set(row["awards"]) == {"place1", "place2", "place3", "weekly"}
+        assert abs(sum(row["awards"].values()) - row["prizes"]) < .001
+        value = 0
+        for identity, counts in row["slots"].items():
+            start = (int(identity.split("-")[0]) - 1) * len(names)
+            assert len(counts) == len(names) and sum(counts) == config["sims"]
+            value += sum(tank["curve"][start+i]*n for i,n in enumerate(counts)) / sum(counts)
+        return value
+    kept = pick_price(tank["base"])
+    assert abs(kept - tank["base"]["pick_value"]) < .00501
+    for scenario in tank["ladder"] + tank["rows"]:
+        change = pick_price(scenario) - kept
+        cost = (tank["base"]["prizes"] - scenario["prizes"]) / 37
+        assert abs(change - scenario["gain"]) < .00501
+        assert abs(change * 37 - scenario["gain_cash"]) < .0001
+        assert abs(change - cost - scenario["net"]) < .00501
     season = chunk("maxpf/data/desk", key, 10000)
     assert not season["failed"] and season["run"] == latest["generated"]
     assert season["owner"] == lg["me"] and season["sims"] == config["sims"]
@@ -150,7 +179,7 @@ for key, lid in IDS.items():
     for period in ("now", "next"):
         rows = lg[period]["rows"]
         assert [r["team"] for r in rows] == names
-        # Public team labels are stable across manager renames.
+        # Earlier snapshots follow the current roster order.
         assert set(history[lid][-1][period]) == set(names)
         assert all(len(x.get(period, {})) <= len(names) for x in history[lid])
         for field, total in (("playoffs", lg["playoff_teams"]), ("title", 1)):
@@ -159,7 +188,7 @@ for key, lid in IDS.items():
     prices=chunk("ktc-redux/values",key,100000)
     assert prices["teams"]==names and prices["run"]==season["run"] and prices["lineup"]==model["lineup"]
     for item,p in zip(prices["assets"], model["players"],strict=True):
-        assert {k:v for k,v in item.items() if k!="history"}=={k:v for k,v in p.items() if k in ("n","p","o","nfl","age","s","t","k","gap","season","rd","frm","x","lo","hi")}
+        assert {k:v for k,v in item.items() if k!="history"}=={k:v for k,v in p.items() if k in ("n","p","o","nfl","age","s","t","extra","k","gap","season","rd","frm","x","lo","hi")}
         if p["p"]!="PICK":
             assert len(item["history"])==len(prices["history"])
     cards = chunk("ktc-redux/insights", key, 12000)
@@ -176,19 +205,23 @@ for key, lid in IDS.items():
                for k, v in needs["blends"].items())
     # The scheduled prospect build can briefly predate the latest Redux copy.
     if needs["built"] == display[key]["built"] and needs["week"] == display[key]["week"]:
+        assert display[key]["hiddenRB"] == [k for k in needs["hiddenRB"] if k in drafted]
         assert {k:v for k,v in needs["blends"].items() if k in drafted} == display[key]["blends"]
     for r in model["players"]:
         if r.get("src") == "blend":
-            assert needs["blends"][f"{r['cls']}-{r['pick']}"] == r["t5"]
+            assert needs["blends"][f"{r['cls']}-{r['pick']}"] == round(sum(r["t"]), 2)
     for name, flag in needs["rbFlags"].items():
         player, = [p for p in model["players"] if p["n"] == name and p["p"] == "RB"]
         assert flag in ("low", "high")
+        if flag == "low" and player.get("gap") is not None:
+            assert -player["gap"] * 5 < player["k"]
         if player.get("src") == "blend":
             assert display[key]["flags"][f"{player['cls']}-{player['pick']}"] == flag
     assert cards["lead"] == needs["needs"][str(len(cards["years"]))]["roles"][0]
     assert cards["trade"] == next(iter(trades["comparisons"]), None)
     assert cards["tiers"] == [{k: r[k] for k in ("n", "k", "t5", "gap")} for r in model["ktc_picks"]]
     for swap in trades["comparisons"]:
+        assert swap["get"] >= swap["floor"] and len(swap["first"]) == 2
         assert swap["partner"] in names and swap["floor"] == math.floor(.5 + swap["give"] * (1-trades["haircut"]))
         assert all(math.isfinite(swap[k]) for k in ("mine", "other", "get"))
         for side, who in enumerate(("send", "receive")):
@@ -202,13 +235,44 @@ for key, lid in IDS.items():
                    for x in sub["targets"] + sub["reverse"])
     research = chunk("dynasty/research", key, 12000)
     assert research["tradingCost"] == 0
+    chart = read(f"dynasty/positional-{key}.json")
+    assert research["positions"]["date"] == chart["asOf"]
+    assert research["positions"]["gaps"] == chart["today"][f"ktc-{chart['players']}"]["live"]["perTeam"]
+    history_types = read(f"dynasty/trades-{key}.json")["types"]
+    assert len(research["close"]) == 4 and len(research["deals"]) == 3
+    for deal in research["deals"]:
+        source = history_types[deal["type"]]
+        assert source["n"] == deal["n"] and source["margin"] == deal["margin"]
+    assert set(prices["comparisons"]) == {lead["id"] for lead in research["leads"]}
+    for code, matches in prices["comparisons"].items():
+        for match in matches:
+            asset = prices["assets"][match["asset"]]
+            assert asset["o"] == lg["me"]
+            if code == "depth":
+                assert asset["p"] == "WR" and match["rank"] >= 13
+            if code == "D":
+                assert asset["p"] == "QB" and asset["age"] >= 30
+            if code == "G":
+                assert asset["rd"] == 1 and asset["season"] == lg["season"] + 1
+            comp = match["comparison"]
+            if comp:
+                peers = [prices["assets"][i] for i in comp["peers"]]
+                assert match["eligible"] and peers and len(set(comp["peers"])) == len(peers)
+                for peer in peers:
+                    assert peer["o"] != lg["me"] and peer["p"] != "PICK"
+                    assert max(peer["k"], asset["k"]) <= 1.05 * min(peer["k"], asset["k"])
+                    if code == "swap":
+                        assert {asset["p"], peer["p"]} == {"WR", "RB"}
+                baseline = sum(sum(p["t"]) for p in peers) / len(peers)
+                assert abs(comp["gap"] - 37 * (sum(asset["t"]) - baseline)) < .0051
     assert research["leads"] and research["asof"]
     assert len({r["id"] for r in research["leads"]}) == len(research["leads"])
     for lead in research["leads"]:
-        assert lead["grade"] in {"Low", "Provisional"}
-        assert lead["claim"] in {"Winning", "Market value"}
-        assert all(lead[k] for k in ("caveat", "recheck", "value", "seasons", "players", "detail"))
-        assert 0 <= lead["positive"] <= lead["years"]
+        assert all(lead[k] for k in ("title", "why", "now", "later", "context", "caution"))
+        assert lead["grade"] == "Provisional" and lead["real"] * lead["net"] > 0
+        assert 0 <= lead["positive"] <= lead["years"] <= lead["n"]
+        assert len(lead["season"]) == len(lead["player"]) == 2
+        assert lead["end"] == 2025 and lead["years"] == 2026 - lead["start"]
     entry = shell + [f"ktc-redux/values-{key}.json", f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
     assert sum(map(size, entry)) <= 75000
     print(key, "cold bytes / gzip", sum((ROOT / f).stat().st_size for f in entry), sum(map(size, entry)),

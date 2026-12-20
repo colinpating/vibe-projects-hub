@@ -1,45 +1,3 @@
-@font-face {
-  font-family: 'Big Shoulders Display';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-800-normal.woff2')
-    format('woff2');
-  font-weight: 800;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fira Sans';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-400-normal.woff2')
-    format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fira Sans';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-500-normal.woff2')
-    format('woff2');
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fira Sans';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-600-normal.woff2')
-    format('woff2');
-  font-weight: 600;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fira Sans';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-700-normal.woff2')
-    format('woff2');
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fira Sans';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource/fira-sans/files/fira-sans-latin-800-normal.woff2')
-    format('woff2');
-  font-weight: 800;
-  font-display: swap;
-}
 :root {
   color-scheme: dark;
   --bg: #18191c;
@@ -86,8 +44,8 @@
   --pick: #6434ad;
 }
 :root {
-  --heading: 'Big Shoulders Display', sans-serif;
-  --body: 'Fira Sans', sans-serif;
+  --heading: var(--body);
+  --body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --bottom: calc(62px + env(safe-area-inset-bottom));
   --bar: 54px;
 }
@@ -116,19 +74,21 @@ body:not(.desk-app) {
 }
 body:not(.desk-app) :is(h1, h2, h3) {
   font-family: var(--heading);
-  font-weight: 800;
+  font-stretch: normal;
+  text-transform: none;
+  font-weight: 700;
   letter-spacing: 0;
   line-height: 1.15;
 }
 body:not(.desk-app) h1 {
-  font-size: 30px;
+  font-size: 24px;
   margin: 0;
 }
 body:not(.desk-app) h2 {
-  font-size: 23px;
+  font-size: 19px;
 }
 body:not(.desk-app) h3 {
-  font-size: 19px;
+  font-size: 16px;
 }
 body:not(.desk-app) a {
   color: var(--brand);
@@ -161,7 +121,9 @@ html {
 }
 [data-office] .mast .wordmark {
   font-family: var(--heading);
-  font-weight: 800;
+  font-stretch: normal;
+  text-transform: none;
+  font-weight: 700;
   color: white;
 }
 [data-office] .mast .research {
@@ -201,11 +163,11 @@ html {
   max-width: 1090px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
   padding: 0 var(--s);
 }
 .wordmark {
-  font-size: 26px;
+  font-size: 17px;
   line-height: 40px;
   color: #fff;
   white-space: nowrap;
@@ -282,7 +244,7 @@ html {
     gap: 20px;
   }
   .wordmark {
-    font-size: 29px;
+    font-size: 21px;
   }
   [data-office] nav {
     position: static;
@@ -296,7 +258,7 @@ html {
   [data-office] nav a,
   [data-office] nav a:last-child {
     display: flex;
-    flex: 0;
+    flex: 0 0 auto;
     border: 0;
     border-bottom: 3px solid transparent;
     font-size: 15px;
@@ -313,7 +275,7 @@ html {
     padding-inline: 10px;
   }
   [data-office] .wordmark {
-    font-size: 22px;
+    font-size: 15px;
   }
   [data-office] #league {
     width: 35%;
@@ -338,7 +300,9 @@ html {
     display: none;
   }
 }
-
-[data-office] .mast .wordmark{font:800 26px/40px var(--heading)}
-@media(min-width:910px){[data-office] .mast .wordmark{font-size:29px}}
-@media(max-width:370px){[data-office] .mast .wordmark{font-size:22px}}
+body :is(table, svg text, input, button, select, .mast, .mp-entry) {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 909px) {
+  [data-office] .mast .research { font-size: 13px; }
+}

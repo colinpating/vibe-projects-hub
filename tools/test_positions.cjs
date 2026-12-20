@@ -1,9 +1,9 @@
-// Run on a local preview with AXE_PATH, FONT_DIR and optionally POS_SHOTS.
+// Run on a local preview with AXE_PATH, optionally POS_SHOTS.
 const { chromium } = require('playwright'),
   assert = require('node:assert/strict'),
   path = require('node:path');
 const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
-const { AXE_PATH, FONT_DIR, POS_SHOTS } = process.env;
+const { AXE_PATH, POS_SHOTS } = process.env;
 async function main() {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   const errors = [];
@@ -21,14 +21,9 @@ async function main() {
         p.on('console', (m) => {
           if (['error', 'warning'].includes(m.type())) errors.push(m.text());
         });
-        if (FONT_DIR)
-          await p.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/@fontsource\//, (r) =>
-            r.fulfill({
-              path: path.join(FONT_DIR, path.basename(r.request().url())),
-              headers: { 'access-control-allow-origin': '*' },
-              contentType: 'font/woff2',
-            }),
-          );
+        p.on('request', r => {
+          if (r.resourceType() === 'font') errors.push('Unexpected font request ' + r.url());
+        });
         await p.goto(base + 'dynasty/?league=' + lg + '&theme=dark#insights');
         await p.click('a[href="#insights/positions"]');
         await p.waitForSelector('#prices svg path');
@@ -39,7 +34,8 @@ async function main() {
         const check = async (name, shot = false) => {
           assert(!/NaN|undefined|unavailable|Infinity/i.test(await p.innerText('main')), name);
           assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
-          assert.equal(await p.locator('#prices svg path').count(), 5);
+          assert.equal(await p.locator('#prices svg path').count(), 3);
+          assert(await p.locator('#prices line.t0[stroke-dasharray="4 3"]').count() > 0);
           if (shot && POS_SHOTS) {
             const height = await p.evaluate(() => Math.max(844, document.body.scrollHeight));
             await p.setViewportSize({ width, height });
@@ -91,6 +87,11 @@ async function main() {
             }
             await p.selectOption('#window', '1');
           }
+          await p.click('[data-key="PICK"]');
+          await range.press('Home');
+          assert.match(await range.getAttribute('aria-valuetext'), /Estimated.*0\/48 direct KTC picks/);
+          await range.press('End');
+          assert.match(await range.getAttribute('aria-valuetext'), /48\/48 direct KTC picks/);
           for (const x of ['TE', 'PICK', 'QB', 'RB', 'WR']) await p.click('[data-key="' + x + '"]');
           for (const x of ['TE6', 'QB12', 'RB12', 'WR24']) await p.click('[data-key="' + x + '"]');
           await p.locator('#relative input').press('Home');

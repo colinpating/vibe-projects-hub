@@ -1,4 +1,5 @@
 // Shared by the offline Desk exporter and the standalone Redux build.
+const HAIRCUT = 0.03; // Maximum quick-sale concession on adjusted KTC.
 const ktcNear = (x, y) => { x = Math.max(0, x); y = Math.max(0, y); return !(Math.round(10 * Math.min(100, Math.abs(x - y) / (x + y) * 100)) / 10 > 5); };
 function ktcCalc(one, two, top) {
   const T1 = one.reduce((a, b) => a + b, 0), T2 = two.reduce((a, b) => a + b, 0);
@@ -54,4 +55,17 @@ function teamValue(L, roster, h, parts = null) {
   let bench = 0, k = 0;
   for (const p of pool) { if (used.has(p)) continue; if (k++ >= BENCH_N) break; bench += v(p); if (parts) parts[p.p] += BENCH_SHARE * v(p); }
   return start + BENCH_SHARE * bench;
+}
+// Rank all rosters on the calculator basis. Annual values are already above
+// replacement, so a freely available starter adds exactly zero. Include only
+// positive projections, then supply enough replacement bodies for every slot.
+// Pick forecasts can play flex from their entry season, never a fixed position.
+function windowValue(L, roster, h, parts = null) {
+  const pool = roster.filter(p => p.t?.[h] > 0 && (p.p !== 'PICK' || p.season <= L.years[h]));
+  const lu = L.lineup;
+  for (const p of ['QB', 'RB', 'WR', 'TE']) {
+    const n = lu[p] + (p === 'RB' ? lu.FLEX : 0) + (p === 'QB' ? lu.SFLEX : 0);
+    for (let i = 0; i < n; i++) pool.push({p});
+  }
+  return teamValue(L, pool, h, parts);
 }

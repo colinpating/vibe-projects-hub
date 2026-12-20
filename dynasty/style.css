@@ -256,18 +256,17 @@ input[type='checkbox'] {
   align-items: center;
   min-height: 34px;
 }
-.wordmark,
 h1,
 h2,
 h3 {
-  font: 800 21px/1.12 var(--heading);
+  font: 700 17px/1.22 var(--heading);
   letter-spacing: 0;
 }
 h1 {
-  font-size: 25px;
+  font-size: 21px;
 }
 h3 {
-  font-size: 19px;
+  font-size: 15px;
 }
 b,
 strong {
@@ -325,7 +324,7 @@ small,
 .section h2,
 .title h1,
 .party,
-.option span,
+.option > span,
 .facts {
   color: var(--text);
 }
@@ -499,7 +498,7 @@ tbody td {
   text-align: left;
 }
 .move b {
-  width: 57px;
+  width: 63px;
   font-weight: 500;
   color: var(--sub);
   flex-shrink: 0;
@@ -837,11 +836,12 @@ tbody .tier > th:first-child {
   font-weight: 700;
 }
 .lead {
-  padding-block: 11px 7px;
+  padding-block: 7px 4px;
 }
 .lead p {
-  margin-block: 6px 1px;
-  font-size: 14px;
+  margin-block: 3px 1px;
+  font-size: 13px;
+  line-height: 1.35;
 }
 .lead p span {
   float: right;
@@ -937,9 +937,6 @@ dialog::backdrop {
   .mast {
     gap: 7px;
   }
-  .wordmark {
-    font-size: 22px;
-  }
   #league {
     width: 35%;
     font-size: 12px;
@@ -996,14 +993,14 @@ dialog::backdrop {
     height: 60px;
   }
   h1 {
-    font-size: 29px;
+    font-size: 22px;
   }
   .tools {
     padding-top: 16px;
     gap: 12px;
   }
   .lead h3 {
-    font-size: 21px;
+    font-size: 16px;
   }
   .home figure {
     padding-block: 12px;
@@ -1102,7 +1099,7 @@ dialog::backdrop {
   }
   .section h2,
   figcaption h2 {
-    font-size: 24px;
+    font-size: 22px;
   }
   .home figure {
     padding-block: 12px 8px;
@@ -1174,13 +1171,13 @@ dialog::backdrop {
   font-weight: 600;
 }
 .home .hint {
-  padding: 7px var(--s) 9px;
+  padding: 4px var(--s) 5px;
 }
 .home figure {
-  padding-block: 5px;
+  padding-block: 2px;
 }
 .home .section {
-  min-height: 41px;
+  min-height: 38px;
 }
 .rank.rook thead th {
   padding-block: 7px;
@@ -1408,9 +1405,8 @@ tbody tr:has(button) {
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-#prices .trace.t0 {
-  stroke-dasharray: 6 3;
-}
+#prices .readout { flex-wrap:wrap }
+#prices .readout small { width:100%; text-align:left }
 #prices .trace.t2 {
   stroke-dasharray: 2 3;
 }
@@ -1481,4 +1477,16 @@ tbody tr:has(button) {
 }
 #prices .readout .t2::before {
   border-top-style: dotted;
+}
+
+.move > span:last-child { text-align:right }
+.summary-deals small, .move small, .deals th small, .deals td > small, .results td > small { display:block; font-size:12px; white-space:normal }
+.record a { margin-block:-7px; padding-block:7px }
+.home .hint .text { min-height:28px }
+@media (max-width:909px) {
+  .partner { flex-wrap:wrap; gap:4px; padding-block:5px }
+  .partner select { order:3; width:100%; max-width:none; font-size:14px }
+  .home .move { min-height:40px }
+  .home .section { min-height:35px }
+  .deals th { white-space:normal }
 }

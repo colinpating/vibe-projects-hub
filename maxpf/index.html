@@ -30,8 +30,8 @@
       </details>
       <div class="you" id="now-you"></div>
       <div class="tablewrap"><table id="now-table"></table></div>
-      <h3>Chance of each pick</h3>
-      <div class="tablewrap"><table class="grid" id="now-grid"></table></div>
+      <details><summary>Chance of each pick</summary>
+      <div class="tablewrap"><table class="grid" id="now-grid"></table></div></details>
       <div id="board" hidden>
         <h3>Who&rsquo;s likely there at your picks</h3>
         <p class="sub" id="board-sub"></p>
@@ -54,10 +54,10 @@
         <p class="sub" id="po-sub"></p>
       </div>
       <div id="weeks" hidden>
-        <h3>MaxPF by week</h3>
+        <details><summary>MaxPF by week</summary>
         <div class="seg weeks-seg" id="weeks-switch" role="group" aria-label="MaxPF by week"></div>
         <p class="sub" id="weeks-sub"></p>
-        <div class="tablewrap"><table class="weeks" id="weeks-table"></table></div>
+        <div class="tablewrap"><table class="weeks" id="weeks-table"></table></div></details>
       </div>
     </section>
 
@@ -66,8 +66,8 @@
       <p class="sub" id="next-sub"></p>
       <div class="you" id="next-you"></div>
       <div class="tablewrap"><table id="next-table"></table></div>
-      <h3>Chance of each pick</h3>
-      <div class="tablewrap"><table class="grid" id="next-grid"></table></div>
+      <details><summary>Chance of each pick</summary>
+      <div class="tablewrap"><table class="grid" id="next-grid"></table></div></details>
       <div id="next-tank" hidden>
         <h3 id="next-tank-h">Tank or contend</h3>
         <div class="tank" id="next-tank-body"></div>
@@ -84,7 +84,7 @@
     </section>
 
     <section id="about" aria-labelledby="about-h">
-      <h2 id="about-h">How it works</h2>
+      <details><summary id="about-h">How it works</summary>
       <ul>
         <li><b>Banked points.</b> Each team&rsquo;s Max PF, record and points for so far come straight from Sleeper.</li>
         <li><b>Every player gets a level:</b> expected points per game when he plays, in the league&rsquo;s scoring. It starts from his
@@ -123,24 +123,17 @@
           starting level. The league schedule and bye weeks are simulated.</li>
         <li><b>Rookies for your roster:</b> what each top rookie would add to your next season if you drafted him, given your
           roster: title odds and MaxPF with him against without him, on the same simulated seasons. Beside it, the NFL
-          prospect model's title odds for him on an average team over his first five seasons, each after the first counting 8% less.</li>
+          prospect model shows his payout value for an average team, discounted 8% a year with an adjustment after year five.</li>
         <li><b>Who&rsquo;s likely there at your picks</b> follows the simulated draft order and trades.
           Other teams follow a shuffled consensus of rookie rankings and mocks for superflex or 1QB.
-          You take the best remaining five-year title value for your league. These values describe the average team.
+          You take the best remaining payout value on that consensus board for your league. These values describe the average team.
           Trade-back estimates count only drafts where the target reached your pick and the later slot exists.
           They assume the new owner and intervening picks follow the consensus. They don&rsquo;t value the return
           you&rsquo;d get in a trade.</li>
-        <li><b>Tank or contend:</b> MaxPF counts your best possible lineup, so benching players doesn&rsquo;t lower it; only a
-          roster without them does. Each player is taken off your roster and the season simulated again on the same random
-          draws, so the two runs differ only by him. A sale moves your MaxPF and your real (started) points, the slots of the
-          draft, what the picks you own in it are worth (KTC Redux&rsquo;s value points for each spot) and your title odds that
-          season. KTC Redux estimates later seasons separately with one aging method fitted to each position.
-          It discounts low-value veteran seasons where past estimates ran high. <i>Net</i> is the pick value
-          gained minus the title odds lost: it prices only the season he&rsquo;d miss,
-          assuming you get back his later seasons&rsquo; value in picks or prospects that don&rsquo;t score that season. The ladder
-          sells players together, the ones whose sale costs your real lineup least per point of MaxPF first, and simulates
-          each step again, since a team out of contention has little title odds left to lose. Other teams&rsquo; rosters stay
-          as they are. Kickers and defenses are left out.</li>
+        <li><b>Tank or contend</b> compares the same simulated seasons with and without players.
+          The ladder removes players with the lowest cost in started points per point of MaxPF first.
+          We count all three finishing prizes and regular-season high scores. We reprice the picks you
+          actually own at each simulated slot. No buyer or return is assumed. Kickers and defenses stay.</li>
         <li>Fitted and checked on 2012&ndash;2025 NFL seasons: the pick and playoff odds landed close to how often they came
           true, and the 80% MaxPF ranges held the real MaxPF 76&ndash;82% of the time (80% for next season projected a year
           ahead, which came within about 1% on average outside 2018&rsquo;s high-scoring season). Replayed on these leagues&rsquo; own past seasons (Die Nasty
@@ -151,7 +144,7 @@
       <p class="links"><a href="https://mtpxtkzrfnuo2qqgz5jghw.streamlit.app/">Interactive version (any league)</a>
         <a href="https://github.com/colinpating/MaxPF/blob/master/docs/how_it_works.md">Method</a>
         <a href="https://github.com/colinpating/MaxPF">Code</a></p>
-    </section>
+    </details></section>
   </main>
   <script src="maxpf.js" defer></script>
 </body>

@@ -166,8 +166,7 @@ tr.me td:first-child {
   display: block;
   font-size: 10px;
   font-style: normal;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: normal;
 }
 .stand tr.cut td {
   border-bottom: 2px solid var(--slate);
@@ -330,6 +329,10 @@ details.pk[open] summary .pk-head::after {
 .pk tr.fav td {
   color: var(--marigold);
   font-weight: 600;
+}
+.tank summary {
+  padding: 10px 0;
+  cursor: pointer;
 }
 .tank .yourline {
   margin-top: 4px;
