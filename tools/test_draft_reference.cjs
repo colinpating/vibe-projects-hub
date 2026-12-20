@@ -83,19 +83,19 @@ function compare(field, a, b, tag) {
           positionBoards[i].map((t) => [t.player, t.points, t.money, t.par]),
         );
       }
-      if (k === '1qb') {
-        assert.deepEqual(
-          prices(db.pool(2027))
-            .slice(45, 47)
-            .map((t) => t.n),
-          ['Mike Matthews', 'Griffin Wilde'],
-        );
-        assert.deepEqual(
-          legacy(db, 2027)
-            .rows.slice(45, 47)
-            .map((t) => t.n),
-          ['Griffin Wilde', 'Mike Matthews'],
-        );
+      // Live prices move. Exercise both tie breaks independently of this week's class.
+      const tied = [
+        { n: 'Earlier pick', p: 'WR', slot: 45, price: 0.01, par: 13, projected: 10 },
+        { n: 'Higher projection', p: 'WR', slot: 60, price: 0.01, par: 14, projected: 11 },
+      ];
+      for (const pair of [tied, tied.slice().reverse()]) {
+        const fixture = {
+          pool: (year, pos = 'All') => year === 2027
+            ? pair.filter((r) => pos === 'All' || r.p === pos)
+            : db.pool(year, pos),
+        };
+        assert.deepEqual(prices(pair).map((t) => t.n), ['Earlier pick', 'Higher projection']);
+        assert.deepEqual(legacy(fixture, 2027).rows.map((t) => t.n), ['Higher projection', 'Earlier pick']);
       }
       const grouped = await p.evaluate(
         (lg) =>
