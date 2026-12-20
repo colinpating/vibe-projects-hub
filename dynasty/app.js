@@ -1012,6 +1012,7 @@ async function route() {
     const model = await load(leagueKey, page, sub);
     if (version !== ticket) return;
     init(leagueKey, model);
+    if (page === 'trades' && !sub) model.tools.restore();
     if (page === 'draft' && (!sub || sub === 'values')) {
       const year = Number(url.hash.split('/')[2]);
       if (yrs.slice(0, 2).includes(year)) state.yr = year;
@@ -1110,6 +1111,7 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   const [k, v] = el.dataset.do.split(':'),
     id = +v;
+  if (['start','against','offer','deal'].includes(k)) state.newOffer = true;
   if (['remove', 'clear', 'against', 'offer'].includes(k)) state.example = false;
   switch (k) {
     case 'retry':
@@ -1186,6 +1188,13 @@ document.addEventListener('click', (e) => {
       return data.tools.choose(id);
     case 'replace':
       return data.tools.changePartner(id, +el.dataset.do.split(':')[2], true);
+    case 'counter':
+    case 'resume':
+    case 'discard':
+    case 'original':
+    case 'accept':
+      data.tools.change(k);
+      return render(true);
     case 'remove':
       selected.delete(id);
       break;

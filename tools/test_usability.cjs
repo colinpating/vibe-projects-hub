@@ -140,6 +140,59 @@ tests.search = async ({ p, lg, open, check }) => {
   await p.click('[data-do=clear]');
 };
 
+tests.counter = async ({ p, lg, open, check }) => {
+  await open('trades');
+  const add = async (side, q) => {
+    await p.locator('.party [data-do^="add:"],.counter [data-do^="add:"]').nth(side).click();
+    await p.fill('#picksearch', q);
+    await p.locator('#options .option').first().click();
+  };
+  if (lg === 'sf') {
+    await add(1, 'Mason Taylor');
+    await add(0, 'Oronde Gadsden');
+  } else await p.click('[data-do=example]');
+  const original = await p.innerText('.verdict');
+  await p.click('[data-do=counter]');
+  await add(0, '2027 4.06');
+  const read = () => p.innerText('.counter table');
+  const saved = await read();
+  if (lg === 'sf') {
+    assert.match(saved, /\+\$107[\s\S]*\+\$41/);
+    assert.match(saved, /−1,751/);
+    assert.match(saved, /Added −\$66/);
+  } else {
+    assert.match(saved, /Added −\$56/);
+    assert.match(await p.innerText('.counter .hint:first-of-type'), /−\$56/);
+  }
+  await check('counter');
+  await p.click('.counter [data-do^="player:"]');
+  await p.waitForSelector('dialog [data-pane=overview]');
+  await p.goBack();
+  await p.waitForSelector('.counter');
+  assert.equal(await read(), saved);
+  await p.reload();
+  await p.waitForSelector('.counter');
+  assert.equal(await read(), saved);
+  await p.click('a[href="#trades/finder"]');
+  await p.locator('.deal').first().click();
+  await p.click('[data-do=resume]');
+  assert.equal(await read(), saved);
+  await p.locator('[data-do=original]').first().click();
+  assert.equal(await p.innerText('.verdict'), original);
+  await p.click('[data-do=counter]');
+  await p.locator('.counter [data-do^=remove]').last().click();
+  assert.match(await p.innerText('.counter'), /Choose priced/);
+  await p.evaluate(() => {
+    const s = history.state;
+    s.offer.original.items[0][1] = 99;
+    history.replaceState(s, '');
+  });
+  await p.reload();
+  await p.waitForSelector('.calc');
+  assert.match(await p.innerText('.calc'), /no longer matches/);
+  assert.equal(await p.locator('.piece').count(), 0);
+};
+
 async function main() {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   try {

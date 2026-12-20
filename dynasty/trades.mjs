@@ -1,4 +1,8 @@
+import { offerView, controls } from './counter.mjs';
+export { restore, change } from './counter.mjs';
 export function calc() {
+  const counter = offerView();
+  if (counter) return counter;
   const { left, right, g, r, mine: gain, theirs, ktc, ownSeasons, otherSeasons } = compare();
   const valid = left.length && right.length,
     priced = [...left, ...right].every((p) => p.t),
@@ -64,6 +68,7 @@ export function calc() {
     side('Send', left, me, g) +
     side('Receive', right, partner, r) +
     '</div>' +
+    controls(valid && priced) +
     (partner >= 0
       ? '<div class="section">' + action('Search all other rosters', 'add:-1', 'text') + '</div>'
       : '') +
@@ -171,7 +176,7 @@ export function addOptions(o, q) {
           ? 'No matching assets on other rosters.'
           : 'No matching assets on this roster.',
     );
-  if (o >= 0 && o !== me) {
+  if (o >= 0 && o !== me && !state.editing) {
     $('#options').insertAdjacentHTML(
       'beforeend',
       '<div class="section"><button class="text" id="other-rosters">Search all other rosters</button></div>',

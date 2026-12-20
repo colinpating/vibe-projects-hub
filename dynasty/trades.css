@@ -33,3 +33,55 @@ dialog:has(.asset-tools) {
 .asset-tools .filters {
   margin-top: 6px;
 }
+.counter table {
+  table-layout: fixed;
+}
+.counter td,
+.counter th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+  padding: 7px var(--s);
+  font-size: 13px;
+}
+.counter .group th {
+  background: var(--band);
+  color: var(--text);
+  font-weight: 600;
+}
+.counter td button {
+  font-size: 13px;
+  text-align: right;
+}
+.counter td div + div {
+  border-top: 1px solid var(--line);
+}
+.counter td small {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+}
+.counter .section button {
+  flex-shrink: 0;
+}
+.counter .hint strong {
+  color: var(--text);
+}
+@media (max-width: 480px) {
+  .counter td,
+  .counter th {
+    padding-inline: 7px;
+  }
+}
+
+.counter thead {
+  position: sticky;
+  top: var(--bar);
+  z-index: 2;
+}
+.counter .section h2 {
+  overflow-wrap: anywhere;
+}
+.counter .section + .hint {
+  padding-block: 6px 10px;
+}
