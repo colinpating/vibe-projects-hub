@@ -1,5 +1,5 @@
 // The reference band and the age-aligned comp cells come from the same public build.
-import { comparisonIndex, legacyFormat, lookup, compareTo, fmtN, stack } from './profiles.mjs';
+import { comparisonIndex, gradeFormat, lookup, compareTo, fmtN, stack } from './profiles.mjs';
 const ages = (s) => s.age ?? s.age_sep1;
 const label = {
   QB: ['Adjusted yards per attempt', 'Rushing yards per game'],
@@ -161,12 +161,13 @@ function log(m, v) {
     sortHeader(label, col === k && v.order, `data-profile-action="log-sort" data-key="${k}"`);
   return (
     head('College seasons') +
+    hint((label[m.p][v.metric] || label[m.p][0]) + '. Score compares him with his age group. Weight is the share of his college grade.') +
     table(
       [
         heading('season', 'Year'),
         heading('age', 'Age'),
         heading('games', 'Games'),
-        heading('volume', 'Value'),
+        heading('volume', m.p === 'QB' ? (v.metric ? 'Rush/g' : 'AY/A') : m.p === 'RB' ? 'Pts/100' : 'Yds/att'),
         heading('score', 'Score'),
         heading('weight', 'Weight'),
       ],
@@ -250,7 +251,7 @@ export function college(m, v) {
     )}</details>
     ${hint('Shading covers the middle half. Solid grey marks the median, dashes the top 10%. Each half-year uses at least eight seasons within six months. Open dots are excluded seasons.')}
     ${hint((v.band === 'hit' ? '2008–21 picks who reached the top ' + cut + ' by points per game in their first five NFL seasons. ' : '2008–26 NFL picks. ') + (m.p === 'QB' ? 'At least 50 attempts. College rushing includes sacks.' : 'At least five games. Adjusted measures account for opponent strength.'))}
-    ${m.p === 'QB' ? legacyFormat() : ''}</div><div>${log(m, v)}</div></div>`;
+    ${m.p === 'QB' ? gradeFormat() : ''}</div><div>${log(m, v)}</div></div>`;
 }
 export function pin(m, v, i) {
   v.season = i;

@@ -78,7 +78,7 @@ export function annual(p, past, basis, discounted = false, split) {
     ? `<button class="text" data-discount aria-pressed="${discounted}">Discount forecast</button>`
     : '';
   const detail = table(
-    ['Season', 'Basis', 'Value'],
+    ['Season', 'Basis', 'Prize $'],
     series.map((d) =>
       d.split
         ? row([d.y, 'So far<br>Projected<br><b>Total</b>',

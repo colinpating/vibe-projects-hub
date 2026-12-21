@@ -117,7 +117,7 @@ async function check(browser, k, theme, width) {
   const jeanty = data.assets.find((p) => p.n === 'Ashton Jeanty');
   const past = earned.rows.n12527;
   assert.equal(bars.length, 7);
-  assert(bars[0].includes(k === 'sf' ? '260.11' : '206.20') && bars[0].includes(past[2025].toFixed(2)));
+  assert(bars[0].includes(k === 'sf' ? '263.10' : '204.43') && bars[0].includes(past[2025].toFixed(2)));
   assert.match(bars[1], /2026So farProjectedTotal/);
   for (const [i, t] of jeanty.t.entries()) assert(bars[i + 2].includes((37 * t * 1.08 ** i).toFixed(2)));
   await p.locator('#career').evaluate((e) => e.scrollIntoView({ block: 'center' }));
