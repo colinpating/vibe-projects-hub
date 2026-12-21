@@ -62,7 +62,7 @@ export function draft() {
     ) +
     hint(
       (state.yr === 2029
-        ? 'We average all 12 slots because there’s no 2029 order forecast. KTC shows the Mid quote where available. Tap a round for its value through 2033. '
+        ? 'Trade prices average all 12 slots. Lineups use the original team’s projected strength in 2028. KTC shows the Mid quote where available. Tap a round for its value through 2033. '
         : '* Projected. Tap a slot for odds and practice. KTC quotes its tier. ') +
       'Lifetime prices use five career-adjusted seasons, discounted to 2027. The gap compares that quote with the usual KTC price for the individual value. ' +
       action('Read the gap', 'method', 'text'),

@@ -316,7 +316,7 @@ function outlook(l) {
       ),
       'league windowtable',
     ) +
-    hint(windowBasis() + ' Tap a team for its gap to sixth. MaxPF simulates odds separately.')
+    hint(windowBasis() + ' Owned picks through ' + yrs[2] + ', then five picks per team each year. Tap a team for the gap to sixth. MaxPF simulates odds separately.')
   );
 }
 
@@ -340,7 +340,7 @@ function showTeam(i) {
         windows[i].map((v, j) => row([yrs[j], v.rank, usd(37 * v.me), lineCash(v.me - v.cut)])),
       ) +
       hint(
-        'Gap compares this lineup with the sixth-best rival. Lineup dollars discount 8% a year. Four backups count at 25%. Owned picks can fill slots from their draft year. Empty spots add zero above replacement. No kickers, defenses, later drafts, waivers or trades.',
+        'Gap compares this lineup with the sixth-best rival. Lineup dollars discount 8% a year. Four backups count at 25%. Rookies compete for flex and backup spots from draft year. Starting with the ' + yrs[2] + ' draft, weaker projected lineups tend to pick earlier based on the previous season. No kickers, defenses, waivers or new trades.',
       ) +
       '<div class="section">' +
       action('Full roster', 'roster:' + i, 'text') +

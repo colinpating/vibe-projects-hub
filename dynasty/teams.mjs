@@ -84,7 +84,7 @@ export function teams(path) {
   return (
     head('Lifetime value', link('league/window', 'Lineup ranks')) +
     hint(
-      'All priced players and owned picks, discounted 8% a year. Bench players count in full here. ' +
+      'Priced players and owned picks through ' + yrs[2] + ', discounted 8% a year. Bench players count in full. Each lineup rank includes expected rookies from future drafts. ' +
         count +
         ' unpriced players excluded. Age is weighted by player value. Tap a team for its roster.',
     ) +
@@ -116,6 +116,19 @@ export function teams(path) {
     ) +
     '</div>'
   );
+}
+function futureNote(t) {
+  const owned = { ...data, future: data.future.slice(0, 1) };
+  const rows = yrs.slice(3).map((year, j) => {
+    const h = j + 3;
+    const base = windowValue(owned, t.roster, h, null, t.i);
+    return row([year, data.future[j + 1][t.i][0].toFixed(1), lineCash(windows[t.i][h].me - base)]);
+  });
+  return '<details class="s-fold"><summary>Future drafts · lineup only</summary>' +
+    hint('Five picks a year. Weaker lineups tend to pick earlier the next spring. Slots are averages out of 12. These picks have no trade price and add nothing to lifetime totals.') +
+    table(['Season', 'Average slot', 'Lineup gain'], rows) +
+    hint('Gain over the same lineup without these drafts. The ' + yrs[4] + ' gain includes returning ' + yrs[3] + ' rookies. Only starters and the top four backups count.') +
+    '</details>';
 }
 export function breakdown(i) {
   const t = book()[i],
@@ -159,6 +172,7 @@ export function breakdown(i) {
         (t.missing ? t.missing + ' unpriced. ' : '') +
         note,
     ) +
+    futureNote(t) +
     '<div class="asset-groups">' +
     sections +
     '</div>'
