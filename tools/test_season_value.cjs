@@ -23,7 +23,7 @@ async function check(browser, league, width, theme) {
   const complete = page.locator('.annual-data');
   const splitRow = complete.locator('tbody tr').filter({ hasText: '2026' });
   const amount = (n) => (n < 0 ? '−' : '') + '$' + Math.abs(n).toFixed(2);
-  for (const uid of ['n9508', star, 'n13287']) {
+  for (const uid of ['n9508', 'n7564', star, 'n13287']) {
     await page.goto(url + uid + '/overview');
     await page.waitForSelector('#career [data-piece=played]', { state: 'attached' });
     await figure.evaluate((e) => e.scrollIntoView({ block: 'center' }));

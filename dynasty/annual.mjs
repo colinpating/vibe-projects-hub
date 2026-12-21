@@ -107,10 +107,10 @@ export function annual(p, past, basis, discounted = false, split) {
     ) +
     '<details class="annual-data"><summary>Season amounts</summary>' +
     detail +
-    (split ? '<p class="take">We compare prizes with and without him on each roster. A negative means the replacement did better on average. ' +
-      '2026 uses real teams and matchups. Earlier years use simulated teams. Weekly projections decide who comes out of the lineup. A missing projection can swing a close game.</p>' +
-      '<p class="take">Projected covers the games left from today’s standings and bracket. So far is the full replay minus that projection. ' +
-      'It includes finished games and their effect on playoff seeding. These estimates don’t change his price.</p>' : '') +
+    (split ? '<p class="take">We replay each roster with and without him. A negative means his starts cost prize money on average. ' +
+      'Weekly projections decide swaps. If an active starter lacks one, we use recent projections for RBs, WRs and TEs or skip that swap.</p>' +
+      '<p class="take">So far uses real 2026 lineups against varied schedules, so one close matchup carries less weight. Earlier years use simulated rosters. ' +
+      'Projected uses the actual standings and bracket for games left. Neither changes his price.</p>' : '') +
     (p.t ? '<p class="take">The 2027–31 forecasts include the career adjustment.</p>' : '') +
     '</details>'
   );
