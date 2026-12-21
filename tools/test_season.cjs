@@ -24,6 +24,14 @@ async function journey(b, key, width, theme) {
   const L = latest.leagues.find((l) => l.slots.includes('superflex') === (key === 'sf'));
   const v = require('../ktc-redux/values-' + key + '.json'),
     h = archive[L.id];
+  const pool = v.assets.filter(a => a.k > 0 && a.t);
+  const rate = sum(pool.map(a => Math.round((sum(a.t) + (a.extra || 0)) * 3700) / 100)) / sum(pool.map(a => a.k));
+  const quote = (x, signed = false) => {
+    if (x == null) return '—';
+    const amount = Math.abs(x * rate);
+    return (x < 0 ? '−' : signed && x > 0 ? '+' : '') + '$' +
+      (amount && amount < 1 ? amount.toFixed(2) : Math.round(amount).toLocaleString('en-US'));
+  };
   const suffix = '/?league=' + key + '&theme=' + theme;
   p.setDefaultTimeout(5500);
   p.on('pageerror', (e) => errors.push([tag, e.stack]));
@@ -180,8 +188,8 @@ async function journey(b, key, width, theme) {
           : a.x + '*',
         a.frm === v.me ? 'Yours' : v.teams[a.frm],
         '$' + Math.round(amounts[j]),
-        a.k?.toLocaleString('en-US') || '—',
-        a.gap == null ? '—' : (a.gap > 0 ? '+' : '') + a.gap.toLocaleString('en-US').replace('-', '−'),
+        quote(a.k),
+        quote(a.gap, true),
       ]);
     }
     assert.equal(priced.at(-1)[2], '$' + Math.round(sum(amounts)).toLocaleString('en-US'));
@@ -204,8 +212,8 @@ async function journey(b, key, width, theme) {
       assert.deepEqual(displayed, [
         t.n.slice(5),
         '$' + Math.round(t.t5 * 37).toLocaleString('en-US'),
-        t.k.toLocaleString('en-US'),
-        (t.gap > 0 ? '+' : '') + t.gap.toLocaleString('en-US').replace('-', '−'),
+        quote(t.k),
+        quote(t.gap, true),
       ]);
     }
     await p.goBack();

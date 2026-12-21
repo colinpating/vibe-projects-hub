@@ -22,13 +22,13 @@ export function draft() {
       nav +
       head('Market by pick range', selectYear) +
       table(
-        ['Pick', 'Lifetime', 'KTC', 'Gap'],
-        tiers.map((t) => row([t.n.slice(5), price(37 * t.t5), num(t.k), gap(t.gap)])),
+        ['Pick', 'Lifetime', 'KTC $', 'Gap'],
+        tiers.map((t) => row([t.n.slice(5), price(37 * t.t5), marketCash(t.k), marketCash(t.gap, true)])),
       ) +
       hint(
         (state.yr === 2029 ? 'Generic-class estimates through 2033. Each tier covers four slots. Your pick averages all 12. ' :
           'Five career-adjusted seasons per pick through ' + (state.yr + 4) + '. ') +
-          'Discounted 8% a year to 2027. Gaps use KTC units. ' +
+          'Discounted 8% a year to 2027. KTC $ scales quotes to our total budget. Gap is relative to the market curve. ' +
           action('Read the gap', 'method', 'text'),
       )
     );
@@ -46,15 +46,15 @@ export function draft() {
       ' / ' + link('draft/values/' + state.yr, 'Compare tiers'),
     ) +
     table(
-      [state.yr === 2029 ? 'Round' : 'Slot', 'Original team', 'Model', 'KTC', 'Gap'],
+      [state.yr === 2029 ? 'Round' : 'Slot', 'Original team', 'Model', 'KTC $', 'Gap'],
       my
         .map((p) =>
           row([
             action(p.generic ? 'R' + p.rd : p.x + (p.fixed ? '' : '*'), 'player:' + p.id, 'text'),
             p.frm === me ? 'Yours' : name(p.frm),
             price(p.value),
-            fmt(p.k),
-            gap(p.gap),
+            marketCash(p.k),
+            marketCash(p.gap, true),
           ]),
         )
         .concat([row([my.length + ' picks', 'Total', usd(add(my, (p) => p.value)), '', ''])]),

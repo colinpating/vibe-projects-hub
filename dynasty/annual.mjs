@@ -1,9 +1,9 @@
 // Published annual contributions already include the career adjustment.
-// Undo only the time discount, never add another tail or sum this display.
+// The price stream is already discounted. Replayed seasons stay at face value.
 // The 2026 split is display only. It never joins the sealed historical series.
 const dollars = (v) => (v < 0 ? '−' : '') + usd(Math.abs(v));
 const exact = (v) => (v < 0 ? '−' : '') + cash(Math.abs(v));
-export function annual(p, past, basis, discounted = false, split) {
+export function annual(p, past, basis, split) {
   const first = yrs[0],
     years = Object.keys(past || {}).map(Number);
   if (split) years.push(2026);
@@ -18,7 +18,7 @@ export function annual(p, past, basis, discounted = false, split) {
     } else series.push({ y, v: past?.[y] ?? null, replay: true });
   }
   for (const [i, t] of (p.t || []).entries()) {
-    series.push({ y: yrs[i], v: t * 37 * (discounted ? 1 : 1.08 ** i) });
+    series.push({ y: yrs[i], v: t * 37 });
   }
   if (!series.length) return '';
   const w = chartWidth(),
@@ -74,9 +74,6 @@ export function annual(p, past, basis, discounted = false, split) {
         : [year + ' ' + (replay ? 'replay' : 'forecast'), v == null ? 'No replay' : exact(v)],
     };
   });
-  const buttons = p.t
-    ? `<button class="text" data-discount aria-pressed="${discounted}">Discount forecast</button>`
-    : '';
   const detail = table(
     ['Season', 'Basis', 'Prize $'],
     series.map((d) =>
@@ -95,15 +92,15 @@ export function annual(p, past, basis, discounted = false, split) {
     frame(
       'career',
       'Value by season',
-      buttons,
+      '',
       years.length ? 'Gray replay / Color forecast' : p.t ? 'Forecast only' : 'Replay only',
-      discounted ? '2027+ discounted' : 'Undiscounted',
+      p.t ? '2027+ discounted' : 'Undiscounted',
       w,
       bottom + 26,
       draw,
       marks,
       (split ? note : 'Extra prize dollars per season.' + (years.length ? ' ' + note : '')) +
-        (discounted ? ' Only 2027 onward is discounted at 8% a year.' : ''),
+        (years.length ? ' Replays are undiscounted.' : '') + (p.t ? ' Forecasts discount 8% a year after 2027.' : ''),
     ) +
     '<details class="annual-data"><summary>Season amounts</summary>' +
     detail +
@@ -119,14 +116,5 @@ export function annual(p, past, basis, discounted = false, split) {
 export function mountAnnual(p, past, basis, split) {
   const host = sheet.querySelector('.annual');
   if (!host) return;
-  function paint(discounted) {
-    host.innerHTML = annual(p, past, basis, discounted, split);
-    const button = host.querySelector('[data-discount]');
-    if (button)
-      button.onclick = () => {
-        paint(!discounted);
-        host.querySelector('[data-discount]').focus({ preventScroll: true });
-      };
-  }
-  paint(false);
+  host.innerHTML = annual(p, past, basis, split);
 }

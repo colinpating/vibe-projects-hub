@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## December 21 · display review, local
+
+Land `codex/philosophy-sweep` in MaxPF and the prospect source before the hub. Redux and Players now use the same annual stream, later pick years and dollar scaling for quoted players and picks. The gap compares the market quote with the veteran curve. The calculator still checks its original package values. Past replay bars stay at face value and 2027 onward shows discounted dollars. Keep 2026 display-only.
+
+The saved MaxPF rookie prices can round a dollar differently from Draft. Widen the source precision on a later export if exact dollar parity is needed. Preserve the dated snapshots. No workflow, staging or data changes in this pass.
+
 ## December 21 · 2026 player replay, published
 
 Land MaxPF’s `codex/season-2026` first. Its weekly publisher writes `maxpf/data/season-{sf,1qb}.json` from the same draws as the corresponding Desk summaries. The existing workflow stages the directory. Do not include this display in prices, insights, research, grading or the historical earned files. The so-far estimate varies the schedule on recorded lineups. Remaining games use the actual bracket. The pieces come from separate comparisons, so do not subtract the projection from an alternate season total. Each player ID maps to two undiscounted dollar amounts, so far and projected. Missing or stale data leaves the old gap.

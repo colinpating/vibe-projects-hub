@@ -69,8 +69,8 @@ export function playerRows() {
         (modelCheck(p) || (p.flag ? '<small class="flag">' + flagText(p) + '</small>' : '')) +
         '</span></button>',
       price(p.value),
-      fmt(p.k),
-      gap(p.gap),
+      marketCash(p.k),
+      marketCash(p.gap, true),
     ]),
   );
   return (
@@ -82,10 +82,11 @@ export function playerRows() {
     action('KTC gap', 'method', 'text') +
     action('Reset', 'reset', 'text') +
     '</div>' +
+    hint('KTC $ scales market quotes to our total. Gap compares KTC with its usual quote at our forecast.') +
     pager(list.length) +
-    table(['#', th('n', picks ? 'Pick' : 'Player'), th('value', 'Model'), th('k', 'KTC'), th('gap', 'Gap')], body, 'rank') +
+    table(['#', th('n', picks ? 'Pick' : 'Player'), th('value', 'Model'), th('k', 'KTC $'), th('gap', 'Gap')], body, 'rank') +
     (list.length ? pager(list.length, true) : hint('No matches. Change a filter or reset.')) +
     hint(picks ? '2029 picks use a generic-class estimate across all 12 slots. KTC shows the Mid price if quoted.' :
-      'Ranks use model dollars across the league. Negative gaps mean a lower KTC price than usual.')
+      'Lifetime dollars discount 8% annually. Check health and role before acting on any gap.')
   );
 }

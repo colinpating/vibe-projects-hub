@@ -79,7 +79,7 @@ function annual(a, b) {
 }
 function summary(a, b) {
   const warning = [a,b].filter(p => p.check).map(p => hint(label(p) + ' ' + modelCheck(p))).join('');
-  if (!a.t || !b.t) return hint('A model price is missing. No swap estimate.');
+  if (!a.t || !b.t) return warning + hint('A model price is missing. No swap estimate.');
   const [send, get] = a.o === me ? [a, b] : [b, a];
   const gap = Math.round(Math.abs(a.value - b.value));
   const note = warning ? 'Review the forecast before acting.' : gap
@@ -115,7 +115,7 @@ export function comparison() {
   const j = data.history.findLastIndex(
     (d, i) => d < data.market && a.history?.[i] != null && b.history?.[i] != null,
   );
-  const change = (p) => gap(p.k - p.history[j]);
+  const change = (p) => marketCash(p.k - p.history[j], true);
   return (
     top +
     `<div class="duel"><div class="paired">${card(a)}${card(b)}</div>` +
@@ -123,8 +123,8 @@ export function comparison() {
       ['Price', label(a), label(b)],
       [
         line('Model value', (p) => price(p.value)),
-        line('KTC quote', (p) => fmt(p.k)),
-        line('Usual KTC¹', (p) => (p.gap == null || p.k == null ? '—' : fmt(p.k - p.gap))),
+        line('KTC quote', (p) => marketCash(p.k)),
+        line('Usual KTC¹', (p) => (p.gap == null || p.k == null ? '—' : marketCash(p.k - p.gap))),
         ...(j >= 0 && a.k != null && b.k != null
           ? [line('KTC change<small>Since ' + shortDate(data.history[j]) + '</small>', change)]
           : []),
@@ -133,7 +133,7 @@ export function comparison() {
     summary(a, b) +
     (a.t && b.t ? annual(a, b) : '') +
     hint(
-      '¹ Typical KTC quote for a veteran with the same model value. Historical changes use raw KTC quotes. Model dollars estimate discounted lifetime winnings.',
+      '¹ Typical KTC quote for a veteran with the same model value. KTC quotes and changes use the current board’s dollar scale. Model dollars estimate discounted lifetime winnings.',
     ) +
     '</div>'
   );

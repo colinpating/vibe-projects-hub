@@ -7,6 +7,18 @@ const sign = (x, n = 1) => (+x.toFixed(n) > 0 ? '+' : +x.toFixed(n) < 0 ? '−' 
 const add = (arr, fn) => arr.reduce((v, p, i) => v + fn(p, i), 0);
 const modelDollars = (p) =>
   p.t ? Math.round((add(p.t, (x) => x) + (p.extra || 0)) * 3700) / 100 : null;
+// Same quoted pool as the rank curves. Scale only for display, never for
+// pricing, flags, package premiums, the trade minimum or eligibility.
+function quoteRate(pool) {
+  const quoted = pool.filter(p => p.t && p.k > 0);
+  return quoted.length ? add(quoted, modelDollars) / add(quoted, p => p.k) : null;
+}
+function marketCash(x, signed = false) {
+  if (x == null || !data.quoteRate) return '—';
+  const v = x * data.quoteRate;
+  const sign = x < 0 ? '−' : signed && x > 0 ? '+' : '';
+  return sign + (v && Math.abs(v) < 1 ? cash(Math.abs(v)) : usd(Math.abs(v)));
+}
 const pos = (p) => '<span class="badge ' + p + '">' + (p === 'PICK' ? 'Pick' : p) + '</span>';
 const shortDate = (date) =>
   new Date(date.slice(0, 10) + 'T12:00Z').toLocaleDateString('en-US', {
@@ -165,8 +177,7 @@ let date;
 let key, data, assets, me, partner, selected, windows, ranked, state, page, sub;
 const body = $('main'),
   sheet = $('dialog');
-const fmt = (x) => (x == null ? '—' : num(x)),
-  pct = (x) => {
+const pct = (x) => {
     if (x == null) return '—';
     if (x > 0 && x < 0.001) return '&lt;0.1%';
     if (x < 1 && x > 0.999) return '&gt;99.9%';
@@ -174,7 +185,6 @@ const fmt = (x) => (x == null ? '—' : num(x)),
   },
   price = (x) => (x == null ? '—' : usd(x)),
   dif = (x, n = 1) => '<span class="' + (x > 0 ? 'up' : x < 0 ? 'down' : '') + '">' + sign(x, n) + '</span>',
-  gap = (x) => (x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + num(Math.abs(x))),
   name = (o) => esc(data.teams[o]),
   mine = () => assets.filter((p) => p.o === me),
   label = (p) => p.generic ? p.season + ' R' + p.rd + ' · Generic'
@@ -265,6 +275,7 @@ function init(k, model) {
   data.years = yrs;
   me = data.me;
   assets = data.assets;
+  data.quoteRate = quoteRate(assets);
   ranked = assets.filter((p) => p.p !== 'PICK').sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
   const ranks = {};
   ranked.forEach((p, i) => {
@@ -487,7 +498,7 @@ function desk() {
     sell = pool.filter((p) => p.o === me && p.gap > 0).sort((a, b) => b.gap - a.gap)[0];
   const anytime = (t, p) =>
     !p
-      ? hint('No reviewed ' + (t === 'Shop' ? 'sale' : 'target') + ' qualifies.')
+      ? hint('No reviewed ' + (t === 'Review' ? 'sale' : 'target') + ' qualifies.')
       : '<button class="move" data-do="player:' +
         p.id +
         '"><b>' +
@@ -496,7 +507,7 @@ function desk() {
         pos(p.p) +
         esc(p.n) +
         '</span><span>' +
-        price(p.value) + '<small>' + num(Math.abs(p.gap)) +
+        price(p.value) + '<small>' + marketCash(Math.abs(p.gap)) +
         (p.gap < 0 ? ' below' : ' above') + ' KTC norm</small></span></button>';
   const marks = (kind) =>
     '<div class="flagline"><span>' +
@@ -546,11 +557,11 @@ function desk() {
         data.roles[1][0][0].slice(0, 2) + ' / 2027–31 ' + need[0].slice(0,2) +
         '</span><span>' + lineCash(need[1]) + '<small>2027–31</small></span></button>' +
         anytime('Check', buy) +
-        anytime('Shop', sell) +
+        anytime('Review', sell) +
         hint(
           (sell?.p === 'QB' && need[0].startsWith('QB')
-            ? 'Shop only with QB cover. Recheck 2027. '
-            : 'Quotes only. Check both lineups. ') +
+            ? 'Check QB cover before discussing a move. '
+            : 'Scaled KTC quotes. Check the forecast and both lineups. ') +
             action('How it works', 'method', 'text') +
             '<span class="desk-extra">Top need shows the discounted lineup value a league median starter would add over five seasons, before trade costs.</span>',
         )) +
@@ -631,16 +642,16 @@ function playerSheet(p, back) {
       (p.provisional ? hint('Provisional QB starts forecast. Sustained starts can soften later declines. Recheck in January 2027.') : '') +
       (jeanty ? '<div class="warning">Already priced as our RB2. His receiving workload supports that price, but there\'s limited evidence for another increase.</div>' : '') +
       caution +
-      table(['Model value', 'KTC', 'KTC gap'], [row([price(p.value), fmt(p.k), gap(p.gap)])]) +
+      table(['Lifetime $', 'KTC $', 'Curve gap'], [row([price(p.value), marketCash(p.k), marketCash(p.gap, true)])]) +
       hint(
         p.check ? 'Verify the forecast before using this gap.' : p.gap == null
           ? 'No comparable KTC price.'
           : p.gap
-            ? num(Math.abs(p.gap)) +
-              ' KTC units ' +
+            ? marketCash(Math.abs(p.gap)) +
+              ' in scaled KTC dollars ' +
               (p.gap < 0 ? 'below' : 'above') +
               ' the usual ' +
-              num(p.k - p.gap) +
+              marketCash(p.k - p.gap) +
               ' for veterans with this model value.'
             : 'At the typical market price.',
       ) +
@@ -1087,7 +1098,7 @@ document.addEventListener('click', (e) => {
     case 'pars':
       return openSheet(
         'Rookie rankings',
-        '<div class="prose"><p>Trade PAR measures projected fantasy points above a replacement player. We use league scoring and discount future seasons by 8% a year.</p><p>Dollars estimate the extra prize money for an average roster. These rankings use projected payout value. The four tiers divide rounded prices at $250, $150 and $75.</p><p>The curve ranks everyone at the selected position. Tap any dot for a price and name. A tilde marks an estimated age.</p></div>',
+        '<div class="prose"><p>Trade PAR counts projected fantasy points above replacement. We floor each season at zero. We use league scoring and discount future seasons by 8% a year.</p><p>Dollars estimate the extra prize money for an average roster. These rankings use projected payout value. The four tiers divide rounded prices at $250, $150 and $75.</p><p>The curve ranks everyone at the selected position. Tap any dot for a price and name. A tilde marks an estimated age.</p></div>',
       );
     case 'team':
       return data.seasonUI.team(id);
