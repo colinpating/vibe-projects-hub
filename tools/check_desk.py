@@ -373,6 +373,15 @@ for key, lid in IDS.items():
             assert season[period][field] == rows[lg["me"]][field]
     prices=chunk("ktc-redux/values",key,100000)
     assert prices["teams"]==names and prices["run"]==season["run"] and prices["lineup"]==model["lineup"]
+    projection = prices["future"]
+    assert projection == read(f"ktc-redux/needs-{key}.json")["future"]
+    assert projection == json.loads((ROOT / "ktc-redux/index.html").read_text().split("const FUTURE = ")[1].split(";")[0])[key]
+    assert len(projection) == 3
+    for j, draft in enumerate(projection):
+        assert len(draft) == 12 and abs(sum(r[0] for r in draft)-78) < 0.061
+        for slot, *rounds in draft:
+            assert 1 <= slot <= 12 and len(rounds) == lg["draft_rounds"]
+            assert all(len(t) == 3-j and all(0 <= v < 100 for v in t) for t in rounds)
     # Every tradable right needs exactly one owner, even outside the two simulated drafts.
     slots = {(lg["season"] + n, r, o) for n in (1, 2, 3)
              for r in range(1, lg["draft_rounds"] + 1) for o in range(len(names))}

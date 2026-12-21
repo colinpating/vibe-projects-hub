@@ -110,9 +110,9 @@ async function run() {
             // Compare every displayed season to the original Redux lineup calculator.
             const rows = await p.locator('.windowtable tbody tr').evaluateAll(nodes =>
               nodes.map(tr => [tr.querySelector('button').dataset.do, ...[...tr.cells].slice(1).map(c => +c.textContent)]));
-            const scores = await p.evaluate(({teams, assets, lineup}) =>
+            const scores = await p.evaluate(({teams, assets, lineup, future}) =>
               teams.map((_, o) => [0,1,2,3,4].map(i =>
-                teamValue({lineup}, assets.filter(p => p.o === o), i))), prices);
+                teamValue({lineup, future, years:yrs}, assets.filter(p => p.o === o), i, null, o))), prices);
             assert.equal(rows.length, scores.length);
             for (const [id, ...ranks] of rows) {
               const o = Number(id.split(':')[1]);
@@ -122,6 +122,7 @@ async function run() {
           }
           if (view === 'desk') {
             await tap('.move');
+            await p.waitForSelector('dialog #positions');
             assert((await p.innerText('dialog')).includes('+$' + Math.round(37*prices.roles[5][0][1])));
             await p.keyboard.press('Escape');
             await tap('.strip button');
