@@ -66,7 +66,8 @@ async function check(browser, league, width, theme) {
         .violations.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary]));
       assert.deepEqual(violations, [], id);
     }
-    assert.match(await figure.innerText(), /Replays are undiscounted/);
+    await figure.locator('[data-discount]').click();
+    await complete.locator('summary').click();
     assert.equal(await splitRow.innerText(), line);
     if (uid === star) {
       await page.click('[data-pane=value]');

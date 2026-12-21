@@ -119,11 +119,14 @@ async function check(browser, k, theme, width) {
   assert.equal(bars.length, 7);
   assert(bars[0].includes(k === 'sf' ? '263.10' : '204.43') && bars[0].includes(past[2025].toFixed(2)));
   assert.match(bars[1], /2026So farProjectedTotal/);
-  for (const [i, t] of jeanty.t.entries()) assert(bars[i + 2].includes((37 * t).toFixed(2)));
+  for (const [i, t] of jeanty.t.entries()) assert(bars[i + 2].includes((37 * t * 1.08 ** i).toFixed(2)));
   await p.locator('#career').evaluate((e) => e.scrollIntoView({ block: 'center' }));
   if (k === 'sf') assert((await p.innerText('dialog')).includes('discounted 2027–31 lineup value by −$735'));
   await audit('jeanty');
-  assert.match(await p.innerText('#career'), /Replays are undiscounted.*8%/);
+  await p.click('[data-discount]');
+  const discounted = await p.locator('.annual-data tbody tr').allTextContents();
+  for (const [i, t] of jeanty.t.entries()) assert(discounted[i + 2].includes((37 * t).toFixed(2)));
+  assert.equal(discounted[0], bars[0]);
   await p.click('[data-pane=value]');
   await p.waitForSelector('.annual-data');
   assert.match(await p.innerText('dialog'), /Price history/);
