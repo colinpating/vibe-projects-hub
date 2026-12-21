@@ -1,14 +1,21 @@
 // Published annual contributions already include the career adjustment.
 // Undo only the time discount, never add another tail or sum this display.
+// The 2026 split is display only. It never joins the sealed historical series.
 const dollars = (v) => (v < 0 ? '−' : '') + usd(Math.abs(v));
 const exact = (v) => (v < 0 ? '−' : '') + cash(Math.abs(v));
-export function annual(p, past, basis, discounted = false) {
+export function annual(p, past, basis, discounted = false, split) {
   const first = yrs[0],
     years = Object.keys(past || {}).map(Number);
+  if (split) years.push(2026);
   const start = years.length ? Math.min(...years, Math.max(2015, basis.entry || first)) : first;
   const series = [];
   for (let y = start; y < first; y++) {
-    series.push({ y, v: past[y] ?? null, replay: true });
+    if (y === 2026 && split) {
+      const { played, projected } = split;
+      // Stack like signs. Opposing contributions extend either side of zero.
+      const base = played * projected < 0 ? 0 : played;
+      series.push({ y, replay: true, split, v: played + projected, base, end: base + projected });
+    } else series.push({ y, v: past?.[y] ?? null, replay: true });
   }
   for (const [i, t] of (p.t || []).entries()) {
     series.push({ y: yrs[i], v: t * 37 * (discounted ? 1 : 1.08 ** i) });
@@ -20,7 +27,7 @@ export function annual(p, past, basis, discounted = false) {
     bottom = 157;
   const step = (right - left) / (series.length + Number(years.length > 0));
   const x = (i) => left + (i + 0.5 + (years.length && !series[i].replay ? 1 : 0)) * step;
-  const values = series.map((d) => d.v ?? 0);
+  const values = series.flatMap((d) => d.split ? [d.split.played, d.end] : [d.v ?? 0]);
   const y = d3.scaleLinear([Math.min(0, ...values), Math.max(1, ...values)], [bottom, 34]).nice(4);
   const zero = y(0),
     size = Math.min(30, step * 0.69);
@@ -30,10 +37,24 @@ export function annual(p, past, basis, discounted = false) {
     draw +=
       ln(now, 21, now, bottom, 'muteline', 'stroke-dasharray="3 3"') + txt(now, 14, 'Now', 'middle', 'exact');
   }
-  const marks = series.map(({ y: year, v, replay }, i) => {
+  const marks = series.map(({ y: year, v, replay, split: parts, base, end }, i) => {
     const cx = x(i),
       cy = y(v ?? 0);
-    if (v != null) {
+    if (parts) {
+      // Keep the second segment lighter even in dark mode. The diagonal
+      // lines distinguish it without relying on shade or a minimum height.
+      draw += '<defs><pattern id="career-rest" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(35)">' +
+        '<rect width="5" height="5" fill="white"/><rect width="5" height="5" fill="var(--sub)" opacity=".45"/>' +
+        '<path d="M0 0V5" stroke="var(--control)" stroke-width="2"/></pattern></defs>';
+      const bar = (from, to, fill, attrs) =>
+        box(cx - size / 2, Math.min(y(from), y(to)), size, Math.abs(y(from) - y(to)), fill, attrs);
+      draw += bar(0, parts.played, 'var(--sub)', 'data-piece="played"');
+      draw += bar(base, end, 'url(#career-rest)', 'data-piece="projected"');
+      if (parts.projected)
+        draw += ln(cx - size / 2, y(end), cx + size / 2, y(end), 'muteline');
+      if (!parts.played && !parts.projected)
+        draw += ln(cx - size / 2, zero, cx + size / 2, zero, 'ink');
+    } else if (v != null) {
       draw += box(
         cx - size / 2,
         Math.min(zero, cy),
@@ -43,11 +64,14 @@ export function annual(p, past, basis, discounted = false) {
       );
       if (step >= 32 && (v >= 0 || step > 40)) draw += txt(cx, cy - 6, dollars(v), 'middle', 'exact halo');
     } else draw += txt(cx, zero - 7, '—');
-    if (step >= 23 || year % 2 === 1) draw += txt(cx, bottom + 18, step < 39 ? '’' + (year % 100) : year);
+    if (step >= 23 || parts || (year % 2 === 1 && (!split || Math.abs(year - 2026) > 1)))
+      draw += txt(cx, bottom + 18, step < 39 ? '’' + (year % 100) : year);
     return {
       x: cx,
       y: cy,
-      info: [year + ' ' + (replay ? 'replay' : 'forecast'), v == null ? 'No replay' : exact(v)],
+      info: parts
+        ? ['2026 total ' + exact(v), 'So far ' + exact(parts.played), 'Projected ' + exact(parts.projected)]
+        : [year + ' ' + (replay ? 'replay' : 'forecast'), v == null ? 'No replay' : exact(v)],
     };
   });
   const buttons = p.t
@@ -55,41 +79,48 @@ export function annual(p, past, basis, discounted = false) {
     : '';
   const detail = table(
     ['Season', 'Basis', 'Value'],
-    series.map((d) => row([d.y, d.replay ? 'Replay' : 'Forecast', d.v == null ? '—' : exact(d.v)])),
+    series.map((d) =>
+      d.split
+        ? row([d.y, 'So far<br>Projected<br><b>Total</b>',
+            exact(d.split.played) + '<br>' + exact(d.split.projected) + '<br><b>' + exact(d.v) + '</b>'])
+        : row([d.y, d.replay ? 'Replay' : 'Forecast', d.v == null ? '—' : exact(d.v)])),
   );
+  const note = split
+    ? '<b>2026</b> ' + exact(split.played) + ' so far (solid), ' + exact(split.projected) +
+      ' projected (striped).<br>' + shortDate(split.run) +
+      (split.through >= 17 ? '. Season complete.' : split.live ? '. Week ' + split.live + ' in progress.' :
+        '. Through Week ' + split.through + '.') + '<br>Average extra prize dollars across 12 teams.'
+    : 'Dashes mean no replay.';
   return (
     frame(
       'career',
       'Value by season',
       buttons,
       years.length ? 'Gray replay / Color forecast' : p.t ? 'Forecast only' : 'Replay only',
-      discounted ? '8% discount' : 'Undiscounted',
+      discounted ? '2027+ discounted' : 'Undiscounted',
       w,
       bottom + 26,
       draw,
       marks,
-      'Extra prize dollars per season. ' +
-        (years.length
-          ? 'Gray bars replay NFL results from 2015–25. Dashes mean no replay, including 2026. '
-          : basis.r
-            ? ''
-            : 'No replay available. ') +
-        (p.t
-          ? (discounted ? 'Forecasts discount 8% a year to 2027. ' : '') +
-            'Forecasts include the career adjustment.'
-          : ''),
+      (split ? note : 'Extra prize dollars per season.' + (years.length ? ' ' + note : '')) +
+        (discounted ? ' Only 2027 onward is discounted at 8% a year.' : ''),
     ) +
     '<details class="annual-data"><summary>Season amounts</summary>' +
     detail +
+    (split ? '<p class="take">We compare prizes with and without him on each roster. A negative means the replacement did better on average. ' +
+      '2026 uses real teams and matchups. Earlier years use simulated teams. Weekly projections decide who comes out of the lineup. A missing projection can swing a close game.</p>' +
+      '<p class="take">Projected covers the games left from today’s standings and bracket. So far is the full replay minus that projection. ' +
+      'It includes finished games and their effect on playoff seeding. These estimates don’t change his price.</p>' : '') +
+    (p.t ? '<p class="take">The 2027–31 forecasts include the career adjustment.</p>' : '') +
     '</details>'
   );
 }
 
-export function mountAnnual(p, past, basis) {
+export function mountAnnual(p, past, basis, split) {
   const host = sheet.querySelector('.annual');
   if (!host) return;
   function paint(discounted) {
-    host.innerHTML = annual(p, past, basis, discounted);
+    host.innerHTML = annual(p, past, basis, discounted, split);
     const button = host.querySelector('[data-discount]');
     if (button)
       button.onclick = () => {

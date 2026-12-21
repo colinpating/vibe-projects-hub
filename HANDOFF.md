@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## December 21 · 2026 player replay, local review
+
+Land MaxPF’s `codex/season-2026` first. Its weekly publisher writes `maxpf/data/season-{sf,1qb}.json` from the same draws as the corresponding Desk summaries. The existing workflow stages the directory. Do not include this display in prices, insights, research, grading or the historical earned files. Each player ID maps to two undiscounted dollar amounts, so far and projected. Missing or stale data leaves the old gap.
+
+Run `tools/test_season_value.cjs` from the hub with DESK_URL pointing to the local root, AXE_PATH and optional SEASON_SHOTS. Check the 2026 segment, readout and table on both player sheet tabs. The discount toggle affects 2027 onward only.
+
 ## December 20 · 2029 picks, local for review
 
 Pair with MaxPF's `codex/picks-2029` first, before the next refresh. Its publisher owns `maxpf/data/latest.json`. Its `tools/copy_redux.py` checks every priced right against that inventory. Both leagues now have 180 picks and two simulated draft orders. Players → Picks, Draft → Pick tiers, the trade sheet and Teams show the generic third draft. The finder requires a KTC quote and defaults to improving both lineups. Fifth rounds can be traded manually. The projected lineup counts 2029 rookies in 2029–31 only.

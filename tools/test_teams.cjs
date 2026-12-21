@@ -118,7 +118,7 @@ async function check(browser, k, theme, width) {
   const past = earned.rows.n12527;
   assert.equal(bars.length, 7);
   assert(bars[0].includes(k === 'sf' ? '260.11' : '206.20') && bars[0].includes(past[2025].toFixed(2)));
-  assert(bars[1].includes('2026') && bars[1].includes('—'));
+  assert.match(bars[1], /2026So farProjectedTotal/);
   for (const [i, t] of jeanty.t.entries()) assert(bars[i + 2].includes((37 * t * 1.08 ** i).toFixed(2)));
   await p.locator('#career').evaluate((e) => e.scrollIntoView({ block: 'center' }));
   if (k === 'sf') assert((await p.innerText('dialog')).includes('discounted 2027–31 lineup value by −$735'));
@@ -143,7 +143,7 @@ async function check(browser, k, theme, width) {
   await p.locator('#change').evaluate((e) => e.scrollIntoView({ block: 'center' }));
   await audit('changes');
   for (const [uid, n] of [
-    ['n13287', 5],
+    ['n13287', 6],
     ['n4046', 15],
   ]) {
     await p.goto(path + 'players/profile/' + uid + '/overview');
@@ -151,7 +151,10 @@ async function check(browser, k, theme, width) {
     await p.waitForSelector('.annual-data');
     const seasons = await p.locator('.annual-data tbody tr').allTextContents();
     assert.equal(seasons.length, n);
-    if (n === 5) assert(seasons.every((v) => v.includes('Forecast')));
+    if (n === 6) {
+      assert.match(seasons[0], /2026So farProjectedTotal/);
+      assert(seasons.slice(1).every((v) => v.includes('Forecast')));
+    }
     else {
       assert(seasons[0].includes('2017') && seasons[0].includes('—'));
       assert(seasons[1].includes(earned.rows[uid][2018].toFixed(2)));

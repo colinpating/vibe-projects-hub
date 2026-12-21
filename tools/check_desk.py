@@ -480,6 +480,22 @@ for key, lid in IDS.items():
         assert all(x["team"] in names and x["gain"] > x["loss"] for x in sub["incoming"] + sub["outgoing"])
         assert all(min(x["mine"], x["other"]) >= .05 and x["get"] >= x["floor"] and x["partner"] in names
                    for x in sub["targets"] + sub["reverse"])
+    # 2026 display-only contract. Never pool these rows with historical
+    # replays, validate a forecast against them, or include them in prices.
+    split = chunk("maxpf/data/season", key, 16000)
+    assert split["displayOnly"] is True and split["season"] == 2026 and split["run"] == season["run"]
+    fields = {"schema", "league", "displayOnly", "season", "run", "failed"}
+    if split["failed"]:
+        assert set(split) == fields
+        print(f"{key} player replay unavailable. Check the MaxPF refresh.", file=sys.stderr)
+    else:
+        assert split["failed"] is False and set(split) == fields | {"through", "live", "rows", "sims"}
+        assert split["through"] == season["week"] and split["live"] == (lg["weekly"]["live"] or None)
+        assert split["sims"] == season["sims"] and season["season"] == 2026
+        assert set(split["rows"]) == {"n"+r["pid"] for r in lg["rosters"] if r["pos"] in ("QB","RB","WR","TE")}
+        for uid, pair in split["rows"].items():
+            assert re.fullmatch(r"n[0-9]{1,8}", uid) and isinstance(pair, list) and len(pair) == 2
+            assert all(type(x) in (float, int) and math.isfinite(x) for x in pair)
     earned = read(f"dynasty/earned-{key}.json")
     assert set(earned) == {"league","through","rows"} and earned["league"] == key and earned["through"] == 2025
     for uid, seasons in earned["rows"].items():

@@ -65,11 +65,12 @@ function remember(pos) {
   } catch {}
 }
 async function directory(k, model) {
-  const [index, b, needs, earned] = await Promise.all([
+  const [index, b, needs, earned, replay] = await Promise.all([
     read(root + 'index.json'),
     model.assets ? basis(k) : null,
     model.assets ? read('../ktc-redux/needs-' + k + '.json') : null,
     model.assets ? read('earned-' + k + '.json').catch(() => null) : null,
+    model.season?.season === 2026 ? read('../maxpf/data/season-' + k + '.json').catch(() => null) : null,
   ]);
   if (
     index.schema !== 1 ||
@@ -109,6 +110,11 @@ async function directory(k, model) {
       .filter((a) => a.p === 'PICK')
       .map((a) => [k + '-' + a.season + '-' + a.rd + '-' + a.frm, a]),
   );
+  // Display only. A missing/stale MaxPF run must never become a zero.
+  const freshReplay = replay?.schema === 1 && replay.displayOnly === true && replay.failed === false &&
+    replay.league === k && replay.season === 2026 && replay.run === model.season?.run &&
+    replay.through === model.season.week && replay.sims === model.season.sims &&
+    (replay.live === null || (Number.isInteger(replay.live) && replay.live === replay.through + 1));
   const ids = new Map(),
     owners = new Map();
   for (const [uid, x] of Object.entries(b?.rows || {})) {
@@ -128,6 +134,9 @@ async function directory(k, model) {
     if (m.blend != null && (a.value == null || Math.abs(m.blend * 37 - a.value) > 0.01))
       throw Error('Conflicting prices');
     Object.assign(m, { active: a, x, uid, past: earned?.league === k && !x.r ? earned.rows[uid] : null });
+    const pair = freshReplay && replay.rows?.[uid];
+    if (Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite))
+      m.split = { played: pair[0], projected: pair[1], run: replay.run, through: replay.through, live: replay.live };
     byId.set(uid, m);
     roster.set(a.id, m);
   }
@@ -370,7 +379,7 @@ async function show(t, id, tab, initial) {
   }
   sheet.classList.add('playerResearch');
   if (active && (overview || tab === 'value')) {
-    mountAnnual(active, m.past, m.x);
+    mountAnnual(active, m.past, m.x, m.split);
     const host = sheet.querySelector('.history-placeholder');
     if (host) host.innerHTML = priceHistory(active);
   }
