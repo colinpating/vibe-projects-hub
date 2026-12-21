@@ -1,12 +1,20 @@
 # Projects hub handoff
 
-## December 21 · expected rookies through 2031
+## December 21 · 2026 player replay, published
+
+Land MaxPF’s `codex/season-2026` first. Its weekly publisher writes `maxpf/data/season-{sf,1qb}.json` from the same draws as the corresponding Desk summaries. The existing workflow stages the directory. Do not include this display in prices, insights, research, grading or the historical earned files. The so-far estimate varies the schedule on recorded lineups. Remaining games use the actual bracket. The pieces come from separate comparisons, so do not subtract the projection from an alternate season total. Each player ID maps to two undiscounted dollar amounts, so far and projected. Missing or stale data leaves the old gap.
+
+The NFL log, workload detail, first five seasons and comps share one definition. Production is the signed difference from the selected league’s current per-game level times games played. Prize dollars use the gray bar or just the played part of 2026. A grade’s fitted units appear separately. Weekly MaxPF also supplies a numeric points map through the last completed week. Use it only when weeks match the profile games. The frozen `earned` export applies MaxPF’s display corrections and links historical draft profiles. Never use it as a pricing input. Rebuilt against MaxPF #53 with weekly waivers fixed across paired replays. Only 1QB dollars in 2020 and 2022 changed. Regenerate with `python3 -I tools/earned.py ../maxpf --copy` and omit `--copy` to verify.
+
+Run `tools/test_profile_units.cjs` and `tools/test_season_value.cjs` from the hub with DESK_URL pointing to the local root, AXE_PATH and optional SEASON_SHOTS. Check the 2026 segment, readout and table on both player sheet tabs. The discount toggle affects 2027 onward only.
+
+## December 21 · expected rookies through 2031, published
 
 Pair with the MaxPF update on `codex/future-drafts` before refreshing. MaxPF produces the future draft rows for the lineup only. Its existing copy step matches the standalone and Desk forecasts. No changes to tradable rights, lifetime totals, odds or the player board. Players and trades still use a round average to price 2029. For lineup fit the slot follows the original team. Teams → roster → Future drafts shows the extra lineup value from the five picks in each of 2030 and 2031. The rank comparison in `fit/ktc/futures/WINDOW.md` is in the sibling MaxPF worktree.
 
 Use `node tools/test_draft_window.cjs` against a local Pages root with DESK_URL, AXE_PATH and SHOTS. It compares both Redux charts against the Desk and checks the lineup-only gains in both formats and themes at phone and desktop widths. Keep class, needs and offer charts with their respective on-demand pages to stay within the first-load budget.
 
-## December 20 · 2029 picks, local for review
+## December 20 · 2029 picks, published
 
 Pair with MaxPF's `codex/picks-2029` first, before the next refresh. Its publisher owns `maxpf/data/latest.json`. Its `tools/copy_redux.py` checks every priced right against that inventory. Both leagues now have 180 picks and two simulated draft orders. Players → Picks, Draft → Pick tiers, the trade sheet and Teams show the generic third draft. The finder requires a KTC quote and defaults to improving both lineups. Fifth rounds can be traded manually. The projected lineup counts 2029 rookies in 2029–31 only.
 

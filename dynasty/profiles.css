@@ -122,6 +122,12 @@ dialog.playerResearch {
   font-size: 12px;
   padding-inline: 4px;
 }
+.playerResearch .nflLog tr > :first-child {
+  padding-left: 10px;
+}
+.playerResearch .nflLog tr > :last-child {
+  padding-right: 10px;
+}
 .playerResearch .production > div {
   min-width: 0;
 }

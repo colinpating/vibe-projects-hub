@@ -15,7 +15,7 @@ const tabNames = {
   projection: 'Projection',
   nfl: 'NFL',
   comps: 'Comps',
-  value: 'Value',
+  value: 'Price',
 };
 const pages = ['directory', 'young', 'guide', 'dates'];
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -65,11 +65,12 @@ function remember(pos) {
   } catch {}
 }
 async function directory(k, model) {
-  const [index, b, needs, earned] = await Promise.all([
+  const [index, b, needs, earned, replay] = await Promise.all([
     read(root + 'index.json'),
     model.assets ? basis(k) : null,
     model.assets ? read('../ktc-redux/needs-' + k + '.json') : null,
     model.assets ? read('earned-' + k + '.json').catch(() => null) : null,
+    model.season?.season === 2026 ? read('../maxpf/data/season-' + k + '.json').catch(() => null) : null,
   ]);
   if (
     index.schema !== 1 ||
@@ -99,6 +100,10 @@ async function directory(k, model) {
   const byId = new Map(players.map((p) => [p.id, p]));
   for (const m of players) {
     const id = m.id.slice(1);
+    if (earned?.league === k) {
+      m.past = earned.rows[m.id];
+      m.production = earned.points?.[m.id];
+    }
     m.blend = needs?.blends[id];
     m.flag = needs && !needs.hiddenRB.includes(id) ? index.flags[k][id] : null;
   }
@@ -109,6 +114,11 @@ async function directory(k, model) {
       .filter((a) => a.p === 'PICK')
       .map((a) => [k + '-' + a.season + '-' + a.rd + '-' + a.frm, a]),
   );
+  // Display only. A missing/stale MaxPF run must never become a zero.
+  const freshReplay = replay?.schema === 1 && replay.displayOnly === true && replay.failed === false &&
+    replay.league === k && replay.season === 2026 && replay.run === model.season?.run &&
+    replay.through === model.season.week && replay.sims === model.season.sims &&
+    (replay.live === null || (Number.isInteger(replay.live) && replay.live === replay.through + 1));
   const ids = new Map(),
     owners = new Map();
   for (const [uid, x] of Object.entries(b?.rows || {})) {
@@ -127,7 +137,12 @@ async function directory(k, model) {
     if (m.active) throw Error('Ambiguous identity');
     if (m.blend != null && (a.value == null || Math.abs(m.blend * 37 - a.value) > 0.01))
       throw Error('Conflicting prices');
-    Object.assign(m, { active: a, x, uid, past: earned?.league === k && !x.r ? earned.rows[uid] : null });
+    Object.assign(m, { active: a, x, uid, past: earned?.league === k && !x.r ? earned.rows[uid] ?? m.past : null });
+    if (freshReplay && replay.through === index.weeks.nfl_through_week)
+      m.currentPoints = replay.points?.[uid];
+    const pair = freshReplay && replay.rows?.[uid];
+    if (Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite))
+      m.split = { played: pair[0], projected: pair[1], run: replay.run, through: replay.through, live: replay.live };
     byId.set(uid, m);
     roster.set(a.id, m);
   }
@@ -355,12 +370,14 @@ async function show(t, id, tab, initial) {
     } else
       sheet
         .querySelector('.facts')
-        .insertAdjacentHTML('afterend', hint('No matching college record. See Value for the NFL evidence.'));
+        .insertAdjacentHTML('afterend', hint('No matching college record. See Price for the NFL evidence.'));
     sheet.scrollTop = oldTop;
   } else {
     const content = {
       overview: () => overviewBody(m),
-      college: () => college(m, view),
+      college: () => college(m, view) +
+        (firstFive(m).length ? '<details class="fold"><summary>First five NFL seasons</summary>' +
+          seasonTable(m, firstFive(m)) + '</details>' : ''),
       nfl: () => results(m),
       projection: () => projection(m),
       comps: () => comps(m),
@@ -370,7 +387,7 @@ async function show(t, id, tab, initial) {
   }
   sheet.classList.add('playerResearch');
   if (active && (overview || tab === 'value')) {
-    mountAnnual(active, m.past, m.x);
+    mountAnnual(active, m.past, m.x, m.split);
     const host = sheet.querySelector('.history-placeholder');
     if (host) host.innerHTML = priceHistory(active);
   }
@@ -382,7 +399,7 @@ function overviewBody(m) {
 }
 function brief(m) {
   const p = m.r.p,
-    d = legacy(m);
+    d = grade(m);
   if (!m.r.college.length) return hint('No college seasons recorded.');
   const gain =
     d.delta == null
@@ -390,7 +407,7 @@ function brief(m) {
       : ' College production ' +
         (d.delta >= 0 ? 'added ' : 'cost ') +
         num(Math.abs(d.delta)) +
-        ' legacy points versus pick and age alone.';
+        ' prospect-model points versus pick and age alone.';
   return hint(
     (d.hit != null
       ? (m.round ? 'Using draft inputs, the model gives him a ' : 'Assuming this draft slot, he has a ') +
@@ -453,7 +470,7 @@ function practice(m) {
   );
 }
 
-function legacy(m) {
+function grade(m) {
   const p = m.r.p,
     qb = m.p === 'QB',
     te = m.p === 'TE';
@@ -478,53 +495,33 @@ function legacy(m) {
     cut: te || (qb && !sf) ? 12 : 24,
     best: p.nfl_tier_any ?? p.nfl_tier ?? p.nfl_tier_so_far,
     partial: qb || te ? p.so_far : p.nfl_value3 == null && p.nfl_seasons > 0,
-    field: qb ? 'value_' + f : te && premium ? 'value_tep' : 'value',
   };
 }
-function settings() {
-  const custom = (view.qb || key) !== key || (view.te || key) !== key;
+function settings(position) {
+  const qb = position === 'QB';
+  if (!qb && position !== 'TE') return '';
+  const pick = (qb ? view.qb : view.te) || key;
+  const options = qb ? [['sf', 'Superflex'], ['1qb', '1QB']] : [['sf', '1.00'], ['1qb', '0.50']];
+  const label = qb ? 'Quarterbacks' : 'Points per TE catch';
   return (
-    (custom
-      ? hint(
-          'Custom history only. ' +
-            ((view.qb || key) === 'sf' ? 'Superflex' : '1QB') +
-            ', TE catch ' +
-            ((view.te || key) === 'sf' ? '1.00' : '0.50') +
-            '. Live prices still use your league.',
-        )
-      : '') +
-    `<details class="fold"><summary>Legacy scoring only</summary>
-  <p>These switches change historical evidence only. Live prices always follow your league.</p>
-  <label>Quarterbacks ${select(
-    'oldQB',
-    'Legacy QB',
-    [
-      ['sf', 'Superflex'],
-      ['1qb', '1QB'],
-    ],
-    view.qb || key,
-  )}</label>
-  <label>TE catches ${select(
-    'oldTE',
-    'Legacy TE',
-    [
-      ['sf', '1.00'],
-      ['1qb', '0.50'],
-    ],
-    view.te || key,
-  )}</label></details>`
+    (pick !== key ? hint('Prospect grade only. NFL points and prizes stay in your league.') : '') +
+    '<details class="fold"><summary>Prospect grade settings</summary>' +
+    '<p>This affects the grade' + (qb ? ' and college comparison group' : '') + ' only.</p>' +
+    '<label>' + label + ' ' + select(qb ? 'oldQB' : 'oldTE', label, options, pick) + '</label></details>'
   );
 }
 function projection(m) {
   const p = m.r.p,
-    d = legacy(m),
+    d = grade(m),
     te = m.p === 'TE',
     qb = m.p === 'QB';
   return (
     head('First five NFL seasons') +
+    seasonTable(m, firstFive(m)) +
+    (firstFive(m).length ? head('How the prospect grade was built') : '') +
     brief(m) +
     hint(
-      'Legacy fantasy value above replacement uses a separate point scale. ' +
+      'Prospect-model points measure production above the original model’s replacement level. They explain the draft grade only. ' +
         (p.cap_source === 'held out'
           ? 'The model left his class out of training.'
           : p.cap_source
@@ -532,12 +529,12 @@ function projection(m) {
             : ''),
     ) +
     stack([
-      ['Projected value', fmtN(d.projected, 2)],
+      ['Prospect forecast', gradePoints(d.projected)],
       ...(te
         ? []
         : [
-            ['Pick and age alone', fmtN(d.base, 2)],
-            ['Production gain', d.delta == null ? empty : sign(d.delta, 2)],
+            ['Pick and age alone', gradePoints(d.base)],
+            ['Production gain', d.delta == null ? empty : sign(d.delta, 2) + ' model pts'],
             [
               'With production / baseline',
               d.base >= 1 && d.projected != null ? fmtN(d.projected / d.base, 2) + '×' : empty,
@@ -558,7 +555,7 @@ function projection(m) {
             ['Receiving bonus', fmtN(p.rec_bonus, 3)],
           ]
         : []),
-      [d.partial ? 'Actual so far' : 'Actual value', fmtN(d.actual, 2)],
+      [d.partial ? 'Prospect outcome so far' : 'Prospect outcome', gradePoints(d.actual)],
       ['Best finish', d.best],
       ['Half-PPR per game', fmtN(p.nfl_ppg ?? p.nfl_ppg3 ?? p.nfl_ppg_so_far, 2)],
       ['Games played', p.nfl_played ?? p.nfl_played3 ?? p.nfl_played_so_far],
@@ -576,7 +573,7 @@ function projection(m) {
             : 'NFL draft position is assumed. ') +
         'The chance is for one qualifying season by points per game. It says nothing about weekly consistency.',
     ) +
-    settings() +
+    settings(m.p) +
     linkModel(m)
   );
 }
@@ -584,58 +581,78 @@ function linkModel(m) {
   const anchor = (m.p === 'WR' ? '' : m.p.toLowerCase() + '-') + 'model-notes';
   return hint(`<a href="${office.link('prospects')}#${anchor}">${m.p} model and validation</a>`);
 }
-function results(m) {
-  const d = legacy(m),
-    rows = m.r.nfl;
-  if (!rows.length)
-    return head('NFL seasons') + hint('No NFL seasons recorded. Missing results are not zeroes.');
-  const min = context.index.weeks.nfl_min_games;
+const gradePoints = (n) => n == null ? empty : fmtN(n, 2) + ' model pts';
+const prize = (v) => v == null ? empty : (v < 0 ? '−' : '') + cash(Math.abs(v));
+const firstFive = (m) => m.r.nfl.filter((r) => r.season >= m.year && r.season < m.year + 5);
+const bar = (m) => context.b?.levels[m.active?.p || m.p];
+
+// Display only. Use the same player object as the annual chart. No residual,
+// remaining games, title conversion, discount or prospect points enter here.
+function amounts(m, r) {
+  const dollars = r.season === 2026 ? m.split?.played : m.past?.[r.season];
+  const raw = r.season === 2026 ? m.currentPoints : m.production?.[r.season];
+  const fallback = !(key === 'sf' && m.p === 'TE') && r.ppg != null && r.played > 0;
+  const total = raw ?? (fallback ? r.ppg * r.played : null);
+  const gap = total == null || !r.played || bar(m) == null ? null : total - bar(m) * r.played;
+  return { dollars, total, gap, estimated: raw == null && gap != null };
+}
+function barNote(m) {
+  return '± pts is the gap above or below ' + fmtN(bar(m), 2) + ' fantasy points per game played at ' +
+    (m.active?.p || m.p) + '. ' + (key === 'sf' && m.p === 'TE' ? 'Each catch earns 1 point. ' : '') +
+    'Prize $ compares average winnings with and without him in the lineup.';
+}
+function seasonTable(m, list, full = false) {
+  if (!list.length) return '';
+  const hasPartial = list.some((r) => r.partial || r.season === 2026);
+  const values = list.map((r) => amounts(m, r));
   return (
-    head('NFL seasons', d.partial ? 'Career in progress' : '') +
-    hint(
-      'Half-PPR points per game. Finish requires eight games, or ' +
-        min +
-        ' in this partial season. “Out” combines injuries and suspensions. Value uses legacy scoring.',
-    ) +
+    hint(barNote(m)) +
     table(
-      ['Year', 'Games', 'Out', 'PPG', 'Value', 'Finish'],
-      rows.map((r) =>
-        row([
-          r.season + (r.partial ? '*' : ''),
+      ['Season', 'Games', 'Pts/g', '± pts', 'Prize $', ...(full ? ['Finish'] : [])],
+      list.map((r, i) => {
+        const { gap, dollars, total, estimated } = values[i];
+        return row([
+          r.season + (r.partial || r.season === 2026 ? '*' : ''),
           r.played ?? empty,
-          r.out ?? empty,
-          fmtN(r.ppg),
-          fmtN(r[d.field]),
-          esc(r.tier ?? empty),
-        ]),
-      ),
+          fmtN(total != null && r.played ? total / r.played : null),
+          gap == null ? empty : (estimated ? '~' : '') + sign(gap),
+          prize(dollars),
+          ...(full ? [r.tier === 'None' || !r.tier ? empty : esc(r.tier)] : []),
+        ]);
+      }),
       'nflLog',
     ) +
-    rows
-      .map(
-        (r) =>
-          `<details class="fold"><summary>${r.season} workload${r.partial ? ' (partial)' : ''}</summary>` +
-          stack([
-            ['NFL year', r.nfl_year],
-            ['Team games', r.team_games],
-            ['Played', r.played],
-            ['Out', r.out],
-            ...(m.p === 'QB'
-              ? []
-              : [[m.p === 'RB' ? 'Rushing yards' : 'Receiving yards', r.rush_yds ?? r.rec_yds]]),
-            ['Half-PPR per game', fmtN(r.ppg, 2)],
-            ['Legacy value', fmtN(r[d.field], 3)],
-            ['Included in result', r.in_value ? 'Yes' : 'No'],
-          ]) +
-          '</details>',
-      )
-      .join('') +
-    hint(
-      'NFL data through Week ' +
-        context.index.weeks.nfl_through_week +
-        '. Missing snaps, role changes and reasons for lost work are unknown.',
-    ) +
-    settings()
+    hint((hasPartial ? '* 2026 is partial. Stats through Week ' + context.index.weeks.nfl_through_week +
+      (m.split ? ', prizes so far on ' + shortDate(m.split.run) : '') + '. ' : '') +
+      'Pts/g is fantasy points per game. ' +
+      (values.some((v) => v.estimated) ? '~ uses rounded points per game. ' : '') +
+      (values.some((v) => v.dollars == null || v.gap == null) ? 'A dash means unavailable. Replays begin in 2015. ' : '') +
+      (full ? 'Finish is the half-PPR tier by points per game. It takes eight games, or ' +
+        context.index.weeks.nfl_min_games + ' this year.' : ''))
+  );
+}
+function results(m) {
+  const rows = m.r.nfl;
+  if (!rows.length) return head('NFL seasons') + hint('No NFL seasons recorded.');
+  return (
+    head('NFL seasons') +
+    seasonTable(m, rows, true) +
+    rows.map((r) => {
+      const { gap, dollars, total, estimated } = amounts(m, r);
+      return `<details class="fold"><summary>${r.season} workload${r.partial || r.season === 2026 ? ' (partial)' : ''}</summary>` +
+        stack([
+          ['NFL year', r.nfl_year],
+          ['Team games', r.team_games],
+          ['Played', r.played],
+          ['Out (injury or suspension)', r.out],
+          ...(m.p === 'QB' ? [] : [[m.p === 'RB' ? 'Rushing yards' : 'Receiving yards', r.rush_yds ?? r.rec_yds]]),
+          ['Fantasy points', (estimated ? '~' : '') + fmtN(total, 2)],
+          ['Replacement per game', fmtN(bar(m), 2) + ' pts'],
+          ['Above replacement', gap == null ? empty : (estimated ? '~' : '') + sign(gap, 1) + ' pts'],
+          [r.season === 2026 ? 'Prize money so far' : 'Replay prize money', prize(dollars)],
+        ]) + '</details>';
+    }).join('') +
+    hint('Missed games add no points and carry no replacement charge. The replay also depends on who would start instead.')
   );
 }
 function pricePair(m) {
@@ -648,7 +665,7 @@ function pricePair(m) {
   const amount = a?.value ?? (m.blend != null ? m.blend * 37 : null);
   const pair = (label, x, y) => row([label, x ?? empty, y ?? empty]);
   return (
-    head('Draft and current value') +
+    head('Draft and current prices') +
     modelCheck(a) +
     table(
       ['Basis', 'Draft estimate', m.blend != null ? 'NFL blend' : 'NFL today'],
@@ -742,8 +759,7 @@ function guide() {
 }
 function comps(m) {
   const c = m.r.comps,
-    pool = c?.[view.mode] || [],
-    d = legacy(m);
+    pool = c?.[view.mode] || [];
   const controls = select(
     'compMode',
     'Match draft position',
@@ -764,21 +780,26 @@ function comps(m) {
             Math.max(12, Math.floor(m.slot * 2.5)) +
             '. '
           : '') +
-        'Up to six players with full outcomes through the 2021 class. Resemblance is not a probability.',
+        'Up to six players drafted through 2021. A similar path doesn’t guarantee the same result.',
     );
   if (!pool.length) return start + hint('No qualifying paths with this filter.');
   const heading = (k, label) =>
     sortHeader(label, view.sort === k && view.dir, `data-profile-action="comp-sort" data-key="${k}"`);
   const list = pool.map(([id, similarity, cells]) => {
     const other = context.byId.get(id);
+    const outcomes = firstFive(other).map((r) => amounts(other, r));
+    const sum = (field) => outcomes.length && outcomes.every((o) => o[field] != null)
+      ? add(outcomes, (o) => o[field]) : null;
     return {
+      gap: sum('gap'),
+      dollars: sum('dollars'),
       m: other,
       cells,
       similarity,
       age: other.r.p.draft_age,
       pick: other.slot,
       name: other.n,
-      ...legacy(other),
+      best: grade(other).best,
     };
   });
   const k = view.sort;
@@ -800,8 +821,8 @@ function comps(m) {
       o.similarity + '%',
       (o.age != null && o.m.r.p.birth_date_estimated ? '~' : '') + fmtN(o.age),
       o.pick ?? empty,
-      fmtN(o.projected),
-      fmtN(o.actual),
+      o.gap == null ? empty : sign(o.gap, 0),
+      prize(o.dollars),
     ]);
   return (
     start +
@@ -811,8 +832,8 @@ function comps(m) {
         heading('similarity', 'Match'),
         heading('age', 'Age'),
         heading('pick', 'Pick'),
-        heading('projected', 'Proj.'),
-        heading('actual', 'Actual'),
+        heading('gap', '± pts'),
+        heading('dollars', 'Prize $'),
       ],
       list.map(compact),
       'matches comps',
@@ -820,11 +841,8 @@ function comps(m) {
     hint(
       'Age and pick are at the NFL draft. ' +
         (list.some((o) => o.m.r.p.birth_date_estimated) ? 'Ages marked ~ are estimates. ' : '') +
-        'Projected and actual legacy points. ' +
-        esc(m.n) +
-        ' projected ' +
-        fmtN(d.projected) +
-        '. Match uses ' +
+        'Totals cover recorded seasons in years 1–5. Missing coverage leaves a dash. ' +
+        barNote(m) + ' Match uses ' +
         (m.p === 'QB'
           ? 'adjusted passing and rush yards per game'
           : m.p === 'RB'
@@ -843,6 +861,7 @@ function comps(m) {
               '. ' +
               jump(o.m, 'Open profile'),
           ) +
+          seasonTable(o.m, firstFive(o.m)) +
           table(
             ['Age', 'Selected', 'Match age', 'Matched'],
             target.map((s, i) => {
@@ -852,8 +871,7 @@ function comps(m) {
           ) +
           '</details>',
       )
-      .join('') +
-    settings()
+      .join('')
   );
 }
 
@@ -967,7 +985,7 @@ function pageView(id) {
         ) +
         hint(studyNote()),
     );
-  } else openSheet('Price guide', guide() + settings());
+  } else openSheet('Price guide', guide());
   sheet.classList.add('playerResearch');
 }
 function rerender(focus, reset = false) {
@@ -1101,8 +1119,8 @@ sheet.addEventListener('change', (e) => {
 export function comparisonIndex() {
   return context.players;
 }
-export function legacyFormat() {
-  return settings();
+export function gradeFormat() {
+  return settings('QB');
 }
 export function compareTo(m) {
   return jump(m, esc(m.n), 'college');
