@@ -66,13 +66,21 @@ async function fullTools(p, league, theme, width) {
       await p.waitForFunction(() => !document.querySelector('#tfS').textContent.startsWith('Searching'));
       for (const row of await p.locator('#tfList button').allInnerTexts())
         assert.match(row, /You concede|You gain|Even KTC/);
-      if (league === 'sf' && require('../maxpf/data/latest.json').generated.startsWith('2026-12-18')) {
+      if (require('../maxpf/data/latest.json').generated.startsWith('2026-12-18')) {
         await p.click('#rtMore');
-        for (const i of [8,4]) {
-          await p.locator('#rtList button[data-i="'+i+'"]').evaluate(b=>b.click());
-          assert.match(await p.innerText('#warn'), /^Missing value.*No verdict/);
-          for (const id of ['#trade .net','#impact','#trade .boxw','#sticky'])
-            assert.equal(await p.isVisible(id),false,id);
+        const load = i => p.locator('#rtList button[data-i="' + i + '"]').evaluate(b => b.click());
+        // Missing assets still suppress a verdict. All five trades containing
+        // 2029 rights can now be priced, including the old Oct 8 regression.
+        await load(8);
+        assert.match(await p.innerText('#warn'), /^Missing value.*No verdict/);
+        for (const id of ['#trade .net','#impact','#trade .boxw','#sticky'])
+          assert.equal(await p.isVisible(id),false,id);
+        for (const i of league === 'sf' ? [1,4,5] : [4,7]) {
+          await load(i);
+          assert.match(await p.innerText('#warn'), /2029 picks are generic-class estimates/);
+          assert.doesNotMatch(await p.innerText('#warn'), /Missing value|No verdict/);
+          assert(await p.isVisible('#trade .net'));
+          assert(await p.isVisible('#trade .boxw'));
         }
       }
     }

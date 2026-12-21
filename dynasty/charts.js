@@ -141,7 +141,7 @@ function tradePlots(left, right, a, b) {
     svg,
     marks,
     [...left, ...right].some(p => p.extra != null)
-      ? 'Totals also include 2032 for 2028 picks. Send ' + cash(add(left, p => p.extra || 0) * 37) +
+      ? 'Beyond 2031, totals include 2032 for 2028 picks and 2032–33 for 2029 picks. Send ' + cash(add(left, p => p.extra || 0) * 37) +
         ', receive ' + cash(add(right, p => p.extra || 0) * 37) + '.'
       : '',
   );

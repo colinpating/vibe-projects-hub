@@ -72,7 +72,7 @@ tests.compare = async ({ p, lg, check, open }) => {
   await p.waitForSelector('.duel');
   assert.match(
     await p.innerText('.duel'),
-    lg === 'sf' ? /\$175[\s\S]*\$84[\s\S]*\+\$12[\s\S]*\+\$23/ : /\$104[\s\S]*\$51/,
+    lg === 'sf' ? /\$175[\s\S]*\$84[\s\S]*\+\$12[\s\S]*\+\$21/ : /\$104[\s\S]*\$51/,
   );
   assert.doesNotMatch(await p.innerText('.duel'), /Check model:/);
   await check('compare');
@@ -83,7 +83,7 @@ tests.compare = async ({ p, lg, check, open }) => {
   if (lg === 'sf') {
     await p.click('[data-do^=offer]');
     await p.waitForSelector('.calc');
-    assert.match(await p.innerText('.calc'), /\$91[\s\S]*\+\$23/);
+    assert.match(await p.innerText('.calc'), /\$91[\s\S]*\+\$21/);
     await p.goBack();
     await p.waitForSelector('.duel');
   } else assert.equal(await p.locator('[data-do^=offer]').count(), 0);

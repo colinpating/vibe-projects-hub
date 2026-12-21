@@ -529,6 +529,9 @@ function order(l) {
   return (
     years() +
     myRights(l, b) +
+    (data.paired && assets.some(p => p.generic)
+      ? hint(link('draft/mine/' + (l.season + 3), (l.season + 3) + ' rights and prices') + ' · Generic class, no slot odds yet.')
+      : '') +
     head(
       season() + 1 + ' order',
       link('league/history/' + (second() ? 'next' : 'now') + '/pick/' + l.me, 'Pick history'),
@@ -1066,7 +1069,7 @@ function saveView() {
     read: $('#read-team')?.value,
     x: $('.s-scroll')?.scrollLeft || 0,
     folds: [...body.querySelectorAll('.s-fold')].map((d) => d.open),
-    focus: document.activeElement?.dataset.do,
+    focus: focusRef(document.activeElement),
     field: document.activeElement?.matches('[data-jump]') ? document.activeElement.id : null,
   };
 }
@@ -1142,7 +1145,7 @@ function mount() {
     if ($('.s-scroll')) $('.s-scroll').scrollLeft = pos.x;
     if (pos.focus)
       [...host.querySelectorAll('button')]
-        .find((b) => b.dataset.do === pos.focus)
+        .find((b) => focusRef(b) === pos.focus)
         ?.focus({ preventScroll: true });
     if (pos.field) document.getElementById(pos.field)?.focus({ preventScroll: true });
     scrollTo(0, pos.y);
@@ -1233,8 +1236,7 @@ export async function pickOdds(host, model, p, back) {
     const owned = {
       key: k,
       run: model.run,
-      id: p.id,
-      identity: [p.season, p.rd, p.frm].join('/'),
+      identity: assetRef(p),
       y: scrollY,
       offset: sheet.scrollTop,
       expanded: host.querySelector('details')?.open,

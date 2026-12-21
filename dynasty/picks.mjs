@@ -2,7 +2,7 @@
 export function draft() {
   const selectYear =
     '<div class="filters year">' +
-    [2027, 2028].map((y) => pill('yr:' + y, y, state.yr === y)).join('') +
+    yrs.slice(0, 3).filter(y => assets.some(p => p.season === y)).map((y) => pill('yr:' + y, y, state.yr === y)).join('') +
     '</div>';
   const nav =
     title('Draft') +
@@ -26,7 +26,9 @@ export function draft() {
         tiers.map((t) => row([t.n.slice(5), price(37 * t.t5), num(t.k), gap(t.gap)])),
       ) +
       hint(
-        'Tier averages use career-adjusted dollars. Five forecasts per pick include 2032 for 2028 picks. Discounted 8% a year to 2027. Gaps use KTC units. ' +
+        (state.yr === 2029 ? 'Generic-class estimates through 2033. Each tier covers four slots. Your pick averages all 12. ' :
+          'Five career-adjusted seasons per pick through ' + (state.yr + 4) + '. ') +
+          'Discounted 8% a year to 2027. Gaps use KTC units. ' +
           action('Read the gap', 'method', 'text'),
       )
     );
@@ -39,15 +41,16 @@ export function draft() {
     nav +
     head('My draft capital', selectYear) +
     hint(
-      link('league/order/' + (state.yr === data.season.season + 1 ? 'now' : 'next'), 'Draft order and slot odds') +
+      (state.yr === 2029 ? 'Generic-class estimate' :
+        link('league/order/' + (state.yr === data.season.season + 1 ? 'now' : 'next'), 'Draft order and slot odds')) +
       ' / ' + link('draft/values/' + state.yr, 'Compare tiers'),
     ) +
     table(
-      ['Slot', 'Original team', 'Model', 'KTC', 'Gap'],
+      [state.yr === 2029 ? 'Round' : 'Slot', 'Original team', 'Model', 'KTC', 'Gap'],
       my
         .map((p) =>
           row([
-            action(p.x + (p.fixed ? '' : '*'), 'player:' + p.id, 'text'),
+            action(p.generic ? 'R' + p.rd : p.x + (p.fixed ? '' : '*'), 'player:' + p.id, 'text'),
             p.frm === me ? 'Yours' : name(p.frm),
             price(p.value),
             fmt(p.k),
@@ -58,7 +61,10 @@ export function draft() {
       'picks',
     ) +
     hint(
-      '* Projected. Tap a slot for odds and practice. Lifetime prices use five career-adjusted seasons, discounted to 2027. KTC quotes its tier. The gap compares that quote with the usual KTC price for the individual value. ' +
+      (state.yr === 2029
+        ? 'We average all 12 slots because there’s no 2029 order forecast. KTC shows the Mid quote where available. Tap a round for its value through 2033. '
+        : '* Projected. Tap a slot for odds and practice. KTC quotes its tier. ') +
+      'Lifetime prices use five career-adjusted seasons, discounted to 2027. The gap compares that quote with the usual KTC price for the individual value. ' +
       action('Read the gap', 'method', 'text'),
     ) +
     (state.yr === 2027 && my.length ? shortlist(my) : hint(link('draft/rookies/current', 'See the 2027 rookie board')))
@@ -67,7 +73,7 @@ export function draft() {
 
 // Show a draft-room scenario, without treating consensus as availability odds.
 function shortlist(my) {
-  const target = my.find((p) => p.id === state.mockPick) || my[0];
+  const target = my.find((p) => assetRef(p) === state.mockPick) || my[0];
   const slot = (target.rd - 1) * data.teams.length + Number(target.x.split('.')[1]);
   const unranked = data.rook.filter(p => p.cons == null).sort((a,b) => b.value - a.value)[0];
   const available = data.rook
@@ -80,8 +86,8 @@ function shortlist(my) {
       select(
         'projected',
         'Pick for rookie preview',
-        my.map((p) => [p.id, p.x + (p.fixed ? '' : '*')]),
-        target.id,
+        my.map((p) => [assetRef(p), p.x + (p.fixed ? '' : '*')]),
+        assetRef(target),
       ) + link('draft/rookies/current', 'All rankings'),
     ) +
     hint(link('draft/practice/' + slot, 'Practice at ' + target.x + ' and change who’s taken')) +

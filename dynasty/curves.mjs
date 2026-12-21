@@ -60,7 +60,7 @@ export function mountCurve(box, source) {
   const { series, picks } = board;
   const positions = Object.keys(series).filter((p) => series[p].length);
   const requested = location.hash.split('/')[2];
-  const years = [...new Set(picks.map((p) => p.season).filter(Number.isInteger))].sort().join(' and ');
+  const years = [...new Set(picks.map((p) => p.season).filter(Number.isInteger))].sort().join(', ');
   box.innerHTML = `<figcaption><h2>Value curves</h2><span>KTC ${shortDate(source.dates.market)}</span></figcaption>
     <div class="choices" role="group" aria-label="Rank by position">${positions.map((p) => `<button type="button" data-curve="${p}">${p}</button>`).join('')}</div>
     <div class="readout"></div>

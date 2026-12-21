@@ -6,12 +6,20 @@ document.head.append(css);
 
 export const slotName = (n) => Math.ceil(n / 12) + '.' + String(((n - 1) % 12) + 1).padStart(2, '0');
 const cache = new Map();
-function restore(id, signature) {
+function restore(id, signature, model, board) {
   let saved = cache.get(id);
   try {
     saved ??= JSON.parse(sessionStorage.getItem(id));
   } catch {}
   if (saved?.signature === signature && saved.slots) return saved;
+  // Legacy ranks are safe only with the entire original board in order.
+  if (saved?.slots && saved.signature === JSON.stringify([model.run, model.consensus, model.boardDate, model.board])) {
+    const slots = {};
+    for (const [slot, ranks] of Object.entries(saved.slots))
+      if (Array.isArray(ranks) && ranks.every(i => Number.isInteger(i) && board[i - 1]))
+        slots[slot] = ranks.map(i => assetRef(board[i - 1]));
+    return { signature, slots, active: saved.active };
+  }
   return { signature, slots: {}, reset: !!saved };
 }
 function store(id, record) {
@@ -45,7 +53,16 @@ async function practice(k, model) {
     .map((a) => ({ a, number: 12 * (a.rd - 1) + Number(a.x.split('.')[1]) }))
     .sort((x, y) => x.number - y.number);
   const id = 'desk.practice.' + k;
-  const record = restore(id, JSON.stringify([model.run, model.consensus, model.boardDate, model.board]));
+  // Slots are draft positions. The players marked taken follow their names
+  // and positions, even if a rebuild only changes the order of board rows.
+  const byRef = new Map();
+  for (const player of board) {
+    const ref = assetRef(player);
+    byRef.set(ref, byRef.has(ref) ? null : player.rank);
+  }
+  const content = model.board.map(row => JSON.stringify(row)).sort();
+  const signature = JSON.stringify([model.run, model.consensus, model.boardDate, content]);
+  const record = restore(id, signature, model, board);
   const param = Number(location.hash.split('/profile/')[0].split('/')[2]);
   const valid = (n) => Number.isInteger(n) && n >= 1 && n <= 60;
   let slot = valid(param) ? param : valid(record.active) ? record.active : rights[0]?.number || 1;
@@ -54,15 +71,16 @@ async function practice(k, model) {
     limit = 18;
   function start(reset = false) {
     const saved = record.slots[slot];
+    const ranks = Array.isArray(saved) && saved.map(ref => byRef.get(ref));
     taken = new Set(
-      !reset && Array.isArray(saved) && saved.every((i) => Number.isInteger(i) && board[i - 1])
-        ? saved
+      !reset && ranks && ranks.every(Boolean)
+        ? ranks
         : board.slice(0, slot - 1).map((a) => a.rank),
     );
     save();
   }
   function save() {
-    record.slots[slot] = [...taken];
+    record.slots[slot] = [...taken].map(rank => assetRef(board[rank - 1]));
     record.active = slot;
     store(id, record);
   }

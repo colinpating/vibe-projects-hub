@@ -64,9 +64,6 @@ function remember(pos) {
     localStorage.setItem('desk.position.' + key, pos);
   } catch {}
 }
-function assetKey(p) {
-  return [p.o, p.p, p.n].join('|');
-}
 async function directory(k, model) {
   const [index, b, needs, earned] = await Promise.all([
     read(root + 'index.json'),
@@ -106,7 +103,7 @@ async function directory(k, model) {
     m.flag = needs && !needs.hiddenRB.includes(id) ? index.flags[k][id] : null;
   }
   const roster = new Map();
-  const keys = new Map((model.assets || []).filter((a) => a.p !== 'PICK').map((a) => [assetKey(a), a]));
+  const keys = new Map((model.assets || []).filter((a) => a.p !== 'PICK').map((a) => [assetRef(a), a]));
   const rights = new Map(
     (model.assets || [])
       .filter((a) => a.p === 'PICK')
@@ -115,7 +112,7 @@ async function directory(k, model) {
   const ids = new Map(),
     owners = new Map();
   for (const [uid, x] of Object.entries(b?.rows || {})) {
-    const a = x.p === 'PICK' ? rights.get(uid) : keys.get(assetKey(x));
+    const a = x.p === 'PICK' ? rights.get(uid) : keys.get(assetRef(x));
     if (!a || a.o !== x.o || ids.has(a.id)) throw Error('Ownership changed');
     ids.set(a.id, uid);
     owners.set(uid, a);
@@ -155,7 +152,7 @@ function save(extra = {}) {
 }
 function push(id, tab = 'overview') {
   depth++;
-  history.pushState({ desk: origin, depth, view }, '', href(id, tab));
+  history.pushState({ duel: history.state?.duel, desk: origin, depth, view }, '', href(id, tab));
   routed = location.href;
 }
 function safeError(t) {
@@ -173,7 +170,7 @@ function snapshot(ctx) {
     partner,
     scroll: scrollY,
     state: { ...state },
-    focus: document.activeElement?.dataset.do,
+    focus: focusRef(document.activeElement),
     built: data.built,
     pieces: data.assets ? [...selected].map((i) => [ctx.ids.get(i), assets[i].o]) : [],
   };
@@ -228,7 +225,7 @@ export async function restore(t, route) {
   render();
   if (!origin && s.desk) body.insertAdjacentHTML('afterbegin', hint('Rosters changed. Select a new offer.'));
   if (!route) {
-    const trigger = [...body.querySelectorAll('[data-do]')].find((el) => el.dataset.do === origin?.focus);
+    const trigger = [...body.querySelectorAll('[data-do]')].find((el) => focusRef(el) === origin?.focus);
     trigger?.focus({ preventScroll: true });
     window.scrollTo(0, origin?.scroll || 0);
     return;
@@ -416,7 +413,7 @@ function practice(m) {
       `${m.p}${rank(posList)} of ${posList.length} and ${rank(m.class)} of ${m.class.length} by projected prize money. ${slots(m)} is an assumption.`,
     ) + brief(m);
   if (!picks.length) return out + hint('No confirmed draft rights to try.');
-  const pick = picks.find((p) => p.id === view.pick) || picks[0];
+  const pick = picks.find((p) => assetRef(p) === view.pick) || picks[0];
   const slot = (pick.rd - 1) * 12 + Number(pick.x.split('.')[1]);
   const choices = m.class.filter((p) => p.cons >= slot && makeId(p) !== m.id).slice(0, 3);
   return (
@@ -427,8 +424,8 @@ function practice(m) {
       select(
         'trial',
         'Owned pick',
-        picks.map((p) => [p.id, p.x + (p.fixed ? '' : ' projected') + ' / ' + data.teams[p.frm]]),
-        pick.id,
+        picks.map((p) => [assetRef(p), p.x + (p.fixed ? '' : ' projected') + ' / ' + data.teams[p.frm]]),
+        assetRef(pick),
       ),
     ) +
     hint(
@@ -1098,7 +1095,7 @@ sheet.addEventListener('change', (e) => {
     overlay: 'overlay',
   }[id];
   if (!prop) return;
-  view[prop] = ['pick', 'metric'].includes(prop) ? +v : v;
+  view[prop] = prop === 'metric' ? +v : v;
   rerender('#' + id);
 });
 export function comparisonIndex() {

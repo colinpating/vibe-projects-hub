@@ -1,25 +1,30 @@
-// One working comparison per league, kept in this tab only. Array indices are
-// valid only inside the exact roster release and with matching asset identities.
+// Keep the release, owner and price guards even when the same assets move rows.
 const storage = () => 'desk.counter.' + key;
-const identity = (p) => [p.id, p.o, p.p, p.n, p.season, p.rd, p.frm, p.value, p.k];
+const identity = (p) => [assetRef(p), p.o, p.value, p.k];
 const version = () => [key, data.run, data.built, data.market, data.rosters];
 function snapshot() {
   return { version: version(), partner, items: [...selected].map((id) => identity(assets[id])) };
 }
-function valid(d) {
-  return (
-    d &&
-    JSON.stringify(d.version) === JSON.stringify(version()) &&
-    (d.partner === -1 || (Number.isInteger(d.partner) && data.teams[d.partner] && d.partner !== me)) &&
-    Array.isArray(d.items) &&
-    d.items.every((item) => {
-      const a = assets[item?.[0]];
-      return a && [me, d.partner].includes(a.o) && JSON.stringify(item) === JSON.stringify(identity(a));
-    })
-  );
+function resolveItem(item) {
+  if (!Array.isArray(item)) return;
+  // Older offers stored a full description after the row number. Ignore the
+  // number and recover only if ownership and both prices still match.
+  if (item.length === 9 && Number.isInteger(item[0])) {
+    const [, o, p, n, season, rd, frm, value, k] = item;
+    item = [assetRef({ o, p, n, season, rd, frm }), o, value, k];
+  }
+  const asset = resolveAsset(item[0]);
+  if (asset && JSON.stringify(item) === JSON.stringify(identity(asset))) return asset;
+}
+function resolved(d) {
+  if (!d || JSON.stringify(d.version) !== JSON.stringify(version()) || !Array.isArray(d.items)) return;
+  if (d.partner !== -1 && !(Number.isInteger(d.partner) && data.teams[d.partner] && d.partner !== me)) return;
+  const items = d.items.map(resolveItem);
+  if (new Set(items).size === items.length && items.every(a => a && [me, d.partner].includes(a.o)))
+    return items;
 }
 function apply(d) {
-  selected = new Set(d.items.map((item) => item[0]));
+  selected = new Set(resolved(d).map(a => a.id));
   partner = d.partner;
   state.example = false;
 }
@@ -39,7 +44,7 @@ function save(d) {
     /* In-memory state remains usable without browser storage. */
   }
 }
-const paired = (d) => valid(d?.base) && valid(d.edit) && d.base.partner === d.edit.partner;
+const paired = (d) => resolved(d?.base) && resolved(d.edit) && d.base.partner === d.edit.partner;
 function stale() {
   save(null);
   state.editing = false;
@@ -64,7 +69,7 @@ export function restore() {
   }
   if (record?.current?.version?.[0] === key) {
     if (
-      !valid(record.current) ||
+      !resolved(record.current) ||
       (record.original && !paired({ base: record.original, edit: record.current }))
     )
       return stale();
@@ -79,7 +84,8 @@ export function restore() {
 }
 function remember() {
   const current = snapshot();
-  const original = state.editing ? state.counter?.base : null;
+  const base = state.editing && state.counter.base;
+  const original = base ? { ...base, items: resolved(base).map(identity) } : null;
   if (state.editing) save({ base: original, edit: current });
   // The old profile origin must never override newer edits to this calculator entry.
   if (!location.hash.includes('/profile/')) {
@@ -91,7 +97,7 @@ export function offerView() {
   if (state.editing && !paired(state.counter)) stale();
   remember();
   if (!state.editing) return '';
-  const base = state.counter.base.items.map((item) => assets[item[0]]);
+  const base = resolved(state.counter.base);
   const original = compare(
     base.filter((a) => a.o === me),
     base.filter((a) => a.o !== me),

@@ -134,6 +134,14 @@ function render() {
     $('next-sub').textContent = `${L.season + 1} projected: rosters as they stand (no trades or pickups), a year older; ${N.note} `
       + 'A year out the order is very uncertain, so read these as leans.';
     you($('next-you'), N, L.me, L.season + 1);
+    const far = L.season + 3;
+    const rights = L.pick_owners?.filter(p => p.season === far);
+    if (rights?.length && L.me != null) {
+      const owned = rights.filter(p => p.owner === L.me).map(p =>
+        'R' + p.round + (p.from === L.me ? '' : ' from ' + esc(L.teams[p.from])));
+      $('next-you').insertAdjacentHTML('beforeend',
+        `<p class="sub"><b>${far} picks</b> · ${owned.join(', ') || 'None owned'}. Generic class, no slot forecast yet.</p>`);
+    }
     const owned2 = N.rows.some((r) => r.owner_1st);
     table($('next-table'), [
       { h: 'Team', f: (r) => esc(r.team) },
