@@ -7,7 +7,7 @@ function compare(assets) {
   const picks = quoted.filter((p) => p.p === 'PICK');
   const players = quoted.filter((p) => p.p !== 'PICK');
   if (!players.length) return;
-  const rate = add(quoted, modelDollars) / add(quoted, (p) => p.k);
+  const rate = quoteRate(quoted);
   // The two boards have the same population. Rank before splitting by position.
   function rank(price) {
     return players

@@ -2,7 +2,7 @@
 const money = (v) => (v < 0 ? '−' : v > 0 ? '+' : '') + '$' + Math.abs(v).toFixed(1);
 const span = v => v.map(money).join(' to ');
 export const grade = a => esc(a.grade + ' · ' + a.verdict);
-export const rule = 'Confidence is about a market mistake. High needs three things. Our price was close and the market missed in the expected direction, the gap held up after checking model weaknesses, and there’s a football reason managers might get it wrong. Medium means two checks passed. Low means at most one. Provisional means no mature comparison.';
+export const rule = 'Confidence is about a market mistake. High requires evidence against a model flaw. Sample size alone cannot qualify. Our price was close and the market missed in the expected direction, the gap held up after checking model weaknesses, and there’s a football reason managers might get it wrong. Medium means two checks passed. Low means at most one. Provisional means no mature comparison.';
 
 export function errors(a) {
   if (!a.n) return 'No comparison has five complete seasons and both prices.';

@@ -45,22 +45,22 @@ function readout(code, r) {
   return '<b>' + label(r.p) + '</b> ' + tag + ' ' + signed;
 }
 function note(code, r) {
-  if (code === 'D' && !r) return 'No match. Protect QB2 now. Avoid aging QBs in a rebuild.';
+  if (code === 'D' && !r) return 'No matching quarterback on this roster.';
   if (!r || !available(r.p) || !r.comparison) return 'Check availability and role before making an offer.';
   const below = r.comparison.gap < 0;
   if (below && !bestSwap(r)) return 'No straight swap clears both lineups and your price.';
   switch (code) {
     case 'depth':
-      return below ? 'Shop for a starter. Rebuild? Hold if targets grow.' :
-        'Keep for starts or upside. Check the role before selling.';
+      return below ? 'Check the role and compare a starter at the same price.' :
+        'Check his role and the cost of replacing his starts.';
     case 'TE':
       return 'Check targets before starting. Rebuild? Watch routes.';
     case 'G':
-      return 'Hold unless offered a starter. Recheck in April.';
+      return 'Check the price of a starter against the pick. Recheck in April.';
     case 'QB':
       return 'One starter counts. Check the upgrade before paying for depth.';
     case 'D':
-      return 'Contend? Protect QB2. Rebuild? Ask a QB-needy team for picks.';
+      return 'Check QB2 job security and the cost of replacing his starts.';
     case 'swap':
       return 'Check workload and cost first. ' + r.comparison.peers.length + ' RB matches.';
   }
@@ -98,7 +98,7 @@ function comparisonExample(code, r) {
   const best = bestSwap(r);
   if (!best) return hint('No straight swap clears both lineups and your price. We require a nonnegative dollar return, the 3% minimum and no listed status.');
   return hint('Example only. ' + label(best.q) + ' adds ' + price(best.r - best.g) +
-    '. Adjusted KTC ' + num(best.ktc.t1) + ' vs minimum ' + num(Math.round(best.ktc.t2 * (1 - data.haircut))) +
+    '. Adjusted KTC ' + marketCash(best.ktc.t1) + ' vs minimum ' + marketCash(Math.round(best.ktc.t2 * (1 - data.haircut))) +
     '. Discounted lineup dollars over 2027–31 change by ' + lineCash(best.mine) + ' for you and ' + lineCash(best.theirs) +
     ' for ' + name(best.q.o) + '. Check 2027 needs before offering. ' +
     action('Compare both sides', 'offer:' + r.asset + ':' + best.q.id, 'text'));
@@ -206,27 +206,37 @@ export function insights() {
   const { leads, asof, audit } = data.research;
   const miss = a => 'Price missed by ' + usd(Math.abs(a.theirs)) +
     (a.controlled?.every(x => x > a.band) ? '. Both prices ran high after exclusions.' : '.');
+  // A group comparison cannot clear this week's player-specific risks.
+  const checks = {
+    depth: ['Would another starter improve both lineups?', 'Could this receiver still lead his team in targets?'],
+    D: ['How secure is his job as your second starter?', 'How many seasons of starts can you count on?'],
+    TE: ['Is he earning targets or mainly blocking?', 'Is there a route to a larger receiving role?'],
+    G: ['Would the return start every week?', 'Can you wait for the rookie to develop?'],
+    QB: ['Would he start ahead of your current QB?', 'How secure is the job and the rushing workload?'],
+    swap: ['Can you spare a starting receiver for goal-line carries?', 'Would a committee erase the advantage?'],
+  };
+  const prompt = (x, i) => audit[x.id].grade === 'High' ? esc(i ? x.later : x.now) : checks[x.id]?.[i] || 'Check the forecast and both lineups.';
   const card = (x, i) =>
     `<article class="lead">
       <h3>${esc(x.title)}</h3>
       <p><b>${grade(audit[x.id])}</b></p>
-      <p>${audit[x.id].n} from ${audit[x.id].years.join(", ")} · Model ${usd(audit[x.id].model)} · Price ${usd(audit[x.id].price)} · Earned ${usd(audit[x.id].earned)}</p>
-      <p><b>${lifeCash(x.net)} per purchase</b> vs alternatives · 95% by entry year ${lifeRange(x.season)}</p>
+      <p>Prize check only · ${audit[x.id].n} from ${audit[x.id].years.join(", ")} · Model ${usd(audit[x.id].model)} · Price ${usd(audit[x.id].price)} · Earned ${usd(audit[x.id].earned)}</p>
+      <p><b>${lifeCash(x.net)} per purchase</b> in lifetime dollars vs alternatives · 95% by entry year ${lifeRange(x.season)}</p>
       <p>Prize gap after cost ${lifeCash(x.real)} · Future value gap ${lifeCash(x.terminal)}</p>
-      <p><b>Contending?</b> ${esc(x.now)}</p>
-      <p><b>Rebuilding?</b> ${esc(x.later)}</p>
-      ${x.grade === 'High' ? '<p>' + miss(audit[x.id]) + '</p>' : ''}
+      <p><b>Contending?</b> ${prompt(x, 0)}</p>
+      <p><b>Rebuilding?</b> ${prompt(x, 1)}</p>
+      ${audit[x.id].grade === 'High' ? '<p>' + miss(audit[x.id]) + '</p>' : ''}
       <div><small>${lifeSample(x)}</small>${action('Evidence', 'lead:' + i, 'text')}</div>
     </article>`;
   return (
     title('Insights', asof) +
-    hint('Who was closer over 5–7 seasons of prizes, our forecast or DynastyProcess? Unresolved means we can’t tell.') +
+    hint('Lifetime gaps include our estimate of remaining value. Confidence checks our forecast against DynastyProcess on 5–7 completed seasons of prizes alone.') +
     data.ui.roster() +
     (data.comparable ? reviews(true) : '') +
     questions(data.research) +
     head('Leads we’re testing', 'Market confidence') +
     hint(
-      'Lifetime includes newer purchases and future value discounted 8% yearly. Recheck Jan 31, 2027.',
+      'Lifetime includes our remaining value, discounted with prizes at 8% yearly. Treat low-confidence ideas as questions about the forecast. Recheck Jan 31, 2027.',
     ) +
     '<div class="leads">' +
     leads.map(card).join('') +
@@ -245,7 +255,7 @@ export function leadSheet(x) {
       esc(x.title) +
       '</h3><p>' +
       esc(x.why) + ' ' + esc(x.caution) +
-      '</p><p>Recheck Jan 31, 2027 with 2026 results.' +
+      '</p><p>Recheck Jan 31, 2027. The 2026 season stays out of this study.' +
       '</p></div>' +
       head('Who priced it better?') +
       assessment(data.research.audit[x.id]) +

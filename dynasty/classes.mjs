@@ -24,7 +24,6 @@ const modes = [
 ];
 const units = [
   ['value', 'Dollars'],
-  ['points', 'Payout units'],
   ['par', 'Trade PAR'],
 ];
 const yearsAll = [2029, 2028, ...years],
@@ -48,17 +47,16 @@ const labels = {
   slot: 'NFL pick',
   school: 'School',
   par: 'Trade PAR',
-  points: 'Payout units',
   value: 'Payout $',
   mock: 'Consensus',
   age: 'Age',
   score: 'College score',
   seasons: 'College years',
-  projected: 'Projection',
+  projected: 'Grade (pts)',
   gain: 'Added',
   hit: 'Starter',
   hit12: 'Top 12',
-  actual: 'NFL value',
+  actual: 'Grade outcome (pts)',
   ppg: 'Half-PPR PPG',
   games: 'NFL games',
   finish: 'Best season',
@@ -66,9 +64,9 @@ const labels = {
   assumed: 'Assumed NFL slot',
   round: 'NFL round',
   partial: 'Partial NFL window',
-  capped: 'Capped legacy projection',
-  typical: 'Typical',
-  returned: 'Past return',
+  capped: 'Capped production grade',
+  typical: 'Typical pts',
+  returned: 'Past grade (pts)',
 };
 function cell(r, k) {
   const x = r[k];
@@ -95,7 +93,6 @@ function cell(r, k) {
     case 'projected':
       return fmt(x) + (r.capped ? '†' : '');
 
-    case 'points':
     case 'value':
     case 'par':
       return amount(x, k);
@@ -127,11 +124,14 @@ function guide(k) {
     ) +
     fold(
       'How to read the numbers',
+      hint('Current replacement per game for QB, RB, WR and TE is ' +
+        (k === 'sf' ? '15.31, 8.44, 9.08 and 8.22. The grade table uses half PPR even for tight ends.' :
+          '17.64, 9.11, 9.87 and 7.54.')) +
       hint(
-        'Prices are draft estimates. One payout unit is $37 of expected prize value. Trade PAR measures production above replacement. A blank means no estimate.',
+        'Draft dollars estimate lifetime winnings at entry. Trade PAR counts projected fantasy points above the league bar over five seasons, floored at zero each season. Both discount 8% per year after the first. A blank means no estimate.',
       ) +
         hint(
-          'Projection, typical and past return are older fantasy value points, separate from payout prices. Typical is the median at that rank in other drafts since 2008. Past return averages actual five-year results at that rank and its two neighbors in held-out classes through 2021.',
+          'Grade, typical and return use the prospect model’s five-year fantasy points above its own bar. They explain the grade only. Typical is the median at that rank in other drafts since 2008. Past return averages actual five-year results at that rank and its two neighbors in held-out classes through 2021.',
         ) +
         hint(
           'Added measures the change from including college production over draft pick and age. For tight ends the pick drives the projection. Starter means at least one top-24 season by points per game in five years, top 12 for tight ends and one-QB passers.',
@@ -149,22 +149,21 @@ function grid(list, fields, s, group = false) {
   const compact = matchMedia('(max-width: 720px)').matches && !s.wide;
   const suggested = fields.includes('rank')
     ? ['rank', 'mock', 'value']
-    : fields.includes('points')
-      ? ['slot', 'value', 'projected']
+    : fields.includes('value')
+      ? ['slot', 'value', 'par']
       : ['age', 'score'];
   const summary = fields.includes(s.sort) && !suggested.includes(s.sort) ? [suggested[0], s.sort] : suggested;
   const columns = compact ? summary : fields;
   const short = {
     mock: list[0]?.year === 2027 ? 'Mock' : 'Rank',
     rank: 'Pick',
-    projected: 'Proj.',
+    projected: 'Grade pts',
     slot: 'NFL',
     value: 'Price',
-    points: '$37 units',
     score: 'Score',
     finish: 'Finish',
     returned: 'Return',
-    typical: 'Typical',
+    typical: 'Typical pts',
     posRank: 'Pos.',
     seasons: 'Years',
     hit12: 'Top 12',
@@ -280,7 +279,7 @@ function board(db, s, k, model, blends) {
         (market.size
           ? 'Model pick vs ' + (y === 2027 ? 'mock draft' : 'rankings') + ' in 12-team rounds. '
           : 'No archived consensus. ') +
-          'Ties use the higher legacy projection. ' +
+          'Ties use the higher production grade. ' +
           (y < 2027
             ? y <= 2021
               ? 'Five years of results.'
@@ -293,7 +292,6 @@ function board(db, s, k, model, blends) {
           'rank',
           'mock',
           'value',
-          'points',
           'par',
           'posRank',
           'projected',
@@ -368,16 +366,16 @@ function board(db, s, k, model, blends) {
       control('full', 1 - s.full, s.full ? 'Back to ' + rank(idx) : 'All ' + ordered.length, !!s.full),
     ) +
     table(
-      ['#', 'Player', 'PAR', 'Units', 'Value'],
+      ['#', 'Player', 'Trade PAR', 'Draft $'],
       slice.map((r, i) => {
         const n = (s.full ? 0 : start) + i;
-        return `<tr ${n === idx ? 'class="pickedRow"' : ''}><th scope="row">${n + 1}</th><td>${identity(r)}</td><td>${fmt(r.par)}</td><td>${fmt(r.points, 2)}</td><td>${price(r.value)}</td></tr>`;
+        return `<tr ${n === idx ? 'class="pickedRow"' : ''}><th scope="row">${n + 1}</th><td>${identity(r)}</td><td>${fmt(r.par)}</td><td>${price(r.value)}</td></tr>`;
       }),
       'rank draftRank',
     ) +
     hint(
       (y < 2027 ? 'NFL blends where available, as of ' + shortDate(model.built) + '. ' : '') +
-        'Draft prices. $37 per payout unit. * Estimated birthday. Ties favor the earlier NFL pick. ' +
+        'Lifetime draft dollars, discounted 8% annually. * Estimated birthday. Ties favor the earlier NFL pick. ' +
         (all.length > ordered.length
           ? all.length - ordered.length + ' missing prices. See the position table. '
           : '') +
@@ -422,8 +420,8 @@ function depth(db, s, k) {
     hint(
       'Top six at each position and 12 picks per round, in payout order. The mark is the median of other complete groups since 2008.',
     ) +
-    head('Legacy production') +
-    hint('These comparisons use fantasy value points over five NFL seasons. They don’t measure winnings.') +
+    head('Prospect grade checks') +
+    hint('These five-year fantasy points above the prospect bar explain the grade. They exclude prize money.') +
     choose(
       'group',
       [
@@ -526,7 +524,7 @@ function depth(db, s, k) {
         ['returned', 'Return'],
       ],
       s.pickIndex,
-      'Picks 1–36 in payout order, legacy points',
+      'Picks 1–36 in payout order, grade points',
       (r) => launch(r),
       true,
     ) +
@@ -551,7 +549,7 @@ function depth(db, s, k) {
                 ['returned', 'Return'],
               ],
               s['place' + p] || 0,
-              'Position rank, legacy points',
+              'Position rank, grade points',
               (r) => launch(t.today[r.label - 1]),
             )
           );
@@ -665,7 +663,7 @@ function projection(db, s, k) {
       'About this position',
       (legacyLead?.projected != null
         ? hint(
-            'Legacy projection leader ' +
+            'Top production grade ' +
               launch(legacyLead) +
               ' at ' +
               fmt(legacyLead.projected) +
@@ -677,7 +675,7 @@ function projection(db, s, k) {
             target +
             ' season. ' +
             (p === 'TE'
-              ? 'The NFL pick sets the legacy forecast.'
+              ? 'The NFL pick sets the production grade.'
               : 'Added is the effect of college production on the pick and age forecast.'),
         ) +
         hint(
@@ -694,7 +692,6 @@ function projection(db, s, k) {
       y > 2027
         ? fields.slice(1)
         : [
-            'points',
             'value',
             'par',
             'projected',
@@ -743,7 +740,6 @@ const explorerFields = [
   'slot',
   'age',
   'school',
-  'points',
   'par',
   'value',
   'score',
@@ -876,7 +872,7 @@ function historyCharts(db, s, k) {
         ' median. ' +
         Math.min(now.leaders.length, top.n) +
         ' players. ' +
-        (metric === 'college' ? 'Legacy points from college production and age.' : 'College scores.'),
+        (metric === 'college' ? 'Grade points from college production and age.' : 'College scores.'),
     ) +
     hint(
       now.leaders
@@ -916,7 +912,7 @@ function historyCharts(db, s, k) {
         ['median', 'Median'],
       ],
       s.rankIndex,
-      'Rank by ' + (s.by === 'score' ? 'score' : 'legacy points'),
+      'Rank by ' + (s.by === 'score' ? 'score' : 'grade points'),
       (r) => launch(r.player),
     ) +
     head('Five NFL seasons') +
@@ -929,7 +925,7 @@ function historyCharts(db, s, k) {
         ['college', 'College'],
       ],
       s.returnIndex,
-      'Draft year, total legacy points',
+      'Draft year, total grade points',
       (r) =>
         r.produced
           .slice(0, 3)
@@ -1118,6 +1114,8 @@ export async function prepare(view, k, model) {
     order: 'slot',
     show: 6,
   });
+  if (s.unit === 'points') s.unit = 'value';
+  if (s.sort === 'points') s.sort = 'value';
   const mixed = mode === 'rookies' || mode === 'depth' || mode === 'consensus';
   const cohort = ['rookies', 'profiles', 'position'].includes(mode);
   if (mode === 'rookies' && ['current', 'detail'].includes(path)) {

@@ -2,6 +2,7 @@ dialog.playerResearch {
   font-variant-numeric: tabular-nums;
   width: min(100%, 570px);
   max-height: 94dvh;
+  scroll-padding-top: 10rem;
 }
 .playerResearch :is(.panes, .switcher, .fold, .metrics, .readout) {
   font-size: 14px;
@@ -17,6 +18,19 @@ dialog.playerResearch {
   justify-content: space-between;
   gap: 6px;
   flex-wrap: wrap;
+}
+.playerResearch .profileNav {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  background: var(--bg);
+}
+.profileNav .sheetTitle {
+  position: static;
+}
+@media (max-height: 540px) {
+  .playerResearch .profileNav { position: static; }
+  dialog.playerResearch { scroll-padding-top: 0; }
 }
 .playerResearch .panes {
   gap: 0;

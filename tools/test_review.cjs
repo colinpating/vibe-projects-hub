@@ -54,6 +54,36 @@ async function fullTools(p, league, theme, width) {
     await p.waitForSelector(ready);
     await audit(p,id);
     if (tool === 'ktc-redux') {
+      // Price both columns from the Desk's other copy, never Redux's rounded t5.
+      const {assets} = require('../ktc-redux/values-' + league + '.json');
+      const life = a => Math.round((a.t.reduce((s,t) => s+t, 0)+(a.extra||0))*3700)/100;
+      const pool = assets.filter(a => a.t && a.k>0);
+      const rate = pool.reduce((s,a) => s+life(a), 0)/pool.reduce((s,a) => s+a.k,0);
+      const usd = x => '$' + Math.round(x).toLocaleString('en-US');
+      const visible = await p.locator('#lbd tr').evaluateAll(rows =>
+        rows.map(r => [r.dataset.id,r.cells[5].textContent,r.cells[6].textContent]));
+      assert(visible.length >= 10);
+      for (const [asset, dollars, market] of visible) {
+        const a = assets.find(a => a.n+'|'+a.p === asset);
+        assert(a, asset);
+        assert.equal(dollars, a.t ? usd(life(a)) : '—', asset);
+        assert.equal(market, a.k == null ? '—' : usd(a.k * rate), asset);
+      }
+      // Converted dollar tick labels need their own space beside the y axis.
+      assert(await p.locator('#sc svg').evaluate(svg => {
+        const right = svg.querySelector('.axt[transform]').getBoundingClientRect().right;
+        return [...svg.querySelectorAll('.tk[text-anchor=end]')].every(el => el.getBoundingClientRect().left > right);
+      }));
+      const missing = assets.find(a => !a.t);
+      if (missing) {
+        await p.click('#clear');
+        await p.fill('#q',missing.n);
+        await p.locator('#lbd button').first().click();
+        assert.match(await p.innerText('#warn'), /No verdict/);
+        assert(!await p.isVisible('#trade .net'));
+        await p.click('#clear');
+        await p.fill('#q','');
+      }
       const hit = await p.locator('nav a:visible').evaluateAll(all=>all.map(a=>{
         const b = a.getBoundingClientRect();
         return b.width > 24 && a.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
@@ -85,6 +115,20 @@ async function fullTools(p, league, theme, width) {
       }
     }
     if (tool === 'maxpf') {
+      const snapshot = require('../maxpf/data/latest.json').leagues.find(l => l.slots.includes('superflex') === (league === 'sf'));
+      if (snapshot.board_unit === 'payout37' && snapshot.next.for_me?.rows?.length) {
+        const displayed = await p.locator('#forme-table tbody tr').evaluateAll(rows =>
+          rows.map(tr => [tr.cells[0].textContent,tr.cells[2].textContent]));
+        const board = snapshot.next.for_me.rows;
+        assert.equal(displayed.length,board.length);
+        let previous = Infinity;
+        for (const [name, dollars] of displayed) {
+          const {model_title: unit} = board.find(r => r.player === name);
+          assert.equal(dollars, unit == null ? '—' : '$' + Math.round(unit*3700).toLocaleString('en-US'), name);
+          assert(previous >= (unit ?? -1));
+          previous = unit ?? -1;
+        }
+      }
       const report = await p.innerText('#next-tank-body');
       assert.match(report,/Expected prizes/);
       assert.match(report,/Weekly high/);

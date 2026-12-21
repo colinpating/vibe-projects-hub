@@ -1026,7 +1026,7 @@ function about(l) {
       ) +
         hint(
           l.board_unit === 'payout37'
-            ? 'Current draft values use $37 per payout unit and a career adjustment after five discounted seasons. Current TE scoring is ' +
+            ? 'Draft prices estimate lifetime prize dollars, discounted 8% a year after 2027. Current TE scoring is ' +
                 (key === 'sf' ? '1.00' : '0.50') +
                 ' per catch.'
             : 'Earlier draft boards can use five-year title estimates. Do not treat those as payout prices.',

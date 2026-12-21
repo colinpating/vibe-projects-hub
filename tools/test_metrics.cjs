@@ -78,11 +78,11 @@ async function fits(page) {
                 if (
                   r.price !== rows[i].price ||
                   vals[2] !== r.par.toFixed(1) ||
-                  vals[3] !== (r.price * 100).toFixed(2) ||
-                  vals[4] !== d3.format('$,.0f')(3700 * r.price) ||
+                  vals.length !== 4 ||
+                  vals[3] !== d3.format('$,.0f')(3700 * r.price) ||
                   (year === 2026 &&
                     v != null &&
-                    !node.querySelector('.mp-current')?.textContent.includes(v.toFixed(1) + ' pts, ' + d3.format('$,.0f')(v * 37)))
+                    !node.querySelector('.mp-current')?.textContent.includes(d3.format('$,.0f')(v * 37)))
                 )
                   wrong.push(r.name);
               }
@@ -131,7 +131,8 @@ async function fits(page) {
           }
           await pane.locator('[data-checks]').click();
         }
-        await pane.locator('[data-unit=points]').click();
+        assert.equal(await pane.locator('[data-unit=points]').count(), 0);
+        await pane.locator('[data-unit=par]').click();
         await pane.locator('[data-rank="1"]').click();
         assert((await pane.locator('.mp-player span').innerText()).includes('#2'));
         await pane.locator('[data-unit=money]').click();
@@ -155,7 +156,7 @@ async function fits(page) {
           const field = lg === '1qb' ? 'title_1qb' : 'title_tep_superflex';
           const table = document.querySelector('[data-draw="te-class-table"] table');
           const index = [...table.querySelectorAll('th')].findIndex((t) =>
-            t.textContent.includes('Payout points'),
+            t.textContent.includes('Draft $'),
           );
           const values = [...table.querySelectorAll('tbody tr')];
           return (
@@ -163,7 +164,7 @@ async function fits(page) {
             !values.length ||
             values.some((tr) => {
               const r = rows.find((r) => r.player === tr.cells[0].textContent);
-              return !r || tr.cells[index].textContent !== (100 * r[field]).toFixed(2);
+              return !r || tr.cells[index].textContent !== d3.format('$,.0f')(3700 * r[field]);
             })
           );
         }, lg);

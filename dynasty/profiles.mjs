@@ -385,6 +385,11 @@ async function show(t, id, tab, initial) {
     }[tab]();
     openSheet(pos(m.p) + esc(m.n), top(m, tab) + controls(m) + (m.year ? hint(summary(m)) : '') + content);
   }
+  // Keep the tabs and close button together, even when a long name wraps.
+  const header = document.createElement('div');
+  header.className = 'profileNav';
+  header.append(sheet.querySelector('.sheetTitle'), sheet.querySelector('.panes'), sheet.querySelector('.switcher'));
+  sheet.prepend(header);
   sheet.classList.add('playerResearch');
   if (active && (overview || tab === 'value')) {
     mountAnnual(active, m.past, m.x, m.split);
@@ -561,6 +566,9 @@ function projection(m) {
       ['Games played', p.nfl_played ?? p.nfl_played3 ?? p.nfl_played_so_far],
     ]) +
     hint(
+      'Half-PPR per game is a scoring average for the grade. ' +
+        (bar(m) != null ? 'The current league bar is ' + fmtN(bar(m), 2) + ' per game' +
+          (te && key === 'sf' ? ' with a full point per TE catch, so the two aren’t directly comparable. ' : '. ') : '') +
       (te
         ? 'Top-12 odds use half-PPR finishes. '
         : p.beyond_range
@@ -624,7 +632,7 @@ function seasonTable(m, list, full = false) {
     ) +
     hint((hasPartial ? '* 2026 is partial. Stats through Week ' + context.index.weeks.nfl_through_week +
       (m.split ? ', prizes so far on ' + shortDate(m.split.run) : '') + '. ' : '') +
-      'Pts/g is fantasy points per game. ' +
+      'Pts/g is fantasy points per game. Prize dollars are undiscounted. ' +
       (values.some((v) => v.estimated) ? '~ uses rounded points per game. ' : '') +
       (values.some((v) => v.dollars == null || v.gap == null) ? 'A dash means unavailable. Replays begin in 2015. ' : '') +
       (full ? 'Finish is the half-PPR tier by points per game. It takes eight games, or ' +
@@ -742,10 +750,10 @@ function guide() {
     table(['QB', 'RB', 'WR', 'TE'], [row(['QB', 'RB', 'WR', 'TE'].map((k) => fmtN(b.levels[k], 2)))]) +
     hint(
       (key === 'sf' ? 'Superflex, TE catches worth 1.00.' : 'One QB, TE catches worth 0.50.') +
-        ' Trade PAR measures fantasy points above replacement. A missed game adds no surplus. Payout units translate production into expected prize money on an average roster. Each unit is $37.',
+        ' Trade PAR measures fantasy points above replacement. A missed game adds no surplus. For pricing, a bad week offsets a good one. Only the season surplus has a zero floor. Rookie and NFL projections use separate dollar rates.',
     ) +
     hint(
-      'The first year counts in full. Later years are discounted 8% annually. The model estimates years 6–10 from year five, age and survival, then applies 75% of the adjustment on the original price scale. The five forecasts already include that adjustment. The calculator’s 3% allowance applies only to a quick sale.',
+      'The first year counts in full. Later years are discounted 8% annually. The model estimates years 6–10 from year five, age and survival, then applies 75% of the adjustment on the original price scale. The five forecasts include that adjustment. With other inputs fixed, age alone can reduce the career multiplier by at most 5% per year. The calculator’s 3% allowance applies only to a quick sale.',
     ) +
     hint(
       'NFL Week ' +
@@ -986,6 +994,11 @@ function pageView(id) {
         hint(studyNote()),
     );
   } else openSheet('Price guide', guide());
+  // Keep the tabs and close button together, even when a long name wraps.
+  const header = document.createElement('div');
+  header.className = 'profileNav';
+  header.append(sheet.querySelector('.sheetTitle'), sheet.querySelector('.panes'), sheet.querySelector('.switcher'));
+  sheet.prepend(header);
   sheet.classList.add('playerResearch');
 }
 function rerender(focus, reset = false) {
@@ -1135,7 +1148,7 @@ function priceHistory(p) {
     table(
       ['Date', 'KTC', 'Model $'],
       [
-        row([shortDate(data.market), fmt(p.k), price(p.value)]),
+        row([shortDate(data.market), marketCash(p.k), price(p.value)]),
         ...p.history
           .map((v, j) =>
             v
@@ -1146,7 +1159,7 @@ function priceHistory(p) {
                     year: 'numeric',
                     timeZone: 'UTC',
                   }),
-                  num(v),
+                  marketCash(v),
                   '—',
                 ])
               : '',
@@ -1154,6 +1167,6 @@ function priceHistory(p) {
           .reverse(),
       ],
     ) +
-    hint('Earlier forecasts used different prize assumptions, so only the KTC quotes are comparable.')
+    hint('All quotes use the current KTC dollar scale. Earlier model prices used different prize assumptions and are omitted.')
   );
 }

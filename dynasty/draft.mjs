@@ -184,9 +184,9 @@ async function practice(k, model) {
         ? '<p class="mismatch">' + note + '</p>'
         : choices.length
           ? table(
-              ['Best prices left', 'Mock', '$37 units', 'Value'],
+              ['Best prices left', 'Mock', 'Lifetime $'],
               choices.map((p) =>
-                row([pos(p.p) + player(p), slotName(p.rank), p.points.toFixed(2), usd(p.points * 37)]),
+                row([pos(p.p) + player(p), slotName(p.rank), usd(p.points * 37)]),
               ),
               'leaders',
             ) + scenario

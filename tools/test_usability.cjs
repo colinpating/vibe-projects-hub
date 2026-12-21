@@ -159,7 +159,10 @@ tests.counter = async ({ p, lg, open, check }) => {
   const saved = await read();
   if (lg === 'sf') {
     assert.match(saved, /\+\$91[\s\S]*\+\$25/);
-    assert.match(saved, /−1,751/);
+    const quoted = require('../ktc-redux/values-sf.json').assets.filter(p => p.t && p.k > 0);
+    const sum = f => quoted.reduce((s, p) => s + f(p), 0);
+    const rate = sum(p => Math.round(3700 * (p.t.reduce((a,b) => a+b, 0) + (p.extra || 0))) / 100) / sum(p => p.k);
+    assert(saved.includes('−$' + Math.round(1751 * rate).toLocaleString('en-US')));
   }
   const prices = require('../ktc-redux/values-' + lg + '.json');
   const pick = prices.assets.find((a) => a.season === 2027 && a.o === prices.me && a.x === '4.06');

@@ -100,7 +100,7 @@ async function journey(browser, k, width) {
     const list = await page.locator('#answer tbody tr').allInnerTexts();
     const best = expected(taken);
     assert.equal(list.length, best.length);
-    best.forEach((r, i) => assert(list[i].includes(r.n) && list[i].includes(r.v.toFixed(2)), list));
+    best.forEach((r, i) => assert(list[i].includes(r.n) && list[i].includes('$' + Math.round(r.v * 37).toLocaleString('en-US')), list));
   }
   const slot = k === 'sf' ? 10 : 6;
   try {
@@ -135,7 +135,8 @@ async function journey(browser, k, width) {
     await page.click('[data-index="3"]');
     const readout = page.locator('.roomTools:has(strong)');
     const pick = await readout.locator('button').innerText();
-    for (const unit of ['par', 'points', 'value']) {
+    assert.equal(await page.locator('[data-field=unit][data-val=points]').count(), 0);
+    for (const unit of ['par', 'value']) {
       await page.click('[data-field="unit"][data-val="' + unit + '"]');
       assert.equal(await readout.locator('button').innerText(), pick);
     }
@@ -198,6 +199,8 @@ async function journey(browser, k, width) {
     await page.selectOption('#year', '2021');
     for (const pos of ['WR', 'RB', 'TE', 'QB']) {
       await page.selectOption('#pos', pos);
+      if (!(await page.locator('[data-sort=projected]').count()))
+        await page.click('[data-field=wide]');
       await page.click('[data-sort=projected]');
       await page.click('[data-sort=projected]');
       await sheet('.gridRoll tbody button');

@@ -76,7 +76,7 @@ function you(el, block, me, year) {
 
 // Keep saved title forecasts in their original units until a new simulation uses payout prices.
 function boardValue(L, x) {
-  return (100 * x).toFixed(1) + (L.board_unit === 'payout37' ? '' : '%');
+  return L.board_unit === 'payout37' ? '$' + Math.round(3700 * x).toLocaleString('en-US') : (100 * x).toFixed(1) + '%';
 }
 
 function render() {
@@ -84,7 +84,7 @@ function render() {
   const key = L.slots?.includes('superflex') ? 'sf' : '1qb';
   office.sync(key);
   $('rookies').href = office.link('prospects');
-  $('meta').textContent = L.updated ? `Week ${L.last_scored} results. Data from ${when(L.updated)}.${state.latest.recomputed ? ' Recalculated ' + state.latest.recomputed + '.' : ''}` : '';
+  $('meta').textContent = L.updated ? `Week ${L.last_scored} results. Data from ${when(L.updated)}.${state.latest.recomputed ? ' Recalculated ' + state.latest.recomputed + ' using that snapshot.' : ''}` : '';
   const err = $('league-error');
   err.hidden = !L.error;
   err.textContent = L.error ? `Couldn't refresh ${when(L.error_at)} (${L.error}). ${L.now ? 'Showing the last good numbers.' : ''}` : '';
@@ -161,7 +161,9 @@ function render() {
   // rookies for your roster: what each would add to your next season
   const F = (N && !N.error && N.for_me) || {};
   const tiny = (x) => Math.abs(x) < 0.0015;             // a sim or two out of 2,000: no real change
-  const FM = [...(F.rows || [])].sort((a, b) => ((tiny(b.title) ? 0 : b.title) - (tiny(a.title) ? 0 : a.title))
+  const FM = [...(F.rows || [])].sort((a, b) =>
+    (L.board_unit === 'payout37' ? (b.model_title ?? -1) - (a.model_title ?? -1) : 0) ||
+    ((tiny(b.title) ? 0 : b.title) - (tiny(a.title) ? 0 : a.title))
     || (b.maxpf - a.maxpf) || (a.board - b.board));
   $('forme-h').style.display = FM.length ? '' : 'none';
   $('forme-sub').textContent = FM.length
@@ -169,7 +171,7 @@ function render() {
       + `(with no rookie: ${pct(F.title0)} and ${num(F.maxpf0)}). His first season comes from his position and projected NFL draft `
       + 'range, so players in the same range tie. '
       + (L.board_unit === 'payout37'
-        ? 'Payout points start with five discounted seasons in $37 units and adjust for later earnings by age and position.'
+        ? 'Sorted by estimated lifetime draft dollars on an average roster. The saved board rounds prices, so the last dollar can differ from Draft. We discount each year after the first at 8%. The title and MaxPF changes cover next season only. Title change is in percentage points.'
         : 'The five-year column shows the earlier title estimate on an average '
       + 'team over his first five seasons, each after the first counting 8% less (10% is a tenth of a title), for comparison.')
     : '';
@@ -177,12 +179,12 @@ function render() {
     table($('forme-table'), [
       { h: 'Player', f: (r) => esc(r.player) },
       { h: 'Pos', f: (r) => esc(r.pos) },
+      { h: L.board_unit === 'payout37' ? 'Draft $' : 'Title odds, 5 yrs', f: (r) => (r.model_title != null ? boardValue(L, r.model_title) : '—') },
       { h: 'Consensus', f: (r) => r.board },
       { h: 'Proj NFL pick', f: (r) => Math.round(r.nfl_pick) },
-      { h: 'Title odds', f: (r) => (tiny(r.title) ? '<span class="muted">≈0</span>'
-        : `${r.title < 0 ? '−' : '+'}${Math.abs(r.title * 100).toFixed(1)}%`) },
-      { h: 'MaxPF', f: (r) => signed(r.maxpf) },
-      { h: L.board_unit === 'payout37' ? 'Payout pts' : 'Title odds, 5 yrs', f: (r) => (r.model_title != null ? boardValue(L, r.model_title) : r.model == null ? '—' : num(r.model)) },
+      { h: 'Title change (pp)', f: (r) => (tiny(r.title) ? '<span class="muted">≈0</span>'
+        : `${r.title < 0 ? '−' : '+'}${Math.abs(r.title * 100).toFixed(1)} pp`) },
+      { h: 'MaxPF change', f: (r) => signed(r.maxpf) },
     ], FM, -1);
   } else {
     $('forme-table').innerHTML = '';
@@ -219,9 +221,9 @@ function board(L) {
   box.hidden = false;
   const T = L.teams.length;
   const hasTradeBack = B.picks.some((p) => p.fav_if_available);
-  $('board-sub').textContent = `In ${B.n.toLocaleString('en-US')} simulations of the ${B.season} draft, you take the highest remaining `
-    + (L.board_unit === 'payout37' ? 'career-adjusted payout value for your league, based on five seasons in $37 units. ' : 'five-year title value for your league. ')
-    + "Values are discounted 8% a year. Ranks here cover players with a consensus rank. Other teams follow public rankings with some variation. "
+  $('board-sub').textContent = `In ${B.n.toLocaleString('en-US')} simulations of the ${B.season} draft, you take the highest remaining player by `
+    + (L.board_unit === 'payout37' ? 'lifetime draft dollars for your league, discounted 8% annually after entry. Saved prices are approximate. ' : 'five-year title value for your league. ')
+    + "Ranks here cover players with a consensus rank. Other teams follow public rankings with some variation. "
     + "Usually goes and 80% there by assume everyone follows those rankings."
     + (hasTradeBack ? " Trade-back odds keep the picks already made and assume the intervening picks follow public rankings." : '');
   $('board-picks').innerHTML = B.picks.map((P) => {
@@ -245,7 +247,7 @@ function board(L) {
       + `<td>No. ${r.consensus}</td><td>${esc(r.goes)}</td><td>${esc(r.sure)}</td><td>${pct(r.avail)}</td><td>${pct(r.took)}</td></tr>`).join('');
     const head = `<div class="pk-head"><b>${overall(P.exp, T)}</b><span>${P.own ? 'Your own' : `${esc(P.from)}&rsquo;s`} ${ROUND[P.round] || `${P.round}th`}</span>`
       + `<span class="muted">lands ${esc(P.range[0])}${P.range[1] !== P.range[0] ? `&ndash;${esc(P.range[1])}` : ''}</span></div>`;
-    const tbl = '<div class="tablewrap"><table><thead><tr><th scope="col">Player</th><th scope="col">Model</th><th scope="col">' + (L.board_unit === 'payout37' ? 'Value points' : 'Title odds') + '</th>'
+    const tbl = '<div class="tablewrap"><table><thead><tr><th scope="col">Player</th><th scope="col">Rank</th><th scope="col">' + (L.board_unit === 'payout37' ? 'Draft $' : 'Title odds') + '</th>'
       + '<th scope="col">Consensus</th><th scope="col">Usually goes</th><th scope="col">80% there by</th><th scope="col">At your pick</th>'
       + `<th scope="col">You take him</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     const inner = `${head}<p class="sub">${bits.join(' ')}</p>${tbl}`;
@@ -289,7 +291,7 @@ function tank(L, which) {
     out.push('<table><thead><tr><th>Expected prizes</th><th>Keep</th><th>Remove</th></tr></thead><tbody>' +
       awards.map(([label,k])=>`<tr><td>${label}</td><td>${dollars(B.awards[k])}</td><td>${dollars(full.awards[k])}</td></tr>`).join('')+'</tbody></table>');
   }
-  out.push(`<p>Weekly highs count remaining regular-season weeks only. Ties split $40. Each pick counts five seasons from entry, discounted 8% a year to 2027. Pick values are forecasts, not cash offers.</p>
+  out.push(`<p>Weekly highs count remaining regular-season weeks only. Ties split $40. Each pick counts five career-adjusted seasons from entry, discounted 8% a year to 2027. Pick values are forecasts, not cash offers.</p>
     <p>Owned picks in ${K.season}: ${owned.join(', ') || 'none'}. ${away.join('. ')}</p>`);
   const show = (label, rows) => {
     if (!rows.length) return;
