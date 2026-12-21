@@ -967,7 +967,7 @@ body :is(table, svg text, input, button, select, .mast, .mp-entry) {
       <p>The top four by projected strength form a comparison group. In historical replays scoring gains tended to matter more for stronger teams. The trade box shows a separate sensitivity check using the team's 2027 rank. A small gap around fourth place is weak evidence for an all-in move.</p>
       <h3>Draft picks</h3>
       <p>MaxPF estimates each team’s slot in 2027 and 2028. For 2027, we use the prospect forecasts for the players likely to be available at each spot in the consensus order. We count five seasons through 2031.</p>
-      <p>We count five seasons through 2032 for 2028 picks and through 2033 for 2029 picks. Each 2029 right is a generic-class estimate averaging the whole round. KTC Mid is the comparison quote. There is no team finish forecast for 2029. Lineup changes use 2027–31. Until we have class projections, we use results from the 2013–21 NFL classes. We estimate the rookie draft order from position and NFL draft slot using FantasyPros rankings from 2021–25.</p>
+      <p>We count five seasons through 2032 for 2028 picks and through 2033 for 2029 picks. Each 2029 right is a generic-class estimate averaging the whole round. KTC Mid is the comparison quote. For lineups only, the 2029–31 classes reflect the original team’s projected strength the year before. Each team keeps its own five picks in 2030 and 2031. These rookies can contribute from draft year and carry no trade price. We hold draft expectations fixed when comparing offers. Lineup changes use 2027–31. Until we have class projections, we use results from the 2013–21 NFL classes. We estimate the rookie draft order from position and NFL draft slot using FantasyPros rankings from 2021–25.</p>
     </div>
     <div>
       <h3>How it's built</h3>
@@ -1010,9 +1010,11 @@ const sg = x => Math.abs(x) < 0.05 ? '0.0' : (x > 0 ? '+' : '−') + Math.abs(x)
 const kf = x => x == null ? '—' : x.toLocaleString('en-US');
 const ks = x => x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-US');
 const HOLDS = {"sf":[6,7,27,29,61,67,93,101,104,107,111,112,133,141,143,144,187,200,208,218,237,240,247,256,260,262,268,269,271,275,277,284,286,301,303,304,323,338,339,340,341,342,346,353,354,356,359,360,362,376,379,380,382,383,400,403,404,405,406,408,412,416,421,422,424,426,427,428,429,430,431,432,433,435,436,444,448,449,453,458,459,460,461,462,463,464,465,466,467,468,472,475,478,479,482,484,485,486,487,490],"1qb":[4,5,22,62,73,88,93,97,98,114,126,145,161,172,176,179,196,235,239,243,251,259,266,268,271,272,278,280,283,284,300,301,307,327,332,336,337,338,345,358,363,364,385,387,388,393,394,396,398,400,409,411,412,413,414,416,419,420,422,424,431,432,433,437,441,442,444,445,446,448,450,452,453,455,457,458,461,463,464,465,466,469,471,472,473]};
+const FUTURE = {"sf":[[[6.13,[1.87297,2.43325,2.29311],[0.54054,1.09278,0.86331],[0.16551,0.53645,0.46933],[0.10534,0.24456,0.26974],[0.06092,0.15553,0.16434]],[6.3,[1.82863,2.39052,2.25423],[0.53085,1.08225,0.85166],[0.16396,0.53026,0.46607],[0.10474,0.24244,0.26757],[0.06039,0.15473,0.16342]],[7.07,[1.643,2.2098,2.09133],[0.48867,1.0361,0.80187],[0.15735,0.5032,0.45166],[0.10202,0.23328,0.25812],[0.05808,0.15117,0.15938]],[6.78,[1.71163,2.27697,2.15158],[0.50459,1.05357,0.82047],[0.15982,0.51344,0.45714],[0.10306,0.23672,0.26169],[0.05895,0.15252,0.16091]],[6.96,[1.66783,2.23416,2.11314],[0.49448,1.04248,0.80863],[0.15825,0.50694,0.45366],[0.1024,0.23453,0.25942],[0.05839,0.15167,0.15994]],[6.93,[1.67557,2.24173,2.11993],[0.49628,1.04446,0.81073],[0.15853,0.50809,0.45428],[0.10252,0.23492,0.25983],[0.05849,0.15182,0.16011]],[7.54,[1.53709,2.10526,1.99823],[0.46328,1.00808,0.77268],[0.15349,0.48679,0.4428],[0.10033,0.22783,0.2524],[0.05668,0.14898,0.15692]],[5.4,[2.06605,2.61736,2.46246],[0.58114,1.13665,0.91306],[0.17216,0.56225,0.48278],[0.10783,0.25355,0.27881],[0.06314,0.15885,0.16816]],[6.01,[1.90351,2.46257,2.31989],[0.54712,1.09993,0.87128],[0.16657,0.54065,0.47153],[0.10575,0.24601,0.27121],[0.06128,0.15608,0.16496]],[5.97,[1.91466,2.47327,2.32967],[0.54952,1.10252,0.87419],[0.16696,0.54217,0.47233],[0.1059,0.24654,0.27175],[0.06141,0.15627,0.16519]],[6.74,[1.71985,2.28499,2.1588],[0.50647,1.05563,0.82268],[0.16011,0.51465,0.45778],[0.10318,0.23713,0.26211],[0.05905,0.15268,0.16109]],[6.16,[1.86354,2.42417,2.28484],[0.53849,1.09055,0.86084],[0.16518,0.53514,0.46864],[0.10522,0.24411,0.26928],[0.06081,0.15536,0.16414]]],[[6.21,[1.71699,2.23618],[0.49655,1.00751],[0.15263,0.49417],[0.09729,0.22559],[0.05619,0.14368]],[6.43,[1.66401,2.18502],[0.48488,0.9948],[0.15077,0.48672],[0.09655,0.22304],[0.05555,0.1427]],[7.26,[1.4818,2.00705],[0.44293,0.94881],[0.14425,0.45975],[0.09382,0.21396],[0.05325,0.13915]],[6.93,[1.55229,2.07628],[0.45951,0.96705],[0.1468,0.47044],[0.09492,0.21753],[0.05416,0.14057]],[6.9,[1.55832,2.08219],[0.46091,0.96859],[0.14702,0.47134],[0.09501,0.21783],[0.05424,0.14068]],[6.78,[1.58523,2.10847],[0.4671,0.97538],[0.14798,0.47532],[0.09541,0.21917],[0.05458,0.14121]],[7.21,[1.49279,2.01788],[0.44555,0.95169],[0.14465,0.46144],[0.094,0.21452],[0.05339,0.13937]],[5.62,[1.85847,2.37154],[0.52668,1.04012],[0.15753,0.51335],[0.09915,0.23224],[0.05784,0.14615]],[6.28,[1.70027,2.22006],[0.49289,1.00353],[0.15205,0.49184],[0.09706,0.22479],[0.05599,0.14337]],[5.96,[1.77564,2.29251],[0.50922,1.02126],[0.15468,0.50225],[0.09808,0.22837],[0.05688,0.14472]],[6.16,[1.72648,2.24531],[0.49862,1.00975],[0.15296,0.49549],[0.09742,0.22604],[0.0563,0.14385]],[6.25,[1.70652,2.22609],[0.49426,1.00502],[0.15227,0.49271],[0.09714,0.22509],[0.05607,0.14349]]],[[6.35,[1.55819],[0.45273],[0.14021],[0.08963],[0.05164]],[6.47,[1.53274],[0.44707],[0.13932],[0.08927],[0.05133]],[7.18,[1.3892],[0.4141],[0.13418],[0.08713],[0.04952]],[7.1,[1.40502],[0.41783],[0.13475],[0.08738],[0.04973]],[6.71,[1.48403],[0.4361],[0.13759],[0.08857],[0.05073]],[6.69,[1.48795],[0.437],[0.13773],[0.08863],[0.05078]],[7.01,[1.42206],[0.42183],[0.13537],[0.08764],[0.04995]],[5.77,[1.68647],[0.48038],[0.14467],[0.09135],[0.05316]],[6.38,[1.55273],[0.45152],[0.14002],[0.08955],[0.05158]],[5.99,[1.63786],[0.47006],[0.14299],[0.09072],[0.05259]],[5.96,[1.64489],[0.47156],[0.14324],[0.09081],[0.05267]],[6.39,[1.54961],[0.45083],[0.13991],[0.08951],[0.05154]]]],"1qb":[[[6.4,[1.68619,2.02545,2.01408],[0.42604,0.99399,0.65239],[0.10931,0.45444,0.37847],[0.07577,0.19971,0.22549],[0.04431,0.12502,0.14135]],[6.12,[1.77255,2.09115,2.08139],[0.43713,1.00254,0.66155],[0.11118,0.46492,0.3828],[0.07646,0.2025,0.22828],[0.04497,0.12595,0.14268]],[6.37,[1.69625,2.03315,2.02199],[0.42736,0.99502,0.65347],[0.10953,0.45567,0.37898],[0.07586,0.20004,0.22581],[0.04439,0.12513,0.14151]],[5.63,[1.93208,2.21048,2.20277],[0.45661,1.01709,0.67796],[0.11467,0.4837,0.39049],[0.07766,0.2075,0.23326],[0.04614,0.1276,0.14504]],[6.49,[1.65869,2.00436,1.9924],[0.42243,0.99116,0.64944],[0.10872,0.45106,0.37707],[0.07555,0.19881,0.22458],[0.0441,0.12472,0.14091]],[6.81,[1.56402,1.93111,1.91675],[0.40965,0.98098,0.63909],[0.10669,0.43922,0.37214],[0.07475,0.19564,0.22141],[0.04334,0.12365,0.13938]],[8.01,[1.24456,1.67541,1.64782],[0.36185,0.94041,0.60175],[0.09998,0.39665,0.35412],[0.07168,0.18418,0.20985],[0.04051,0.11972,0.13368]],[6.53,[1.64868,1.99666,1.98447],[0.4211,0.99012,0.64835],[0.1085,0.44982,0.37656],[0.07546,0.19848,0.22425],[0.04402,0.12461,0.14076]],[6.51,[1.65311,2.00007,1.98798],[0.42169,0.99058,0.64883],[0.1086,0.45037,0.37678],[0.0755,0.19862,0.2244],[0.04405,0.12465,0.14083]],[6.15,[1.7647,2.08521,2.07532],[0.43614,1.00179,0.66072],[0.11101,0.46397,0.38241],[0.0764,0.20225,0.22803],[0.04492,0.12587,0.14256]],[6.76,[1.5791,1.94285,1.92891],[0.41172,0.98265,0.64075],[0.10701,0.44112,0.37294],[0.07488,0.19615,0.22192],[0.04346,0.12382,0.13963]],[6.22,[1.74348,2.06912,2.05886],[0.43344,0.99972,0.65849],[0.11055,0.46141,0.38135],[0.07623,0.20157,0.22735],[0.04475,0.12564,0.14224]]],[[6.49,[1.53779,1.85688],[0.39112,0.91758],[0.10071,0.41773],[0.06995,0.1841],[0.04083,0.11548]],[6.2,[1.62105,1.92042],[0.40192,0.92597],[0.10251,0.42789],[0.07062,0.18681],[0.04148,0.11639]],[6.36,[1.5743,1.88484],[0.3959,0.92132],[0.1015,0.42221],[0.07025,0.1853],[0.04112,0.11588]],[5.83,[1.73111,2.00322],[0.4156,0.93631],[0.10491,0.44099],[0.07147,0.1903],[0.04229,0.11754]],[6.37,[1.57272,1.88364],[0.3957,0.92116],[0.10147,0.42202],[0.07023,0.18525],[0.0411,0.11586]],[6.57,[1.51549,1.83972],[0.38816,0.91524],[0.10024,0.41497],[0.06976,0.18336],[0.04066,0.11523]],[7.67,[1.23174,1.61571],[0.34741,0.88148],[0.09423,0.37812],[0.06717,0.17347],[0.03824,0.11186]],[6.57,[1.51658,1.84056],[0.3883,0.91536],[0.10026,0.4151],[0.06977,0.1834],[0.04066,0.11524]],[6.55,[1.52144,1.8443],[0.38895,0.91587],[0.10036,0.41571],[0.06981,0.18356],[0.0407,0.1153]],[6.16,[1.63378,1.93007],[0.40353,0.92721],[0.10279,0.42943],[0.07072,0.18722],[0.04157,0.11652]],[6.78,[1.45971,1.79653],[0.38061,0.90921],[0.09904,0.40798],[0.06929,0.18149],[0.04021,0.1146]],[6.45,[1.5504,1.86655],[0.39278,0.91888],[0.10099,0.41928],[0.07005,0.18451],[0.04093,0.11562]]],[[6.56,[1.40704],[0.35974],[0.0929],[0.06461],[0.03766]],[6.21,[1.49827],[0.37164],[0.09487],[0.06536],[0.03837]],[6.4,[1.44977],[0.36538],[0.09382],[0.06497],[0.038]],[6.05,[1.54356],[0.37735],[0.09585],[0.06571],[0.03872]],[6.29,[1.47905],[0.36918],[0.09445],[0.0652],[0.03823]],[6.42,[1.44275],[0.36446],[0.09367],[0.06491],[0.03795]],[7.35,[1.21598],[0.33294],[0.08883],[0.06292],[0.03607]],[6.65,[1.38463],[0.35674],[0.09242],[0.06442],[0.03749]],[6.58,[1.40162],[0.35902],[0.09278],[0.06457],[0.03762]],[6.18,[1.50841],[0.37293],[0.09509],[0.06544],[0.03845]],[6.74,[1.36272],[0.35377],[0.09195],[0.06424],[0.03731]],[6.57,[1.40447],[0.3594],[0.09284],[0.06459],[0.03764]]]]};
 const LG = {}, KEYS = [];
 for (const L of D.leagues) {
   L.ix = {};
+  L.future = FUTURE[L.key];
   L.held = new Set((HOLDS[L.key] || []).map(i => L.players[i]));
   for (const p of L.players) { p.id = p.n + '|' + p.p; L.ix[p.id] = p; }
   L.ktop = Math.max(...L.players.map(p => p.k || 0));
@@ -1071,7 +1073,20 @@ function fillSuper(fill, used, v, n) {
   fill(p => p.p === 'QB' && v(p) >= SF_START, n);
   fill(() => true, n - (used.size - n0));
 }
-function teamValue(L, roster, h, parts = null) {
+// Keep price rows immutable. A traded third right follows the originating
+// roster's distribution. Later drafts belong to the team being scored,
+// even when a calculator scenario has removed all of its original players.
+function lineupRoster(L, roster, team) {
+  if (!L.future?.length || team == null) return roster;
+  const player = (lag, t) => ({p:'PICK', season:L.years[lag], t:Array(lag).fill(0).concat(t)});
+  const pool = roster.map(p => p.generic
+    ? {...player(2, L.future[0][p.frm][p.rd]), right:p} : p);
+  for (let j = 1; j < L.future.length; j++)
+    for (const t of L.future[j][team].slice(1)) pool.push(player(j+2, t));
+  return pool;
+}
+function teamValue(L, roster, h, parts = null, team = null) {
+  if (h >= 2) roster = lineupRoster(L, roster, team);
   const lu = L.lineup, v = p => (p.t ? p.t[h] : 0);
   const pool = roster.slice().sort((a, b) => v(b) - v(a)), used = new Set();
   let start = 0;
@@ -1087,14 +1102,14 @@ function teamValue(L, roster, h, parts = null) {
 // replacement, so a freely available starter adds exactly zero. Include only
 // positive projections, then supply enough replacement bodies for every slot.
 // Pick forecasts can play flex from their entry season, never a fixed position.
-function windowValue(L, roster, h, parts = null) {
+function windowValue(L, roster, h, parts = null, team = null) {
   const pool = roster.filter(p => p.t?.[h] > 0 && (p.p !== 'PICK' || p.season <= L.years[h]));
   const lu = L.lineup;
   for (const p of ['QB', 'RB', 'WR', 'TE']) {
     const n = lu[p] + (p === 'RB' ? lu.FLEX : 0) + (p === 'QB' ? lu.SFLEX : 0);
     for (let i = 0; i < n; i++) pool.push({p});
   }
-  return teamValue(L, pool, h, parts);
+  return teamValue(L, pool, h, parts, team);
 }
 function upgradeRoles(L,rosters,me,years) {
   const roles = [
@@ -1119,7 +1134,7 @@ function upgradeRoles(L,rosters,me,years) {
     });
     const current = rosters[me];
     const extended = current.concat([{p:pos,t}]);
-    const delta = years.map((_,j) => teamValue(L,extended,j) - teamValue(L,current,j));
+    const delta = years.map((_,j) => teamValue(L,extended,j,null,me) - teamValue(L,current,j,null,me));
     return {role:pos+depth,pos,delta};
   });
 }
@@ -1174,7 +1189,7 @@ const ordn = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({1: 'st', 2: 'nd
 function lineupDelta(L, team, out, inn) {
   const before = L.players.filter(p => own(L, p) === team), gone = new Set(out.map(p => p.id));
   const after = before.filter(p => !gone.has(p.id)).concat(inn);
-  return L.years.map((_, h) => teamValue(L, after, h) - teamValue(L, before, h));
+  return L.years.map((_, h) => teamValue(L, after, h, null, team) - teamValue(L, before, h, null, team));
 }
 
 function renderTrade(L) {
@@ -1403,9 +1418,9 @@ function teamRows(L) {
     kt.set(p, L.years.map((_, h) => t5 > 0 ? x * (t[h] || 0) / t5 : x / H));
   }
   return L.teams.map((name, ti) => {
-    const roster = L.players.filter(p => p.o === ti);
+    const roster = lineupRoster(L, L.players.filter(p => p.o === ti), ti);
     return {ti, name, by: L.years.map((_, h) => teamParts(L, roster, p => (p.t ? p.t[h] || 0 : 0))),
-            kv: kc ? L.years.map((_, h) => psum(teamParts(L, roster, p => kt.has(p) ? kt.get(p)[h] : (p.t ? p.t[h] || 0 : 0)))) : null};
+            kv: kc ? L.years.map((_, h) => psum(teamParts(L, roster, p => kt.has(p.right || p) ? kt.get(p.right || p)[h] : (p.t ? p.t[h] || 0 : 0)))) : null};
   });
 }
 function renderTeams(L) {
@@ -1413,7 +1428,7 @@ function renderTeams(L) {
   const ylab = yr === 'all' ? `${L.years[0]}–${String(L.years[L.years.length - 1]).slice(2)}` : String(L.years[yr]);
   $('tvYr').innerHTML = [['all', `${L.years[0]}–${String(L.years[L.years.length - 1]).slice(2)}`]].concat(L.years.map((y, h) => [String(h), String(y)]))
     .map(([k, lab]) => `<button type="button" data-yr="${k}" aria-pressed="${String(k) === String(yr)}">${lab}</button>`).join('');
-  $('tvS').textContent = `Lineup value points, ${ylab} / ${L.name}`;
+  $('tvS').textContent = `Lineup value points, ${ylab} / ${L.name} · includes expected rookies from future drafts`;
   $('tvKey').innerHTML = TV_POS.map(k => `<span><i class="sw" style="background:var(--c-${k})"></i>${TV_LAB[k]}</span>`).join('');
   const rows = teamRows(L).map(r => {
     const P = {QB: 0, RB: 0, WR: 0, TE: 0, PICK: 0, other: 0};
@@ -1458,7 +1473,7 @@ const CONTEND = 4;
 function windowRows(L, rosterOf) {
   const v = L.teams.map((_, i) => {
     const roster = rosterOf(i);
-    return L.years.map((_, h) => windowValue(L, roster, h));
+    return L.years.map((_, h) => windowValue(L, roster, h, null, i));
   });
   const mean = L.years.map((_, h) => v.reduce((s, row) => s + row[h], 0) / v.length);
   const index = v.map(row => row.map((x,h) => mean[h] > 0 ? 100 * x / mean[h] : null));
@@ -1546,7 +1561,7 @@ function renderWindow(L) {
   $('winT').innerHTML = `<thead><tr><th class="pl">Team</th>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody>`;
   $('winN').textContent = showOdds ?
     `MaxPF / ${M.season} before the trade. Each percentage is the share of simulations reaching that outcome. Pick is the average slot of the team’s own pick, even if traded. Scroll to compare teams.` :
-    'An index of 114 means 14% more lineup value than the league average that season. Each rank appears below its score. The top four are shaded. Projections cover rostered players and valued picks through the 2029 draft. The 2029 picks use a generic class and enter lineups in 2029.';
+    'An index of 114 means 14% more lineup value than the league average that season. Each rank appears below its score. The top four are shaded. Each lineup includes expected rookies from future drafts. The prior season’s weaker lineups tend to pick earlier. Only picks through 2029 can be traded.';
 }
 
 // This static page cannot run the MaxPF engine. A result belongs to exactly
@@ -1611,8 +1626,8 @@ function renderNeeds(L) {
   const R = L.teams.map((_, i) => L.players.filter(p => p.o === i));
   const v = (p, h) => (p.t ? p.t[h] || 0 : 0);
   const fmt = n => (Math.round((n + 1e-9) * 100) / 100).toFixed(2);
-  const base = L.years.map((_, h) => teamValue(L, R[t], h));
-  const parts = R.map(r => L.years.map((_, h) => teamParts(L, r, p => v(p, h))));
+  const base = L.years.map((_, h) => teamValue(L, R[t], h, null, t));
+  const parts = R.map((r,i) => L.years.map((_, h) => teamParts(L, lineupRoster(L,r,i), p => v(p, h))));
   const rows = upgradeRoles(L,R,t,L.years).map(({role,pos,delta:add}) => {
     const rank = L.years.map((_, h) => 1 + parts.filter((P, i) => i !== t && P[h][pos] > parts[t][h][pos]).length);
     return {role,pos,add,add5:add.reduce((a,b)=>a+b,0),rank};
@@ -1626,7 +1641,7 @@ function renderNeeds(L) {
   // depth: what the lineup loses without each player, against his own value points
   const sur = R[t].filter(p => HOLDS[L.key] && !L.held.has(p) && p.p !== 'PICK' && p.t && p.k > 0 && Number.isFinite(p.gap) && p.t.reduce((a,b)=>a+b,0) >= 1).map(p => {
     const without = R[t].filter(q => q !== p);
-    const loss = L.years.reduce((a, _, h) => a + base[h] - teamValue(L, without, h), 0);
+    const loss = L.years.reduce((a, _, h) => a + base[h] - teamValue(L, without, h, null, t), 0);
     return {p, loss, value: p.t.reduce((a,b)=>a+b,0)};
   }).filter(z => z.loss <= 0.6 * z.value).sort((a,b)=>b.value-a.value).slice(0, 5);
   const kc = !!L.curve;
@@ -1723,10 +1738,10 @@ function tfStart(L, key) {
   const me = S.as[L.key], top = L.ktop, H = L.years.length;
   const R = L.teams.map((_, t) => L.players.filter(p => p.o === t));
   const ok = p => !L.held.has(p) && p.k != null && p.k > 0 && p.t5 != null;
-  const base = R.map(r => L.years.map((_, h) => teamValue(L, r, h)));
+  const base = R.map((r,i) => L.years.map((_, h) => teamValue(L, r, h, null, i)));
   const gain = (t, out, inn) => {
     const gone = new Set(out), after = R[t].filter(p => !gone.has(p)).concat(inn);
-    let s = 0; for (let h = 0; h < H; h++) s += teamValue(L, after, h) - base[t][h];
+    let s = 0; for (let h = 0; h < H; h++) s += teamValue(L, after, h, null, t) - base[t][h];
     return s;
   };
   const pairs = a => { const r = []; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) {

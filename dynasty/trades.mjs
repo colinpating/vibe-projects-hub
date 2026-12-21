@@ -396,3 +396,125 @@ export function finder() {
     )
   );
 }
+
+function tradePlots(left, right, a, b) {
+  const send = yrs.map((_, i) => add(left, (p) => p.t[i]) * 37),
+    get = yrs.map((_, i) => add(right, (p) => p.t[i]) * 37);
+  const w = chartWidth(),
+    base = 155,
+    x = point(5, 49, w - 67),
+    max = Math.max(10, ...send, ...get),
+    y = scale(max, base, 22).nice(4);
+  let svg = axis(y, 43, w - 61, y.ticks(4), usd) + yearsAt(x, base + 20);
+  svg += path(send, x, y) + path(get, x, y, 'muteline', '5 3');
+  const marks = yrs.map((yr, i) => {
+    svg +=
+      dot(x(i), y(send[i]), 4, 'var(--text)') +
+      box(x(i) - 3.5, y(get[i]) - 3.5, 7, 7, 'var(--bg)', 'stroke="var(--sub)" stroke-width="2"');
+    return {
+      x: x(i),
+      y: y(send[i]),
+      info: [
+        yr + ' discounted value',
+        'Send  ' + cash(send[i]),
+        'Receive  ' + cash(get[i]),
+        'Difference  ' + d3.format('+$,.2f')(get[i] - send[i]),
+      ],
+    };
+  });
+  let sy = y(send[4]),
+    ry = y(get[4]);
+  if (Math.abs(sy - ry) < 18) {
+    const mid = Math.max(14, Math.min(base - 7, (sy + ry) / 2)),
+      n = sy <= ry ? 1 : -1;
+    sy = mid - 9 * n;
+    ry = mid + 9 * n;
+  }
+  svg += txt(w - 55, sy + 4, 'Send', 'start', 'exact') + txt(w - 55, ry + 4, 'Receive', 'start');
+  for (const [values, isSend] of [
+    [send, true],
+    [get, false],
+  ]) {
+    const yy = y(values[0]),
+      top = send[0] >= get[0] === isSend;
+    if (top || yy < base - 19)
+      svg += txt(x(0) + 5, top ? yy - 10 : yy + 20, usd(values[0]), 'start', 'exact halo');
+  }
+  const upper = frame(
+    'prices',
+    'Trade value by season',
+    '2027–31',
+    'Discounted dollars ($)',
+    '8% annual discount',
+    w,
+    182,
+    svg,
+    marks,
+    [...left, ...right].some(p => p.extra != null)
+      ? 'Beyond 2031, totals include 2032 for 2028 picks and 2032–33 for 2029 picks. Send ' + cash(add(left, p => p.extra || 0) * 37) +
+        ', receive ' + cash(add(right, p => p.extra || 0) * 37) + '.'
+      : '',
+  );
+  const x2 = point(5, 72, w - 31),
+    maxabs = Math.max(0.1, ...a.map(Math.abs), ...b.map(Math.abs)) * 37;
+  const yc = scale(maxabs, 163, 24, -maxabs).nice(4),
+    bottom = yc.range()[0];
+  let plot =
+    axis(
+      yc,
+      40,
+      w,
+      yc.ticks(4).filter((t) => Math.abs(t) <= maxabs),
+      (n) => n < 0 ? '−' + Math.abs(n) : n,
+    ) + yearsAt(x2, bottom + 28);
+  // Keep the two readouts on separate baselines even when both bars are zero.
+  plot += txt(1, bottom + 48, 'You', 'start', 'strong') +
+    txt(1, bottom + 66, 'Them', 'start', 'strong');
+  const bars = yrs.map((yr, i) => {
+    for (const [v, k] of [
+      [a[i], 0],
+      [b[i], 1],
+    ]) {
+      const px = x2(i) + (k ? 14 : -14),
+        py = yc(37 * v),
+        col = v < 0 ? 'var(--bad)' : v > 0 ? 'var(--good)' : 'var(--sub)';
+      const h = Math.abs(yc(0) - py);
+      plot += box(
+        px - 9,
+        Math.min(py, yc(0)),
+        18,
+        h,
+        k && h > 3 ? 'var(--bg)' : col,
+        k && h > 3 ? 'stroke="' + col + '" stroke-width="2"' : '',
+      );
+      const change = Math.round(Math.abs(v) * 37);
+      plot += txt(x2(i), bottom + 48 + 18 * k,
+        change ? (v < 0 ? '−' : '+') + usd(change) : '$0',
+        'middle', 'exact ' + (v < 0 ? 'down' : v > 0 ? 'up' : ''));
+    }
+    return {
+      x: x2(i),
+      y: yc(37 * a[i]),
+      info: [
+        yr + ' lineup change',
+        'You  ' + lineCash(a[i]),
+        data.teams[partner] + '  ' + lineCash(b[i]),
+      ],
+    };
+  });
+  return (
+    upper +
+    frame(
+      'change',
+      'Lineup change',
+      'Discounted dollars',
+      '<i class="keymark filled"></i>You',
+      '<i class="keymark open"></i>' + esc(data.teams[partner]),
+      w,
+      bottom + 73,
+      plot,
+      bars,
+      'Both teams refill their lineups. Four backups count at 25%. Expected draft slots stay fixed. Each lineup includes expected rookies from future drafts.',
+    )
+  );
+}

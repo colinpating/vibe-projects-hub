@@ -44,7 +44,20 @@ function fillSuper(fill, used, v, n) {
   fill(p => p.p === 'QB' && v(p) >= SF_START, n);
   fill(() => true, n - (used.size - n0));
 }
-function teamValue(L, roster, h, parts = null) {
+// Keep price rows immutable. A traded third right follows the originating
+// roster's distribution. Later drafts belong to the team being scored,
+// even when a calculator scenario has removed all of its original players.
+function lineupRoster(L, roster, team) {
+  if (!L.future?.length || team == null) return roster;
+  const player = (lag, t) => ({p:'PICK', season:L.years[lag], t:Array(lag).fill(0).concat(t)});
+  const pool = roster.map(p => p.generic
+    ? {...player(2, L.future[0][p.frm][p.rd]), right:p} : p);
+  for (let j = 1; j < L.future.length; j++)
+    for (const t of L.future[j][team].slice(1)) pool.push(player(j+2, t));
+  return pool;
+}
+function teamValue(L, roster, h, parts = null, team = null) {
+  if (h >= 2) roster = lineupRoster(L, roster, team);
   const lu = L.lineup, v = p => (p.t ? p.t[h] : 0);
   const pool = roster.slice().sort((a, b) => v(b) - v(a)), used = new Set();
   let start = 0;
@@ -60,12 +73,12 @@ function teamValue(L, roster, h, parts = null) {
 // replacement, so a freely available starter adds exactly zero. Include only
 // positive projections, then supply enough replacement bodies for every slot.
 // Pick forecasts can play flex from their entry season, never a fixed position.
-function windowValue(L, roster, h, parts = null) {
+function windowValue(L, roster, h, parts = null, team = null) {
   const pool = roster.filter(p => p.t?.[h] > 0 && (p.p !== 'PICK' || p.season <= L.years[h]));
   const lu = L.lineup;
   for (const p of ['QB', 'RB', 'WR', 'TE']) {
     const n = lu[p] + (p === 'RB' ? lu.FLEX : 0) + (p === 'QB' ? lu.SFLEX : 0);
     for (let i = 0; i < n; i++) pool.push({p});
   }
-  return teamValue(L, pool, h, parts);
+  return teamValue(L, pool, h, parts, team);
 }

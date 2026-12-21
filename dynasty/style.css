@@ -1518,6 +1518,9 @@ tbody tr:has(button) {
 .record a { margin-block:-7px; padding-block:7px }
 .home .hint .text { min-height:28px }
 @media (max-width:909px) {
+  .record tbody tr > * { padding-block:12px }
+  .record a { margin-block:-12px; padding-block:12px }
+  .home .take { margin-top:3px }
   .partner { flex-wrap:wrap; gap:4px; padding-block:5px }
   .partner select { order:3; width:100%; max-width:none; font-size:14px }
   .home .move { min-height:40px }

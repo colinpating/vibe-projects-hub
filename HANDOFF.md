@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## December 21 · expected rookies through 2031
+
+Pair with the MaxPF update on `codex/future-drafts` before refreshing. MaxPF produces the future draft rows for the lineup only. Its existing copy step matches the standalone and Desk forecasts. No changes to tradable rights, lifetime totals, odds or the player board. Players and trades still use a round average to price 2029. For lineup fit the slot follows the original team. Teams → roster → Future drafts shows the extra lineup value from the five picks in each of 2030 and 2031. The rank comparison in `fit/ktc/futures/WINDOW.md` is in the sibling MaxPF worktree.
+
+Use `node tools/test_draft_window.cjs` against a local Pages root with DESK_URL, AXE_PATH and SHOTS. It compares both Redux charts against the Desk and checks the lineup-only gains in both formats and themes at phone and desktop widths. Keep class, needs and offer charts with their respective on-demand pages to stay within the first-load budget.
+
 ## December 20 · 2029 picks, local for review
 
 Pair with MaxPF's `codex/picks-2029` first, before the next refresh. Its publisher owns `maxpf/data/latest.json`. Its `tools/copy_redux.py` checks every priced right against that inventory. Both leagues now have 180 picks and two simulated draft orders. Players → Picks, Draft → Pick tiers, the trade sheet and Teams show the generic third draft. The finder requires a KTC quote and defaults to improving both lineups. Fifth rounds can be traded manually. The projected lineup counts 2029 rookies in 2029–31 only.

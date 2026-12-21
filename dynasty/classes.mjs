@@ -1321,3 +1321,62 @@ export async function prepare(view, k, model) {
   }
   return { html, mount, position: (v) => set('p', v, '[data-do="rook:' + v + '"]') };
 }
+
+function prospectPlots(rows, filter) {
+  if (!rows.length) return '';
+  const w = chartWidth(),
+    l = 43,
+    b = 207,
+    top = 16,
+    r = w - 49;
+  const cap = Math.max(300, Math.ceil(rows[0].value / 100) * 100),
+    x = point(rows.length, l + 4, r),
+    y = scale(cap, b, top);
+  let svg = axis(y, l, r + 6, [0, cap], usd);
+  for (const t of [75, 150, 250]) {
+    svg += ln(l, y(t), r + 6, y(t), 'axisline', 'stroke-dasharray="3 4"') + txt(l - 7, y(t) + 4, usd(t), 'end');
+  }
+  const stops = [cap, 250, 150, 75, 0];
+  for (let i = 0; i < 4; i++) {
+    const py = (y(stops[i]) + y(stops[i + 1])) / 2;
+    svg += txt(w - 2, py + 4, 'Tier ' + (i + 1), 'end', 'halo');
+  }
+  const tickIds = [
+    0,
+    ...d3
+      .ticks(1, rows.length, 5)
+      .filter((t) => t >= 3 && t < rows.length - 1)
+      .map((t) => t - 1),
+    rows.length - 1,
+  ];
+  svg += tickIds.map((i) => txt(x(i), b + 19, i + 1)).join('');
+  svg += path(rows, x, (d) => y(d.value), 'muteline');
+  const marks = rows.map((p, i) => {
+    const px = x(i),
+      py = y(p.value);
+    svg += dot(px, py, filter === 'All' ? 2.3 : 3.9, colors(p.p), 'var(--bg)', filter === 'All' ? 0.5 : 1.2);
+    return {
+      x: px,
+      y: py,
+      info: [
+        '#' + (i + 1) + '  ' + p.n + ' (' + p.p + ')',
+        'Tier ' + priceTier(p.value) + '   ' + cash(p.value),
+        'Trade PAR  ' + val(p.par, 3),
+      ],
+    };
+  });
+  const lead = rows[0];
+  svg += txt(l + 14, Math.max(15, y(lead.value) + 4), lead.n + '  ' + usd(lead.value), 'start', 'exact halo');
+  const curve = frame(
+    'curve',
+    'Value by rank',
+    rows.length + ' players',
+    'Payout value ($)',
+    filter === 'All' ? 'Overall rank' : filter + ' rank',
+    w,
+    b + 28,
+    svg,
+    marks,
+  );
+  return curve;
+}

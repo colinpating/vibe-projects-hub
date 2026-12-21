@@ -81,7 +81,7 @@ async function load(k, section, view) {
       ? (view === 'compare' ? import('./compare.mjs') : import('./players.mjs')) : null,
   ]);
   if (
-    v.league !== k ||
+    v.league !== k || v.future?.length !== 3 ||
     c.league !== k ||
     v.run !== c.run || !v.review || v.review !== c.review ||
     (deals && (deals.league !== k || deals.run !== c.run || deals.review !== c.review)) ||
@@ -262,6 +262,7 @@ function init(k, model) {
     state ??= { trades: 0, insights: 0 };
     return;
   }
+  data.years = yrs;
   me = data.me;
   assets = data.assets;
   ranked = assets.filter((p) => p.p !== 'PICK').sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
@@ -274,7 +275,7 @@ function init(k, model) {
     yrs.map(() => ({ QB: 0, RB: 0, WR: 0, TE: 0, PICK: 0 })));
   const scores = data.teams.map((_, o) => {
     const roster = assets.filter(p => p.o === o);
-    return yrs.map((_, i) => windowValue({ ...data, years: yrs }, roster, i, contributions[o][i]));
+    return yrs.map((_, i) => windowValue(data, roster, i, contributions[o][i], o));
   });
   windows = scores.map((s, o) =>
     s.map((v, h) => {
@@ -410,7 +411,7 @@ function flagText(p) {
 function rosterImpact(p) {
   const before = mine(),
     after = p.o === me ? before.filter((x) => x !== p) : [...before, p];
-  return add(yrs, (_, i) => teamValue(data, after, i) - teamValue(data, before, i));
+  return add(yrs, (_, i) => teamValue(data, after, i, null, me) - teamValue(data, before, i, null, me));
 }
 function fitNote(p) {
   if (!p.t) return '';
@@ -581,32 +582,6 @@ function desk() {
     '</div></div>'
   );
 }
-function needs() {
-  const rolesByYear = (y) => Object.fromEntries(data.roles[y]);
-  openSheet(
-    'Team needs',
-    hint(
-      'Adding a median starter at each spot, before costs. Discounted lineup dollars show when you need help. Check the lifetime price of the actual trade.',
-    ) +
-      table(
-        ['Upgrade', '2027', '2027–29', '2027–31'],
-        data.roles[5].map(([k]) =>
-          row([
-            roles[k],
-            ...[1, 3, 5].map((v) => {
-              const x = rolesByYear(v)[k];
-              return x == null ? '—' : lineCash(x);
-            }),
-          ]),
-        ),
-      ) +
-      positionPlot() +
-      '<div class="section">' +
-      link('trades/finder', 'Find a trade') +
-      action('Browse players', 'browse:' + data.roles[5][0][0].slice(0, 2), 'text') +
-      '</div>',
-  );
-}
 function playerSheet(p, back) {
   const pick = p.p === 'PICK',
     flag = p.flag,
@@ -670,6 +645,7 @@ function playerSheet(p, back) {
             : 'At the typical market price.',
       ) +
       (p.extra != null ? hint('Price includes $' + num(p.extra * 37) + ' for ' + (p.generic ? '2032–33' : '2032') + '. The lineup and chart stop in 2031.') : '') +
+      (p.generic ? hint('Price uses the whole round. For lineups, the original team’s expected slot is ' + data.future[0][p.frm][0].toFixed(1) + ' out of 12.') : '') +
       (pick && !p.generic && p.o === me ? '<div id="pick-odds">Checking slot odds…</div>' : '') +
       fitNote(p) +
       (pick ? career(p) : '<div class="annual"></div>' + (p.t ? '' : hint('Too little playing time to price this player.'))) +
@@ -714,9 +690,10 @@ function compare(
   other = partner,
 ) {
   const delta = (owner, out, recv) => {
+    if (owner < 0 || owner == null) return yrs.map(() => 0); // No partner selected yet.
     const before = assets.filter((a) => a.o === owner);
     const after = before.filter((a) => !out.includes(a)).concat(recv);
-    return [0, 1, 2, 3, 4].map((h) => teamValue(data, after, h) - teamValue(data, before, h));
+    return [0, 1, 2, 3, 4].map((h) => teamValue(data, after, h, null, owner) - teamValue(data, before, h, null, owner));
   };
   const ownSeasons = delta(me, left, right),
     otherSeasons = delta(other, right, left);
@@ -979,8 +956,6 @@ document.addEventListener('click', (e) => {
       return data.ui.sampleSheet(id);
     case 'close':
       return sheet.close();
-    case 'needs':
-      return needs();
     case 'duel': {
       // Prefer one player per side in multi-asset offers. A profile always pins that player.
       const players = page === 'trades' ? [...selected].filter(i => assets[i].p !== 'PICK') : [];
@@ -1014,11 +989,12 @@ document.addEventListener('click', (e) => {
     case 'dates':
       if (data.seasonUI) return go('league/about');
       return inspect(null, k);
+    case 'needs':
     case 'method': {
-      openSheet('Reading the prices', hint('Loading…'));
+      openSheet(k === 'needs' ? 'Team needs' : 'Reading the prices', hint('Loading…'));
       const heading = $('#sheet-title');
       return import('./method.mjs').then(ui => {
-        if (heading.isConnected && sheet.open) ui.method();
+        if (heading.isConnected && sheet.open) ui[k]();
       }).catch(() => {
         if (heading.isConnected) heading.after('Price guide unavailable. Try reloading.');
       });
