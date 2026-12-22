@@ -484,6 +484,52 @@ for key, lid in IDS.items():
             player, = [x for x in model["players"] if x["n"] == swap[who] and x["o"] == owner]
             assert model["players"].index(player) not in blocked
             assert swap["raw"][side] == player["k"] and swap["gaps"][side] == player["gap"]
+    # Reconcile the weekly shortlist with the actual price rows and finder.
+    plan = trades["plan"]
+    me = prices["me"]
+    assert plan["owner"] == me == lg["me"]
+    assets = prices["assets"]
+    def dollars(a):
+        return math.floor(3700 * (sum(a.get("t") or []) + (a.get("extra") or 0)) + .5) / 100
+    pool = [a for a in assets if a.get("t") and (a.get("k") or 0) > 0]
+    rate = sum(map(dollars, pool)) / sum(a["k"] for a in pool)
+    held = {i for i,a in enumerate(assets) if i in blocked or i in cards["provisional"]
+            or a.get("s") or a["n"] in cards["rbFlags"]}
+    assert set(plan["caution"]) == {i for i in held if assets[i]["o"] == me}
+    own = [a for a in assets if a["o"] == me]
+    portfolio = plan["portfolio"]
+    assert abs(portfolio["total"][0] - sum(map(dollars, own))) < .01
+    assert abs(portfolio["total"][0] - sum(portfolio[k][0] for k in ("starters","bench","picks"))) < .01
+    assert abs(portfolio["picks"][0] - sum(dollars(a) for a in own if a["p"] == "PICK")) < .01
+    assert all(1 <= r <= 12 for r in plan["ranks"]) and len(plan["ranks"]) == 5
+    assert plan["peak"] == min(range(3), key=lambda j: sum(plan["ranks"][j:j+3]))
+    for n in plan["needs"]:
+        by_team = [sum(sorted((dollars(a) for a in assets if a["p"] == n["pos"] and a["o"] == j),
+                              reverse=True)[:n["count"]]) for j in range(12)]
+        assert abs(by_team[me] - n["cost"]) < .01
+        assert n["rank"] == 1 + sum(v > n["cost"] + .001 for v in by_team)
+    for i in plan["sell"] + plan["monitor"]:
+        a = assets[i]
+        assert a["p"] == "WR" and a["o"] == me and i not in held
+        assert sum(b["p"]=="WR" and (b.get("k") or 0) > a["k"] for b in assets) >= 12
+        assert (i in plan["sell"]) == (rate*a["gap"] >= 20 and rate*a["k"] > dollars(a))
+    for t in plan["targets"]:
+        a = assets[t["id"]]
+        assert t["id"] not in held and a["o"] != me and a["gap"] <= 0 and rate*a["k"] <= dollars(a)
+        assert t["window"] > 0 and t["gain"] > 0
+        assert any(n["pos"] == a["p"] and n["rank"] > 6 for n in plan["needs"])
+    assert len(plan["offers"]) <= 3
+    for t in plan["offers"]:
+        a,b = assets[t["out"]],assets[t["into"]]
+        assert not held.intersection((t["out"],t["into"])) and a["o"] == me != b["o"]
+        offer = trades["comparisons"][t["index"]]
+        assert (offer["send"],offer["receive"],offer["partner"]) == (a["n"],b["n"],names[b["o"]])
+        assert abs(dollars(b) - dollars(a) - t["net"]) < .01 and t["net"] >= 0
+        for annual, total, ref in (("annual","gain","mine"),("theirAnnual","partner","other")):
+            assert len(t[annual]) == 5 and abs(sum(t[annual])-t[total]) <= .031
+            assert abs(37*offer[ref]-t[total]) <= .20
+        assert t["gain"] >= 1 and t["both"] == (t["partner"] >= 1)
+        assert t["both"] or sum(t["annual"][plan["peak"]:plan["peak"]+3]) > 0
     for horizon in {1, 3, len(cards["years"])}:
         sub = needs["needs"][str(horizon)]
         assert all(x["team"] in names and x["gain"] > x["loss"] for x in sub["incoming"] + sub["outgoing"])

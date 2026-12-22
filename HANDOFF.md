@@ -1,8 +1,8 @@
 # Projects hub handoff
 
-## December 22 · Explicit Insights, local
+## December 22 · Two Insights views, local
 
-Pair with MaxPF `codex/insights-explicit` first, after Colin reviews the calls. [Copy and verify](README.md#desk-research-leads) both reviewed pairs. Trades are hypothetical one-for-ones and remain in the same tab. Never promote a group grade to an individual offer. January review remains open.
+Review Market and Your team with Colin. MaxPF `codex/insights-two-layers` goes first, followed by the matching hub change. [Weekly copy and checks](README.md#refresh-ownership) include the plan in the finder files. Repeat them after any newer roster release. Keep historical grades separate from low-confidence offers. Recheck the mature study in January.
 
 ## December 21 · display review, local
 

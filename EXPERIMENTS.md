@@ -1,5 +1,7 @@
 # Hub validation log
 
+December 22 · [Market and Your team](tools/test_explicit.cjs). The Super Dynasty WR13–24 lean uses the mean KTC premium over the usual quote at each Desk price. Historical Die Nasty evidence does not establish a Super Dynasty rule. All three Super Dynasty proposals help Colin’s best stretch but hurt the partner over five years. All three Die Nasty examples help both lineups. The alternatives use the same starting roster, so avoid counting a player twice.
+
 December 22 · [Mature evidence](https://github.com/colinpating/MaxPF/blob/codex/insights-explicit/fit/market/v2/EXPLICIT.md). The $21 Die Nasty gap compares WR prices with prizes alone. About $20 remained. Individual sales reversed after screening, so the card separates historical confidence from trade confidence. [Browser coverage](tools/test_explicit.cjs) checks the partner, both assets and stale-data handling.
 
 December 20 · [Price-error review](https://github.com/colinpating/MaxPF/blob/master/fit/market/v2/CONFIDENCE-RESULTS.md). Compare earned money to both opening prices before calling a gap a market mistake. Grades and the model-review list carry no remaining-value component. Existing lifetime amounts and statistical ranges stay visible.

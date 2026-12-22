@@ -1,0 +1,53 @@
+/* Insights use the Desk's table and offer controls at both widths. */
+.signals .signal { padding-block: 11px; min-width: 0; }
+.signal > div { flex-wrap: wrap; gap: 4px; }
+.signal > div:first-child b { color: var(--ink); }
+.signals .signal h3 { flex: none; margin-block: 8px; }
+.signals .signal p { font-size: 14px; line-height: 1.4; margin-block: 5px; }
+.signal .breakdown summary, .quotes summary { cursor: pointer; font-size: 14px; padding-block: 9px; font-weight: 700; }
+.signal .wr-tiers { font-size: 13px; }
+
+/* Insights · league research and the Wednesday team plan. */
+.macro-call, .outlook, .player-call, .swap-card {
+  padding: 10px var(--s);
+  border-bottom: 1px solid var(--line);
+}
+.macro-call, .outlook { background: var(--sheet); }
+.macro-call > div, .player-call > div, .returns, .fit-links {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px;
+}
+.macro-call > div b, .outlook > small { color:var(--brand); font-size:13px; }
+.macro-call h2, .outlook h2 { font-size:18px; line-height:1.2; margin:7px 0 4px; }
+.macro-call p, .outlook p, .player-call p, .swap-card p {
+  line-height:1.4; margin:5px 0 0; font-size:14px; color:var(--sub);
+}
+.macro-call summary, .action-plan summary {
+  padding:10px 0; font-size:14px; font-weight:600; cursor:pointer;
+}
+.holdings, .runway { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; text-align:center; }
+.holdings { grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:12px; }
+.holdings > div, .runway > div { background:var(--band); padding:7px 1px; }
+.holdings small, .runway small { display:block; font-size:12px; }
+.holdings b { display:block; font-size:16px; margin:3px auto; }
+.runway b { font-size:14px; line-height:1.6; }
+.runway > .active { box-shadow:inset 0 -2px var(--brand); }
+.outlook + .section + .runway { margin:0 var(--s) 6px; }
+.plan-more { padding-inline:var(--s); border-bottom:1px solid var(--line); }
+.plan-more p { padding-inline:0; font-size:14px; }
+.plan-more:not([open]) + .plan-more { border-top:0; }
+.action-plan .text { text-align:left; }
+.action-plan .section a, .action-plan .section button { font-size:14px; }
+.action-plan .player-call { padding-block:5px 8px; }
+.player-call > b, .returns { font-size:14px; font-weight:500; }
+.player-call > div button, .swap-card h3 button { font-size:16px; font-weight:700; }
+.player-call > div small, .swap-card > small { font-size:13px; }
+.swap-card { border-top:1px solid var(--line); padding-bottom:5px; }
+.swap-card h3 { margin:4px 0; }
+.swap-card .runway { margin:7px 0 5px; }
+.swap-card .hint { padding:0; }
+.returns small { font-size:13px; }
+.fit-links { justify-content:flex-start; gap:5px 15px; padding:0 var(--s); }
+.signal .breakdown { margin-block: 4px; }
+.signal .breakdown:last-of-type { margin-bottom: 10px; }
+.macro-call { padding-bottom: 24px; }
+.signal .breakdown + .breakdown { margin-top: 8px; }

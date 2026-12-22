@@ -21,6 +21,7 @@ const views = [
   'league',
   'league/window',
   'league/standings',
+  'insights/team',
   'insights',
 ];
 async function run() {
@@ -264,17 +265,15 @@ async function run() {
             assert((await p.innerText('dialog')).includes((season.next.title * 100).toFixed(1) + '%'));
             await p.keyboard.press('Escape');
           }
-          if (view === 'insights') {
-            await tap('.quotes summary');
-            assert.equal(await p.locator('.quotes tbody tr').count(),7);
-            await tap('.quotes summary');
-            const { leads, audit: checks } = read('dynasty/research-' + key + '.json');
-            const mature = read('dynasty/mature-' + key + '.json');
-            assert.equal(await p.locator('.lead').count(), leads.length);
+          if (view === 'insights/team') {
+            const { leads } = read('dynasty/research-' + key + '.json');
+            const { plan } = read('ktc-redux/trades-' + key + '.json');
+            assert.deepEqual(plan.ranks, deskRanks);
+            assert.deepEqual(await p.locator('.outlook + .section + .runway b').allTextContents(),
+              deskRanks.map(n => '#' + n));
             const money = (n) => (n < 0 ? '−' : '+') + '$' + Math.abs(n).toFixed(Math.abs(n) < 1 ? 2 : 0);
             assert.equal(await p.locator('[data-do^="fit:"]').count(), leads.length);
             if (small) assert(await p.evaluate(() => document.body.scrollHeight >= 2 * innerHeight));
-            assert.equal(await p.locator('#price-gaps svg rect').count(), 5);
             for (const [group, matches] of Object.entries(prices.comparisons)) {
               await tap('[data-do="fit:' + group + '"]');
               const dialog = p.locator('dialog');
@@ -291,6 +290,29 @@ async function run() {
               await audit(team + ' roster ' + group);
               await p.keyboard.press('Escape');
             }
+            const offers = p.locator('[data-do^="offer:"]');
+            assert([2,3].includes(await offers.count()));
+            for (const offer of await offers.all()) {
+              const [,a,b] = (await offer.getAttribute('data-do')).split(':');
+              assert(await p.evaluate(([a,b]) => [a,b].every(i => !assets[i].check && !assets[i].s && !assets[i].flag && !assets[i].provisional) &&
+                data.finder.some(r => r.send===assets[a].n && r.receive===assets[b].n && r.get>=r.floor), [a,b]));
+            }
+            await tap('.risk-list summary');
+            await tap('.swap-card summary');
+            await p.evaluate(() => scrollTo({top:0,behavior:'instant'}));
+            await audit('Weekly team plan');
+          }
+          if (view === 'insights') {
+            await tap('.quotes summary');
+            assert.equal(await p.locator('.quotes tbody tr').count(),7);
+            await tap('.quotes summary');
+            const { leads, audit: checks } = read('dynasty/research-' + key + '.json');
+            const mature = read('dynasty/mature-' + key + '.json');
+            assert.equal(await p.locator('.lead').count(), leads.length);
+            const money = (n) => (n < 0 ? '−' : '+') + '$' + Math.abs(n).toFixed(Math.abs(n) < 1 ? 2 : 0);
+            assert.equal(await p.locator('[data-do^="offer:"]').count(), 0);
+            if (small) assert(await p.evaluate(() => document.body.scrollHeight >= 2 * innerHeight));
+            assert.equal(await p.locator('#price-gaps svg rect').count(), 5);
             for (const [i, lead] of leads.entries()) {
               const card = p.locator('.lead').nth(i);
               assert.equal(await card.locator('h3').textContent(), lead.title);
@@ -300,24 +322,17 @@ async function run() {
               assert(summary.includes(money(h.halfedge) + ' lifetime'));
               assert(summary.includes('Earned $' + h.paid));
               if (lead.id === 'depth') {
-                await card.locator('.breakdown:not(.ideas) summary').click();
+                await card.locator('.breakdown summary').first().click();
                 assert.equal(await card.locator('.wr-tiers tbody tr').count(),4);
                 await audit('Receiver breakdown');
-                await card.locator('.breakdown:not(.ideas) summary').click();
+                await card.locator('.breakdown summary').first().click();
               }
-              await card.locator('.ideas summary').click();
+              await card.locator('.breakdown summary').last().click();
               assert.match(await card.innerText(), /Contending/);
               assert.match(await card.innerText(), /Rebuilding/);
-              const offers = card.locator('[data-do^="offer:"]');
-              assert([2,3].includes(await offers.count()));
-              for (const offer of await offers.all()) {
-                const [,a,b] = (await offer.getAttribute('data-do')).split(':');
-                assert(await p.evaluate(([a,b]) => !assets[a].check && !assets[b].check &&
-                  data.finder.some(r => r.send===assets[a].n && r.receive===assets[b].n && r.get>=r.floor), [a,b]));
-              }
               await p.evaluate(() => scrollTo({top:0,behavior:'instant'}));
-              if (small) await audit('Live offers ' + lead.id);
-              await card.locator('.ideas summary').click();
+              if (small) await audit('Market advice ' + lead.id);
+              await card.locator('.breakdown summary').last().click();
               assert.match(await p.innerText('main'), /Recheck Jan 31, 2027/);
               await card.locator('[data-do^="lead:"]').click();
               const detail = await p.innerText('dialog');

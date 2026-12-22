@@ -1,6 +1,14 @@
 import { grade, rule, assessment, errors } from './assessment.mjs';
 import { categories } from './history.mjs';
 // Loaded only on Insights. Use the Desk shell's table, sheet and SVG helpers.
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = new URL('insights.css', import.meta.url);
+await new Promise((resolve, reject) => {
+  css.onload = resolve;
+  css.onerror = reject;
+  document.head.append(css);
+});
 const titles = {
   depth: 'WR13 and below',
   D: 'Superflex QBs aged 30+',
@@ -19,7 +27,7 @@ const advice = {
   swap: ['Check goal-line roles before giving up a receiver.', 'Keep the WR over a short-term committee back.'],
 };
 
-const available = p => !p.check && (!p.s || p.s === 'Questionable');
+const available = p => !p.check && !p.s && !p.flag && !p.provisional;
 function candidates(code) {
   return data.comparisons[code].filter(r => !assets[r.asset].check && !r.comparison?.peers.some(i => assets[i].check)).map((r) => ({ ...r, p: assets[r.asset] }));
 }
@@ -29,7 +37,7 @@ function focus(code) {
   const high = ['TE', 'QB'].includes(code);
   if (code === 'swap') return ready.filter((r) => r.p.p === 'WR' && r.comparison.gap < 0)
     .sort((a, b) => a.comparison.gap - b.comparison.gap)[0];
-  return ready.sort((a, b) => high ? b.comparison.gap - a.comparison.gap : a.comparison.gap - b.comparison.gap)[0] || list[0];
+  return ready.sort((a, b) => high ? b.comparison.gap - a.comparison.gap : a.comparison.gap - b.comparison.gap)[0] || list.find(r => available(r.p));
 }
 function readout(code, r) {
   if (!r) {
@@ -44,26 +52,6 @@ function readout(code, r) {
     (r.comparison.gap < 0 ? ' below ' : ' above ') + r.comparison.peers.length + ' similar-price alternatives' : 'No comparison';
   return '<b>' + label(r.p) + '</b> ' + tag + ' ' + signed;
 }
-// Stress-test the most conspicuous WR discount against a manager's incentive.
-// Use the same lineup calculation as the calculator. Never treat a quote as a bid.
-function bestSwap(r) {
-  return r.comparison.peers.map(i => assets[i]).filter(available)
-    .map(q => ({ q, ...compare([r.p], [q], q.o) }))
-    .filter(d => d.mine > 0 && d.theirs > 0 && d.r >= d.g &&
-      d.ktc && d.ktc.t1 >= Math.round(d.ktc.t2 * (1 - data.haircut)))
-    .sort((a, b) => b.r - a.r)[0];
-}
-function comparisonExample(code, r) {
-  if (!r?.comparison || !available(r.p) || r.comparison.gap >= 0) return '';
-  const best = bestSwap(r);
-  if (!best) return hint('No straight swap clears both lineups and your price. We require a nonnegative dollar return, the 3% minimum and no listed status.');
-  return hint('Example only. ' + label(best.q) + ' adds ' + price(best.r - best.g) +
-    '. Adjusted KTC ' + marketCash(best.ktc.t1) + ' vs minimum ' + marketCash(Math.round(best.ktc.t2 * (1 - data.haircut))) +
-    '. Discounted lineup dollars over 2027–31 change by ' + lineCash(best.mine) + ' for you and ' + lineCash(best.theirs) +
-    ' for ' + name(best.q.o) + '. Check 2027 needs before offering. ' +
-    action('Compare both sides', 'offer:' + r.asset + ':' + best.q.id, 'text'));
-}
-
 export function fit(code) {
   const refs = {
     depth: 'players outside the WR13-and-below group',
@@ -76,7 +64,7 @@ export function fit(code) {
   const featured = focus(code);
   const list = candidates(code).sort((a, b) => Number(b.asset === featured?.asset) - Number(a.asset === featured?.asset));
   const rows = list.map(({ p, rank, eligible, comparison }) => row([
-    action(label(p), 'player:' + p.id, 'text') + '<br><small>' + esc([rank ? 'KTC WR' + rank : p.p, p.s, !eligible && 'Outside top 180'].filter(Boolean).join(' / ')) + '</small>',
+    action(label(p), 'player:' + p.id, 'text') + '<br><small>' + esc([rank ? 'KTC WR' + rank : p.p, p.s, !available(p) && 'Review only', !eligible && 'Outside top 180'].filter(Boolean).join(' / ')) + '</small>',
     price(p.value),
     comparison ? lifeCash(comparison.gap) : '—',
     comparison?.peers.length ?? '—',
@@ -94,7 +82,6 @@ export function fit(code) {
     hint(windows[me][2].rank < windows[me][0].rank
       ? 'Your lineup projects better in 2029. Avoid giving up several seasons for one year of help.'
       : 'Check the 2027 starter you gain before giving up a pick or losing depth.') +
-    comparisonExample(code, featured) +
     (rows.length ? table(['Your roster', 'Model', 'Gap', 'Peers'], rows) : '') +
     '<div class="prose"><p><b>Contending?</b> ' + advice[code][0] +
     '</p><p><b>Rebuilding?</b> ' + advice[code][1] + '</p><p>' + warn[code] +
@@ -184,6 +171,27 @@ function marketTable() {
       'Check routes before buying a discounted TE. A player can log blocking snaps without earning targets.') + '</details>';
 }
 
+function wrLean() {
+  if (key !== 'sf' || !data.comparable || !data.quoteRate || !data.comparison) return '';
+  const players = assets.filter(p => p.p === 'WR' && p.k > 0).sort((a,b) => b.k-a.k).slice(12,24);
+  if (players.length !== 12 || players.some(p => !Number.isFinite(p.gap))) return '';
+  const gap = add(players, p => p.gap) / players.length;
+  const other = data.comparison, local = data.research.mature.wr.WR13;
+  const premium = gap > 0 && other.halfedge < 0;
+  return '<article class="macro-call"><div><b>Super Dynasty · WR13–24</b><small>Low confidence</small></div>' +
+    '<h2>' + (premium ? 'Ask what a WR-needy manager would pay before buying another receiver.' :
+      'Recheck individual roles before trading on rank.') + '</h2>' +
+    '<p>KTC prices these receivers about ' + marketCash(Math.abs(gap)) + (gap >= 0 ? ' above' : ' below') +
+    ' its usual quote at our price. ' + (premium ? 'In Die Nasty that premium didn’t pay off. ' : '') +
+    'Super Dynasty has just one mature season and can’t confirm the pattern.</p>' +
+    '<details class="breakdown"><summary>Check the comparison</summary>' +
+    '<p>As of ' + shortDate(data.market) + ', each gap is KTC minus its usual quote for that Desk price, converted to dollars. Subtracting the two displayed price columns gives a different number.</p>' +
+    '<p>Against similar-cost alternatives on August DynastyProcess boards, Die Nasty’s ' + other.players + ' WRs returned ' +
+    lifeCash(other.halfedge) + ' per purchase (' + other.n + ' purchases, 2019–21). Super Dynasty returned ' +
+    lifeCash(local.halfedge) + ' (' + local.players + ' WRs, ' + local.n + ' purchases in 2021). The model was closer to average prizes in both.</p>' +
+    '<p>Buyers may expect a jump in target share. Keep a receiver earning those targets. A second mature Super Dynasty season could change this read.</p></details></article>';
+}
+
 function receiverTiers() {
   const { wr } = data.research.mature;
   const quotes = data.comparable ? assets.filter(p => p.p === 'WR' && p.k > 0).sort((a,b) => b.k-a.k) : [];
@@ -204,51 +212,6 @@ function receiverTiers() {
       ' across ' + wr.toRB.n + ' purchases. These smaller splits are exploratory.') + '</details>';
 }
 
-// Use only the current finder, recomputing both lineups as in the calculator.
-// Thin or negative examples are price tests a manager can decline.
-function proposals(code) {
-  if (!data.comparable || !data.finder || !data.evidence) return '';
-  const own = new Set(candidates(code).map(r => r.asset));
-  const rows = [];
-  for (const r of data.finder) {
-    if (r.get < r.floor) continue;
-    const left = assets.filter(p => p.o === me && p.n === r.send);
-    const right = assets.filter(p => p.o !== me && p.n === r.receive && p.p === r.pos && data.teams[p.o] === r.partner);
-    if (left.length !== 1 || right.length !== 1) continue;
-    const [a] = left, [b] = right;
-    if (!available(a) || !available(b) || a.s || b.s || a.value == null || b.value == null) continue;
-    const first = b.p === 'PICK' && b.rd === 1 && b.season === yrs[0];
-    if (!(code === 'depth' ? own.has(a.id) && b.p !== 'WR' :
-      code === 'swap' ? own.has(a.id) && a.p === 'WR' && b.p === 'RB' :
-      code === 'D' ? b.p === 'QB' && b.age >= 30 :
-      code === 'G' ? first && a.p !== 'PICK' :
-      b.p === code && a.p !== code)) continue;
-    const d = compare([a],[b],b.o);
-    if (!d.ktc || d.ktc.t1 < Math.round(d.ktc.t2*(1-data.haircut))) continue;
-    const gain = d.r - d.g;
-    const rookie = data.evidence.some(x => x.n === a.n && x.o === me && x.p === a.p && x.r === 1);
-    // Don't use the poor veteran WR result as a recommendation to sell rookies.
-    const test = gain < 0 || d.mine <= 0 || (code === 'depth' && rookie);
-    const score = (test ? -100 : 0) + (d.theirs > 0 ? 30 : 0) +
-      (code === 'depth' && (first || b.p === 'RB') ? 10 : 0) + Math.min(d.mine,d.theirs);
-    rows.push({a,b,gain,d,rookie,test,score});
-  }
-  const list = [];
-  for (const r of rows.sort((a,b) => b.score - a.score)) {
-    if (list.some(x => x.b.id === r.b.id || label(x.b) === label(r.b))) continue;
-    list.push(r);
-    if (list.length === 3) break;
-  }
-  if (!list.length) return hint('No unflagged one-for-one finder match clears the trade minimum.');
-  return '<section class="insight-offers">' + list.map(({a,b,gain,d,rookie,test}) => {
-    const note = gain < 0 || d.mine <= 0 ? 'Pass at this price' :
-      test ? 'Rookie exception' : d.theirs > 0 ? 'Both lineups gain' : 'They may want more';
-    return '<p>' + action(label(a) + ' → ' + label(b), 'offer:' + a.id + ':' + b.id, 'text') +
-      '<b>' + lifeCash(gain) + '</b><small>' + note + ' · Lineups ' +
-      lineCash(d.mine) + ' yours, ' + lineCash(d.theirs) + ' theirs</small></p>';
-  }).join('') + '</section>';
-}
-
 function direction(code) {
   const h = data.research.mature.groups[code];
   const side = {
@@ -261,18 +224,6 @@ function direction(code) {
     ' after balancing repeat players and years. Screening both sides for model risks left ' +
     num(h.directcleanN) + ' pairs at ' + lifeCash(h.directscreen) + '.';
 }
-function watch(code) {
-  if (!data.comparable || !data.comparisons) return '';
-  const names = candidates(code).filter(({p}) => available(p) && !p.s && (code !== 'swap' || p.p === 'WR'))
-    .sort((a,b) => b.p.value - a.p.value).map(({p}) => {
-      const rookie = data.evidence?.some(x => x.n === p.n && x.o === me && x.p === p.p && x.r === 1);
-      return action(label(p) + (rookie ? ' (rookie)' : ''), 'player:' + p.id, 'text');
-    });
-  return '<details class="breakdown ideas"><summary>Your roster &amp; trade ideas</summary><p>' +
-    (names.join(' · ') || 'No eligible match on your roster.') +
-    '</p><p><b>Trade confidence · Low</b> · ' + direction(code) + '</p><p><b>Contending</b> · ' + advice[code][0] + '</p><p><b>Rebuilding</b> · ' + advice[code][1] + '</p>' + proposals(code) + hint('Tap to check both sides. Bold shows your lifetime gain or loss. Lineups cover 2027–31. A star marks a projected pick. Check again when trading reopens.') + '</details>';
-}
-
 function proof(x) {
   const {mature} = data.research, h = mature.groups[x.id];
   const years = mature.first === mature.last ? mature.first + ' only' : mature.first + '–' + mature.last;
@@ -284,7 +235,7 @@ function proof(x) {
     ' at the same price. ' + lifeCash(h.trim) + ' after removing three big contributors.</p>';
 }
 export function insights() {
-  const { leads, asof, audit } = data.research;
+  const { leads, audit } = data.research;
   const sf = key === 'sf';
   const depth = data.research.mature.groups.depth;
   const context = {
@@ -311,13 +262,16 @@ export function insights() {
       <p>${context[x.id][0]}</p>
       ${proof(x)}
       ${x.id === 'depth' ? receiverTiers() : ''}
-      ${watch(x.id)}
+      <details class="breakdown"><summary>How to use this</summary>
+        <p><b>Contending</b> · ${advice[x.id][0]}</p><p><b>Rebuilding</b> · ${advice[x.id][1]}</p>
+        <p><b>Trade confidence · Low</b> · ${direction(x.id)}</p>
+      </details>
       <p><b>What changes the call</b> · ${context[x.id][1]}</p>
-      <div>${data.comparable ? action('Roster fit', 'fit:' + x.id, 'text') : '<small>Waiting for matching rosters</small>'}${action('Evidence', 'lead:' + i, 'text')}</div>
+      <div>${link('insights/team', 'Your team')}${action('Evidence', 'lead:' + i, 'text')}</div>
     </article>`;
-  return title('Insights', asof) +
-    hint('Same budget, different returns. Lifetime dollars include prizes through 2025 and the average remaining value from Desk and market, discounted 8% a year.') +
-    hint('Grades cover past group prices only. Individual trade calls have low confidence. Recheck Jan 31, 2027.') +
+  return wrLean() +
+    hint('Lifetime dollars include prizes through 2025 plus the average of Desk and market estimates for later years, discounted 8% a year.') +
+    hint('Grades cover groups. Individual offers have low confidence. Recheck Jan 31, 2027.') +
     '<div class="leads signals">' + leads.map(card).join('') + '</div>' +
     (data.comparable ? reviews(true) : '') +
     marketTable() + questions(data.research) + data.ui.summaries(data.research);

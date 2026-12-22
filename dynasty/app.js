@@ -60,13 +60,22 @@ async function load(k, section, view) {
       Array.isArray(values.assets) && dates.built && dates.market;
     return { priceStudy: history, ui, curves: current ? { assets: values.assets, dates } : null };
   }
+  if (section === 'insights' && view === 'team') {
+    const [roster, ui] = await Promise.all([
+      load(k, 'desk', 'examples').catch(() => ({league:k})), import('./team-insights.mjs'),
+    ]);
+    return { ...roster, ui, teamPage: true };
+  }
   if (section === 'insights') {
-    const [report, mature, ui, roster] = await Promise.all([
-      tab('dynasty', 'research'), tab('dynasty', 'mature'), import('./insights.mjs'), load(k, 'desk', 'examples').catch(() => ({})),
+    const [report, mature, ui, roster, other] = await Promise.all([
+      tab('dynasty', 'research'), tab('dynasty', 'mature'), import('./insights.mjs'), load(k, 'desk').catch(() => ({})),
+      k === 'sf' ? read('../dynasty/mature-1qb.json').catch(() => null) : null,
     ]);
     const research = { ...report, mature };
     if (mature.league !== k || mature.asof !== report.asof || research.league !== k || research.residual !== 'model' || !research.audit || research.mature?.settlement !== 'half-model-half-market') throw Error('Research format mismatch');
-    return { ...roster, research, ui };
+    const comparison = other?.league === '1qb' && other.asof === mature.asof &&
+      other.settlement === mature.settlement ? other.wr.WR13 : null;
+    return { ...roster, research, ui, comparison };
   }
   if (section === 'trades' && view === 'history') {
     const study = await tab('dynasty', 'trades');
@@ -113,6 +122,7 @@ async function load(k, section, view) {
     history: v.history,
     top: Math.max(...v.assets.map((a) => a.k || 0)),
     finder: deals?.comparisons,
+    plan: deals?.built === c.built && deals?.market === c.market && deals?.rosters === c.rosters ? deals?.plan : null,
     evidence: view === 'examples' && basis?.league === k && basis.run === v.run && basis.review === v.review
       ? Object.values(basis.rows) : null,
     board: board?.board,
@@ -156,7 +166,7 @@ async function load(k, section, view) {
   return model;
 }
 function sourceNote() {
-  if (data.seasonUI || data.study || data.research || data.priceStudy) return '';
+  if (data.seasonUI || data.study || data.research || data.priceStudy || data.teamPage) return '';
   const labels = [];
   if (Date.now() - Date.parse(data.built) > 8 * 86400000) labels.push('Prices are over a week old. Check recent moves.');
   if (data.market !== data.built) labels.push('KTC ' + shortDate(data.market));
@@ -760,7 +770,8 @@ function league() {
 const lifeCash = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(Math.abs(x) < 1 ? 2 : 0);
 const lifeRange = (xs) => xs.map(lifeCash).join(' to ');
 function insights() {
-  return data.priceStudy ? title('Position prices') + '<div id="prices"></div>' : data.ui.insights();
+  if (data.priceStudy) return title('Position prices') + '<div id="prices"></div>';
+  return title('Insights') + tabs([['', 'Market'], ['team', 'Your team']]) + data.ui.insights();
 }
 function fullLink(dest, label) {
   return '<a href="' + office.link(dest) + '">' + label + '</a>';
@@ -825,7 +836,7 @@ async function route() {
   page = sections.includes(k) ? k : 'desk';
   sub = {
     players: ['compare'],
-    insights: ['positions'],
+    insights: ['positions', 'team'],
     trades: ['finder', 'history'],
     draft: ['rookies', 'practice', 'classes', 'explorer', 'values'],
     league: ['odds', 'teams', 'window', 'standings', 'order', 'weeks', 'history', 'paths', 'about'],
@@ -850,6 +861,7 @@ async function route() {
     if (page === 'draft' && !model.room) state[page] = 0;
     date = model.priceStudy ? shortDate(model.curves?.dates.built || model.priceStudy.asOf) : model.study
       ? shortDate(model.study.asOf)
+      : model.teamPage ? (model.market ? shortDate(model.market) : 'Unavailable')
       : model.research?.asof ||
         (page === 'league'
           ? (model.snapshot?.updated ? shortDate(model.snapshot.updated) : 'Unavailable')
