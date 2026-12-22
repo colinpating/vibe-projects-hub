@@ -9,6 +9,8 @@ const read = (p) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', p), 'u
 const failures = [],
   shots = process.env.DESK_SHOTS;
 const theme = process.env.DESK_THEME || 'dark';
+const diff = (n) => Math.abs(n) < .005 ? 'Even' :
+  '$' + Math.abs(n).toFixed(Math.abs(n)<1 ? 2 : 0) + (n<0 ? ' worse' : ' better');
 const views = [
   'desk',
   'players',
@@ -21,6 +23,7 @@ const views = [
   'league',
   'league/window',
   'league/standings',
+  'insights/team',
   'insights',
 ];
 async function run() {
@@ -264,17 +267,15 @@ async function run() {
             assert((await p.innerText('dialog')).includes((season.next.title * 100).toFixed(1) + '%'));
             await p.keyboard.press('Escape');
           }
-          if (view === 'insights') {
-            await tap('.quotes summary');
-            assert.equal(await p.locator('.quotes tbody tr').count(),7);
-            await tap('.quotes summary');
-            const { leads, audit: checks } = read('dynasty/research-' + key + '.json');
-            const mature = read('dynasty/mature-' + key + '.json');
-            assert.equal(await p.locator('.lead').count(), leads.length);
-            const money = (n) => (n < 0 ? '−' : '+') + '$' + Math.abs(n).toFixed(Math.abs(n) < 1 ? 2 : 0);
+          if (view === 'insights/team') {
+            const { leads } = read('dynasty/research-' + key + '.json');
+            const { plan } = read('ktc-redux/trades-' + key + '.json');
+            assert.deepEqual(plan.ranks, deskRanks);
+            assert.deepEqual(await p.locator('.outlook + .section + .runway b').allTextContents(),
+              deskRanks.map(n => '#' + n));
+
             assert.equal(await p.locator('[data-do^="fit:"]').count(), leads.length);
             if (small) assert(await p.evaluate(() => document.body.scrollHeight >= 2 * innerHeight));
-            assert.equal(await p.locator('#price-gaps svg rect').count(), 5);
             for (const [group, matches] of Object.entries(prices.comparisons)) {
               await tap('[data-do="fit:' + group + '"]');
               const dialog = p.locator('dialog');
@@ -285,47 +286,73 @@ async function run() {
                   has: p.locator('[data-do="player:' + match.asset + '"]'),
                 }).innerText();
                 assert(text.includes(asset.p === 'PICK' ? asset.x : asset.n));
-                if (match.comparison && match.comparison.gap) assert(text.includes(money(match.comparison.gap)));
+                if (match.comparison && match.comparison.gap) assert(text.includes(diff(match.comparison.gap)));
               }
               assert(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth + 1));
               await audit(team + ' roster ' + group);
               await p.keyboard.press('Escape');
             }
+            const offers = p.locator('[data-do^="offer:"]');
+            assert([2,3].includes(await offers.count()));
+            for (const offer of await offers.all()) {
+              const [,a,b] = (await offer.getAttribute('data-do')).split(':');
+              assert(await p.evaluate(([a,b]) => [a,b].every(i => !assets[i].check && !assets[i].s && !assets[i].flag && !assets[i].provisional) &&
+                data.finder.some(r => r.send===assets[a].n && r.receive===assets[b].n && r.get>=r.floor), [a,b]));
+            }
+            await tap('.risk-list summary');
+            await tap('.swap-card summary');
+            await p.evaluate(() => scrollTo({top:0,behavior:'instant'}));
+            await audit('Weekly team plan');
+          }
+          if (view === 'insights') {
+            await tap('.quotes summary');
+            assert.equal(await p.locator('.quotes tbody tr').count(),7);
+            await tap('.quotes summary');
+            const { leads, audit: checks } = read('dynasty/research-' + key + '.json');
+            const mature = read('dynasty/mature-' + key + '.json');
+            assert.equal(await p.locator('.lead').count(), leads.length);
+
+            assert.equal(await p.locator('[data-do^="offer:"]').count(), 0);
+            if (small) assert(await p.evaluate(() => document.body.scrollHeight >= 2 * innerHeight));
+            assert.equal(await p.locator('#price-gaps svg rect').count(), 5);
             for (const [i, lead] of leads.entries()) {
               const card = p.locator('.lead').nth(i);
               assert.equal(await card.locator('h3').textContent(), lead.title);
               const summary = await card.innerText();
-              assert(summary.includes(checks[lead.id].verdict) && summary.includes(lead.grade));
+              assert.equal(await card.locator('small').first().innerText(), lead.grade + ' · ' +
+                (checks[lead.id].verdict === 'unresolved' ? 'Unclear who was right' : 'Market likely mispriced this group'));
               const h = mature.groups[lead.id];
-              assert(summary.includes(money(h.halfedge) + ' lifetime'));
+              assert(summary.includes('$' + Math.abs(h.halfedge)));
+              assert.doesNotMatch(summary, /[−+]\$|\b(close|residual|lifetime)\b/i);
               assert(summary.includes('Earned $' + h.paid));
               if (lead.id === 'depth') {
-                await card.locator('.breakdown:not(.ideas) summary').click();
+                await card.locator('.breakdown summary').first().click();
                 assert.equal(await card.locator('.wr-tiers tbody tr').count(),4);
+                for (const [i,k] of ['WR1','WR13','WR25','WR49'].entries()) {
+                  const wr = mature.wr[k];
+                  const tier = await card.locator('.wr-tiers tbody tr').nth(i).innerText();
+                  assert(tier.includes(diff(wr.halfedge)));
+                  const stress = await card.locator('.stress tbody tr').nth(i).innerText();
+                  for (const n of [wr.trimOne,wr.trim,wr.epL,wr.epH]) assert(stress.includes(diff(n)),stress);
+                }
+                await p.evaluate(() => scrollTo({top:0,behavior:'instant'}));
                 await audit('Receiver breakdown');
-                await card.locator('.breakdown:not(.ideas) summary').click();
+                await card.locator('.breakdown summary').first().click();
               }
-              await card.locator('.ideas summary').click();
+              await card.locator('.breakdown summary').last().click();
               assert.match(await card.innerText(), /Contending/);
               assert.match(await card.innerText(), /Rebuilding/);
-              const offers = card.locator('[data-do^="offer:"]');
-              assert([2,3].includes(await offers.count()));
-              for (const offer of await offers.all()) {
-                const [,a,b] = (await offer.getAttribute('data-do')).split(':');
-                assert(await p.evaluate(([a,b]) => !assets[a].check && !assets[b].check &&
-                  data.finder.some(r => r.send===assets[a].n && r.receive===assets[b].n && r.get>=r.floor), [a,b]));
-              }
               await p.evaluate(() => scrollTo({top:0,behavior:'instant'}));
-              if (small) await audit('Live offers ' + lead.id);
-              await card.locator('.ideas summary').click();
+              if (small) await audit('Market advice ' + lead.id);
+              await card.locator('.breakdown summary').last().click();
               assert.match(await p.innerText('main'), /Recheck Jan 31, 2027/);
               await card.locator('[data-do^="lead:"]').click();
               const detail = await p.innerText('dialog');
               assert.match(detail, /Who priced it better/);
-              assert(detail.includes(money(h.marketedge)) && detail.includes('Desk-only remaining value'));
-              assert.match(detail, /Our error/);
+              assert(detail.includes(diff(h.marketedge)) && detail.includes('Desk estimates future prizes'));
+              assert.match(detail, /Desk .*too (high|low).*Market .*too (high|low)/);
               assert.match(detail, /95% range by player/);
-              assert(detail.includes(money(lead.marketNet)));
+              assert(detail.includes(diff(lead.marketNet)));
               assert.match(detail, /Return per \$100 paid/);
               assert(detail.includes(lead.grade) && detail.includes(lead.context[0]));
               assert(await p.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
