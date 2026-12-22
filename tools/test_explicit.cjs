@@ -27,6 +27,13 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       const cards = p.locator('.signal');
       await cards.first().waitFor();
       await screen('market');
+      const clean = async sel => assert.doesNotMatch(await p.locator(sel).innerText(),
+        /[−+]\$|\b(lifetime|close|residual|decision guard|dated forecast|paid over)\b/i);
+      await clean('main');
+      if (league === '1qb') {
+        assert.match(await cards.first().innerText(), /\$448 forecast, \$610 earned, \$725 paid/);
+        assert.match(await cards.first().innerText(), /top 12 could have come out ahead/);
+      }
       assert.equal(await p.locator('.macro-call').count(),Number(league==='sf'));
       if (league==='sf') {
         const pool = values.assets.filter(a=>a.k>0 && a.t);
@@ -37,11 +44,11 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
         const c = p.locator('.macro-call');
         assert((await c.innerText()).includes('$'+Math.round(Math.abs(fair))));
         await c.locator('summary').click();
-        assert.match(await c.innerText(), /usual quote.*converted to dollars/);
+        assert.match(await c.innerText(), /usual quote.*to dollars/);
       }
       assert.equal(await p.locator('[data-do^="offer:"]').count(),0);
       await cards.first().locator('summary').first().click();
-      assert.match(await cards.first().innerText(), /Rookies returned/);
+      assert.match(await cards.first().innerText(), /Rookies did/);
       await p.locator('.quotes summary').click();
       assert.match(await p.locator('.quotes').innerText(), /2029/);
       for (const [i, lead] of leads.entries()) {
@@ -51,6 +58,13 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       await p.locator('a[href="#insights/team"]').first().click();
       await p.waitForSelector('.action-plan');
       await screen('team');
+      await clean('.action-plan');
+      for (const [i,t] of plan.offers.entries()) {
+        const article = p.locator('.swap-card').nth(i);
+        const n = a=>Math.abs(a)<.5?'Even':'$'+Math.round(Math.abs(a))+(a>0?' more':' less');
+        assert.deepEqual(await article.locator('.returns b').allTextContents(),[t.net,t.gain,t.partner].map(n));
+        assert.deepEqual(await article.locator('.runway').first().locator('b').allTextContents(),t.annual.map(n));
+      }
       assert.equal(await p.locator('.player-call').count(),plan.sell.length+plan.targets.length);
       assert.equal(await p.locator('.swap-card').count(),plan.offers.length);
       assert.deepEqual(await p.locator('.holdings b').allTextContents(),

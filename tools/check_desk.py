@@ -574,6 +574,18 @@ for key, lid in IDS.items():
         assert 0 < g["players"] <= g["n"] == research["audit"][code]["n"]
         assert g["calls"] >= g["flips"] > 0 and g["epL"] <= g["epH"]
         assert all(v is None or type(v) is int for v in g.values())
+    tiers = [mature["wr"][k] for k in ("WR1", "WR13", "WR25", "WR49")]
+    for group in tiers:
+        assert group["epL"] <= group["epH"]
+        assert abs(group["cost"] - group["paid"] - group["priceBias"]) <= 1
+        assert abs(group["price_model"] - group["paid"] - group["modelBias"]) <= 1
+    # Stop for editorial review if the deletion or uncertainty caveat changes.
+    if key == "1qb":
+        assert all(max(g["halfedge"], g["trimOne"], g["trim"]) < 0 for g in tiers)
+        assert tiers[0]["epL"] < 0 < tiers[0]["epH"] and all(g["epH"] < 0 for g in tiers[1:])
+        assert -tiers[0]["modelBias"] > tiers[0]["priceBias"] > 0
+    else:
+        assert all(g["epL"] < 0 < g["epH"] for g in tiers)
     chart = read(f"dynasty/positional-{key}.json")
     assert research["positions"]["date"] == chart["asOf"]
     assert research["positions"]["gaps"] == chart["today"][f"ktc-{chart['players']}"]["live"]["perTeam"]

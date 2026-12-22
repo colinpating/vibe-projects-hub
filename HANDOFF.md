@@ -2,6 +2,8 @@
 
 ## December 22 · Two Insights views, local
 
+Review the buyer wording and updated study files in both branches together. The top 12 trailed on average but could have come out ahead. The other three receiver groups in Die Nasty stayed behind in the player checks. The January review should repeat the deletion and player checks before keeping these headlines.
+
 Review Market and Your team with Colin. MaxPF `codex/insights-two-layers` goes first, followed by the matching hub change. [Weekly copy and checks](README.md#refresh-ownership) include the plan in the finder files. Repeat them after any newer roster release. Keep historical grades separate from low-confidence offers. Recheck the mature study in January.
 
 ## December 21 · display review, local

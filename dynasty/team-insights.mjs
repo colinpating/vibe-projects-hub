@@ -3,9 +3,9 @@
 export { fit } from './insights.mjs';
 const group = { QB: 'quarterback', RB: 'running back', TE: 'tight end', WR: 'receiver' };
 const safe = (p) => p && p.value != null && !p.check && !p.s && !p.flag && !p.provisional;
-const change = (n) => Math.abs(n) < 0.5 ? '$0' : (n > 0 ? '+' : '−') + usd(Math.abs(n));
+const change = (n) => Math.abs(n) < 0.5 ? 'Even' : usd(Math.abs(n)) + (n > 0 ? ' more' : ' less');
 const prices = (p) =>
-  'Desk ' + price(p.value) + ' · KTC ' + marketCash(p.k) + ' · ' + marketCash(p.gap, true) + ' vs usual';
+  'Desk ' + price(p.value) + ' · KTC ' + marketCash(p.k) + ' · ' + (p.gap ? marketCash(Math.abs(p.gap)) + (p.gap > 0 ? ' above usual' : ' below usual') : 'Usual price');
 const rank = (p) => data.comparisons.depth.find((r) => r.asset === p.id)?.rank;
 
 function current(plan) {
@@ -64,9 +64,9 @@ function outlook({ portfolio: p, ranks, peak, needs }) {
     timing +
     (focus.length ? ' at ' + focus.join(' and ') : '') +
     '.</h2>' +
-    '<p>Best lineup stretch · ' +
+    '<p>Best years · ' +
     window +
-    ' by average lineup rank.</p>' +
+    ' · Expected career prizes</p>' +
     '<div class="holdings">' +
     Object.entries(labels)
       .map(
@@ -108,7 +108,7 @@ function outlook({ portfolio: p, ranks, peak, needs }) {
     hint(
       'Total counts all priced players and owned picks through ' +
         yrs[2] +
-        '. We fill starter slots by lifetime value and count the rest as bench. Each year’s lineup instead includes expected rookies from future drafts and counts four reserves at 25%. ' +
+        '. We fill starter slots by expected career prizes and count the rest as bench. The best stretch averages three lineup ranks. Each year’s lineup includes expected rookies from future drafts and counts four reserves at 25%. ' +
         link('league/teams', 'All team totals'),
     ) +
     '</details>'
@@ -119,7 +119,7 @@ function needsTable({ needs }) {
   return (
     head('Where a starter helps', action('See roles', 'needs', 'text')) +
     table(
-      ['Top players', 'Lifetime', 'Rank', 'Lineup gain'],
+      ['Your best', 'Career prizes', 'Rank', '5-year gain'],
       needs.map((n) =>
         row([
           n.count + ' ' + n.pos + (n.count > 1 ? 's' : ''),
@@ -128,11 +128,9 @@ function needsTable({ needs }) {
           change(n.upgrade),
         ]),
       ),
-      'team-needs',
+      'team-needs buyer-table',
     ) +
-    hint(
-      'Gain from adding a median starter for five years, before trade cost. Compare one position at a time.',
-    )
+    hint('Gain shows how much a typical starter adds before trade cost.')
   );
 }
 
@@ -142,17 +140,18 @@ function hold(p) {
     (p.s
       ? 'Listed ' + p.s + '. Check availability.'
       : p.provisional
-        ? 'Provisional QB job forecast. Verify the starting role.'
-        : 'Early-career RB pricing is under review.')
+        ? 'Check whether he’ll keep the starting job.'
+        : 'We may misprice young backs. Check his workload.')
   );
 }
 function sales(plan) {
   const card =
     key === 'sf'
-      ? 'Only one season supports this comparison.'
-      : 'Selling WRs lost money after risk checks.';
+      ? 'We only have 2021 to check.'
+      : 'Selling can backfire.';
   return (
     head('Ask for offers', link('insights', 'Market evidence')) +
+    hint('Desk estimates career prizes. Compare KTC with its usual price for that forecast.') +
     (plan.sell.length
       ? plan.sell
           .map((i) => {
@@ -175,7 +174,7 @@ function sales(plan) {
           })
           .join('')
       : hint('No healthy veteran WR outside the top 12 clears both price checks.')) +
-    hint(card + ' Only deal at a premium.') +
+    hint(card + ' Hold out for the KTC price.') +
     (plan.monitor.length
       ? '<details class="plan-more"><summary>WR13–24 · Why hold ' +
         esc(assets[plan.monitor[0]].n) +
@@ -206,7 +205,7 @@ function targets({ targets }) {
     WR: 'Look for sustained targets after a role change.',
   };
   return (
-    head('Targets · Five-year lineup gain') +
+    head('Targets · Your gain over five years') +
     (targets.length
       ? targets
           .map((t) => {
@@ -218,7 +217,7 @@ function targets({ targets }) {
               p.p +
               ' · ' +
               change(t.gain) +
-              ' lineup</small></div><b>' +
+              '</small></div><b>' +
               prices(p) +
               '</b><p>' +
               name(p.o) +
@@ -231,7 +230,7 @@ function targets({ targets }) {
       : hint('No current player clears the roster, price and risk checks.')) +
     '<details class="plan-more"><summary>Which prices count?</summary>' +
     hint(
-      'Desk estimates lifetime prizes. KTC dollars scale the market to the same total. The premium compares KTC against its usual quote at our price. Targets clear both price tests and help a below-median position. Gains are before sending anything back. The finder checks both sides.',
+      'We convert KTC prices to the same total dollars as Desk. Targets cost no more than their expected prizes or the usual KTC price. Gains assume you give up nothing.',
     ) +
     '</details>'
   );
@@ -241,7 +240,7 @@ function motive(t, a, b) {
   const best = Math.max(...t.theirAnnual);
   const year = yrs[t.theirAnnual.indexOf(best)];
   let interest;
-  if (a.p === 'PICK') interest = 'They can wait for rookie upside';
+  if (a.p === 'PICK') interest = 'They may wait for a rookie';
   else if (b.p === 'PICK') interest = 'They get immediate help at ' + a.p;
   else if (a.p === 'WR' && b.p === 'QB') interest = 'They turn QB depth into WR starts';
   else if (a.p === 'WR' && b.p === 'RB')
@@ -251,18 +250,19 @@ function motive(t, a, b) {
   if (t.both) {
     const caveat = b.p === 'PICK' ? 'Expect a premium for the pick.'
       : t.theirAnnual[0] < -1 ? 'They lose ' + usd(-t.theirAnnual[0]) + ' next season.'
-      : 'Check their depth first.';
-    return interest + bump + '. Both gain over five years. ' + caveat;
+      : 'Check their depth.';
+    return interest + bump + '. ' + caveat;
   }
   return interest + bump + '. ' + (t.partner < -0.5 ? 'They lose ' + usd(-t.partner) + ' overall. ' : '') + 'Expect a counter.';
 }
 
 function trades({ offers }) {
   const repeat = offers.find((t, i) => offers.slice(0, i).some((o) => o.out === t.out));
-  const shared = repeat ? ' Choose only one ' + label(assets[repeat.out]) + ' deal.' : '';
+  const shared = repeat ? ' Choose one ' + label(assets[repeat.out]) + ' deal.' : '';
   return (
     head('Trade ideas', link('trades/finder', 'All finder matches')) +
-    hint((data.deadline ? 'Independent offers for when trading reopens.' : 'Check the trade window. Consider each deal separately.') + shared) +
+    hint((data.deadline ? 'Give the player or pick on the left when trades reopen.' : 'Check the trade window. Consider each deal separately.') + shared) +
+    hint('Compare career prizes and five-year lineups with keeping your team. Your changes by year follow.') +
     (offers.length
       ? offers
           .map((t) => {
@@ -275,13 +275,13 @@ function trades({ offers }) {
               ' · Low confidence</small><h3>' +
               action(label(a) + ' → ' + label(b), 'offer:' + a.id + ':' + b.id, 'text') +
               '</h3>' +
-              '<div class="returns"><b>' +
+              '<div class="returns"><span>Career value<b>' +
               change(t.net) +
-              ' lifetime</b><b>' +
+              '</b></span><span>Your lineup<b>' +
               change(t.gain) +
-              ' lineup</b><small>' +
+              '</b></span><span>Their lineup<b>' +
               change(t.partner) +
-              ' theirs</small></div>' +
+              '</b></span></div>' +
               '<div class="runway">' +
               t.annual
                 .map((n, i) => '<div><small>' + yrs[i] + '</small><b>' + change(n) + '</b></div>')
@@ -295,13 +295,13 @@ function trades({ offers }) {
                   price(a.value) +
                   ' for ' +
                   price(b.value) +
-                  ' in expected lifetime prizes. On adjusted KTC they receive ' +
+                  ' in expected career prizes. On KTC they get ' +
                   marketCash(r.give) +
                   ' for ' +
                   marketCash(r.get) +
                   '.' +
                   (r.get > r.give ? ' They give up more market value.' : '') +
-                  (a.p === 'PICK' || b.p === 'PICK' ? ' A star marks a projected slot.' : ''),
+                  (a.p === 'PICK' || b.p === 'PICK' ? ' A star marks an estimated pick.' : ''),
               ) +
               '<div class="runway">' +
               t.theirAnnual
@@ -328,7 +328,7 @@ export function insights() {
     sales(data.plan) +
     targets(data.plan) +
     trades(data.plan) +
-    head('Check your roster against the market') +
+    head('Compare with similar buys') +
     '<div class="fit-links">' +
     Object.keys(data.comparisons)
       .map((k) =>

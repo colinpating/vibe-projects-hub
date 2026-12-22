@@ -174,6 +174,8 @@ Insights pairs `dynasty/research-{sf,1qb}.json` with `dynasty/mature-{sf,1qb}.js
 
 Market compares KTC with its usual quote at each player’s Desk price. The Super Dynasty WR13–24 card averages those differences, then converts to dollars. It identifies Die Nasty’s evidence separately. Historical grades stay fixed between study reviews.
 
+Read the receiver table from the buyer’s side. Extra or less compares today’s asking price with the usual KTC price at the same Desk forecast. Over or under compares the historical cost with prizes earned through 2025. Better or worse compares career prizes after cost with players at similar prices outside that rank group. Picks were excluded from those comparisons. Before revising the headline, check both the player ranges and the results after removing one and three influential players.
+
 Your team loads the plan in the two Wednesday finder files. The MaxPF generator ranks priced players and picks, finds the best three-year stretch, checks individual premiums and discounts, and chooses up to three independent swaps. Both the scaled market price and the premium over the usual quote must support each named sell inquiry or target. The Desk excludes review holds, provisional QB roles, flagged RBs and listed statuses. Each link opens the same-tab calculator. The release check verifies current ownership, offers and prices. A mismatched snapshot pauses the plan and leaves Market available. No separate job or hand-maintained player list is needed.
 
 Review MaxPF’s `fit/market/v2/EXPLICIT.md` and four exports before updating the approved digests in `tools/research_study.py`. With `MAXPF` pointing to the paired worktree, run these from the hub.
