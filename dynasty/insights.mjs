@@ -292,7 +292,7 @@ function card({x, i, audit}) {
   const sf = key === 'sf', tier = mature.wr.WR13;
   const years = mature.first === mature.last ? mature.first : mature.first + '–' + String(mature.last).slice(2);
   const take = wr ? (sf
-    ? 'Shop a receiver priced for a breakout, but keep one earning steady targets.'
+    ? 'Before paying the extra for a WR13–24, ask for a starting back or a pick instead. Keep a receiver earning steady targets.'
     : 'Offer a spare veteran for a starting back, but keep receivers earning steady targets.') : takes[x.id];
   const fact = wr && sf && receiverGap(13,24) != null
     ? years + ' · ' + tier.n + ' buys · WR13–24 did ' + result(tier.halfedge) + ' than peers'
