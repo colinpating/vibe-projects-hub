@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 22 · Explicit Insights, local
+
+Pair with MaxPF `codex/insights-explicit` first, after Colin reviews the calls. [Copy and verify](README.md#desk-research-leads) both reviewed pairs. Trades are hypothetical one-for-ones and remain in the same tab. Never promote a group grade to an individual offer. January review remains open.
+
 ## December 21 · display review, local
 
 Land `codex/philosophy-sweep` in MaxPF and the prospect source before the hub. Redux and Players now use the same annual stream, later pick years and dollar scaling for quoted players and picks. The gap compares the market quote with the veteran curve. The calculator still checks its original package values. Past replay bars stay at face value and 2027 onward shows discounted dollars. Keep 2026 display-only.

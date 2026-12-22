@@ -170,15 +170,11 @@ Each side receives the listed assets. The signed margin is the first side's simu
 
 ## Desk research leads
 
-Insights loads the compact `dynasty/research-{sf,1qb}.json` export. The close calls come from the lifetime comparisons. The position chart uses the default scoring and KTC rows from Position prices. The completed-trade summary covers consolidation, standings and picks for players when sample sizes permit. It weights seasons equally, then leagues and trades. It shows the simple average when the sign reverses and isolates draft-ready picks. The copy check verifies these summaries against the full studies.
+Insights pairs `dynasty/research-{sf,1qb}.json` with `dynasty/mature-{sf,1qb}.json`. The mature comparison observes at least five seasons. The market is DynastyProcess, with prices within 5% on the same board. Count discounted prize contributions through 2025 and the midpoint of the two August 2026 estimates for remaining value. Check the market alone. The Evidence sheet also keeps the earlier full-period, Desk-only close. Historical confidence compares the two group prices with earned prizes alone. The trade test separately asks what happened when the model favored the named direction and the market disagreed. All offer examples have low confidence. No historical margin changes a price.
 
-For your team uses the selected league’s paired weekly Redux values and MaxPF summary. Matching players and picks come from the source export. A projected gap is model career dollars minus the mean for qualifying rivals within 5% of the KTC quote. These are current price comparisons. The older historical lead is never added to a forecast. A straight swap example requires a player with no listed status, gains for both five-year lineups, a nonnegative model dollar change for Colin and at least 97% of the adjusted KTC price sent. It is an illustration, never an accepted offer. If the roster dates diverge, hide the personal rows until the next matching copy. Keep these study dates independent of weekly roster refreshes. The data are optional, so an unavailable research feed leaves the existing Desk usable. The study covers DynastyProcess quotes and simulated payouts. No verified trading claim qualified.
+Your roster uses matching weekly Redux prices and MaxPF data. The linked swaps come from that release’s finder. Exclude flagged assets and listed statuses, apply the finder minimum and recompute both lineup changes. A swap that hurts Colin is a pass. If the partner loses lineup value they may want more. Roster fit retains the separate, stricter example that must help both lineups. The research assumes zero trading costs. The calculator retains its own minimum.
 
-MaxPF `4756628` follows the lifetime plan committed at `62da855`. Each purchase is matched within 5% on a dated DynastyProcess board. Count replay prizes through 2025 and use the August 2026 market quote for remaining value. Discount both 8% per year to purchase and subtract each side’s own cost. The dollar gap is the difference between these choices. A negative comparison need not imply losing the entire price. The research assumes zero trading costs. The offer calculator retains its separate allowance.
-
-All seven cards remain provisional because seasons overlap previous work. The evidence view includes both types of 95% range, prizes alone, return per $100, influential players and related studies. Position prices show a separate December model comparison. Actual deals cover one full season only. Neither is a new lifetime confirmation.
-
-Review MaxPF’s `fit/market/v2/LIFETIME-RESULTS.md` and both exports before updating the digests in `tools/research_study.py`. With `MAXPF` pointing to the paired worktree, run these from the hub.
+Review MaxPF’s `fit/market/v2/EXPLICIT.md` and four exports before updating the approved digests in `tools/research_study.py`. With `MAXPF` pointing to the paired worktree, run these from the hub.
 
 ```sh
 python3 "$MAXPF/fit/market/v2/export_leads.py" --check
@@ -187,7 +183,7 @@ python3 -I tools/research_study.py "$MAXPF/fit/market/v2"
 python3 -I tools/check_desk.py
 ```
 
-Repeat the three browser checks above. The Desk check covers every lead, the net arithmetic, grades and the evidence view. Keep review dates fixed until the next study.
+Repeat the browser checks above and run `node tools/test_explicit.cjs` against the same DESK_URL. The Desk checks cover the cards, arithmetic, grades, evidence and links to the trade calculator. Keep review dates fixed until the next study.
 
 ### Position history
 

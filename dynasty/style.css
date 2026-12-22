@@ -1542,3 +1542,17 @@ tbody tr:has(button) {
   padding-block: 12px;
   font-weight: 500;
 }
+
+/* Insights use the Desk's table and offer controls at both widths. */
+.signals .signal { padding-block: 11px; min-width: 0; }
+.signal > div { flex-wrap: wrap; gap: 4px; }
+.signal > div:first-child b { color: var(--ink); }
+.signals .signal h3 { flex: none; margin-block: 8px; }
+.signals .signal p { font-size: 14px; line-height: 1.4; margin-block: 5px; }
+.signal .breakdown summary, .quotes summary { cursor: pointer; font-size: 14px; padding-block: 9px; font-weight: 700; }
+.signal .ideas { margin-bottom: 10px; }
+.signal .insight-offers { margin-block: 6px; }
+.signal .insight-offers p { border-top: 1px solid var(--line); padding-top: 6px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 7px; }
+.insight-offers button.text { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.insight-offers small { grid-column: 1 / -1; }
+.signal .wr-tiers { font-size: 13px; }

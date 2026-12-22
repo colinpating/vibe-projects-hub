@@ -520,6 +520,14 @@ for key, lid in IDS.items():
             assert 2015 <= int(y) <= earned["through"] and math.isfinite(amount)
     research = chunk("dynasty/research", key, 12000, schema=2)
     assert research["tradingCost"] == 0
+    mature = chunk("dynasty/mature", key, 3200)
+    assert mature["settlement"] == "half-model-half-market" and mature["last"] == 2021
+    assert mature["asof"] == research["asof"]
+    assert set(mature["groups"]) == {lead["id"] for lead in research["leads"]}
+    for code, g in mature["groups"].items():
+        assert 0 < g["players"] <= g["n"] == research["audit"][code]["n"]
+        assert g["calls"] >= g["flips"] > 0 and g["epL"] <= g["epH"]
+        assert all(v is None or type(v) is int for v in g.values())
     chart = read(f"dynasty/positional-{key}.json")
     assert research["positions"]["date"] == chart["asOf"]
     assert research["positions"]["gaps"] == chart["today"][f"ktc-{chart['players']}"]["live"]["perTeam"]
