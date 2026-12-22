@@ -145,6 +145,8 @@ async function run() {
             if (small && shots) await p.screenshot({ path: path.join(shots, key + '-jeanty-390.png') });
             await tap('#career .graph');
             assert(await p.isVisible('dialog .tip'));
+            // Inspect the complete target, not the strip clipped by chart scrolling.
+            await p.locator('dialog .primary').evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
             await audit('Jeanty');
             await p.keyboard.press('Escape');
             await tap('[data-do=reset]');
@@ -263,7 +265,11 @@ async function run() {
             await p.keyboard.press('Escape');
           }
           if (view === 'insights') {
+            await tap('.quotes summary');
+            assert.equal(await p.locator('.quotes tbody tr').count(),7);
+            await tap('.quotes summary');
             const { leads, audit: checks } = read('dynasty/research-' + key + '.json');
+            const mature = read('dynasty/mature-' + key + '.json');
             assert.equal(await p.locator('.lead').count(), leads.length);
             const money = (n) => (n < 0 ? '−' : '+') + '$' + Math.abs(n).toFixed(Math.abs(n) < 1 ? 2 : 0);
             assert.equal(await p.locator('[data-do^="fit:"]').count(), leads.length);
@@ -290,15 +296,33 @@ async function run() {
               assert.equal(await card.locator('h3').textContent(), lead.title);
               const summary = await card.innerText();
               assert(summary.includes(checks[lead.id].verdict) && summary.includes(lead.grade));
-              assert.match(summary, /Contending/);
-              assert.match(summary, /Rebuilding/);
+              const h = mature.groups[lead.id];
+              assert(summary.includes(money(h.halfedge) + ' lifetime'));
+              assert(summary.includes('Earned $' + h.paid));
+              if (lead.id === 'depth') {
+                await card.locator('.breakdown:not(.ideas) summary').click();
+                assert.equal(await card.locator('.wr-tiers tbody tr').count(),4);
+                await audit('Receiver breakdown');
+                await card.locator('.breakdown:not(.ideas) summary').click();
+              }
+              await card.locator('.ideas summary').click();
+              assert.match(await card.innerText(), /Contending/);
+              assert.match(await card.innerText(), /Rebuilding/);
+              const offers = card.locator('[data-do^="offer:"]');
+              assert([2,3].includes(await offers.count()));
+              for (const offer of await offers.all()) {
+                const [,a,b] = (await offer.getAttribute('data-do')).split(':');
+                assert(await p.evaluate(([a,b]) => !assets[a].check && !assets[b].check &&
+                  data.finder.some(r => r.send===assets[a].n && r.receive===assets[b].n && r.get>=r.floor), [a,b]));
+              }
+              await p.evaluate(() => scrollTo({top:0,behavior:'instant'}));
+              if (small) await audit('Live offers ' + lead.id);
+              await card.locator('.ideas summary').click();
               assert.match(await p.innerText('main'), /Recheck Jan 31, 2027/);
-              assert(summary.includes(money(lead.net) + ' per purchase'));
-              assert(summary.includes('Prize gap after cost ' + money(lead.real)));
-              assert(summary.includes('Future value gap ' + money(lead.terminal)));
-              await card.locator('button').click();
+              await card.locator('[data-do^="lead:"]').click();
               const detail = await p.innerText('dialog');
               assert.match(detail, /Who priced it better/);
+              assert(detail.includes(money(h.marketedge)) && detail.includes('Desk-only remaining value'));
               assert.match(detail, /Our error/);
               assert.match(detail, /95% range by player/);
               assert(detail.includes(money(lead.marketNet)));

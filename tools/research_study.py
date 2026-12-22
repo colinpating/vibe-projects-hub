@@ -1,4 +1,4 @@
-"""Copy only the two reviewed aggregate exports. The study is not a weekly job."""
+"""Copy only the reviewed aggregate exports. The study is not a weekly job."""
 
 import argparse
 import hashlib
@@ -8,8 +8,14 @@ from pathlib import Path
 DEST = Path(__file__).resolve().parents[1] / "dynasty"
 # Reviewed MaxPF exports from fit/market/v2/export_leads.py.
 DIGEST = {
-    "sf": "f2cbc165e6d33b4dcc0b69347ed007b576ea1fd0bee2550f6900f3afe6797685",
-    "1qb": "4ed310b8b21ab1e65f3101b8efe3ea7be98c29691dee4bf100c129eeff60363b",
+    "sf": "f1eec9a1734b51102bcd20011a466536c3bea8671e169c3d878c1e4b062fca5d",
+    "1qb": "f0a261a5ef7760fd2777ebd685de183ed3cbb8e75374a2177d37ab4a805a1d8d",
+}
+
+
+MATURE = {
+    "sf": "05791dde2f6557c672faca3683e91007ed5055272f61923aead2fbf418d09eab",
+    "1qb": "72843199500b4d99411d3fd764d6486409049beff978ff07cebef065400c37c2",
 }
 
 
@@ -43,6 +49,16 @@ def sync(source=None, copy=False):
                     f"Incorrect lifetime comparison for {key} {card['id']}"
                 )
         reviewed[target] = approved
+        companion = DEST / f"mature-{key}.json"
+        raw = (source / companion.name if source else companion).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != MATURE[key]:
+            raise ValueError(f"Unreviewed mature comparison for {key}")
+        block = json.loads(raw)
+        if (block["league"] != key or block["asof"] != doc["asof"]
+                or block["settlement"] != "half-model-half-market"
+                or set(block["groups"]) != {card["id"] for card in doc["leads"]}):
+            raise ValueError(f"Historical release mismatch for {key}")
+        reviewed[companion] = raw
     for target, approved in reviewed.items():
         if copy:
             target.write_bytes(approved)

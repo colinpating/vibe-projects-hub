@@ -1,5 +1,7 @@
 # Hub validation log
 
+December 22 · [Mature evidence](https://github.com/colinpating/MaxPF/blob/codex/insights-explicit/fit/market/v2/EXPLICIT.md). The $21 Die Nasty gap compares WR prices with prizes alone. About $20 remained. Individual sales reversed after screening, so the card separates historical confidence from trade confidence. [Browser coverage](tools/test_explicit.cjs) checks the partner, both assets and stale-data handling.
+
 December 20 · [Price-error review](https://github.com/colinpating/MaxPF/blob/master/fit/market/v2/CONFIDENCE-RESULTS.md). Compare earned money to both opening prices before calling a gap a market mistake. Grades and the model-review list carry no remaining-value component. Existing lifetime amounts and statistical ranges stay visible.
 
 December 20 · [Second MaxPF review](https://github.com/colinpating/MaxPF/blob/master/fit/young_qb/SECOND.md). Withhold only specific forecast risks. Verified 34/39 and 27/35 otherwise eligible offer comparisons remain on the dated snapshots. A large gap or a cleared check alone cannot tell a manager both lineups gain.

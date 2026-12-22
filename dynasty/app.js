@@ -61,10 +61,11 @@ async function load(k, section, view) {
     return { priceStudy: history, ui, curves: current ? { assets: values.assets, dates } : null };
   }
   if (section === 'insights') {
-    const [research, ui, roster] = await Promise.all([
-      tab('dynasty', 'research'), import('./insights.mjs'), load(k, 'desk').catch(() => ({})),
+    const [report, mature, ui, roster] = await Promise.all([
+      tab('dynasty', 'research'), tab('dynasty', 'mature'), import('./insights.mjs'), load(k, 'desk', 'examples').catch(() => ({})),
     ]);
-    if (research.league !== k || research.residual !== 'model' || !research.audit) throw Error('Research format mismatch');
+    const research = { ...report, mature };
+    if (mature.league !== k || mature.asof !== report.asof || research.league !== k || research.residual !== 'model' || !research.audit || research.mature?.settlement !== 'half-model-half-market') throw Error('Research format mismatch');
     return { ...roster, research, ui };
   }
   if (section === 'trades' && view === 'history') {
@@ -87,8 +88,8 @@ async function load(k, section, view) {
     market('insights'),
     tab('maxpf/data', 'desk').catch(() => null),
     section === 'draft' ? tab('nfl-prospect-model', 'board') : null,
-    view === 'finder' ? market('trades') : null,
-    section === 'trades' ? market('basis').catch(() => null) : null,
+    view === 'finder' ? market('trades') : view === 'examples' ? market('trades').catch(() => null) : null,
+    section === 'trades' || view === 'examples' ? market('basis').catch(() => null) : null,
     section === 'trades' ? import('./trades.mjs') : section === 'players'
       ? (view === 'compare' ? import('./compare.mjs') : import('./players.mjs')) : null,
   ]);
@@ -112,6 +113,8 @@ async function load(k, section, view) {
     history: v.history,
     top: Math.max(...v.assets.map((a) => a.k || 0)),
     finder: deals?.comparisons,
+    evidence: view === 'examples' && basis?.league === k && basis.run === v.run && basis.review === v.review
+      ? Object.values(basis.rows) : null,
     board: board?.board,
     rook: board?.rankings,
     boardDate: board?.snapshot,
