@@ -170,9 +170,9 @@ Each side receives the listed assets. The signed margin is the first side's simu
 
 ## Desk research leads
 
-Insights pairs `dynasty/research-{sf,1qb}.json` with `dynasty/mature-{sf,1qb}.json`. The mature comparison observes at least five seasons. The market is DynastyProcess, with prices within 5% on the same board. Count discounted prize contributions through 2025 and the midpoint of the two August 2026 estimates for remaining value. Check the market alone. The Evidence sheet also keeps the earlier full-period, Desk-only close. Historical confidence compares the two group prices with earned prizes alone. The trade test separately asks what happened when the model favored the named direction and the market disagreed. All offer examples have low confidence. No historical margin changes a price.
+Insights pairs `dynasty/research-{sf,1qb}.json` with `dynasty/mature-{sf,1qb}.json`. The mature comparison observes at least five seasons. The market is DynastyProcess, with prices within 5% on the same board. Count discounted prize contributions through 2025 and the midpoint of the two August 2026 estimates for remaining value. Check the market alone. The Full study sheet inside Evidence also keeps the earlier full-period, Desk-only close. Historical confidence compares the two group prices with earned prizes alone. The trade test separately asks what happened when the model favored the named direction and the market disagreed. All offer examples have low confidence. No historical margin changes a price.
 
-Market compares KTC with its usual quote at each player’s Desk price. The Super Dynasty WR13–24 card averages those differences, then converts to dollars. It identifies Die Nasty’s evidence separately. Historical grades stay fixed between study reviews.
+Market compares KTC with its usual quote at each player’s Desk price. Each league has one receiver card. The Super Dynasty headline averages that gap in dollars for WR13–24 and pairs it with the same tier on its own 2021 board. The pooled result for WRs outside the top 12 has a different comparison group. Rank cards by group confidence and then absolute career difference per purchase. Low and unresolved groups start collapsed. Earlier estimates without the full checks stay in a reference table. Historical grades stay fixed between study reviews.
 
 Read the receiver table from the buyer’s side. Extra or less compares today’s asking price with the usual KTC price at the same Desk forecast. Over or under compares the historical cost with prizes earned through 2025. Better or worse compares career prizes after cost with players at similar prices outside that rank group. Picks were excluded from those comparisons. Before revising the headline, check both the player ranges and the results after removing one and three influential players.
 
@@ -186,6 +186,8 @@ python3 -I tools/research_study.py "$MAXPF/fit/market/v2" --copy
 python3 -I tools/research_study.py "$MAXPF/fit/market/v2"
 python3 -I tools/check_desk.py
 ```
+
+The copy command also stamps `dynasty/index.html` with a content hash of the Market code, stylesheet and four reviewed exports. For code-only changes run `python3 -I tools/research_study.py --copy` against the installed studies. Commit the generated index with the change. The Desk check rejects an out-of-date stamp. The shell uses that version for the Market module imports, stylesheet and JSON requests. Weekly roster and price files still revalidate on load and keep their independent release checks. No new Wednesday staging paths.
 
 Repeat the browser checks above and run `node tools/test_explicit.cjs` against the same DESK_URL. The Desk checks cover the cards, arithmetic, grades, evidence and links to the trade calculator. Keep review dates fixed until the next study.
 

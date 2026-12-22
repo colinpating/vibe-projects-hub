@@ -139,7 +139,10 @@ async function exercise(browser, league, theme, width) {
   await check("insights");
   await p.click(".review summary");
   const grade = league === "sf" ? "Low · Unclear who was right" : "High · Market likely mispriced this group";
-  assert((await p.locator(".lead").first().innerText()).includes(grade));
+  if (league === "sf") await p.click(".watch > summary");
+  const receiver = p.locator('[data-topic="depth"]');
+  await receiver.locator("summary").click();
+  assert((await receiver.innerText()).includes(grade));
   await p.getByText("Where Desk may be wrong", {exact: false}).first().click();
   assert.match(await p.innerText("main"), /Desk .*too (high|low).*Market .*too (high|low)/);
   const review = await p.innerText("main");

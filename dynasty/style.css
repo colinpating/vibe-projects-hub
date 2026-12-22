@@ -314,8 +314,6 @@ main {
 .pager,
 .hint,
 .flagline,
-.lead > div,
-.lead p span,
 .partner,
 small,
 .option small {
@@ -373,7 +371,6 @@ figcaption a,
 .section + div.flagline,
 .hint + .count,
 .section + .strip,
-.leads,
 .partner + .split {
   border-top: 1px solid var(--line);
 }
@@ -814,8 +811,7 @@ tbody .tier > th:first-child {
   margin-block: 2px;
   font-size: 13px;
 }
-.history,
-.lead {
+.history {
   padding: 12px var(--s);
   border-block-start: 1px solid var(--line);
 }
@@ -850,30 +846,6 @@ tbody .tier > th:first-child {
 .windowtable b {
   color: var(--text);
   font-weight: 700;
-}
-.lead {
-  padding-block: 7px 4px;
-}
-.lead p {
-  margin-block: 3px 1px;
-  font-size: 13px;
-  line-height: 1.35;
-}
-.lead p span {
-  float: right;
-  font-size: 13px;
-}
-.lead > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 13px;
-}
-.leads article:first-child {
-  border: 0;
-}
-.leads + .pager {
-  border-top: 1px solid var(--line);
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -1015,9 +987,6 @@ dialog::backdrop {
     padding-top: 16px;
     gap: 12px;
   }
-  .lead h3 {
-    font-size: 16px;
-  }
   .home figure {
     padding-block: 12px;
   }
@@ -1150,24 +1119,6 @@ dialog::backdrop {
   dialog .tools,
   .twocol .tools {
     grid-template-columns: 1fr;
-  }
-  .leads {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .lead:nth-child(even) {
-    border-left: 1px solid var(--line);
-  }
-  .lead:nth-child(2) {
-    border-top: 0;
-  }
-  .lead {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .lead h3 {
-    flex: 1;
   }
 }
 .wide {
@@ -1531,11 +1482,6 @@ tbody tr:has(button) {
  padding:5px var(--s) 0;font-size:13px;color:var(--sub)}
 .change-line a {display:inline-flex;align-items:center;min-height:30px;flex-shrink:0}
 .change-line+.hint {padding-top:3px}
-
-.close-call > b { white-space: nowrap; }
-.summary-deals td, .summary-deals th { padding-inline: 4px; font-size: 13px; }
-.summary-deals th:first-child { padding-left: var(--s); }
-.summary-deals :is(td,th):last-child { padding-right: var(--s); }
 
 .review summary {
   cursor: pointer;

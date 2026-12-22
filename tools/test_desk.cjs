@@ -310,23 +310,22 @@ async function run() {
             await tap('.quotes summary');
             const { leads, audit: checks } = read('dynasty/research-' + key + '.json');
             const mature = read('dynasty/mature-' + key + '.json');
-            assert.equal(await p.locator('.lead').count(), leads.length);
+            assert.equal(await p.locator('.signal').count(), leads.length);
 
             assert.equal(await p.locator('[data-do^="offer:"]').count(), 0);
-            if (small) assert(await p.evaluate(() => document.body.scrollHeight >= 2 * innerHeight));
+            await tap('.watch > summary');
             assert.equal(await p.locator('#price-gaps svg rect').count(), 5);
             for (const [i, lead] of leads.entries()) {
-              const card = p.locator('.lead').nth(i);
-              assert.equal(await card.locator('h3').textContent(), lead.title);
+              const card = p.locator('[data-topic="' + lead.id + '"]');
               const summary = await card.innerText();
-              assert.equal(await card.locator('small').first().innerText(), lead.grade + ' · ' +
-                (checks[lead.id].verdict === 'unresolved' ? 'Unclear who was right' : 'Market likely mispriced this group'));
+              assert.equal(await card.locator('small').first().innerText(), checks[lead.id].grade + ' confidence');
               const h = mature.groups[lead.id];
-              assert(summary.includes('$' + Math.abs(h.halfedge)));
-              assert.doesNotMatch(summary, /[−+]\$|\b(close|residual|lifetime)\b/i);
-              assert(summary.includes('Earned $' + h.paid));
+              assert.doesNotMatch(summary, /[−+]\$|\b(close|residual|lifetime|forecast|earned)\b/i);
+              await card.locator('.breakdown summary').click();
+              assert.deepEqual(await card.locator('.amounts tbody tr > *').allTextContents(),
+                [h.cost, h.paid, h.price_model, h.gross].map(x => '$' + x));
+              assert((await card.innerText()).includes(diff(h.halfedge)));
               if (lead.id === 'depth') {
-                await card.locator('.breakdown summary').first().click();
                 assert.equal(await card.locator('.wr-tiers tbody tr').count(),4);
                 for (const [i,k] of ['WR1','WR13','WR25','WR49'].entries()) {
                   const wr = mature.wr[k];
@@ -337,16 +336,13 @@ async function run() {
                 }
                 await p.evaluate(() => scrollTo({top:0,behavior:'instant'}));
                 await audit('Receiver breakdown');
-                await card.locator('.breakdown summary').first().click();
               }
-              await card.locator('.breakdown summary').last().click();
               assert.match(await card.innerText(), /Contending/);
               assert.match(await card.innerText(), /Rebuilding/);
               await p.evaluate(() => scrollTo({top:0,behavior:'instant'}));
               if (small) await audit('Market advice ' + lead.id);
-              await card.locator('.breakdown summary').last().click();
               assert.match(await p.innerText('main'), /Recheck Jan 31, 2027/);
-              await card.locator('[data-do^="lead:"]').click();
+              await card.locator('[data-do="lead:' + i + '"]').click();
               const detail = await p.innerText('dialog');
               assert.match(detail, /Who priced it better/);
               assert(detail.includes(diff(h.marketedge)) && detail.includes('Desk estimates future prizes'));
@@ -358,6 +354,7 @@ async function run() {
               assert(await p.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
               if (small) await audit(key + ' evidence ' + lead.id);
               await p.keyboard.press('Escape');
+              await card.locator('.breakdown summary').click();
             }
           }
         }
@@ -368,7 +365,7 @@ async function run() {
         }
         await p.selectOption('#league', key === 'sf' ? '1qb' : 'sf');
         await p.reload();
-        await p.waitForSelector('.lead');
+        await p.waitForSelector('.watch');
         assert.equal(await p.inputValue('#league'), key === 'sf' ? '1qb' : 'sf');
         assert.equal(await p.getAttribute('html', 'data-theme'), theme === 'dark' ? 'light' : 'dark');
         console.log(key, width, 'all sections and prices checked');

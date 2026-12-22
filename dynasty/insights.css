@@ -1,27 +1,18 @@
-/* Insights use the Desk's table and offer controls at both widths. */
-.signals .signal { padding-block: 9px; min-width: 0; }
-.signal > div { flex-wrap: wrap; gap: 4px; }
-.signal > div:first-child b { color: var(--ink); }
-.signals .signal h3 { flex: none; margin-block: 8px; }
-.signals .signal p { font-size: 14px; line-height: 1.4; margin-block: 4px; }
-.signal .breakdown summary, .quotes summary { cursor: pointer; font-size: 14px; padding-block: 9px; font-weight: 700; }
-.signal .wr-tiers { font-size: 13px; }
-
 /* Insights · league research and the Wednesday team plan. */
-.macro-call, .outlook, .player-call, .swap-card {
+.outlook, .player-call, .swap-card {
   padding: 10px var(--s);
   border-bottom: 1px solid var(--line);
 }
-.macro-call, .outlook { background: var(--sheet); }
-.macro-call > div, .player-call > div, .returns, .fit-links {
+.outlook { background: var(--sheet); }
+.player-call > div, .returns, .fit-links {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px;
 }
-.macro-call > div b, .outlook > small { color:var(--brand); font-size:13px; }
-.macro-call h2, .outlook h2 { font-size:18px; line-height:1.2; margin:7px 0 4px; }
-.macro-call p, .outlook p, .player-call p, .swap-card p {
+.outlook > small { color:var(--brand); font-size:13px; }
+.outlook h2 { font-size:18px; line-height:1.2; margin:7px 0 4px; }
+.outlook p, .player-call p, .swap-card p {
   line-height:1.4; margin:5px 0 0; font-size:14px; color:var(--sub);
 }
-.macro-call summary, .action-plan summary {
+.action-plan summary {
   padding:10px 0; font-size:14px; font-weight:600; cursor:pointer;
 }
 .holdings, .runway { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; text-align:center; }
@@ -47,18 +38,13 @@
 .swap-card .hint { padding:0; }
 .returns small { font-size:13px; }
 .fit-links { justify-content:flex-start; gap:5px 15px; padding:0 var(--s); }
-.signal .breakdown { margin-block: 4px; }
-.signal .breakdown:last-of-type { margin-bottom: 16px; }
-.macro-call { padding-bottom: 24px; }
-.signal .breakdown + .breakdown { margin-top: 8px; }
-
 /* Keep labels beside the amounts, even on small screens. */
 .buyer-table { table-layout:fixed; width:100%; }
 .buyer-table :is(td,th) { white-space:normal; overflow-wrap:break-word; font-size:13px; padding:6px 3px; }
 .buyer-table th { font-weight:600; }
-.signal .buyer-table :is(td,th):first-child { width:15%; padding-left:0; }
+.signal :is(.wr-tiers,.stress) :is(td,th):first-child { width:15%; padding-left:0; }
 .signal .buyer-table :is(td,th):last-child { padding-right:0; }
-.signal .study-count { color:var(--sub); font-size:13px; }
+
 .action-plan .returns { display:grid; grid-template-columns:repeat(3,1fr); font-size:13px; color:var(--sub); }
 .returns span:nth-child(2) { text-align:center; }
 .returns span:last-child { text-align:right; }
@@ -72,7 +58,38 @@
 .action-plan .swap-card .runway { margin: 6px 0 3px; }
 .action-plan .swap-card h3 {margin-block:2px}
 .action-plan .player-call p {margin-top:3px}
-.signal > div:last-child > a { display:inline-flex; align-items:center; min-height:36px; }
-@media (min-width: 910px) {
-  .signal > div:last-child > :is(a,button) { min-height:48px; }
+
+
+/* Market */
+.signals { background:var(--sheet); }
+.signal { padding:12px var(--s) 4px; border-bottom:1px solid var(--line); min-width:0; }
+.signal > div { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; }
+.signal > div b { color:var(--brand); font-size:14px; }
+.signal h2 { font-size:18px; line-height:1.25; margin:7px 0; }
+.signal p { font-size:14px; line-height:1.4; margin:5px 0; }
+.signal .study-count { color:var(--sub); font-size:13px; }
+.signal summary, .watch > summary, .quotes summary {
+  cursor:pointer; font-size:14px; padding-block:12px; font-weight:600;
 }
+.signal summary { color:var(--brand); }
+.study-links { display:flex; gap:32px; }
+.study-links > :is(button,a) { display:inline-flex; align-items:center; min-height:44px; scroll-margin-block:80px; }
+.signal .study-date { color:var(--sub); font-size:13px; margin:0 0 10px; }
+.signal .buyer-table { margin-block:10px; }
+.watch { border-bottom:1px solid var(--line); }
+.watch > summary { padding:14px var(--s); font-size:15px; }
+.watch > summary small { display:block; margin:5px 0 0 17px; font-weight:400; }
+.watch[open] > summary small { display:none; }
+.leads { border-top:1px solid var(--line); }
+@media (min-width:910px) {
+  .leads, .signals { display:grid; grid-template-columns:1fr 1fr; }
+  .signal:nth-child(even) { border-left:1px solid var(--line); }
+  .signal:only-child { grid-column:1/-1; }
+}
+.watch .earlier summary, main:has(.watch) > :is(.review,.quotes) > summary { padding-inline:var(--s); }
+.earlier summary { cursor:pointer; padding-block:12px; }
+.earlier .buyer-table :is(td,th):first-child { width:53%; }
+.earlier small { padding-block:4px; }
+.summary-deals td, .summary-deals th { padding-inline: 4px; font-size: 13px; }
+.summary-deals th:first-child { padding-left: var(--s); }
+.summary-deals :is(td,th):last-child { padding-right: var(--s); }
