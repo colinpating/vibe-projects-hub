@@ -19,6 +19,33 @@ MATURE = {
 }
 
 
+def stamp_market(reviewed, copy):
+    """Pin the Market import graph and its studies together, including code-only releases."""
+    modules = ("insights.mjs", "history.mjs", "assessment.mjs")
+    digest = hashlib.sha256()
+    for name in ("app.js", *modules, "insights.css"):
+        digest.update(hashlib.sha256((DEST / name).read_bytes()).digest())
+    for content in reviewed.values():
+        digest.update(hashlib.sha256(content).digest())
+    suffix = "?v=" + digest.hexdigest()[:16]
+    imports = {"./" + name: "./" + name + suffix for name in modules}
+    index = DEST / "index.html"
+    page = index.read_text()
+    before, marker, tail = page.partition("<!-- Market build -->")
+    _, end, after = tail.partition("<!-- /Market build -->")
+    if not marker or not end:
+        raise ValueError("Missing Market build markers")
+    block = (
+        f'\n    <script type="importmap">{json.dumps({"imports": imports})}</script>'
+        f'\n    <script defer src="app.js{suffix}"></script>\n    '
+    )
+    expected = before + marker + block + end + after
+    if page != expected:
+        if not copy:
+            raise ValueError("Run python3 -I tools/research_study.py --copy to stamp Market")
+        index.write_text(expected)
+
+
 def sync(source=None, copy=False):
     reviewed = {}
     for key, expected in DIGEST.items():
@@ -65,10 +92,12 @@ def sync(source=None, copy=False):
         if target.read_bytes() != approved:
             raise ValueError(f"Copy mismatch for {target.name}")
 
+    stamp_market(reviewed, copy)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path)
+    parser.add_argument("source", type=Path, nargs="?")
     parser.add_argument("--copy", action="store_true")
     args = parser.parse_args()
     sync(args.source, args.copy)

@@ -2,7 +2,7 @@ import { categories } from './history.mjs';
 // Loaded only on Insights. Use the Desk shell's table, sheet and SVG helpers.
 const css = document.createElement('link');
 css.rel = 'stylesheet';
-css.href = new URL('insights.css', import.meta.url);
+css.href = new URL('insights.css' + new URL(import.meta.url).search, import.meta.url);
 await new Promise((resolve, reject) => {
   css.onload = resolve;
   css.onerror = reject;
@@ -161,11 +161,21 @@ function questions({ review, audit, reviewNotes = {} }) {
       esc(a.grade) + '</summary>' + assessment(a) + '</details>').join('') + '</details>';
 }
 
-export function summaries({ close, positions, deals, audit }) {
-  return '<details class="review"><summary>Other ideas with mixed evidence</summary>' +
-    hint('Estimated career return per purchase compared with similar prices. These earlier estimates use Desk alone for future prizes.') +
-    close.map(({id, label, net, marketNet, reason}) => '<div class="count close-call"><span><b>' + esc(label) + '</b> · ' + grade(audit[id]) + '. ' + esc(reason) + (marketNet * net < 0 ? ' Using the market for future prizes gives ' + result(marketNet) + '.' : '') + '</span><b>' + result(net) + '</b></div>').join('') +
-    '</details><div class="leads">' + priceChart(positions) +
+// The earlier study has no comparable deletion checks. Keep it as a
+// reference table, separate from the ranked cards with full evidence.
+function earlier({close, audit}, weight) {
+  const sorted = [...close].sort((a,b) => weight[audit[b.id].grade] - weight[audit[a.id].grade] ||
+    Math.abs(b.net) - Math.abs(a.net));
+  return '<details class="earlier"><summary>Earlier comparisons</summary>' +
+    hint('Career return against similar purchases. The two columns use different estimates of remaining prizes.') +
+    table(['Group','With Desk','With market'], sorted.map(x => row([
+      esc(x.label) + '<small>' + esc(audit[x.id].grade) + ' · ' + esc(x.reason) + '</small>',
+      result(x.net), result(x.marketNet),
+    ])), 'buyer-table summary-deals') + '</details>';
+}
+
+export function summaries({ positions, deals }) {
+  return '<div class="leads">' + priceChart(positions) +
     '<div>' + head('Trades that happened', link('trades/history', 'All deals')) +
     '<details class="review"><summary>Compare three common deals</summary>' +
     hint('How the buyer of the first side did against the other side. Career adds future prizes estimated by Desk or by the market.') +
@@ -204,49 +214,39 @@ function marketTable() {
       'Check routes before buying a discounted TE. A player can log blocking snaps without earning targets.') + '</details>';
 }
 
-function wrLean() {
-  if (key !== 'sf' || !data.comparable || !data.quoteRate || !data.comparison) return '';
-  const players = assets.filter(p => p.p === 'WR' && p.k > 0).sort((a,b) => b.k-a.k).slice(12,24);
-  if (players.length !== 12 || players.some(p => !Number.isFinite(p.gap))) return '';
-  const gap = add(players, p => p.gap) / players.length * data.quoteRate;
-  const other = data.comparison, local = data.research.mature.wr.WR13;
-  return '<article class="macro-call"><div><b>Super Dynasty · WR13–24</b><small>Low confidence</small></div>' +
-    '<h2>KTC asks ' + costGap(gap) + ' for WR13–24 compared with players Desk values equally.</h2>' +
-    '<p>' + (gap > 0 && other.halfedge < 0 ? 'That premium didn’t pay off in Die Nasty. ' : '') +
-    'Super Dynasty has just one season to check, so keep receivers earning regular targets.</p>' +
-    '<details class="breakdown"><summary>Check the comparison</summary>' +
-    '<p>On ' + shortDate(data.market) + ', we compared each KTC price with its usual quote for that Desk value, then converted the average difference to dollars. Subtracting the two displayed prices answers a different question.</p>' +
-    '<p>We compared estimated career winnings with other August purchases at similar prices. Die Nasty buyers did ' +
-    result(other.halfedge) + ' (' + other.players + ' receivers, ' + other.n + ' purchases in 2019–21). Super Dynasty buyers did ' +
-    result(local.halfedge) + ' (' + local.players + ' receivers, ' + local.n + ' purchases in 2021).</p>' +
-    '<p>Buyers may expect more targets. Check again when another five-year comparison is available.</p></details></article>';
+// The WR price today and the historical comparisons have different baselines.
+// Use the same tier slice in the headline and the evidence table.
+function receiverGap(from, to) {
+  if (!data.comparable || !data.quoteRate) return null;
+  const ranked = assets.filter(p => p.p === 'WR' && p.k > 0)
+    .sort((a, b) => b.k - a.k).slice(from - 1, to).filter(p => Number.isFinite(p.gap));
+  if (!ranked.length || (to && ranked.length !== to - from + 1)) return null;
+  return data.quoteRate * add(ranked, p => p.gap) / ranked.length;
 }
 
 function receiverTiers() {
   const { wr } = data.research.mature;
-  const quotes = data.comparable ? assets.filter(p => p.p === 'WR' && p.k > 0).sort((a,b) => b.k-a.k) : [];
   const tiers = [['WR1',1,12],['WR13',13,24],['WR25',25,48],['WR49',49]];
-  const tierRows = (detail) => tiers.map(([id, from, to]) => {
-    const group = wr[id], ranked = quotes.slice(from-1,to).filter(p => p.gap != null);
-    const label = to ? from + '–' + to : from + '+';
+  const tierRows = detail => tiers.map(([id, from, to]) => {
+    const group = wr[id], label = to ? from + '–' + to : from + '+';
     if (detail) return row([label, result(group.trimOne), result(group.trim), rangeWords([group.epL,group.epH])]);
-    return row([label, ranked.length ? costGap(data.quoteRate * add(ranked,p=>p.gap)/ranked.length) : '—',
-      paidGap(group.priceBias), result(group.halfedge)]);
+    return row([label, costGap(receiverGap(from, to)), paidGap(group.priceBias), result(group.halfedge)]);
   });
   const stars = wr.WR1;
-  return table(['WR rank', 'Cost today vs usual', 'Paid vs prizes earned', 'Career vs same-price players'], tierRows(false), 'wr-tiers buyer-table') +
+  return '<p>Each row compares one price tier with players outside that tier. The combined result for WRs outside the top 12 excludes every receiver in that group from the comparison, so it isn’t an average of the rows.</p>' +
+    table(['WR rank', 'KTC vs usual', 'Paid vs earned', 'Career vs similar buys'], tierRows(false), 'wr-tiers buyer-table') +
+    (receiverGap(13,24) == null ? '<p>Current WR quotes are unavailable.</p>' :
+      '<p>On ' + shortDate(data.market) + ', we compared each KTC price with its usual quote for that Desk forecast, then converted the average difference to dollars. The historical ranks use August prices.</p>') +
+    '<p>Paid over or under compares price with prizes earned through 2025. Better or worse compares career returns after cost. Other receivers outside each tier can qualify. Picks cannot.</p>' +
     '<p>' + (key === 'sf'
-      ? 'Every range allows a win or a loss. Check who earns targets before trading.'
-      : 'Don’t sell stars on rank alone because Desk underestimated them more than buyers overpaid (' +
+      ? 'Every tier’s range allows a gain or loss. Only one August board has five full seasons of results.'
+      : 'The top 12 could have come out ahead. Desk underestimated those receivers more than buyers overpaid (' +
         usd(stars.price_model) + ' forecast, ' + usd(stars.paid) + ' earned, ' + usd(stars.cost) + ' paid).') + '</p>' +
-    '<details class="breakdown"><summary>How to read the table and check the ranges</summary>' +
-    '<p>Today compares KTC with its usual quote for the same Desk forecast. Over or under compares the historical price with prizes earned through 2025. Better or worse compares career winnings after cost with players outside that row at prices within 5%. Other receivers can qualify. Picks cannot.</p>' +
-    '<p>Each row below repeats the career comparison without the one or three players who helped the result most. The 95% range keeps each receiver’s purchases together.</p>' +
     table(['WR rank','Without one','Without three','95% range by player'],tierRows(true),'buyer-table stress') +
     '<p>Outside the top 12, veterans did ' + result(wr.est.halfedge) + ' in ' + wr.est.n +
       ' purchases. Rookies did ' + result(wr.early.halfedge) + ' in ' + wr.early.n +
       '. Compared only with running backs, buyers of these receivers did ' + result(wr.toRB.halfedge) +
-      ' in ' + wr.toRB.n + ' purchases. Treat these smaller groups as clues.</p></details>';
+      ' in ' + wr.toRB.n + ' purchases. Treat these smaller groups as clues.</p>';
 }
 
 function direction(code) {
@@ -261,44 +261,81 @@ function direction(code) {
     ' per choice. Removing cases with injuries, uncertain roles or other forecast risks left ' +
     num(h.directcleanN) + ' pairs at ' + result(h.directscreen) + '.';
 }
-function proof(x) {
-  const {mature} = data.research, h = mature.groups[x.id];
-  const years = mature.first === mature.last ? mature.first : mature.first + '–' + mature.last;
-  const who = Math.abs(h.paid - h.cost) < Math.abs(h.paid - h.price_model) ? 'Market' : 'Desk';
-  return '<p class="study-count">' + (x.id === 'G' ? h.n + ' first-round picks' : h.players + ' players · ' + h.n + ' purchases') +
-    ' · ' + x.month + ' ' + years + '</p><p>Paid ' + usd(h.cost) + ' · Earned ' + usd(h.paid) +
-    ' · Desk forecast ' + usd(h.price_model) + '. ' + who + ' was more accurate.</p>';
+const takes = {
+  G: 'Ask for a weekly starter around draft time and keep the first if you’re offered depth.',
+  swap: 'Offer a spare receiver for a back with goal-line work, but pass if he splits those carries.',
+  QB: 'Pay for an upgrade at starter, but pass on a pricey backup in a one-QB league.',
+  D: 'Check job security before paying for a second starter and pass if the price assumes years of starts.',
+  TE: 'Look for steady targets and pass if blocking snaps explain the playing time.',
+};
+const subjects = {
+  depth: 'WRs ranked 13th or lower', D: 'QBs aged 30+', TE: 'Tight ends',
+  G: 'April firsts', QB: 'Quarterbacks', swap: 'Running backs',
+};
+function headline(id) {
+  const {groups} = data.research.mature;
+  if (id === 'depth' && key === 'sf') {
+    const gap = receiverGap(13, 24);
+    if (gap != null) {
+      const difference = Math.abs(gap) < 0.005 ? 'as usual' : words(gap, 'above', 'below') + ' usual';
+      return 'KTC priced WR13–24 ' + difference + ' on ' + shortDate(data.market) + '.';
+    }
+  }
+  const alt = id === 'swap' ? 'similarly priced receivers' : 'similar buys';
+  if (!groups[id].halfedge) return subjects[id] + ' broke even against ' + alt + '.';
+  return subjects[id] + ' returned ' + words(groups[id].halfedge, 'more', 'less') + ' than ' + alt + '.';
 }
+
+function card({x, i, audit}) {
+  const { mature } = data.research;
+  const h = mature.groups[x.id], wr = x.id === 'depth';
+  const sf = key === 'sf', tier = mature.wr.WR13;
+  const years = mature.first === mature.last ? mature.first : mature.first + '–' + String(mature.last).slice(2);
+  const take = wr ? (sf
+    ? 'Before paying the extra for a WR13–24, ask for a starting back or a pick instead. Keep a receiver earning steady targets.'
+    : 'Offer a spare veteran for a starting back, but keep receivers earning steady targets.') : takes[x.id];
+  const fact = wr && sf && receiverGap(13,24) != null
+    ? years + ' · ' + tier.n + ' buys · WR13–24 did ' + result(tier.halfedge) + ' than peers'
+    : years + ' · ' + h.n + ' buys · ' + result(h.trim) + ' without 3 standouts';
+  const topic = wr ? 'Wide receivers' : titles[x.id];
+  const label = subjects[x.id];
+  return '<article class="signal" data-topic="' + x.id + '"><div><b>' + esc(topic) +
+    '</b><small>' + esc(audit.grade) + ' confidence</small></div><h2>' + headline(x.id) + '</h2>' +
+    '<p>' + take + '</p><p class="study-count">' + fact + '</p>' +
+    '<details class="breakdown"><summary>Evidence</summary>' +
+    '<p><b>' + label + '</b> · ' + x.month + ' ' + years + ' · ' + h.n + ' purchases</p>' +
+    table(['Paid', 'Earned through 2025', 'Desk forecast', 'Career winnings'],
+      [row([h.cost, h.paid, h.price_model, h.gross].map(usd))], 'buyer-table amounts') +
+    (wr ? '<p>For WR13–24 alone, buyers paid ' + usd(tier.cost) + ', earned ' + usd(tier.paid) +
+      ' and Desk forecast ' + usd(tier.price_model) + '.</p>' : '') +
+    '<p>These are simulated purchases under your scoring rules. Paid is the historical price. Earned is the extra prize money from replaying those seasons. Career winnings add the average of Desk and market estimates for remaining prizes in August 2026. Later seasons are discounted 8% a year.</p>' +
+    '<p>' + label + ' did <b>' + result(h.halfedge) + '</b> per purchase after costs than ' +
+      (x.id === 'swap' ? 'receivers' : 'players outside the group') +
+      ' priced within 5% on the same DynastyProcess board. Without three standouts, the result was ' + result(h.trim) + '.</p>' +
+    '<p>We removed the biggest contributors to the result on either side and repeated the comparison. The 95% range for ' +
+      label + ' was ' + rangeWords([h.epL,h.epH]) + ' when we resampled whole ' +
+      (x.id === 'G' ? 'pick slots' : 'players') + '.</p>' +
+    (wr ? receiverTiers() : '') +
+    '<p><b>' + grade(audit) + '.</b> ' + esc(x.caution) + '</p>' +
+    '<p><b>Contending</b> · ' + advice[x.id][0] + '</p><p><b>Rebuilding</b> · ' + advice[x.id][1] + '</p>' +
+    '<p><b>Trade confidence · Low</b> · ' + direction(x.id) + '</p>' +
+    '<div class="study-links">' + action('Full study', 'lead:' + i, 'text') +
+    link('insights/team', 'Your team') + '</div>' +
+    '<p class="study-date">Recheck Jan 31, 2027. No 2026 games enter this comparison.</p></details></article>';
+}
+
 export function insights() {
-  const { leads, audit } = data.research;
-  const sf = key === 'sf';
-  const take = {
-    depth: sf ? 'Keep starters. Removing three players reversed the result.' :
-      'Ask about a starting back for a spare veteran. Hold on to a receiver earning steady targets.',
-    G: 'Ask for a weekly starter before giving up a first. A buyer may pay extra near the draft.',
-    swap: 'Offer a spare receiver for a back who gets goal-line carries. Pass if he splits that work.',
-    QB: 'Pay for an upgrade to your starter. A backup may rarely make your lineup.',
-    D: 'Pay for a second starter only if his job looks secure. Desk also overestimated older QBs.',
-    TE: 'Buy steady targets. A full point per catch helps a receiver more than a blocker.',
-  };
-  const card = (x, i) => {
-    const h = data.research.mature.groups[x.id];
-    const compare = x.id === 'depth' ?
-      '<p>' + (sf ? 'Only the 2021 purchases have five full seasons.' :
-        'Outside the top 12, buyers did ' + result(h.halfedge) + ' per purchase. All four tiers trailed without three standouts, but the top 12 could have come out ahead.') + '</p>' + receiverTiers() :
-      '<p>Without three standouts, buyers did ' + result(h.trim) + '.</p>';
-    return '<article class="lead signal"><div><b>' + esc(titles[x.id]) + '</b><small>' + grade(audit[x.id]) +
-      '</small></div><h3>' + esc(x.title) + '</h3>' + compare +
-      '<p>' + take[x.id] + '</p>' + proof(x) +
-      '<details class="breakdown"><summary>What to do and when to pass</summary>' +
-      '<p><b>Contending</b> · ' + advice[x.id][0] + '</p><p><b>Rebuilding</b> · ' + advice[x.id][1] + '</p>' +
-      '<p><b>Trade confidence · Low</b> · ' + direction(x.id) + '</p></details>' +
-      '<div>' + link('insights/team', 'Your team') + action('Evidence', 'lead:' + i, 'text') + '</div></article>';
-  };
-  return wrLean() +
-    hint('Career return is prizes earned through 2025 plus estimated future winnings, minus cost.') +
-    '<div class="leads signals">' + leads.map(card).join('') + '</div>' +
-    hint('Grades apply to groups. Individual trades have low confidence. Recheck Jan 31, 2027.') +
+  const { leads, audit, mature } = data.research;
+  const weight = { High: 3, Medium: 2, Low: 1, Provisional: 0 };
+  const topics = leads.map((x, i) => ({ x, i, audit: audit[x.id], size: Math.abs(mature.groups[x.id].halfedge) }))
+    .sort((a,b) => weight[b.audit.grade] - weight[a.audit.grade] || b.size - a.size);
+  const main = topics.filter(({audit:a}) => weight[a.grade] >= 2 && a.verdict !== 'unresolved');
+  const watch = topics.filter(t => !main.includes(t));
+  const cards = list => list.length ? '<div class="signals">' + list.map(card).join('') + '</div>' : '';
+  return cards(main) +
+    (watch.length ? '<details class="watch"><summary>Other patterns we’re watching (' + watch.length +
+      ')<small>' + (watch.every(t => t.audit.grade === 'Low') ? 'Low confidence. ' : '') + watch.map(t => esc(t.x.id === 'depth' ? 'Wide receivers' : titles[t.x.id])).join(', ') + '</small></summary>' +
+      cards(watch) + earlier(data.research, weight) + '</details>' : '') +
     (data.comparable ? reviews(true) : '') +
     marketTable() + questions(data.research) + data.ui.summaries(data.research);
 }
@@ -311,7 +348,7 @@ export function leadSheet(x) {
   openSheet(
     'Career winnings at similar prices',
     '<div class="prose"><h3>' +
-      esc(x.title) +
+      headline(x.id) +
       '</h3><p>' +
       esc(x.why) + ' ' + esc(x.caution) +
       '</p><p>Recheck Jan 31, 2027. The 2026 season stays out of this study.' +

@@ -27,6 +27,9 @@ const shortDate = (date) =>
     year: 'numeric',
     timeZone: 'UTC',
   });
+// The reviewed Market copy stamps the shell, module graph and both studies.
+// Weekly quotes still revalidate and must pass the normal run and date checks.
+const marketBuild = new URL(document.currentScript.src).search;
 const sources = new Map();
 function read(path) {
   if (!sources.has(path)) {
@@ -46,7 +49,8 @@ function read(path) {
   return sources.get(path);
 }
 async function load(k, section, view) {
-  const tab = (dir, file) => read('../' + dir + '/' + file + '-' + k + '.json');
+  const stamp = (section === 'insights' && !view) || view === 'market' ? marketBuild : '';
+  const tab = (dir, file) => read('../' + dir + '/' + file + '-' + k + '.json' + stamp);
   const market = (file) => tab('ktc-redux', file);
   if (section === 'insights' && view === 'positions') {
     const [history, ui, values, dates] = await Promise.all([
@@ -67,15 +71,13 @@ async function load(k, section, view) {
     return { ...roster, ui, teamPage: true };
   }
   if (section === 'insights') {
-    const [report, mature, ui, roster, other] = await Promise.all([
-      tab('dynasty', 'research'), tab('dynasty', 'mature'), import('./insights.mjs'), load(k, 'desk').catch(() => ({})),
-      k === 'sf' ? read('../dynasty/mature-1qb.json').catch(() => null) : null,
+    const [report, mature, ui, roster] = await Promise.all([
+      tab('dynasty', 'research'), tab('dynasty', 'mature'), import('./insights.mjs'),
+      load(k, 'desk', 'market').catch(() => ({})),
     ]);
     const research = { ...report, mature };
     if (mature.league !== k || mature.asof !== report.asof || research.league !== k || research.residual !== 'model' || !research.audit || research.mature?.settlement !== 'half-model-half-market') throw Error('Research format mismatch');
-    const comparison = other?.league === '1qb' && other.asof === mature.asof &&
-      other.settlement === mature.settlement ? other.wr.WR13 : null;
-    return { ...roster, research, ui, comparison };
+    return { ...roster, research, ui };
   }
   if (section === 'trades' && view === 'history') {
     const study = await tab('dynasty', 'trades');
@@ -226,7 +228,7 @@ const pct = (x) => {
   link = (hash, t) => '<a href="#' + hash + '">' + t + '</a>',
   head = (h, aside = '') => '<div class="section"><h2>' + h + '</h2>' + aside + '</div>',
   hint = (t) => '<p class="hint">' + t + '</p>',
-  title = (t, d = date) => '<div class="title"><h1>' + t + '</h1><button class="text" data-do="dates" aria-label="Data dates"><span>Data&nbsp;</span><time>' + d + '</time></button></div>',
+  title = (t, d = date) => '<div class="title"><h1>' + t + '</h1><button class="text" data-do="dates" title="Show data dates"><span>Data&nbsp;</span><time>' + d + '</time></button></div>',
   row = (a) =>
     '<tr>' + a.map((v, i) => (i ? '<td>' + v + '</td>' : '<th scope="row">' + v + '</th>')).join('') + '</tr>',
   // Only the active column owns aria-sort. Its button takes the whole header.

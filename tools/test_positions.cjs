@@ -109,7 +109,7 @@ async function main() {
         if (lg === 'sf') await p.waitForSelector('#scoring', { state: 'detached' });
         else await p.waitForSelector('#scoring');
         await p.click('#prices a[href="#insights"]');
-        await p.waitForSelector('.lead');
+        await p.waitForSelector('.watch');
         await p.close();
       }
   } finally {

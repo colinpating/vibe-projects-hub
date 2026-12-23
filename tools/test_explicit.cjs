@@ -23,37 +23,64 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
         if (process.env.EXPLICIT_SHOTS)
           await p.screenshot({fullPage:true,path:path.join(process.env.EXPLICIT_SHOTS,league+'-'+layer+'-'+width+'.png')});
       };
+      const requests = [];
+      p.on('request', r => requests.push(new URL(r.url())));
       await p.goto(url);
       const cards = p.locator('.signal');
-      await cards.first().waitFor();
+      await p.locator('.watch').waitFor();
       await screen('market');
       const clean = async sel => assert.doesNotMatch(await p.locator(sel).innerText(),
         /[−+]\$|\b(lifetime|close|residual|decision guard|dated forecast|paid over)\b/i);
       await clean('main');
-      if (league === '1qb') {
-        assert.match(await cards.first().innerText(), /\$448 forecast, \$610 earned, \$725 paid/);
-        assert.match(await cards.first().innerText(), /top 12 could have come out ahead/);
+      const version = requests.find(r => r.pathname.endsWith('/app.js')).search;
+      assert.match(version, /^\?v=[0-9a-f]{16}$/);
+      for (const file of ['insights.mjs','insights.css','history.mjs','assessment.mjs',
+        ...['research','mature','insights','values','desk'].map(f => f+'-'+league+'.json')]) {
+        assert.equal(requests.find(r => r.pathname.endsWith('/'+file))?.search, version, file);
       }
-      assert.equal(await p.locator('.macro-call').count(),Number(league==='sf'));
-      if (league==='sf') {
+      const sf = league === 'sf';
+      assert.deepEqual(await cards.evaluateAll(a => a.map(c => c.dataset.topic)),
+        sf ? ['D','TE','depth'] : ['depth','QB','G','swap']);
+      assert.equal(await p.locator('.signal:visible').count(), sf ? 0 : 1);
+      assert.equal(await p.locator('.macro-call, .signals > :not(article)').count(), 0);
+      assert.equal(await p.locator('[data-do^="offer:"]').count(),0);
+      await p.locator('.watch > summary').click();
+      await screen('watch');
+      await clean('main');
+      const receiver = p.locator('[data-topic="depth"]');
+      if (sf) {
         const pool = values.assets.filter(a=>a.k>0 && a.t);
         const prices = pool.map(a=>Math.round(((a.extra||0)+a.t.reduce((x,y)=>x+y,0))*3700)/100);
         const rate = prices.reduce((x,y)=>x+y,0)/pool.reduce((x,y)=>x+y.k,0);
         const ranked = values.assets.filter(a=>a.p==='WR' && a.k>0).sort((a,b)=>b.k-a.k).slice(12,24);
         const fair = rate*ranked.reduce((x,y)=>x+y.gap,0)/12;
-        const c = p.locator('.macro-call');
-        assert((await c.innerText()).includes('$'+Math.round(Math.abs(fair))));
-        await c.locator('summary').click();
-        assert.match(await c.innerText(), /usual quote.*to dollars/);
+        assert((await receiver.locator('h2').innerText()).includes('WR13–24 $'+Math.round(fair)));
+        assert.match(await receiver.locator('.study-count').innerText(), /WR13–24 did \$5 better/);
+      } else {
+        assert.match(await receiver.locator('h2').innerText(), /WRs ranked 13th or lower returned \$132 less/);
       }
-      assert.equal(await p.locator('[data-do^="offer:"]').count(),0);
-      await cards.first().locator('summary').first().click();
-      assert.match(await cards.first().innerText(), /Rookies did/);
       await p.locator('.quotes summary').click();
       assert.match(await p.locator('.quotes').innerText(), /2029/);
-      for (const [i, lead] of leads.entries()) {
-        await cards.nth(i).locator('summary').last().click();
-        assert((await cards.nth(i).innerText()).includes(raw.groups[lead.id].winPct+'% of'));
+      for (const lead of leads) {
+        const c = p.locator('[data-topic="'+lead.id+'"]');
+        assert.equal(await c.locator('summary').innerText(),'Evidence');
+        assert.equal(await c.locator(':scope > p').count(),2);
+        const group = raw.groups[lead.id];
+        if (lead.id!=='depth') assert((await c.locator('h2').innerText()).includes('$'+Math.abs(group.halfedge)));
+        await c.locator('summary').click();
+        const text = await c.innerText();
+        assert(text.includes(group.winPct+'% of'));
+        if (lead.id==='depth') {
+          assert.match(text, /Rookies did/);
+          if (sf) {
+            assert.match(text, /usual quote.*to dollars/);
+            assert.match(text, /WRs ranked 13th or lower did \$32 worse/);
+          } else {
+            assert.match(text, /\$448 forecast, \$610 earned, \$725 paid/);
+            assert.match(text, /top 12 could have come out ahead/);
+          }
+        }
+        await c.locator('summary').click();
       }
       await p.locator('a[href="#insights/team"]').first().click();
       await p.waitForSelector('.action-plan');
@@ -85,7 +112,7 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       await p.route('**/trades-'+league+'.json', r => r.fulfill({json:{league,run:'old'}}));
       await p.goto(url);
       await p.reload();
-      await cards.first().waitFor();
+      await p.locator('.watch').waitFor();
       await p.locator('a[href="#insights/team"]').first().click();
       await p.getByText(/Your team is paused/).waitFor();
       assert.equal(await p.locator('[data-do^="offer:"]').count(),0);
@@ -97,6 +124,18 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       await p.reload();
       await p.getByText(/Your team is paused/).waitFor();
       assert.equal(await p.locator('.swap-card, .player-call').count(),0);
+      // An out-of-step weekly run cannot supply a current WR premium.
+      // Keep the selected league's reviewed comparison and its exact scope.
+      if (sf) {
+        await p.route('**/desk-sf.json?v=*', r => r.fulfill({json:{league, failed:true}}));
+        await p.goto(url);
+        await p.reload();
+        await p.locator('.watch > summary').click();
+        assert.match(await receiver.locator('h2').innerText(), /WRs ranked 13th or lower returned \$32 less/);
+        await receiver.locator('summary').click();
+        assert.match(await receiver.innerText(), /Current WR quotes are unavailable/);
+        assert.equal(await p.locator('.quotes').count(), 0);
+      }
       assert.deepEqual(errors,[]);
       console.log(league,width,'two layers, same-tab offers and stale guard passed');
       await p.close();
