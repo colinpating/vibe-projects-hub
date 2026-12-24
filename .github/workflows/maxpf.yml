@@ -37,12 +37,14 @@ jobs:
         run: pip install --quiet numpy scipy pandas requests pyarrow   # pyarrow: contracts for the next-season model
       - name: Run the projections
         run: python -I _maxpf/tools/publish.py maxpf/config.json maxpf/data
+      - name: Refresh historical profile rows and roster links
+        run: python -I tools/earned.py _maxpf --copy
       - name: Commit the new numbers
         if: always()          # also when a league fails: the error is saved in latest.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add maxpf/data
+          git add maxpf/data dynasty/earned-sf.json dynasty/earned-1qb.json
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "MaxPF page: refresh pick odds"
           git pull --rebase origin main

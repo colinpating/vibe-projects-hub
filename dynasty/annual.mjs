@@ -3,19 +3,29 @@
 // The 2026 split is display only. It never joins the sealed historical series.
 const dollars = (v) => (v < 0 ? '−' : '') + usd(Math.abs(v));
 const exact = (v) => (v < 0 ? '−' : '') + cash(Math.abs(v));
+export const seasonNote = 'Season $ is what his points were worth to a typical team in this league (undiscounted).';
+export function evidence(split) {
+  if (!Number.isFinite(split?.swing)) return '';
+  return '<details class="fold"><summary>Evidence</summary>' +
+    '<p class="take">Your team’s actual prize swing is estimated at <b>' + exact(split.swing) +
+    '</b> through Week ' + split.through + '. We replayed your actual starts with the best projected eligible ' +
+    'backup instead. We kept the schedule and the same draws for games left. This estimate includes weekly highs. ' +
+    'It does not change Season $ or his trade price.</p></details>';
+}
+
 export function annual(p, past, basis, discounted = false, split) {
   const first = yrs[0],
     years = Object.keys(past || {}).map(Number);
   if (split) years.push(2026);
-  const start = years.length ? Math.min(...years, Math.max(2015, basis.entry || first)) : first;
+  const start = years.length ? Math.min(...years, Math.max(2008, basis.entry || first)) : first;
   const series = [];
   for (let y = start; y < first; y++) {
     if (y === 2026 && split) {
       const { played, projected } = split;
       // Stack like signs. Opposing contributions extend either side of zero.
       const base = played * projected < 0 ? 0 : played;
-      series.push({ y, replay: true, split, v: played + projected, base, end: base + projected });
-    } else series.push({ y, v: past?.[y] ?? null, replay: true });
+      series.push({ y, recorded: true, split, v: played + projected, base, end: base + projected });
+    } else series.push({ y, v: past?.[y] ?? null, recorded: true });
   }
   for (const [i, t] of (p.t || []).entries()) {
     series.push({ y: yrs[i], v: t * 37 * (discounted ? 1 : 1.08 ** i) });
@@ -26,7 +36,7 @@ export function annual(p, past, basis, discounted = false, split) {
     right = w - 5,
     bottom = 157;
   const step = (right - left) / (series.length + Number(years.length > 0));
-  const x = (i) => left + (i + 0.5 + (years.length && !series[i].replay ? 1 : 0)) * step;
+  const x = (i) => left + (i + 0.5 + (years.length && !series[i].recorded ? 1 : 0)) * step;
   const values = series.flatMap((d) => d.split ? [d.split.played, d.end] : [d.v ?? 0]);
   const y = d3.scaleLinear([Math.min(0, ...values), Math.max(1, ...values)], [bottom, 34]).nice(4);
   const zero = y(0),
@@ -37,7 +47,7 @@ export function annual(p, past, basis, discounted = false, split) {
     draw +=
       ln(now, 21, now, bottom, 'muteline', 'stroke-dasharray="3 3"') + txt(now, 14, 'Now', 'middle', 'exact');
   }
-  const marks = series.map(({ y: year, v, replay, split: parts, base, end }, i) => {
+  const marks = series.map(({ y: year, v, recorded, split: parts, base, end }, i) => {
     const cx = x(i),
       cy = y(v ?? 0);
     if (parts) {
@@ -60,7 +70,7 @@ export function annual(p, past, basis, discounted = false, split) {
         Math.min(zero, cy),
         size,
         Math.max(1, Math.abs(zero - cy)),
-        replay ? 'var(--sub)' : colors(p.p),
+        recorded ? 'var(--sub)' : colors(p.p),
       );
       if (step >= 32 && (v >= 0 || step > 40)) draw += txt(cx, cy - 6, dollars(v), 'middle', 'exact halo');
     } else draw += txt(cx, zero - 7, '—');
@@ -71,48 +81,46 @@ export function annual(p, past, basis, discounted = false, split) {
       y: cy,
       info: parts
         ? ['2026 total ' + exact(v), 'So far ' + exact(parts.played), 'Projected ' + exact(parts.projected)]
-        : [year + ' ' + (replay ? 'replay' : 'forecast'), v == null ? 'No replay' : exact(v)],
+        : [year + ' ' + (recorded ? 'recorded' : 'forecast'), v == null ? 'No data' : exact(v)],
     };
   });
   const buttons = p.t
     ? `<button class="text" data-discount aria-pressed="${discounted}">Discount forecast</button>`
     : '';
   const detail = table(
-    ['Season', 'Basis', 'Prize $'],
+    ['Season', 'Basis', 'Season $'],
     series.map((d) =>
       d.split
         ? row([d.y, 'So far<br>Projected<br><b>Total</b>',
             exact(d.split.played) + '<br>' + exact(d.split.projected) + '<br><b>' + exact(d.v) + '</b>'])
-        : row([d.y, d.replay ? 'Replay' : 'Forecast', d.v == null ? '—' : exact(d.v)])),
+        : row([d.y, d.recorded ? 'Recorded' : 'Forecast', d.v == null ? '—' : exact(d.v)])),
   );
   const note = split
     ? '<b>2026</b> ' + exact(split.played) + ' so far (solid), ' + exact(split.projected) +
       ' projected (striped).<br>' + shortDate(split.run) +
       (split.through >= 17 ? '. Season complete.' : split.live ? '. Week ' + split.live + ' in progress.' :
-        '. Through Week ' + split.through + '.') + '<br>Average extra prize dollars across 12 teams.'
-    : 'Dashes mean no replay.';
+        '. Through Week ' + split.through + '.') + '<br>' + seasonNote
+    : 'Dashes mean no data.';
   return (
     frame(
       'career',
       'Value by season',
       buttons,
-      years.length ? 'Gray replay / Color forecast' : p.t ? 'Forecast only' : 'Replay only',
+      years.length ? 'Gray recorded / Color forecast' : p.t ? 'Forecast only' : 'Recorded only',
       discounted ? '2027+ discounted' : 'Undiscounted',
       w,
       bottom + 26,
       draw,
       marks,
-      (split ? note : 'Extra prize dollars per season.' + (years.length ? ' ' + note : '')) +
+      (split ? note : seasonNote + (years.length ? ' ' + note : '')) +
         (discounted ? ' Only 2027 onward is discounted at 8% a year.' : ''),
     ) +
     '<details class="annual-data"><summary>Season amounts</summary>' +
     detail +
-    (split ? '<p class="take">We replay each roster with and without him. A negative means his starts cost prize money on average. ' +
-      'Weekly projections decide swaps. If an active starter lacks one, we use recent projections for RBs, WRs and TEs or skip that swap.</p>' +
-      '<p class="take">So far uses real 2026 lineups against varied schedules, so one close matchup carries less weight. Earlier years use simulated rosters. ' +
-      'Projected uses the actual standings and bracket for games left. Neither changes his price.</p>' : '') +
+    (split ? '<p class="take">The projection is the change in Season $ after simulating the games left. ' +
+      'A game below the bar can reduce the total. We count the full season once.</p>' : '') +
     (p.t ? '<p class="take">The 2027–31 forecasts include the career adjustment.</p>' : '') +
-    '</details>'
+    '</details>' + evidence(split)
   );
 }
 

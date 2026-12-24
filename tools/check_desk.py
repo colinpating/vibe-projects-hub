@@ -537,24 +537,29 @@ for key, lid in IDS.items():
                    for x in sub["targets"] + sub["reverse"])
     # 2026 display-only contract. Never pool these rows with historical
     # replays, validate a forecast against them, or include them in prices.
-    split = chunk("maxpf/data/season", key, 16000)
+    split = chunk("maxpf/data/season", key, 20000, schema=2)
     assert split["displayOnly"] is True and split["season"] == 2026 and split["run"] == season["run"]
     fields = {"schema", "league", "displayOnly", "season", "run", "failed"}
     if split["failed"]:
         assert set(split) == fields
-        print(f"{key} player replay unavailable. Check the MaxPF refresh.", file=sys.stderr)
+        print(f"{key} player display unavailable. Check the MaxPF refresh.", file=sys.stderr)
     else:
-        assert split["failed"] is False and set(split) == fields | {"through", "live", "rows", "sims", "points"}
+        assert split["failed"] is False and set(split) - {"ownerSwing"} == fields | {"through", "live", "rows", "sims", "points", "games", "asOf"}
+        assert split["asOf"].endswith("+00:00")
+        assert split.get("ownerSwing", {}).keys() <= split["rows"].keys()
+        assert all(math.isfinite(x) for x in split.get("ownerSwing", {}).values())
         assert split["through"] == season["week"] and split["live"] == (lg["weekly"]["live"] or None)
         assert split["sims"] == season["sims"] and season["season"] == 2026
         assert set(split["rows"]) == {"n"+r["pid"] for r in lg["rosters"] if r["pos"] in ("QB","RB","WR","TE")}
-        assert split["points"].keys() <= split["rows"].keys()
+        assert split["points"].keys() == split["games"].keys() == split["rows"].keys()
+        assert all(type(g) is int and 0 <= g <= (split["live"] or split["through"]) for g in split["games"].values())
         assert all(type(x) in (float, int) and math.isfinite(x) for x in split["points"].values())
         for uid, pair in split["rows"].items():
             assert re.fullmatch(r"n[0-9]{1,8}", uid) and isinstance(pair, list) and len(pair) == 2
             assert all(type(x) in (float, int) and math.isfinite(x) for x in pair)
+            assert pair[0] >= 0 and sum(pair) >= -0.0001
     earned = read(f"dynasty/earned-{key}.json")
-    assert set(earned) == {"league","through","rows","points"} and earned["league"] == key and earned["through"] == 2025
+    assert earned["basis"] == "typical" and set(earned) == {"league","through","rows","points","basis"} and earned["league"] == key and earned["through"] == 2025
     profile_keys = read("nfl-prospect-model/profiles/index.json")["index"]
     for uid, seasons in earned["points"].items():
         assert uid in profile_keys and seasons
@@ -563,7 +568,7 @@ for key, lid in IDS.items():
     for uid, seasons in earned["rows"].items():
         assert (uid in profile_keys or re.fullmatch(r"n[0-9]{1,7}",uid)) and seasons
         for y, amount in seasons.items():
-            assert 2015 <= int(y) <= earned["through"] and math.isfinite(amount)
+            assert 2008 <= int(y) <= earned["through"] and math.isfinite(amount) and amount >= 0
     research = chunk("dynasty/research", key, 12000, schema=2)
     assert research["tradingCost"] == 0
     mature = chunk("dynasty/mature", key, 3200)

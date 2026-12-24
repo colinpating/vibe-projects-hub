@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## December 24 · Typical-team season values, local
+
+Review the paired MaxPF season-dollar comparison before publishing. Land MaxPF `codex/typical-team-seasons` first. The display through Week 15 uses the December 22 roster snapshot and December 24 rebuilt projections. NFL, Overview, comparison players and first-five rows all use the same undiscounted Season $. The manager-specific replay only appears under Evidence for completed starts. The price toggle still affects 2027 onward only.
+
+The Tuesday job stages `maxpf/data/season-{sf,1qb}.json` and rebuilds `dynasty/earned-{sf,1qb}.json` from MaxPF public scoring totals and published game counts. The new profile ignores old replay dollars. Rerun `python3 -I tools/earned.py ../maxpf --copy` after a historical profile correction and omit `--copy` to verify. Keep all 2026 display data outside grading, research and pricing. Check `tools/test_profile_units.cjs` and `tools/test_season_value.cjs` with DESK_URL, AXE_PATH and optional SEASON_SHOTS.
+
 ## December 22 · Two Insights views, local
 
 Review the buyer wording and updated study files in both branches together. The top 12 trailed on average but could have come out ahead. The other three receiver groups in Die Nasty stayed behind in the player checks. The January review should repeat the deletion and player checks before keeping these headlines.
@@ -11,14 +17,6 @@ Review Market and Your team with Colin. MaxPF `codex/insights-two-layers` goes f
 Land `codex/philosophy-sweep` in MaxPF and the prospect source before the hub. Redux and Players now use the same annual stream, later pick years and dollar scaling for quoted players and picks. The gap compares the market quote with the veteran curve. The calculator still checks its original package values. Past replay bars stay at face value and 2027 onward shows discounted dollars. Keep 2026 display-only.
 
 The saved MaxPF rookie prices can round a dollar differently from Draft. Widen the source precision on a later export if exact dollar parity is needed. Preserve the dated snapshots. No workflow, staging or data changes in this pass.
-
-## December 21 · 2026 player replay, published
-
-Land MaxPF’s `codex/season-2026` first. Its weekly publisher writes `maxpf/data/season-{sf,1qb}.json` from the same draws as the corresponding Desk summaries. The existing workflow stages the directory. Do not include this display in prices, insights, research, grading or the historical earned files. The so-far estimate varies the schedule on recorded lineups. Remaining games use the actual bracket. The pieces come from separate comparisons, so do not subtract the projection from an alternate season total. Each player ID maps to two undiscounted dollar amounts, so far and projected. Missing or stale data leaves the old gap.
-
-The NFL log, workload detail, first five seasons and comps share one definition. Production is the signed difference from the selected league’s current per-game level times games played. Prize dollars use the gray bar or just the played part of 2026. A grade’s fitted units appear separately. Weekly MaxPF also supplies a numeric points map through the last completed week. Use it only when weeks match the profile games. The frozen `earned` export applies MaxPF’s display corrections and links historical draft profiles. Never use it as a pricing input. Rebuilt against MaxPF #53 with weekly waivers fixed across paired replays. Only 1QB dollars in 2020 and 2022 changed. Regenerate with `python3 -I tools/earned.py ../maxpf --copy` and omit `--copy` to verify.
-
-Run `tools/test_profile_units.cjs` and `tools/test_season_value.cjs` from the hub with DESK_URL pointing to the local root, AXE_PATH and optional SEASON_SHOTS. Check the 2026 segment, readout and table on both player sheet tabs. The discount toggle affects 2027 onward only.
 
 ## December 21 · expected rookies through 2031, published
 
