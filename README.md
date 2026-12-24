@@ -64,6 +64,7 @@ Add an object to `data/projects.json`:
 - `repo`: its GitHub repository; the page shows that repository's last commit date, looked up in the browser and cached
   for six hours, with `updated` as the fallback
 - `path`: with `repo`, only commits to this folder count (for a project hosted inside this repo, like `nfl-prospect-model`)
+- `paths`: like `path`, but the newest commit to any of these folders counts (for a page that reads data from other folders, like Dynasty Desk)
 - `tags`: kept for reference; the page doesn't show them
 
 ## Local preview
