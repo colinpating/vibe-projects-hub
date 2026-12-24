@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 24 · local RB efficiency candidate
+
+Pair with MaxPF codex/ev-release and review the two rosters in its fit/ev/MOVERS.md before publishing. Regenerate with MaxPF tools/copy_redux.py and check with tools/check_desk.py. Only the next-season tank price labels in MaxPF latest changed. The simulations and picks are unchanged.
+
 ## December 24 · Typical-team season values, local
 
 Review the paired MaxPF season-dollar comparison before publishing. Land MaxPF `codex/typical-team-seasons` first. The display through Week 15 uses the December 22 roster snapshot and December 24 rebuilt projections. NFL, Overview, comparison players and first-five rows all use the same undiscounted Season $. The manager-specific replay only appears under Evidence for completed starts. The price toggle still affects 2027 onward only.
