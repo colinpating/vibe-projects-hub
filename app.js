@@ -50,7 +50,8 @@ function normalizeProject(item) {
     status: STATUS_OPTIONS.includes(status) ? status : "archived",
     updated: isDate(item?.updated) ? String(item.updated) : null,
     repo: item?.repo ? String(item.repo) : null,
-    path: item?.path ? String(item.path) : null
+    path: item?.path ? String(item.path) : null,
+    paths: Array.isArray(item?.paths) ? item.paths.filter((x) => typeof x === "string" && x).map(String) : null
   };
 }
 
@@ -105,16 +106,21 @@ async function refreshDates() {
   const now = Date.now();
   let changed = false;
   await Promise.allSettled(state.projects.filter((project) => project.repo).map(async (project) => {
-    const key = `${project.repo}/${project.path ?? ""}`;
+    const paths = project.paths?.length ? project.paths : [project.path ?? ""];
+    const key = `${project.repo}/${paths.join("+")}`;
     let date = cache[key] && now - cache[key].at < DATES_TTL_MS ? cache[key].date : null;
     if (!date) {
-      const query = `per_page=1${project.path ? `&path=${encodeURIComponent(project.path)}` : ""}`;
-      const response = await fetch(`https://api.github.com/repos/${project.repo}/commits?${query}`, { headers: { Accept: "application/vnd.github+json" } });
-      if (!response.ok) {
-        throw new Error(`GitHub ${response.status} for ${project.repo}`);
-      }
-      const commits = await response.json();
-      date = commits?.[0]?.commit?.committer?.date ?? null;
+      // A page that reads data from other folders counts the newest commit to any of them.
+      const dates = await Promise.all(paths.map(async (path) => {
+        const query = `per_page=1${path ? `&path=${encodeURIComponent(path)}` : ""}`;
+        const response = await fetch(`https://api.github.com/repos/${project.repo}/commits?${query}`, { headers: { Accept: "application/vnd.github+json" } });
+        if (!response.ok) {
+          throw new Error(`GitHub ${response.status} for ${project.repo}`);
+        }
+        const commits = await response.json();
+        return commits?.[0]?.commit?.committer?.date ?? null;
+      }));
+      date = dates.filter(isDate).sort((a, b) => toDate(b).getTime() - toDate(a).getTime())[0] ?? null;
       if (!isDate(date)) {
         return;
       }

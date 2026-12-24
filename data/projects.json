@@ -34,6 +34,7 @@
     "updated": "2026-12-18",
     "repo": "colinpating/vibe-projects-hub",
     "path": "dynasty",
+    "paths": ["dynasty", "ktc-redux", "maxpf/data", "nfl-prospect-model"],
     "group": "Fantasy football"
   },
   {
