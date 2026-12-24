@@ -144,7 +144,10 @@ async function run() {
             assert((await p.innerText('dialog')).includes('$' + Math.round(a.t.reduce((a, b) => a + b) * 37)));
             const note = await p.innerText('dialog');
             assert.doesNotMatch(note, /Early-drafted RBs/);
-            assert.match(note, /Already priced as our RB2/);
+            // The weekly order can move Jeanty out of the RB2 slot.
+            const total = (r) => r.t.reduce((a, b) => a + b, 0) + (r.extra || 0);
+            const above = prices.assets.filter((r) => r.p === 'RB' && r.t && total(r) > total(a));
+            assert.equal(/Already priced as our RB2/.test(note), above.length === 1);
             if (small && shots) await p.screenshot({ path: path.join(shots, key + '-jeanty-390.png') });
             await tap('#career .graph');
             assert(await p.isVisible('dialog .tip'));
@@ -164,9 +167,12 @@ async function run() {
           if (view === 'trades') {
             await tap('[data-do=example]');
             if (key === 'sf') {
-              const {mine,theirs} = await p.evaluate(()=>{const {mine,theirs}=compare();return {mine,theirs};});
+              const {mine,theirs,net} = await p.evaluate(()=>{
+                const {mine,theirs,r,g}=compare();
+                return {mine,theirs,net:Math.round(r-g)};
+              });
               const text=await p.innerText('.calc');
-              assert(text.includes('497') && text.includes('−$'+Math.round(-37*mine)) && text.includes('+$'+Math.round(37*theirs)));
+              assert(text.includes('$' + Math.abs(net).toLocaleString('en-US') + ' more in lifetime value') && text.includes('−$'+Math.round(-37*mine)) && text.includes('+$'+Math.round(37*theirs)));
             }
             assert.match(await p.innerText('.partner'), /Example trade/);
             assert(await p.locator('#partner').evaluate(e => e.offsetWidth > 260));
@@ -293,14 +299,14 @@ async function run() {
               await p.keyboard.press('Escape');
             }
             const offers = p.locator('[data-do^="offer:"]');
-            assert([2,3].includes(await offers.count()));
+            assert.equal(await offers.count(), plan.offers.length);
             for (const offer of await offers.all()) {
               const [,a,b] = (await offer.getAttribute('data-do')).split(':');
               assert(await p.evaluate(([a,b]) => [a,b].every(i => !assets[i].check && !assets[i].s && !assets[i].flag && !assets[i].provisional) &&
                 data.finder.some(r => r.send===assets[a].n && r.receive===assets[b].n && r.get>=r.floor), [a,b]));
             }
             await tap('.risk-list summary');
-            await tap('.swap-card summary');
+            if (plan.offers.length) await tap('.swap-card summary');
             await p.evaluate(() => scrollTo({top:0,behavior:'instant'}));
             await audit('Weekly team plan');
           }

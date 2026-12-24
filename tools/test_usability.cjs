@@ -56,11 +56,24 @@ async function run(b, width, lg, theme) {
   }
   await p.close();
 }
+// Compare the weekly profile and calculator to the same offer at this release.
+const offer = (p, addPick = false) => p.evaluate(add => {
+  const send = [assets.find(x => x.n === 'Oronde Gadsden')];
+  if (add) send.push(assets.find(x => x.season === 2027 && x.x === '4.06' && x.o === me));
+  const receive = assets.find(x => x.n === 'Mason Taylor');
+  const q = compare(send, [receive], receive.o);
+  return { start: lineCash(q.ownSeasons[0]), total: lineCash(q.mine), net: Math.round(q.r - q.g),
+    gap: q.ktc.t1 - Math.round(q.ktc.t2 * (1 - data.haircut)) };
+}, addPick);
 tests.compare = async ({ p, lg, check, open }) => {
   await open('players');
   await p.click('[data-do="pos:TE"]');
   await p.fill('#find', 'Mason Taylor');
-  assert.match(await p.innerText('.identity'), lg === 'sf' ? /TE12/ : /TE13/);
+  const values = require('../ktc-redux/values-' + lg + '.json');
+  const value = x => Math.round(3700 * (x.t.reduce((a,b) => a+b, 0) + (x.extra || 0))) / 100;
+  const te = values.assets.filter(x => x.p === 'TE' && x.t).sort((a,b) => value(b)-value(a));
+  const taylor = te.find(x => x.n === 'Mason Taylor');
+  assert((await p.innerText('.identity')).includes('TE' + (te.indexOf(taylor) + 1)));
   await p.click('.identity');
   await p.click('dialog [data-do^="duel:"]');
   await p.waitForSelector('#compare-search');
@@ -70,10 +83,11 @@ tests.compare = async ({ p, lg, check, open }) => {
   await p.fill('#compare-search', 'Gadsden');
   await p.click('[data-pair]');
   await p.waitForSelector('.duel');
-  assert.match(
-    await p.innerText('.duel'),
-    lg === 'sf' ? /\$175[\s\S]*\$84[\s\S]*\+\$12[\s\S]*\+\$21/ : /\$104[\s\S]*\$51/,
-  );
+  const duel = await p.innerText('.duel');
+  const swap = lg === 'sf' ? await offer(p) : null;
+  for (const x of [taylor, te.find(x => x.n === 'Oronde Gadsden')])
+    assert(duel.includes('$' + Math.round(value(x))));
+  if (swap) assert(duel.includes(swap.start + ' in 2027 and ' + swap.total + ' over 2027–31'));
   assert.doesNotMatch(await p.innerText('.duel'), /Check model:/);
   await check('compare');
   await p.locator('.paired [data-do]').last().click();
@@ -83,7 +97,8 @@ tests.compare = async ({ p, lg, check, open }) => {
   if (lg === 'sf') {
     await p.click('[data-do^=offer]');
     await p.waitForSelector('.calc');
-    assert.match(await p.innerText('.calc'), /\$91[\s\S]*\+\$21/);
+    const calc = await p.innerText('.calc');
+    assert(calc.includes('$' + swap.net + ' more in lifetime value') && calc.includes(swap.total));
     await p.goBack();
     await p.waitForSelector('.duel');
   } else assert.equal(await p.locator('[data-do^=offer]').count(), 0);
@@ -158,11 +173,12 @@ tests.counter = async ({ p, lg, open, check }) => {
   const read = () => p.innerText('.counter table');
   const saved = await read();
   if (lg === 'sf') {
-    assert.match(saved, /\+\$91[\s\S]*\+\$25/);
+    const base = await offer(p), counter = await offer(p, true);
+    assert(saved.includes('+$' + base.net) && saved.includes('+$' + counter.net));
     const quoted = require('../ktc-redux/values-sf.json').assets.filter(p => p.t && p.k > 0);
     const sum = f => quoted.reduce((s, p) => s + f(p), 0);
     const rate = sum(p => Math.round(3700 * (p.t.reduce((a,b) => a+b, 0) + (p.extra || 0))) / 100) / sum(p => p.k);
-    assert(saved.includes('−$' + Math.round(1751 * rate).toLocaleString('en-US')));
+    assert(saved.includes('−$' + Math.round(-counter.gap * rate).toLocaleString('en-US')));
   }
   const prices = require('../ktc-redux/values-' + lg + '.json');
   const pick = prices.assets.find((a) => a.season === 2027 && a.o === prices.me && a.x === '4.06');
@@ -312,8 +328,14 @@ tests.slots = async ({ p, lg, open, check }) => {
         '#draft/practice/' + n + (yr === 2028 ? '/from2028' : ''),
       );
       if (a.rd === 1 && (lg !== 'sf' || a.x !== '1.11')) {
-        if (lg === 'sf' && yr === 2027)
-          assert.match(await p.innerText('#pick-odds summary'), /25.6% at 1.10.*1.12 \(27.5%\)/);
+        if (lg === 'sf' && yr === 2027 && !chance.includes(1)) {
+          const summary = await p.innerText('#pick-odds summary');
+          assert(summary.includes((100 * chance[n-1]).toFixed(1) + '% at ' + a.x));
+          const high = Math.max(...chance);
+          if (chance[n-1] !== high && chance.filter(x => x === high).length === 1)
+            assert(summary.includes('1.' + String(chance.indexOf(high) + 1).padStart(2, '0') +
+              ' (' + (100 * high).toFixed(1) + '%)'));
+        }
         await check('pick' + yr);
         await p.click('#pick-odds a');
         await p.waitForSelector('#slot');

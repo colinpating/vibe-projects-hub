@@ -66,7 +66,7 @@ async function check(browser, k, theme, width) {
   const projected = await p.evaluate(() => windows.map((team) => team.map((v) => '#' + v.rank)));
   let prev = Infinity;
   const sums = data.teams.map((_, i) =>
-    data.assets.filter((p) => p.o === i).reduce((t, p) => t + cost(p), 0),
+    data.assets.filter((p) => p.o === i).reduce((t, p) => t + Math.round(100 * cost(p)), 0) / 100,
   );
   for (const [i, name, amount, ...fields] of all) {
     const roster = data.assets.filter((p) => p.o === i);
@@ -117,11 +117,16 @@ async function check(browser, k, theme, width) {
   const jeanty = data.assets.find((p) => p.n === 'Ashton Jeanty');
   const past = earned.rows.n12527;
   assert.equal(bars.length, 7);
-  assert(bars[0].includes(k === 'sf' ? '263.10' : '204.43') && bars[0].includes(past[2025].toFixed(2)));
+  assert(bars[0].includes('2025Recorded') && bars[0].includes(past[2025].toFixed(2)));
   assert.match(bars[1], /2026So farProjectedTotal/);
   for (const [i, t] of jeanty.t.entries()) assert(bars[i + 2].includes((37 * t * 1.08 ** i).toFixed(2)));
   await p.locator('#career').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-  if (k === 'sf') assert((await p.innerText('dialog')).includes('discounted 2027–31 lineup value by −$735'));
+  if (k === 'sf') {
+    const drop = await p.evaluate(() =>
+      compare([assets.find(a => a.n === 'Ashton Jeanty')], []).mine);
+    assert(drop < 0);
+    assert((await p.innerText('dialog')).includes('discounted 2027–31 lineup value by −$' + Math.round(-37 * drop)));
+  }
   await audit('jeanty');
   await p.click('[data-discount]');
   const discounted = await p.locator('.annual-data tbody tr').allTextContents();
@@ -156,7 +161,7 @@ async function check(browser, k, theme, width) {
       assert(seasons.slice(1).every((v) => v.includes('Forecast')));
     }
     else {
-      assert(seasons[0].includes('2017') && seasons[0].includes('—'));
+      assert(seasons[0].includes('2017') && seasons[0].includes(earned.rows[uid][2017].toFixed(2)));
       assert(seasons[1].includes(earned.rows[uid][2018].toFixed(2)));
     }
     await p.locator('#career').evaluate((e) => e.scrollIntoView({ block: 'center' }));

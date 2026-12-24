@@ -264,7 +264,9 @@ async function journey(b, key, width, theme) {
         }),
       );
       await p.locator('#movement .graph').press('End');
-      assert((await p.getAttribute('#movement .graph', 'aria-valuetext')).includes('Dec 18'));
+      const newest = new Date(h.at(-1).at).toLocaleDateString('en-US',
+        { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+      assert((await p.getAttribute('#movement .graph', 'aria-valuetext')).includes(newest));
     }
   }
   for (const mode of ['score', 'total', 'rank']) {

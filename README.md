@@ -95,6 +95,7 @@ Use the weekly review in MaxPF before calling a market gap a trading opportunity
 | Paths | Producer |
 | --- | --- |
 | `maxpf/data/{desk-sf,desk-1qb,latest,history}.json` | The existing Tuesday Action runs MaxPF's publisher. Keep the two-league allowlist in `maxpf/desk.json` alongside the unchanged config. |
+| `maxpf/data/season-{sf,1qb}.json` and `dynasty/earned-{sf,1qb}.json` | Tuesday MaxPF supplies the display-only split and optional manager evidence. The same job runs `tools/earned.py` for typical-team history through 2025. Keep these separate from Insights outcomes. |
 | `ktc-redux/{index.html,lineup.js}` and `{values,basis,insights,needs,trades,flags}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
 | `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json,classes-sf.json,classes-1qb.json,profiles/}` | Wednesday prospect public builder. Commit the full set together after the scoped check. |
 | `dynasty/positional-*.json` | Reviewed aggregate studies from MaxPF. Copy and verify as described below. |

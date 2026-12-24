@@ -42,6 +42,14 @@ async function check(browser, league, theme, width) {
       if (!current) assert.equal(earned.rows[draft][year], earned.rows[uid][year]);
     }
     assert((await sheet.innerText()).includes(levels.WR.toFixed(2)));
+    assert((await sheet.innerText()).includes("typical team"));
+    assert((await table.innerText()).includes("Season $"));
+    if (replay.ownerSwing?.[uid] != null) {
+      const evidence = sheet.locator('.fold').filter({hasText: 'Evidence'});
+      await evidence.locator('summary').click();
+      assert((await evidence.innerText()).includes(amount(replay.ownerSwing[uid])));
+      await evidence.locator('summary').click();
+    }
     const fold = sheet.locator('.fold').filter({hasText:'2025 workload'});
     await fold.locator('summary').click();
     assert((await fold.innerText()).includes(amount(earned.rows[uid][2025])));
@@ -62,7 +70,7 @@ async function check(browser, league, theme, width) {
     assert((await table.innerText()).includes(amount(replay.rows[uid][0])));
     await sheet.locator('[data-pane=comps]').click();
     await sheet.locator('.comps').waitFor();
-    assert((await sheet.locator('.comps').innerText()).includes('Prize $'));
+    assert((await sheet.locator('.comps').innerText()).includes('Season $'));
     await sheet.locator('[data-comp] summary').first().click();
     await audit();
   }

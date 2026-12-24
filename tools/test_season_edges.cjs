@@ -170,7 +170,8 @@ async function test(browser, k, width, theme) {
     const details = await visit('about');
     assert(
       details.includes('Dec 23, 2026') &&
-        details.includes('Dec 18, 2026') &&
+        details.includes(new Date(l.updated).toLocaleDateString('en-US',
+          { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })) &&
         details.includes('Top 2 seeds') &&
         details.includes('consolation'),
     );
