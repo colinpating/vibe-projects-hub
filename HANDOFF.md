@@ -1,6 +1,10 @@
 # Projects hub handoff
 
-## December 25 · rookie correction moved into points, awaiting Colin's yes
+## December 25 · 10% rookie raise and fourth-round backs, awaiting Colin's yes
+
+Draft prices for every class and 2027 picks use a 10% raise, no receiver discount and a cut for backs taken around the fourth round. Among current players only those backs move. Land the prospect model first, then MaxPF, then this.
+
+## December 25 · rookie correction moved into points, published
 
 Trade PAR for rookies now includes the correction that used to sit in a separate dollar rate, so it rises about 16% in Super Dynasty and 19% in Die Nasty. Every price is unchanged. Land the prospect model change first.
 
