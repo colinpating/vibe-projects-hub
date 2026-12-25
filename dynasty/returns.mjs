@@ -12,7 +12,7 @@ const STEPS = [250, 500, 1000];
 const FEW = 10;
 
 export const slotName = (i) => Math.floor(i / 12) + 1 + '.' + String((i % 12) + 1).padStart(2, '0');
-// Every pick in one list: class, slot, player, discounted dollars so far and dollars still expected.
+// Every pick in one list: class, slot, player, discounted dollars won so far and what’s left.
 export function picksOf(doc) {
   return Object.entries(doc.classes).flatMap(([year, list]) =>
     list.map(([n, p, won, left], i) => ({ year: +year, i, n, p, won, left, value: won + (left || 0) })),
@@ -47,10 +47,11 @@ export function groups(doc, view) {
     );
   return doc.versus.flatMap((v) => [
     { ...v.picks, name: v.wait ? '1st, two drafts away' : '1st, next draft' },
-    { ...v.players, name: 'Player at that price', note: 'Near KTC #' + v.rank },
+    { ...v.players, name: 'Player at that rank', note: 'Near KTC #' + v.rank },
   ]);
 }
 const percent = (x) => Math.round(100 * x) + '%';
+const signed = (x) => (Math.round(x) < 0 ? '−' : '') + usd(Math.abs(x));
 const heat = (r, doc) => (r.left === null ? 'none' : r.value < doc.floor ? 0 : 1 + STEPS.filter((s) => r.value >= s).length);
 
 function say(doc, view, rows) {
@@ -64,22 +65,25 @@ function say(doc, view, rows) {
     const [top, later] = rows.filter((r) => r.name === 'RB');
     return `RBs in the top four paid off ${percent(top.paid)} of the time. RBs taken after that paid off ${percent(later.paid)}.`;
   }
-  const [next, player, later, other] = rows,
-    [near, far] = doc.versus.map((v) => (v.ahead === v.summers ? 'all ' + v.summers : v.ahead + ' of ' + v.summers) + ' summers'),
-    more = (a, b) => percent(Math.abs(a / b - 1)) + (a > b ? ' more' : ' less');
-  return `A 1st two drafts away returned ${more(later.average, other.average)} than a player at the same KTC price and was ahead in ${far}. A 1st in the next draft returned ${more(next.average, player.average)} but was ahead in ${near}, and it missed ${percent(1 - next.hit)} of the time against ${percent(1 - player.hit)}.`;
+  const [next, player] = rows,
+    [near, far] = doc.versus.map((v) => ({
+      more: Math.abs(v.edge) < 0.05 ? 'about the same' : percent(Math.abs(v.edge)) + (v.edge > 0 ? ' more' : ' less'),
+      ahead: (v.ahead === v.summers ? 'all ' + v.summers : v.ahead + ' of ' + v.summers) + ' summers',
+    }));
+  return `A 1st two drafts away returned ${far.more} than players drafted near its KTC rank and was ahead in ${far.ahead}. A 1st in the next draft returned ${near.more}, was ahead in ${near.ahead} and missed ${percent(1 - next.hit)} of the time against ${percent(1 - player.hit)}.`;
 }
-function explain(doc, view) {
+function explain(doc, view, rows) {
   if (view === 'players')
-    return `Each summer we took the players ranked where KTC prices a 1st today, then followed both. KTC takes ${percent(doc.markdown)} off a 1st for the extra year. Waiting costs 7%.`;
-  const lines = `A hit returned at least ${usd(doc.floor)} over a replacement player. Paid off means ${usd(doc.paid)} or more, about what KTC charges for a 1st. Later seasons count 8% less each year.`;
-  if (view === 'pos') return lines + ' Dollars are for an average roster, so a team short at QB gains more from one.';
-  const [early, mid, late] = doc.typical.map(usd),
+    return `Without its three best picks, the far-off 1st is still ${percent(doc.versus[1].edge_without_best3)} ahead. KTC took ${percent(doc.markdown)} off a 1st for the extra year on ${shortDate(doc.prices)}. Our 8% discount takes 7%. We followed players taken near that rank in each summer’s dynasty start-ups. Nobody recorded what 1sts cost back then.`;
+  const lines = `Dollars are discounted 8% a year to the rookie season. ${usd(doc.paid)} is about what KTC charges for a 1st.`;
+  if (view === 'pos')
+    return lines + (rows.some((r) => r.name === 'QB') ? ' Dollars are for an average roster, so a team short at QB gains more from one.' : '');
+  const [early, mid, late] = doc.generic.map(usd),
     next = data.tiers?.find((t) => t.n === yrs[0] + ' Early 1st');
   return (
     lines +
-    ` The average counts the misses, and so do our prices: ${early}, ${mid} and ${late} for early, mid and late 1sts in a typical class.` +
-    (next && 37 * next.t5 < 0.95 * doc.typical[0] ? ` We rate the ${yrs[0]} class lower.` : '')
+    ` The average counts the misses, and so do our prices. In its draft year a generic class is worth ${early}, ${mid} and ${late} for early, mid and late 1sts. The table above discounts to ${yrs[0]}.` +
+    (next && 37 * next.t5 < 0.95 * doc.generic[0] ? ` We rate the ${yrs[0]} class lower.` : '')
   );
 }
 
@@ -91,14 +95,14 @@ export function mountReturns(box, doc) {
     <div class="choices" role="group" aria-label="Compare">${Object.entries(VIEWS)
       .map(([k, name]) => `<button type="button" data-hits="${k}">${name}</button>`)
       .join('')}</div>
+    <p class="keys"><span><i class="some"></i>Hit: ${usd(doc.floor)}+ over a replacement player</span><span><i class="full"></i>Paid off: ${usd(doc.paid)}+</span></p>
     <table class="hits"><thead><tr><th scope="col">Pick</th><th scope="col">Hit rate</th><th scope="col">When it hits</th><th scope="col">Average</th></tr></thead><tbody></tbody></table>
-    <p class="keys" aria-hidden="true"><span><i class="full"></i>Paid off, ${usd(doc.paid)}+</span><span><i class="some"></i>Smaller hit, ${usd(doc.floor)}+</span></p>
     <p class="take"><strong></strong> <span></span></p></figure>
     <figure id="class-grid"><figcaption><h2>Every pick by class</h2><span class="round" role="group" aria-label="Round"><button type="button" data-round="0">1st round</button><button type="button" data-round="1">2nd round</button></span></figcaption>
     <output class="pick-read"></output>
     <div class="grid" role="grid" aria-label="Value of every pick by class and slot"></div>
     <p class="keys" aria-hidden="true">${['Miss', 'Under $250', '$250+', '$500+', '$1,000+'].map((t, i) => `<span><i data-heat="${i}"></i>${t}</span>`).join('')}</p>
-    <p class="take">${esc(doc.order)} Dollars are discounted prize money so far plus our estimate of what’s left on ${shortDate(doc.prices)}. ${span(open.at(-1), open[0])} is still playing out, so those squares lean on our estimate and stay out of the hit rates.</p></figure>`;
+    <p class="take">Dollars are valued in each player’s rookie season, so they run below the price and Season $ on his page. They count prizes so far plus what’s left on ${shortDate(doc.prices)}, discounted 8% a year and scaled to our five-season prices. ${span(open.at(-1), open[0])} is still playing out, so those squares are part estimate and stay out of the hit rates. ${action('How we count past picks', 'method', 'text')}</p></figure>`;
 
   const body = box.querySelector('.hits tbody');
   function show(view) {
@@ -116,19 +120,19 @@ export function mountReturns(box, doc) {
       )
       .join('');
     box.querySelector('.take strong').textContent = say(doc, view, rows);
-    box.querySelector('.take span').textContent = explain(doc, view);
+    box.querySelector('.take span').textContent = explain(doc, view, rows);
   }
 
   const grid = box.querySelector('.grid'),
     read = box.querySelector('.pick-read');
   let chosen,
     byCell = new Map();
+  // A share, because these dollars are older and smaller than the ones on his page.
+  const progress = (r) =>
+    r.left < 0.5 ? (r.value < doc.floor ? 'Miss' : 'All of it already earned') : r.won < 0.5 ? 'Nothing earned yet' : percent(r.won / r.value) + ' already earned';
   const describe = (r) =>
-    r.left === null
-      ? `<strong>${r.year} ${slotName(r.i)} ${esc(r.n)}</strong> ${r.p}<small>No price. The NFL data lists him on defense.</small>`
-      : `<strong>${r.year} ${slotName(r.i)} ${esc(r.n)}</strong> ${r.p} · ${usd(Math.max(0, r.value))}<small>${
-          r.left >= 0.5 ? `${usd(Math.max(0, r.won))} so far, ${usd(r.left)} still expected` : r.value < doc.floor ? 'Miss' : 'All of it already earned'
-        }</small>`;
+    `<strong>${r.year} ${slotName(r.i)} ${esc(r.n)}</strong> ${r.p}` +
+    (r.left === null ? '<small>No price. The NFL data lists him on defense.</small>' : ` · ${signed(r.value)}<small>${progress(r)}</small>`);
   function pick(cell, focus) {
     chosen?.setAttribute('tabindex', '-1');
     chosen?.removeAttribute('aria-selected');
@@ -149,7 +153,7 @@ export function mountReturns(box, doc) {
         .map((y) => {
           const list = all.filter((r) => r.year === y);
           return `<div role="row"${y > doc.settled ? ' class="open"' : ''}><span role="rowheader">${y}</span>${list
-            .map((r) => `<button type="button" role="gridcell" tabindex="-1" data-heat="${heat(r, doc)}" aria-label="${y} ${slotName(r.i)} ${esc(r.n)}, ${r.p}, ${r.left === null ? 'no price' : usd(Math.max(0, r.value))}"></button>`)
+            .map((r) => `<button type="button" role="gridcell" tabindex="-1" data-heat="${heat(r, doc)}" aria-label="${y} ${slotName(r.i)} ${esc(r.n)}, ${r.p}, ${r.left === null ? 'no price' : signed(r.value)}"></button>`)
             .join('')}<span role="gridcell">${y > doc.settled ? '–' : list.filter((r) => r.value >= doc.floor).length}</span></div>`;
         })
         .join('');

@@ -67,6 +67,10 @@ async function run(b, league, theme, width) {
       assert(Math.abs(100 * hit - a) < 1.6 && Math.abs(100 * paid - b) < 1.6 && paid <= hit, tag + ' bar');
     });
     assert(Math.abs(Math.max(...bars.map((x) => x[2])) - 1) < 0.01);
+    if (view === 'players') {
+      const said = await p.innerText('#hit-rate .take strong');
+      for (const v of want.doc.versus) assert(said.includes(Math.abs(v.edge) < 0.05 ? 'about the same' : pct(Math.abs(v.edge)) + (v.edge > 0 ? ' more' : ' less')) && said.includes(v.ahead === v.summers ? 'all ' + v.summers : v.ahead + ' of ' + v.summers), said);
+    }
     await check(view);
   }
   const years = Object.keys(want.doc.classes).length,
