@@ -1,4 +1,10 @@
 // Live prices. KTC $ includes the star premium from its trade calculator.
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = new URL('curves.css' + new URL(import.meta.url).search, import.meta.url);
+const ready = new Promise((resolve, reject) => ([css.onload, css.onerror] = [resolve, reject]));
+document.head.append(css);
+await ready;
 const tabs = ['All', 'QB', 'RB', 'WR', 'TE', 'PICK'];
 const tab = (p) => (p === 'All' ? 'Players' : p === 'PICK' ? 'Picks' : p);
 const FEW = 8;

@@ -163,6 +163,11 @@ async function load(k, section, view) {
       model.picks.push(p.id);
     }
   if (section === 'draft') model.picksUI = await import('./picks.mjs');
+  if (section === 'draft' && view === 'values') {
+    // Past returns are a separate study. The prices still open without it.
+    const [doc, ui] = await Promise.all([tab('dynasty', 'returns'), import('./returns.mjs')]).catch(() => []);
+    if (doc?.league === k && doc.schema === 1) model.returns = () => ui.mountReturns($('#returns'), doc);
+  }
   if (section === 'draft' && view && view !== 'values') {
     const draftPage = await import('./draft.mjs');
     model.room = await draftPage.prepare(view, k, model);
@@ -792,6 +797,7 @@ function render(top = false) {
     if (change.isConnected) previousOdds(change, data);
   }));
   data.room?.mount();
+  data.returns?.();
   if (data.priceStudy) data.ui.mount($('#prices'), data.priceStudy, data.curves);
   document.title = $('h1').textContent + ' | Dynasty Desk';
   if (top) {
