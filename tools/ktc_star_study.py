@@ -31,6 +31,7 @@ def panel(league, archive, blend):
     names = names.drop_duplicates("pid").assign(key=lambda d: d.name.map(canon))
     ids = names[~names.key.duplicated(keep=False)].set_index("key").pid
     assets = json.loads((HUB / f"ktc-redux/values-{league}.json").read_text())["assets"]
+    first = json.loads((HUB / f"ktc-redux/insights-{league}.json").read_text())["years"][0]  # today's prices start here
     quoted = [a for a in assets if a.get("t") and (a.get("k") or 0) > 0]
     model = {id(a): 37 * (sum(a["t"]) + (a.get("extra") or 0)) for a in quoted}
     rate = sum(model.values()) / sum(a["k"] ** POWER for a in quoted)
@@ -44,7 +45,7 @@ def panel(league, archive, blend):
         d = d[d.key.isin(ids.index)].sort_values("k", ascending=False)
         pid = ids.loc[d.key].to_numpy()
         d["cash"] = sum(pay[s].reindex(pid).fillna(0).to_numpy() / 1.08 ** (s - year - 1) for s in range(year + 1, 2026))
-        d["earned"] = d.cash + np.array([now.get(x, 0) for x in d.key]) / 1.08 ** (2025 - year)
+        d["earned"] = d.cash + np.array([now.get(x, 0) for x in d.key]) / 1.08 ** (first - year - 1)
         d["price"] = d.k**POWER
         rows.append(d.assign(year=year, rank=range(1, len(d) + 1)))
     return pd.concat(rows)

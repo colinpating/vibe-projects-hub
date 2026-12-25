@@ -94,11 +94,13 @@ export function fit(code) {
 // Past results: tools/ktc_star_study.py, KTC's December boards from 2020 to 2024
 // at calculator prices, prizes through 2025 plus an estimate of what remains.
 const starStudy = {
-  sf: { top: 0.83, next: 1.07, depth: 1.04, star: 843, pair: 1029, wins: 0 },
-  '1qb': { top: 1.1, next: 1.02, depth: 0.92, star: 814, pair: 711, wins: 4 },
+  sf: { top: 0.83, next: 1.07, depth: 1.04, star: 819, pair: 1005, wins: 0 },
+  '1qb': { top: 1.1, next: 1.02, depth: 0.92, star: 796, pair: 697, wins: 4 },
 };
 function starCard() {
-  const tiers = priceTiers('All', assets);
+  // Past studies stay readable when this week's prices can't load.
+  if (!data.assets) return '';
+  const tiers = priceTiers('All', data.assets);
   if (tiers.length < 4) return '';
   const h = starStudy[key], sf = key === 'sf';
   const cents = (v) => '$' + v.toFixed(2);
@@ -115,7 +117,8 @@ function starCard() {
 
 // Live totals at KTC's calculator prices. The position history uses raw scores.
 function priceChart() {
-  const pool = assets.filter((p) => p.edge != null), date = data.market;
+  if (!data.assets) return '';
+  const pool = data.assets.filter((p) => p.edge != null), date = data.market;
   if (!pool.length) return '';
   const gaps = Object.fromEntries(['QB', 'RB', 'WR', 'TE', 'PICK'].map((pos) =>
     [pos, add(pool.filter((p) => p.p === pos), (p) => p.edge) / data.teams.length]));
