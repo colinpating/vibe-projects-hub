@@ -374,7 +374,9 @@ function board(db, s, k, model, blends) {
       'rank draftRank',
     ) +
     hint(
-      (y < 2027 ? 'NFL blends where available, as of ' + shortDate(model.built) + '. ' : '') +
+      (y < 2027
+        ? 'NFL blends where available, as of ' + shortDate(model.built) + '. '
+        : 'Past the 24th-ranked rookie, 2027 prices lean partway toward what that ranking has returned. Past classes don’t. ') +
         'Lifetime draft dollars, discounted 8% annually. * Estimated birthday. Ties favor the earlier NFL pick. ' +
         (all.length > ordered.length
           ? all.length - ordered.length + ' missing prices. See the position table. '
