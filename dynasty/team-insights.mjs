@@ -9,11 +9,11 @@ const prices = (p) =>
 const rank = (p) => data.comparisons.depth.find((r) => r.asset === p.id)?.rank;
 
 function current(plan) {
-  if (!data.comparable || !plan || plan.owner !== me || !data.finder || !data.evidence || !data.quoteRate)
+  if (!data.comparable || !plan || plan.owner !== me || !data.finder || !data.evidence || !data.quote)
     return false;
   if (plan.ranks.length !== yrs.length || plan.ranks.some((v, i) => v !== windows[me][i].rank)) return false;
   if (![...plan.sell, ...plan.monitor].every((i) => assets[i]?.o === me && safe(assets[i]) && rank(assets[i]) > 12)) return false;
-  if (!plan.targets.every((t) => safe(assets[t.id]) && assets[t.id].o !== me && assets[t.id].gap <= 0))
+  if (!plan.targets.every((t) => safe(assets[t.id]) && assets[t.id].o !== me && assets[t.id].edge >= 0))
     return false;
   if (!plan.caution.every((i) => assets[i]?.o === me && !safe(assets[i]))) return false;
   return plan.offers.every((t) => {
@@ -230,7 +230,7 @@ function targets({ targets }) {
       : hint('No current player clears the roster, price and risk checks.')) +
     '<details class="plan-more"><summary>Which prices count?</summary>' +
     hint(
-      'We convert KTC prices to the same total dollars as Desk. Targets cost no more than their expected prizes or the usual KTC price. Gains assume you give up nothing.',
+      'We convert KTC prices to the same total dollars as Desk. KTC $ includes its star premium. Targets cost no more than their expected prizes. Gains assume you give up nothing.',
     ) +
     '</details>'
   );

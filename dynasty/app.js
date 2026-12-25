@@ -7,15 +7,9 @@ const sign = (x, n = 1) => (+x.toFixed(n) > 0 ? '+' : +x.toFixed(n) < 0 ? '−' 
 const add = (arr, fn) => arr.reduce((v, p, i) => v + fn(p, i), 0);
 const modelDollars = (p) =>
   p.t ? Math.round((add(p.t, (x) => x) + (p.extra || 0)) * 3700) / 100 : null;
-// Reproduces the star premium in KTC's calculator. Display only.
-const KTC_POWER = 1.9;
-const ktcWeight = (k) => k ** KTC_POWER;
-function quoteRate(pool) {
-  const quoted = pool.filter(p => p.t && p.k > 0);
-  return quoted.length ? add(quoted, modelDollars) / add(quoted, p => ktcWeight(p.k)) : null;
-}
-const marketDollars = (k) => k == null || !data.quoteRate ? null : data.quoteRate * ktcWeight(k);
-const edgeOf = (dollars, k) => dollars == null || !(k > 0) || !data.quoteRate ? null : dollars - marketDollars(k);
+// Includes KTC's star premium. See lineup.js.
+const marketDollars = (k) => data.quote?.(k) ?? null;
+const edgeOf = (dollars, k) => dollars == null || !(k > 0) || !data.quote ? null : dollars - data.quote(k);
 function marketCash(k) {
   const v = marketDollars(k);
   return v == null ? '—' : v && v < 1 ? cash(v) : usd(v);
@@ -298,7 +292,7 @@ function init(k, model) {
   data.years = yrs;
   me = data.me;
   assets = data.assets;
-  data.quoteRate = quoteRate(assets);
+  data.quote = ktcPricer(assets, modelDollars);
   ranked = assets.filter((p) => p.p !== 'PICK').sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
   const ranks = {};
   ranked.forEach((p, i) => {

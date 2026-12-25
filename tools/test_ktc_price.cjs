@@ -5,7 +5,9 @@ const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const box = {};
 vm.runInNewContext(read('ktc-redux/lineup.js') + ';this.calc = ktcCalc', box);
-const power = Number(read('dynasty/app.js').match(/const KTC_POWER = ([\d.]+);/)[1]);
+// One price for the Desk, KTC Redux, the finder and the weekly review.
+const power = Number(read('ktc-redux/lineup.js').match(/const KTC_PRICE_POWER = ([\d.]+);/)[1]);
+assert.equal(power, 1.9);
 let seed = 42;
 const pick = (a) => a[Math.floor(((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648) * a.length)];
 for (const league of ['sf', '1qb']) {

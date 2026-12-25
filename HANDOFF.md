@@ -1,8 +1,8 @@
 # Projects hub handoff
 
-## December 25 · KTC $ with the star premium, awaiting Colin's review
+## December 25 · KTC $ with the star premium
 
-Branch `claude/ktc-star-premium`. KTC $ on Dynasty Desk is now score^1.9, scaled to our total, and Gap is our price minus KTC $. Trade pages show KTC's own points. The Desk's Check and Review picks now sort on that Gap. Still on raw KTC scores: KTC Redux, Position history and the MaxPF exports (`gap`, the finder and Your team shortlist). Move those at the source in MaxPF if Colin approves. Rerun `tools/test_ktc_price.cjs` if KTC changes its calculator.
+The Desk change is live (PR #49). Branch `claude/ktc-price-everywhere` extends it to KTC Redux, the finder, Your team and Position history, awaiting Colin's review. Merge MaxPF `claude/ktc-star-premium` first, then this, on the same day. The price lives in `ktc-redux/lineup.js`. Rerun `tools/test_ktc_price.cjs` if KTC changes its calculator.
 
 ## December 24 · local RB efficiency candidate
 

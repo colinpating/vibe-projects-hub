@@ -43,18 +43,17 @@ export function mount(root, doc, curves) {
  <div class="section"><a href="#insights">‹ All insights</a><a href="#players">Players</a></div>
  <figure id="curves"></figure>
  <div class="section"><h2>Position history</h2>${scoringControl}</div>
- <p class="hint">Through ${shortDate(doc.asOf)}. This study uses one draft class of ${doc.slots} generic picks. Gaps compare lifetime model value with KTC’s share per team. It uses raw KTC scores without the star premium in the curves above, so the gaps aren’t comparable.</p>
+ <p class="hint">Through ${shortDate(doc.asOf)}. This study uses one draft class of ${doc.slots} generic picks. Gaps compare lifetime model value with KTC’s share per team. KTC’s side includes its star premium, like the curves above.</p>
  <table id="position-shares" aria-label="Position shares and model minus KTC dollars per team">
- <thead><tr><th scope="col">Pos</th><th scope="col">KTC</th><th scope="col">Model</th><th scope="col">Gap/team</th><th scope="col">95% range</th></tr></thead>
+ <thead><tr><th scope="col">Pos</th><th scope="col">KTC</th><th scope="col">Model</th><th scope="col">Gap/team</th></tr></thead>
  <tbody></tbody></table>
  <p class="hint" id="quotecheck"></p>
- <p class="take" id="split"></p>
- <p class="hint">Positive means the model assigns more discounted winnings than KTC’s share of the same budget. Ranges vary the player mix. They don’t predict trade profits. In the history charts, dashes show estimated KTC prices.</p>
+ <p class="hint">Positive means the model assigns more discounted winnings than KTC’s share of the same budget. Gaps don’t predict trade profits. In the history charts, dashes show estimated KTC prices.</p>
  <div id="checks"></div>
  ${figure('shares', 'Share of value', '<span>Shaded = all estimated</span>', roles, 'WR')}
  ${figure('relative', 'Price relative to WR12', '<span>1× = same price</span>', ranks, 'WR24')}
  <details><summary>How to read the numbers</summary>
- <p>Each month prices ${doc.players} players across 12 teams and the next draft’s first 48 picks. The model and payout lines follow the same names as KeepTradeCut (KTC). Missing quotes in older archives use earlier DynastyProcess prices. The closing KTC board is complete for these players and picks.</p>
+ <p>Each month prices ${doc.players} players across 12 teams and the next draft’s first 48 picks. The model and payout lines follow the same names as KeepTradeCut (KTC). Missing quotes in older archives use earlier DynastyProcess prices. We added KTC’s star premium afterwards using its archived boards, so months before 2023 are less exact. The closing KTC board is complete for these players and picks.</p>
  <p>The model uses today’s method with information available then. It discounts five seasons at 8% a year and adjusts for later years. Kickoff rolls the first forecast season forward. At the NFL draft we replace picks with players and add next year’s picks. Every date uses generic pick slots, so the totals can differ from the draft class and player prices in Redux.</p>
 
  <p>Lifetime follows the original assets. We add extra prizes from replaying completed full seasons through 2025 to our August 2026 estimate of what remains. Each amount is discounted to the board at 8% a year. Each position’s share uses all five groups’ combined lifetime dollars as the denominator. In shaded months this group has no completed seasons. The lifetime line ends in August, before the 2026 season.</p>
@@ -70,7 +69,7 @@ export function mount(root, doc, curves) {
     $('#position-shares tbody').innerHTML = roles
       .map((p) => {
         const v = g.perTeam[p];
-        return `<tr><th scope="row"><span class="badge ${p}">${role(p)}</span></th><td>${pct(last.ktc.share[p])}</td><td>${pct(g.share[p])}</td><td class="${v > 0 ? 'up' : 'down'}"><strong>${money(v)}</strong></td><td>${g.composition95[p].map(money).join(' to ')}</td></tr>`;
+        return `<tr><th scope="row"><span class="badge ${p}">${role(p)}</span></th><td>${pct(last.ktc.share[p])}</td><td>${pct(g.share[p])}</td><td class="${v > 0 ? 'up' : 'down'}"><strong>${money(v)}</strong></td></tr>`;
       })
       .join('');
     $('#checks').innerHTML = scoring === 'live'
@@ -86,8 +85,6 @@ export function mount(root, doc, curves) {
       (scoring === 'current' ? ' adjusted for TE 1.25' : '') +
       ' per team. ' +
       roles.map((p) => role(p) + ' ' + money(actual[p])).join(' · ');
-    $('#split').innerHTML =
-      `The gap for the 12 most expensive receivers is <strong>${money(g.top12.WR)}</strong> per team. WR13 and below contribute <strong>${money(g.depth.WR)}</strong>. The RB gap also depends on the top 12 (<strong>${money(g.top12.RB)}</strong>), with <strong>${money(g.depth.RB)}</strong> for RB13 and below.`;
   }
   function redrawShares() {
     table();

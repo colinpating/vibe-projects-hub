@@ -8,7 +8,7 @@ function compare(assets) {
   const picks = quoted.filter((p) => p.p === 'PICK');
   const players = quoted.filter((p) => p.p !== 'PICK');
   if (!players.length) return;
-  const rate = quoteRate(quoted);
+  const quote = ktcPricer(quoted, modelDollars);
   // The two boards have the same population. Rank before splitting by position.
   function rank(price) {
     return players
@@ -17,7 +17,7 @@ function compare(assets) {
       .map((p, i) => ({ ...p, overall: i + 1 }));
   }
   const ours = rank(modelDollars),
-    market = rank((p) => rate * ktcWeight(p.k));
+    market = rank((p) => quote(p.k));
   const series = {};
   for (const pos of Object.keys(defaults)) {
     const match = (p) => pos === 'All' || pos === p.pos;
@@ -35,7 +35,7 @@ function compare(assets) {
 // This page can open before the Desk itself loads, so price the assets it's given.
 export function priceTiers(pos, all) {
   const quoted = all.filter((p) => p.t && p.k > 0),
-    rate = quoteRate(quoted);
+    quote = ktcPricer(quoted, modelDollars);
   const pool = quoted
     .filter((p) => p.p !== 'PICK' && (pos === 'All' || p.p === pos))
     .sort((a, b) => b.k - a.k);
@@ -44,7 +44,7 @@ export function priceTiers(pos, all) {
     .map((from, i) => {
       const group = pool.slice(from, cuts[i + 1]);
       if (!group.length) return;
-      const ktc = add(group, (p) => rate * ktcWeight(p.k)) / group.length,
+      const ktc = add(group, (p) => quote(p.k)) / group.length,
         ours = add(group, modelDollars) / group.length;
       return { name: from + 1 + (cuts[i + 1] ? '–' + cuts[i + 1] : '+'), ktc, ours, ratio: ours / ktc };
     })
