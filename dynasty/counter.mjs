@@ -192,11 +192,11 @@ function summary(base, edit) {
      line('You, 2027–31', (c) => lineCash(c.mine)),
      line('Partner in 2027', (c) => lineCash(c.otherSeasons[0])),
      line('Partner, 2027–31', (c) => lineCash(c.theirs)),
-     section('Adjusted KTC $ equivalents'),
-     market('You send', (m) => marketCash(m.t2)),
-     market('You receive', (m) => marketCash(m.t1)),
-     market('Minimum (−' + num(data.haircut * 100) + '%)', (m) => marketCash(floor(m))),
-     market('Gap to minimum', (m) => marketCash(m.t1 - floor(m), true)),
+     section('KTC points, with its star premium'),
+     market('You send', (m) => ktcPoints(m.t2)),
+     market('You receive', (m) => ktcPoints(m.t1)),
+     market('Minimum (−' + num(data.haircut * 100) + '%)', (m) => ktcPoints(floor(m))),
+     market('Gap to minimum', (m) => ktcPoints(m.t1 - floor(m), true)),
    ],
  )}
  <div class="section">${action('Keep original', 'original', 'text')}${action('Use counter', 'accept', 'primary')}</div>

@@ -1488,3 +1488,4 @@ tbody tr:has(button) {
   padding-block: 12px;
   font-weight: 500;
 }
+.ktc-rank { display:block; color:var(--muted); }

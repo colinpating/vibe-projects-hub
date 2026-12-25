@@ -7,18 +7,26 @@ const sign = (x, n = 1) => (+x.toFixed(n) > 0 ? '+' : +x.toFixed(n) < 0 ? '−' 
 const add = (arr, fn) => arr.reduce((v, p, i) => v + fn(p, i), 0);
 const modelDollars = (p) =>
   p.t ? Math.round((add(p.t, (x) => x) + (p.extra || 0)) * 3700) / 100 : null;
-// Same quoted pool as the rank curves. Scale only for display, never for
-// pricing, flags, package premiums, the trade minimum or eligibility.
+// Reproduces the star premium in KTC's calculator. Display only.
+const KTC_POWER = 1.9;
+const ktcWeight = (k) => k ** KTC_POWER;
 function quoteRate(pool) {
   const quoted = pool.filter(p => p.t && p.k > 0);
-  return quoted.length ? add(quoted, modelDollars) / add(quoted, p => p.k) : null;
+  return quoted.length ? add(quoted, modelDollars) / add(quoted, p => ktcWeight(p.k)) : null;
 }
-function marketCash(x, signed = false) {
-  if (x == null || !data.quoteRate) return '—';
-  const v = x * data.quoteRate;
-  const sign = x < 0 ? '−' : signed && x > 0 ? '+' : '';
-  return sign + (v && Math.abs(v) < 1 ? cash(Math.abs(v)) : usd(Math.abs(v)));
+const marketDollars = (k) => k == null || !data.quoteRate ? null : data.quoteRate * ktcWeight(k);
+const edgeOf = (dollars, k) => dollars == null || !(k > 0) || !data.quoteRate ? null : dollars - marketDollars(k);
+function marketCash(k) {
+  const v = marketDollars(k);
+  return v == null ? '—' : v && v < 1 ? cash(v) : usd(v);
 }
+function edgeCash(v) {
+  if (v == null) return '—';
+  const n = Math.round(v);
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + usd(Math.abs(n));
+}
+const ktcPoints = (x, signed = false) =>
+  x == null ? '—' : (x < 0 ? '−' : signed && x > 0 ? '+' : '') + num(Math.abs(Math.round(x)));
 const pos = (p) => '<span class="badge ' + p + '">' + (p === 'PICK' ? 'Pick' : p) + '</span>';
 const shortDate = (date) =>
   new Date(date.slice(0, 10) + 'T12:00Z').toLocaleDateString('en-US', {
@@ -297,6 +305,8 @@ function init(k, model) {
     p.rank = p.t ? i + 1 : '—';
     if (p.t) p.place = ranks[p.p] = (ranks[p.p] || 0) + 1;
   });
+  assets.forEach((p) => (p.edge = edgeOf(p.value, p.k)));
+  ranked.filter((p) => p.k > 0).sort((a, b) => b.k - a.k).forEach((p, i) => (p.ktcRank = i + 1));
   const contributions = data.teams.map(() =>
     yrs.map(() => ({ QB: 0, RB: 0, WR: 0, TE: 0, PICK: 0 })));
   const scores = data.teams.map((_, o) => {
@@ -505,12 +515,12 @@ function desk() {
     year = data.season?.season ?? yrs[0] - 1,
     need = data.roles['5'][0],
     flags = mine().filter((p) => p.flag),
-    pool = ranked.filter((p) => p.reviewed && !p.check && p.k > 0 && p.gap != null && (!p.s || p.s === 'Questionable') && p.value >= 37),
+    pool = ranked.filter((p) => p.reviewed && !p.check && p.edge != null && (!p.s || p.s === 'Questionable') && p.value >= 37),
     buy = pool
-      .filter((p) => p.o !== me && p.gap < 0)
-      .sort((a, b) => a.gap - b.gap)
+      .filter((p) => p.o !== me && p.edge > 0)
+      .sort((a, b) => b.edge - a.edge)
       .find((p) => rosterImpact(p) >= 1),
-    sell = pool.filter((p) => p.o === me && p.gap > 0).sort((a, b) => b.gap - a.gap)[0];
+    sell = pool.filter((p) => p.o === me && p.edge < 0).sort((a, b) => a.edge - b.edge)[0];
   const anytime = (t, p) =>
     !p
       ? hint('No reviewed ' + (t === 'Review' ? 'sale' : 'target') + ' qualifies.')
@@ -522,8 +532,7 @@ function desk() {
         pos(p.p) +
         esc(p.n) +
         '</span><span>' +
-        price(p.value) + '<small>' + marketCash(Math.abs(p.gap)) +
-        (p.gap < 0 ? ' below' : ' above') + ' KTC norm</small></span></button>';
+        price(p.value) + '<small>KTC ' + marketCash(p.k) + '</small></span></button>';
   const marks = (kind) =>
     '<div class="flagline"><span>' +
     flagText({ flag: kind }) +
@@ -657,18 +666,12 @@ function playerSheet(p, back) {
       (p.provisional ? hint('Provisional QB starts forecast. Sustained starts can soften later declines. Recheck in January 2027.') : '') +
       (jeanty ? '<div class="warning">Already priced as our RB2. His receiving workload supports that price, but there\'s limited evidence for another increase.</div>' : '') +
       caution +
-      table(['Lifetime $', 'KTC $', 'Curve gap'], [row([price(p.value), marketCash(p.k), marketCash(p.gap, true)])]) +
+      table(['Our price', 'KTC $', 'Gap'], [row([price(p.value), marketCash(p.k), edgeCash(p.edge)])]) +
       hint(
-        p.check ? 'Verify the forecast before using this gap.' : p.gap == null
-          ? 'No comparable KTC price.'
-          : p.gap
-            ? marketCash(Math.abs(p.gap)) +
-              ' in scaled KTC dollars ' +
-              (p.gap < 0 ? 'below' : 'above') +
-              ' the usual ' +
-              marketCash(p.k - p.gap) +
-              ' for veterans with this model value.'
-            : 'At the typical market price.',
+        (p.edge == null ? 'No KTC price to compare.' :
+          (p.t && p.ktcRank ? 'We rank him #' + p.rank + ' and KTC has him #' + p.ktcRank + '. ' : '') +
+          'KTC $ includes the star premium from KTC’s trade calculator.') +
+          (p.check ? ' Verify the forecast before using this gap.' : ''),
       ) +
       (p.extra != null ? hint('Price includes $' + num(p.extra * 37) + ' for ' + (p.generic ? '2032–33' : '2032') + '. The lineup and chart stop in 2031.') : '') +
       (p.generic ? hint('Price uses the whole round. For lineups, the original team’s expected slot is ' + data.future[0][p.frm][0].toFixed(1) + ' out of 12.') : '') +
@@ -1051,7 +1054,7 @@ document.addEventListener('click', (e) => {
       state[page] = 0;
       break;
     case 'sort':
-      state.dir = state.sort === v ? -state.dir : v === 'n' || v === 'gap' ? 1 : -1;
+      state.dir = state.sort === v ? -state.dir : v === 'n' ? 1 : -1;
       state.sort = v;
       state.players = 0;
       render();

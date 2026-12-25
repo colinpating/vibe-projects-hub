@@ -23,12 +23,12 @@ export function draft() {
       head('Market by pick range', selectYear) +
       table(
         ['Pick', 'Lifetime', 'KTC $', 'Gap'],
-        tiers.map((t) => row([t.n.slice(5), price(37 * t.t5), marketCash(t.k), marketCash(t.gap, true)])),
+        tiers.map((t) => row([t.n.slice(5), price(37 * t.t5), marketCash(t.k), edgeCash(edgeOf(37 * t.t5, t.k))])),
       ) +
       hint(
         (state.yr === 2029 ? 'Generic-class estimates through 2033. Each tier covers four slots. Your pick averages all 12. ' :
           'Five career-adjusted seasons per pick through ' + (state.yr + 4) + '. ') +
-          'Discounted 8% a year to 2027. KTC $ scales quotes to our total budget. Gap is relative to the market curve. ' +
+          'Discounted 8% a year to 2027. KTC $ includes KTC’s star premium. Gap is our price minus KTC $. ' +
           action('Read the gap', 'method', 'text'),
       )
     );
@@ -54,7 +54,7 @@ export function draft() {
             p.frm === me ? 'Yours' : name(p.frm),
             price(p.value),
             marketCash(p.k),
-            marketCash(p.gap, true),
+            edgeCash(p.edge),
           ]),
         )
         .concat([row([my.length + ' picks', 'Total', usd(add(my, (p) => p.value)), '', ''])]),
@@ -64,7 +64,7 @@ export function draft() {
       (state.yr === 2029
         ? 'Trade prices average all 12 slots. Lineups use the original team’s projected strength in 2028. KTC shows the Mid quote where available. Tap a round for its value through 2033. '
         : '* Projected. Tap a slot for odds and practice. KTC quotes its tier. ') +
-      'Lifetime prices use five career-adjusted seasons, discounted to 2027. The gap compares that quote with the usual KTC price for the individual value. ' +
+      'Lifetime prices use five career-adjusted seasons, discounted to 2027. Gap is our price minus KTC $. ' +
       action('Read the gap', 'method', 'text'),
     ) +
     (state.yr === 2027 && my.length ? shortlist(my) : hint(link('draft/rookies/current', 'See the 2027 rookie board')))

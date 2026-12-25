@@ -25,12 +25,16 @@ async function journey(b, key, width, theme) {
   const v = require('../ktc-redux/values-' + key + '.json'),
     h = archive[L.id];
   const pool = v.assets.filter(a => a.k > 0 && a.t);
-  const rate = sum(pool.map(a => Math.round((sum(a.t) + (a.extra || 0)) * 3700) / 100)) / sum(pool.map(a => a.k));
-  const quote = (x, signed = false) => {
-    if (x == null) return '—';
-    const amount = Math.abs(x * rate);
-    return (x < 0 ? '−' : signed && x > 0 ? '+' : '') + '$' +
-      (amount && amount < 1 ? amount.toFixed(2) : Math.round(amount).toLocaleString('en-US'));
+  const rate = sum(pool.map(a => Math.round((sum(a.t) + (a.extra || 0)) * 3700) / 100)) / sum(pool.map(a => a.k ** 1.9));
+  const quote = (k) => {
+    if (k == null) return '—';
+    const amount = rate * k ** 1.9;
+    return '$' + (amount && amount < 1 ? amount.toFixed(2) : Math.round(amount).toLocaleString('en-US'));
+  };
+  const edge = (dollars, k) => {
+    if (!(k > 0)) return '—';
+    const n = Math.round(dollars - rate * k ** 1.9);
+    return (n < 0 ? '−' : n > 0 ? '+' : '') + '$' + Math.abs(n).toLocaleString('en-US');
   };
   const suffix = '/?league=' + key + '&theme=' + theme;
   p.setDefaultTimeout(5500);
@@ -189,7 +193,7 @@ async function journey(b, key, width, theme) {
         a.frm === v.me ? 'Yours' : v.teams[a.frm],
         '$' + Math.round(amounts[j]),
         quote(a.k),
-        quote(a.gap, true),
+        edge(amounts[j], a.k),
       ]);
     }
     assert.equal(priced.at(-1)[2], '$' + Math.round(sum(amounts)).toLocaleString('en-US'));
@@ -213,7 +217,7 @@ async function journey(b, key, width, theme) {
         t.n.slice(5),
         '$' + Math.round(t.t5 * 37).toLocaleString('en-US'),
         quote(t.k),
-        quote(t.gap, true),
+        edge(37 * t.t5, t.k),
       ]);
     }
     await p.goBack();

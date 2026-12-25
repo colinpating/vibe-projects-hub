@@ -45,11 +45,11 @@ export function calc() {
   const market = ktc
     ? hint(
         'Allowing 3% for a quick sale, your minimum is ' +
-          marketCash(floor) +
-          ' in scaled KTC dollars. ' +
+          ktcPoints(floor) +
+          ' KTC points. ' +
           (ktc.t1 < floor
-            ? 'This falls short by ' + marketCash(floor - ktc.t1) + '.'
-            : 'This clears it by ' + marketCash(ktc.t1 - floor) + '. Your minimum only checks your side.'),
+            ? 'This falls short by ' + ktcPoints(floor - ktc.t1) + '.'
+            : 'This clears it by ' + ktcPoints(ktc.t1 - floor) + '. Your minimum only checks your side.'),
       )
     : hint('No market comparison for this package.');
   return (
@@ -93,7 +93,7 @@ export function calc() {
               lineCash(theirs),
             ]),
             row(['2027 alone', lineCash(ownSeasons[0]), lineCash(otherSeasons[0])]),
-            row(['Adjusted KTC $ received', marketCash(ktc?.t1), marketCash(ktc?.t2)]),
+            row(['KTC points received', ktcPoints(ktc?.t1), ktcPoints(ktc?.t2)]),
           ],
         ) + market
       : '') +
@@ -163,9 +163,9 @@ export function addOptions(o, q) {
             (o < 0 ? '<br>Held by ' + name(p.o) : '') +
             '</small></span><b>' +
             (p.t ? price(p.value) : 'Unpriced') +
-            '<small>' +
+            '<small>KTC ' +
             marketCash(p.k) +
-            ' KTC equivalent</small></b>',
+            '</small></b>',
           'include:' + p.id,
           'option',
         ),

@@ -93,3 +93,5 @@
 .summary-deals td, .summary-deals th { padding-inline: 4px; font-size: 13px; }
 .summary-deals th:first-child { padding-left: var(--s); }
 .summary-deals :is(td,th):last-child { padding-right: var(--s); }
+.stars-depth { padding-block:4px 16px; }
+.stars-depth h3 { margin:0; padding:0 var(--pad,14px) 10px; font-size:16px; line-height:1.4; }

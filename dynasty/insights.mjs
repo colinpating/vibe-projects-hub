@@ -1,4 +1,5 @@
 import { categories } from './history.mjs';
+import { priceTiers, tierTable } from './curves.mjs';
 // Loaded only on Insights. Use the Desk shell's table, sheet and SVG helpers.
 const css = document.createElement('link');
 css.rel = 'stylesheet';
@@ -90,7 +91,37 @@ export function fit(code) {
     hint(link('trades', 'Check a trade')));
 }
 
-function priceChart({ gaps, published, date }) {
+// Past results: tools/ktc_star_study.py, KTC's December boards from 2020 to 2024
+// at calculator prices, prizes through 2025 plus an estimate of what remains.
+const starStudy = {
+  sf: { top: 0.83, next: 1.07, depth: 1.04, star: 819, pair: 1005, wins: 0 },
+  '1qb': { top: 1.1, next: 1.02, depth: 0.92, star: 796, pair: 697, wins: 4 },
+};
+function starCard() {
+  // Past studies stay readable when this week's prices can't load.
+  if (!data.assets) return '';
+  const tiers = priceTiers('All', data.assets);
+  if (tiers.length < 4) return '';
+  const h = starStudy[key], sf = key === 'sf';
+  const cents = (v) => '$' + v.toFixed(2);
+  return '<section class="stars-depth">' + head('Stars or depth?', link('insights/positions', 'Value curves')) +
+    '<h3>' + (sf
+      ? 'Top-12 stars are no bargain at KTC’s full price. Your deepest bench is the part to sell.'
+      : 'Buy stars with depth, even at KTC’s calculator price.') + '</h3>' +
+    tierTable(tiers) +
+    hint('Past boards, 2020–24. Each $1 paid for KTC’s top 12 returned ' + cents(h.top) + '. Ranks 13–36 returned ' +
+      cents(h.next) + ' and ranks 37–150 ' + cents(h.depth) + '. In a fair 2-for-1, a top-12 star returned ' + usd(h.star) + ' and the two players ' + usd(h.pair) +
+      '. The star side came out ahead in ' + (h.wins || 'none') + ' of the five years. We couldn’t test ranks below 150 because older boards leave out many players who washed out.') +
+    '</section>';
+}
+
+// Live totals at KTC's calculator prices. The position history uses raw scores.
+function priceChart() {
+  if (!data.assets) return '';
+  const pool = data.assets.filter((p) => p.edge != null), date = data.market;
+  if (!pool.length) return '';
+  const gaps = Object.fromEntries(['QB', 'RB', 'WR', 'TE', 'PICK'].map((pos) =>
+    [pos, add(pool.filter((p) => p.p === pos), (p) => p.edge) / data.teams.length]));
   const w = chartWidth(), mid = (w - 55) / 2, max = Math.max(1, ...Object.values(gaps).map(Math.abs));
   let svg = ln(mid, 0, mid, 115, 'axisline');
   const marks = Object.entries(gaps).map(([pos, amount], i) => {
@@ -102,9 +133,8 @@ function priceChart({ gaps, published, date }) {
     return { x, y, info: [name, costGap(-amount) + ' per team'] };
   });
   return frame('price-gaps', 'Position prices', link('insights/positions', 'Full history'),
-    'KTC cost vs Desk per team', shortDate(date), w, 116, svg, marks,
-    'Extra means KTC costs more than Desk. With only the 2027 draft included, ' +
-    ['PICK','QB'].map(p => (p === 'PICK' ? 'picks' : p) + ' ' + costGap(-published[p])).join(', ') + '.', true);
+    'KTC $ vs our price, per team', shortDate(date), w, 116, svg, marks,
+    'Extra means KTC charges more than we would. Includes KTC’s star premium and picks from ' + yrs[0] + '–' + String(yrs[2]).slice(2) + '. Full history uses raw KTC scores, so its gaps differ.', true);
 }
 
 const groupNames = {
@@ -175,7 +205,7 @@ function earlier({close, audit}, weight) {
 }
 
 export function summaries({ positions, deals }) {
-  return '<div class="leads">' + priceChart(positions) +
+  return '<div class="leads">' + priceChart() +
     '<div>' + head('Trades that happened', link('trades/history', 'All deals')) +
     '<details class="review"><summary>Compare three common deals</summary>' +
     hint('How the buyer of the first side did against the other side. Career adds future prizes estimated by Desk or by the market.') +
@@ -196,8 +226,8 @@ function lifeSample(x) {
 function marketTable() {
   if (!data.comparable || !data.quoteRate) return '';
   const mean = pool => {
-    const priced = pool.filter(p => p.gap != null && p.k > 0);
-    return priced.length ? costGap(add(priced,p => p.gap)/priced.length * data.quoteRate) : '—';
+    const priced = pool.filter(p => p.edge != null);
+    return priced.length ? costGap(-add(priced,p => p.edge)/priced.length) : '—';
   };
   const players = ['QB','RB','WR','TE'].map(pos => {
     const group = assets.filter(p => p.p === pos && p.k > 0).sort((a,b) => b.k - a.k);
@@ -206,7 +236,7 @@ function marketTable() {
   const picks = yrs.slice(0,3).map(y => row([y,...[1,2,3,4].map(rd =>
     mean(assets.filter(p => p.p === 'PICK' && p.season === y && p.rd === rd)))]));
   return '<details class="breakdown quotes"><summary>What KTC pays today · Players and picks</summary>' +
-    hint(shortDate(data.market) + ' · Average cost compared with the usual KTC quote for the same Desk value. Includes players under review. No fifth-round quote.') +
+    hint(shortDate(data.market) + ' · Average KTC $ minus our price. Extra means KTC charges more. Includes players under review. No fifth-round quote.') +
     table(['KTC rank','1–12','13–24','25–48','49+'],players,'wr-tiers') +
     table(['Draft','R1','R2','R3','R4'],picks,'wr-tiers') +
     hint('Future picks tie up a roster’s buying power. The April study covered picks in that year’s draft only.') +
@@ -219,9 +249,9 @@ function marketTable() {
 function receiverGap(from, to) {
   if (!data.comparable || !data.quoteRate) return null;
   const ranked = assets.filter(p => p.p === 'WR' && p.k > 0)
-    .sort((a, b) => b.k - a.k).slice(from - 1, to).filter(p => Number.isFinite(p.gap));
+    .sort((a, b) => b.k - a.k).slice(from - 1, to).filter(p => Number.isFinite(p.edge));
   if (!ranked.length || (to && ranked.length !== to - from + 1)) return null;
-  return data.quoteRate * add(ranked, p => p.gap) / ranked.length;
+  return -add(ranked, p => p.edge) / ranked.length;
 }
 
 function receiverTiers() {
@@ -234,9 +264,9 @@ function receiverTiers() {
   });
   const stars = wr.WR1;
   return '<p>Each row compares one price tier with players outside that tier. The combined result for WRs outside the top 12 excludes every receiver in that group from the comparison, so it isn’t an average of the rows.</p>' +
-    table(['WR rank', 'KTC vs usual', 'Paid vs earned', 'Career vs similar buys'], tierRows(false), 'wr-tiers buyer-table') +
+    table(['WR rank', 'KTC vs our price', 'Paid vs earned', 'Career vs similar buys'], tierRows(false), 'wr-tiers buyer-table') +
     (receiverGap(13,24) == null ? '<p>Current WR quotes are unavailable.</p>' :
-      '<p>On ' + shortDate(data.market) + ', we compared each KTC price with its usual quote for that Desk forecast, then converted the average difference to dollars. The historical ranks use August prices.</p>') +
+      '<p>On ' + shortDate(data.market) + ', we took the average KTC $, which includes its star premium, minus our price. The historical ranks use August prices.</p>') +
     '<p>Paid over or under compares price with prizes earned through 2025. Better or worse compares career returns after cost. Other receivers outside each tier can qualify. Picks cannot.</p>' +
     '<p>' + (key === 'sf'
       ? 'Every tier’s range allows a gain or loss. Only one August board has five full seasons of results.'
@@ -277,7 +307,7 @@ function headline(id) {
   if (id === 'depth' && key === 'sf') {
     const gap = receiverGap(13, 24);
     if (gap != null) {
-      const difference = Math.abs(gap) < 0.005 ? 'as usual' : words(gap, 'above', 'below') + ' usual';
+      const difference = Math.abs(gap) < 0.005 ? 'in line with us' : words(gap, 'above', 'below') + ' our price';
       return 'KTC priced WR13–24 ' + difference + ' on ' + shortDate(data.market) + '.';
     }
   }
@@ -332,7 +362,7 @@ export function insights() {
   const main = topics.filter(({audit:a}) => weight[a.grade] >= 2 && a.verdict !== 'unresolved');
   const watch = topics.filter(t => !main.includes(t));
   const cards = list => list.length ? '<div class="signals">' + list.map(card).join('') + '</div>' : '';
-  return cards(main) +
+  return starCard() + cards(main) +
     (watch.length ? '<details class="watch"><summary>Other patterns we’re watching (' + watch.length +
       ')<small>' + (watch.every(t => t.audit.grade === 'Low') ? 'Low confidence. ' : '') + watch.map(t => esc(t.x.id === 'depth' ? 'Wide receivers' : titles[t.x.id])).join(', ') + '</small></summary>' +
       cards(watch) + earlier(data.research, weight) + '</details>' : '') +

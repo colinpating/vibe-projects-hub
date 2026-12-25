@@ -1,4 +1,5 @@
-// Live Redux quotes. The historical study below this figure uses generic picks.
+// Live prices. KTC $ includes the star premium from its trade calculator.
+// The historical study below this figure uses raw scores and generic picks.
 const defaults = { All: 100, QB: 12, RB: 12, WR: 24, TE: 6 };
 const label = (pos, n) => (pos === 'All' ? '#' : pos) + n;
 
@@ -16,7 +17,7 @@ function compare(assets) {
       .map((p, i) => ({ ...p, overall: i + 1 }));
   }
   const ours = rank(modelDollars),
-    market = rank((p) => p.k * rate);
+    market = rank((p) => rate * ktcWeight(p.k));
   const series = {};
   for (const pos of Object.keys(defaults)) {
     const match = (p) => pos === 'All' || pos === p.pos;
@@ -25,29 +26,47 @@ function compare(assets) {
       slot: label(pos, i + 1),
       model,
       ktc: ktc[i],
-      gap: model.dollars - ktc[i].dollars,
     }));
   }
   return { series, picks };
 }
 
-function takeaway(series, pos) {
-  const rows = series[pos],
-    first = rows.find((r) => r.gap !== 0);
-  if (!first) return 'The two curves agree at every rank.';
-  const flip = rows.find((r) => r.gap * first.gap < 0);
-  const leader = first.gap > 0 ? 'Our model' : 'KTC';
-  const crossing = flip
-    ? `${first.gap > 0 ? 'KTC' : 'Our model'} first pulls ahead at ${flip.slot}.`
-    : `${leader} is higher wherever the prices differ.`;
-  const gaps =
-    pos === 'All'
-      ? Object.keys(series)
-          .filter((p) => p !== 'All')
-          .flatMap((p) => series[p])
-      : rows;
-  const widest = gaps.reduce((best, r) => (Math.abs(r.gap) > Math.abs(best.gap) ? r : best));
-  return `${crossing} Biggest ${pos === 'All' ? 'position ' : ''}gap at ${widest.slot} (our model ${widest.gap > 0 ? '+' : '−'}${usd(Math.abs(widest.gap))}).`;
+// Same players on both sides: KTC's own tiers, at its price and at ours.
+// This page can open before the Desk itself loads, so price the assets it's given.
+export function priceTiers(pos, all) {
+  const quoted = all.filter((p) => p.t && p.k > 0),
+    rate = quoteRate(quoted);
+  const pool = quoted
+    .filter((p) => p.p !== 'PICK' && (pos === 'All' || p.p === pos))
+    .sort((a, b) => b.k - a.k);
+  const cuts = pos === 'All' ? [0, 12, 36, 150] : pos === 'QB' || pos === 'TE' ? [0, 12, 24] : [0, 12, 36];
+  return cuts
+    .map((from, i) => {
+      const group = pool.slice(from, cuts[i + 1]);
+      if (!group.length) return;
+      const ktc = add(group, (p) => rate * ktcWeight(p.k)) / group.length,
+        ours = add(group, modelDollars) / group.length;
+      return { name: from + 1 + (cuts[i + 1] ? '–' + cuts[i + 1] : '+'), ktc, ours, ratio: ours / ktc };
+    })
+    .filter(Boolean);
+}
+// Within 15% counts as fair. Past years moved about that much either way.
+export const verdict = (r) => (r > 1.15 ? 'cheap' : r < 0.85 ? 'expensive' : 'fairly priced');
+export const tierTable = (tiers) =>
+  table(
+    ['KTC rank', 'KTC $', 'Our price', 'KTC is'],
+    tiers.map((t) => row([t.name, usd(t.ktc), usd(t.ours), verdict(t.ratio)])),
+    'price-tiers',
+  );
+
+function takeaway(pos, tiers) {
+  const first = tiers[0],
+    last = tiers.at(-1),
+    kind = pos === 'All' ? 'players' : pos + 's';
+  if (tiers.length < 2) return 'Not enough prices to compare.';
+  return verdict(first.ratio) === verdict(last.ratio)
+    ? `KTC’s top 12 ${kind} and its depth are both ${verdict(first.ratio)}.`
+    : `KTC’s top 12 ${kind} are ${verdict(first.ratio)}. Those ranked ${last.name} are ${verdict(last.ratio)}.`;
 }
 
 export function mountCurve(box, source) {
@@ -69,8 +88,9 @@ export function mountCurve(box, source) {
     <input type="range" min="1" step="1">
     <button type="button" aria-label="Next rank">+</button></div>
     <p class="take"><strong></strong></p>
-    <p class="take">KTC’s calculator adds a premium for the best player in a deal. Raw quotes understate stars, so compare overall ranks first.</p>
-    <p class="take">We scale KTC to our dollar total for ${series.All.length} players${picks.length ? ` and ${picks.length} picks from ${years}` : ''} priced by both. Only players are ranked. Names can differ at the same rank.</p>`;
+    <div class="curve-tiers"></div>
+    <p class="take">KTC $ includes the star premium from KTC’s trade calculator, so prices add up in a trade. The table shows the average price of the same players. In the chart, names can differ at the same rank.</p>
+    <p class="take">Both lines share one total across ${series.All.length} players${picks.length ? ` and ${picks.length} picks from ${years}` : ''}.</p>`;
   const buttons = box.querySelectorAll('[data-curve]');
   const slider = box.querySelector('input');
   const svg = box.querySelector('svg');
@@ -80,7 +100,9 @@ export function mountCurve(box, source) {
   function select(pos) {
     selected = pos;
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.curve === pos));
-    box.querySelector('.take strong').textContent = takeaway(series, pos);
+    const tiers = priceTiers(pos, source.assets);
+    box.querySelector('.take strong').textContent = takeaway(pos, tiers);
+    box.querySelector('.curve-tiers').innerHTML = tierTable(tiers);
     slider.setAttribute('aria-label', pos === 'All' ? 'Overall rank' : pos + ' rank');
     slider.max = series[pos].length;
     slider.value = Math.min(defaults[pos], +slider.max);

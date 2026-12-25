@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 25 · KTC $ with the star premium, awaiting Colin's review
+
+Branch `claude/ktc-star-premium`. KTC $ on Dynasty Desk is now score^1.9, scaled to our total, and Gap is our price minus KTC $. Trade pages show KTC's own points. The Desk's Check and Review picks now sort on that Gap. Still on raw KTC scores: KTC Redux, Position history and the MaxPF exports (`gap`, the finder and Your team shortlist). Move those at the source in MaxPF if Colin approves. Rerun `tools/test_ktc_price.cjs` if KTC changes its calculator.
+
 ## December 24 · local RB efficiency candidate
 
 Pair with MaxPF codex/ev-release and review the two rosters in its fit/ev/MOVERS.md before publishing. Regenerate with MaxPF tools/copy_redux.py and check with tools/check_desk.py. Only the next-season tank price labels in MaxPF latest changed. The simulations and picks are unchanged.

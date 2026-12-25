@@ -59,9 +59,9 @@ async function main() {
             if (lg === 'sf') await p.selectOption('#scoring', key);
             const gaps = doc.today['ktc-' + doc.players][key],
               roles = ['QB', 'RB', 'WR', 'TE', 'PICK'];
-            assert.equal(await p.locator('#prices tbody tr').count(), 5);
+            assert.equal(await p.locator('#position-shares tbody tr').count(), 5);
             for (let j = 0; j < 5; j++) {
-              const cols = await p.locator('#prices tbody tr').nth(j).locator('td').allTextContents(),
+              const cols = await p.locator('#position-shares tbody tr').nth(j).locator('td').allTextContents(),
                 v = gaps.perTeam[roles[j]];
               assert.equal(cols[1], gaps.share[roles[j]].toFixed(1) + '%');
               assert.equal(cols[2], (v < 0 ? '−' : '+') + '$' + Math.round(Math.abs(v)));

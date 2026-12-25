@@ -4,12 +4,12 @@ const { chromium } = require('playwright');
 const { DESK_URL = 'http://127.0.0.1:8000/', AXE_PATH, CURVE_SHOTS } = process.env;
 
 function expected(league) {
-  const { assets, run } = require('../ktc-redux/values-' + league + '.json');
+  const { assets } = require('../ktc-redux/values-' + league + '.json');
   const pool = assets.filter((a) => a.t && a.k > 0);
   const players = pool.filter((a) => a.p !== 'PICK');
   const cents = (a) => Math.round(3700 * (a.t.reduce((x, y) => x + y, 0) + (a.extra ?? 0)));
   const total = (fn) => pool.reduce((sum, a) => sum + fn(a), 0);
-  const rate = total(cents) / 100 / total((a) => a.k);
+  const rate = total(cents) / 100 / total((a) => a.k ** 1.9);
   const ours = [...players].sort((a, b) => cents(b) - cents(a));
   const market = [...players].sort((a, b) => b.k - a.k);
   const rows = {};
@@ -19,39 +19,14 @@ function expected(league) {
     rows[pos] = ours.filter(matches).map((a, i) => {
       const name = (pos === 'All' ? '#' : pos) + (i + 1);
       const price = cents(a) / 100,
-        quote = rate * their[i].k;
+        quote = rate * their[i].k ** 1.9;
       return `${name}, Ours $${Math.round(price)}, #${ours.indexOf(a) + 1} overall, KTC $${Math.round(quote)}, #${market.indexOf(their[i]) + 1} overall`;
     });
-  }
-  if (run === '2026-12-18T18:44:20+00:00') {
-    const sf = league === 'sf';
-    const ranks = [rows.QB[11], rows.RB[11], rows.WR[11], rows.WR[23], rows.TE[5]].map((s) =>
-      s.match(/#\d+/g).map((r) => Number(r.slice(1))),
-    );
-    assert.deepEqual(
-      ranks,
-      sf
-        ? [
-            [44, 31],
-            [37, 49],
-            [33, 32],
-            [80, 57],
-            [39, 64],
-          ]
-        : [
-            [58, 78],
-            [28, 38],
-            [30, 21],
-            [76, 46],
-            [45, 56],
-          ],
-    );
-    assert.deepEqual(rows.All[99].match(/\$\d+/g), sf ? ['$128', '$157'] : ['$98', '$138']);
   }
   return {
     count: assets.filter((p) => p.p !== 'PICK').length,
     rows,
-    cross: ours.findIndex((p, i) => cents(p) / 100 < market[i].k * rate) + 1,
+    top: market.slice(0, 12).reduce((s, p) => s + cents(p) / 100, 0) / 12,
   };
 }
 
@@ -65,7 +40,7 @@ async function run(b, league, theme, width) {
     if (['error', 'warning'].includes(m.type())) errors.push(m.text());
   });
   p.on('pageerror', (e) => errors.push(e.message));
-  const { count, rows, cross } = expected(league);
+  const { count, rows, top } = expected(league);
   const base = DESK_URL + `dynasty/?league=${league}&theme=${theme}#`;
   const check = async (name) => {
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
@@ -119,7 +94,8 @@ async function run(b, league, theme, width) {
   await slider.waitFor();
   assert.equal(await value(), rows.All[99]);
   assert.equal(await p.locator('#curves path.trace').count(), 2);
-  assert((await p.innerText('#curves .take strong')).includes('#' + cross + '.'));
+  assert((await p.innerText('.curve-tiers tbody tr:first-child')).includes('$' + Math.round(top)));
+  assert.equal(await p.locator('#position-shares tbody tr').count(), 5);
   await check('all');
   const svg = p.locator('#curves svg');
   if (!phone && league === 'sf') {

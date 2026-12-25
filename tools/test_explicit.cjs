@@ -51,9 +51,9 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       if (sf) {
         const pool = values.assets.filter(a=>a.k>0 && a.t);
         const prices = pool.map(a=>Math.round(((a.extra||0)+a.t.reduce((x,y)=>x+y,0))*3700)/100);
-        const rate = prices.reduce((x,y)=>x+y,0)/pool.reduce((x,y)=>x+y.k,0);
+        const rate = prices.reduce((x,y)=>x+y,0)/pool.reduce((x,y)=>x+y.k**1.9,0);
         const ranked = values.assets.filter(a=>a.p==='WR' && a.k>0).sort((a,b)=>b.k-a.k).slice(12,24);
-        const fair = rate*ranked.reduce((x,y)=>x+y.gap,0)/12;
+        const fair = ranked.reduce((x,y)=>x+rate*y.k**1.9-Math.round(((y.extra||0)+y.t.reduce((s,t)=>s+t,0))*3700)/100,0)/12;
         assert((await receiver.locator('h2').innerText()).includes('WR13–24 $'+Math.round(fair)));
         assert.match(await receiver.locator('.study-count').innerText(), /WR13–24 did \$5 better/);
       } else {
@@ -73,7 +73,7 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
         if (lead.id==='depth') {
           assert.match(text, /Rookies did/);
           if (sf) {
-            assert.match(text, /usual quote.*to dollars/);
+            assert.match(text, /includes its star premium, minus our price/);
             assert.match(text, /WRs ranked 13th or lower did \$32 worse/);
           } else {
             assert.match(text, /\$448 forecast, \$610 earned, \$725 paid/);

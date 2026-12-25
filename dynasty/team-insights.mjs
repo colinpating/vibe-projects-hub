@@ -5,7 +5,7 @@ const group = { QB: 'quarterback', RB: 'running back', TE: 'tight end', WR: 'rec
 const safe = (p) => p && p.value != null && !p.check && !p.s && !p.flag && !p.provisional;
 const change = (n) => Math.abs(n) < 0.5 ? 'Even' : usd(Math.abs(n)) + (n > 0 ? ' more' : ' less');
 const prices = (p) =>
-  'Desk ' + price(p.value) + ' · KTC ' + marketCash(p.k) + ' · ' + (p.gap ? marketCash(Math.abs(p.gap)) + (p.gap > 0 ? ' above usual' : ' below usual') : 'Usual price');
+  'Desk ' + price(p.value) + ' · KTC ' + marketCash(p.k);
 const rank = (p) => data.comparisons.depth.find((r) => r.asset === p.id)?.rank;
 
 function current(plan) {
@@ -151,7 +151,7 @@ function sales(plan) {
       : 'Selling can backfire.';
   return (
     head('Ask for offers', link('insights', 'Market evidence')) +
-    hint('Desk estimates career prizes. Compare KTC with its usual price for that forecast.') +
+    hint('Desk estimates career prizes. KTC $ includes its star premium.') +
     (plan.sell.length
       ? plan.sell
           .map((i) => {
@@ -296,10 +296,10 @@ function trades({ offers }) {
                   ' for ' +
                   price(b.value) +
                   ' in expected career prizes. On KTC they get ' +
-                  marketCash(r.give) +
+                  ktcPoints(r.give) +
                   ' for ' +
-                  marketCash(r.get) +
-                  '.' +
+                  ktcPoints(r.get) +
+                  ' points.' +
                   (r.get > r.give ? ' They give up more market value.' : '') +
                   (a.p === 'PICK' || b.p === 'PICK' ? ' A star marks an estimated pick.' : ''),
               ) +
