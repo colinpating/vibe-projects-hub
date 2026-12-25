@@ -7065,7 +7065,7 @@ for (const [name, k] of [['rb-nfl-week', 'nfl_through_week'], ['rb-cfb-week', 'c
     dash.draw(p + 'pl-nfl', (el) => {
       const r = selected(), d = data(c.nfl);
       if (!d) { loading(el, c.nfl, 'This table'); return; }
-      const rows = r ? d.filter((x) => x.player === r.player && x.season >= r.draft_class && x.season <= +r.draft_class + 5) : [];   // the five-season window and one after (since Dec 7, 2026)
+      const rows = r ? d.filter((x) => x.player === r.player && x.season - x.nfl_year + 1 === +r.draft_class) : [];   // his whole career; seasons after the five-season window are dimmed
       const v = (x) => (c.league ? x[`value_${LG}`] : tep() ? x.value_tep : x.value);
       simple(el, [['Season', ''], ['Games played', 'n'], ['Games out hurt or suspended', 'n'], ['Half-PPR points per game', 'n'],
         ...(k === 'te' ? [['Receiving yards', 'n']] : []), [lgLabel('Grade outcome (pts)'), 'n'], ['Finish', '']],
