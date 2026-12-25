@@ -48,7 +48,8 @@ export function mount(root, doc, curves) {
    .map((g) => `<tr><th scope="row"><span class="badge ${g.pos}">${g.name}</span></th><td>${pct(100 * g.ktc)}</td><td>${pct(100 * g.ours)}</td><td class="${g.gap > 0 ? 'up' : 'down'}"><strong>${money(g.gap)}</strong></td></tr>`)
    .join('')}</tbody></table>
  <p class="hint">Share of all priced players and picks. Gap is our price minus KTC $, so plus means we value the position more. Gaps don’t predict trade profits.</p>` : ''}
- <div class="section"><h2>Position history</h2>${scoringControl}</div>
+ <details id="history"><summary>Position history charts</summary>
+ <div class="tools">${scoringControl}</div>
  <p class="hint">Through ${shortDate(doc.asOf)}. Each month counts only the next draft’s ${doc.slots} picks. The table above counts three drafts, so its player shares are lower. Dashes show estimated KTC prices.</p>
  <div id="checks"></div>
  ${figure('shares', 'Share of value', '<span>Shaded = all estimated</span>', roles, 'WR')}
@@ -60,7 +61,7 @@ export function mount(root, doc, curves) {
  <p>Lifetime follows the original assets. We add extra prizes from replaying completed full seasons through 2025 to our August 2026 estimate of what remains. Each amount is discounted to the board at 8% a year. Each position’s share uses all five groups’ combined lifetime dollars as the denominator. In shaded months this group has no completed seasons. The lifetime line ends in August, before the 2026 season.</p>
  <p>A pick keeps its rookie’s earnings and remaining value in the picks group. We use the historical rookie order through 2025 and August DynastyProcess rookie order for 2026. The 2027 slots still have a year to wait. An unpriced player adds zero remaining value.</p>
  <p>${sf ? 'TE scoring applies to the model and payouts across every month. Redux uses 1.00 per catch. The 1.25 option is hypothetical.' : 'Die Nasty uses half a point per catch throughout.'} KTC’s side uses its ${sf ? 'superflex list with the TE+ setting' : '1QB list'} throughout. NFL inputs stop at Week 14 of 2026.</p>
- </details>`;
+ </details></details>`;
   mountCurve($('#curves'), curves);
   let scoring = 'live',
     position = 'WR',
@@ -152,8 +153,11 @@ export function mount(root, doc, curves) {
       scoring = e.target.value;
       redrawShares();
     };
-  redrawShares();
-  redrawRank();
+  // The charts measure their width, so draw them once the section is open.
+  $('#history').addEventListener('toggle', () => {
+    redrawShares();
+    redrawRank();
+  }, { once: true });
 }
 
 function chart(box, rows, lines, format, note, picks, doc, explain) {

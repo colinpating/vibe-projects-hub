@@ -1,8 +1,10 @@
 # Projects hub handoff
 
-## December 25 · KTC values, awaiting review
+## December 25 · Price gap chart, awaiting review
 
-One KTC price is live (PRs #49 and #50). Branch `claude/ktc-right-values` pairs with the MaxPF branch of the same name. Merge MaxPF first, then this, on the same day. It moves KTC scores from December 18 to 24 and prices Super Dynasty tight ends at KTC's TE+ setting. Position gaps now come from the live board in one place, `positionPrices` in `dynasty/curves.mjs`. With accessibility checks on, the sort, draft and review suites fail on main too (axe 4 label rule on the Details and Remove buttons).
+Branch `claude/clearer-price-charts` pairs with the MaxPF branch of the same name. Merge MaxPF first. Price gaps replaces the rank curves on `#insights/positions` with one row per player. Notes under a name come from the weekly review in `ktc-redux/insights-*.json`. Position history is folded, and its charts draw when it opens.
+
+KTC values (PR #51) are live. With accessibility checks on, the sort, draft and review suites fail on main too (axe 4 label rule on the Details and Remove buttons).
 
 ## December 24 · local RB efficiency candidate
 

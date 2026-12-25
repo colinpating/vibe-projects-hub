@@ -31,13 +31,14 @@ async function main() {
         });
         await p.goto(base + 'dynasty/?league=' + lg + '&theme=dark#insights');
         await p.click('a[href="#insights/positions"]');
+        await p.click('#history > summary');
         await p.waitForSelector('#prices svg path');
         await p.evaluate(() => document.fonts.ready);
         if (AXE_PATH) await p.addScriptTag({ path: AXE_PATH });
         const share = p.locator('#shares'),
           range = share.locator('input');
         const check = async (name, shot = false) => {
-          assert(!/NaN|undefined|unavailable|Infinity/i.test(await p.innerText('main')), name);
+          assert(!/\bNaN|undefined|unavailable|Infinity/i.test(await p.innerText('main')), name);
           assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
           assert.equal(await p.locator('#shares svg path, #relative svg path').count(), 3);
           assert(await p.locator('#prices line.t0[stroke-dasharray="4 3"]').count() > 0);
@@ -106,14 +107,14 @@ async function main() {
           await p.locator('#relative input').press('Home');
           assert.match(await p.locator('#relative input').getAttribute('aria-valuetext'), /Feb 2019/);
           await p.locator('#relative input').press('End');
-          await p.click('#prices summary');
+          await p.click('#history > details:last-of-type > summary');
           await check(id + '-notes');
-          await p.click('#prices summary');
+          await p.click('#history > details:last-of-type > summary');
           console.log(id, 'checked');
         }
         await p.selectOption('#league', lg === 'sf' ? '1qb' : 'sf');
         if (lg === 'sf') await p.waitForSelector('#scoring', { state: 'detached' });
-        else await p.waitForSelector('#scoring');
+        else await p.waitForSelector('#scoring', { state: 'attached' });
         await p.click('#prices a[href="#insights"]');
         await p.waitForSelector('.watch');
         await p.close();
