@@ -1,5 +1,6 @@
 // Live prices. KTC $ includes the star premium from its trade calculator.
-const tabs = ['All', 'QB', 'RB', 'WR', 'TE'];
+const tabs = ['All', 'QB', 'RB', 'WR', 'TE', 'PICK'];
+const tab = (p) => (p === 'All' ? 'Players' : p === 'PICK' ? 'Picks' : p);
 const FEW = 8;
 
 // Same players on both sides: KTC's own tiers, at its price and at ours.
@@ -56,6 +57,12 @@ function takeaway(pos, tiers) {
 export function playerGaps(source, pos) {
   const quoted = source.assets.filter((p) => p.t && p.k > 0),
     quote = ktcPricer(quoted, modelDollars);
+  // KTC prices picks by tier, the same rows as Draft's pick values.
+  if (pos === 'PICK')
+    return source.dates.tiers
+      .map((t) => ({ p: { n: t.n, p: 'PICK' }, ours: 37 * t.t5, ktc: quote(t.k) }))
+      .map((r) => ({ ...r, gap: r.ours - r.ktc }))
+      .sort((a, b) => b.gap - a.gap);
   return source.assets
     .map((p, i) => ({ p, check: source.dates.checks?.[i] }))
     .filter(({ p }) => p.t && p.k > 0 && p.p !== 'PICK' && (pos === 'All' || p.p === pos))
@@ -81,10 +88,10 @@ export function mountCurve(box, source) {
   }
   const requested = location.hash.split('/')[2];
   box.innerHTML = `<figcaption><h2>Price gaps</h2><span>KTC ${shortDate(source.dates.market)}</span></figcaption>
-    <div class="choices" role="group" aria-label="Position">${tabs.map((p) => `<button type="button" data-curve="${p}">${p}</button>`).join('')}</div>
+    <div class="choices" role="group" aria-label="Position">${tabs.map((p) => `<button type="button" data-curve="${p}">${tab(p)}</button>`).join('')}</div>
     <div class="gap-list"></div>
     <button type="button" class="text" data-all></button>
-    <p class="take">Gap is our price minus KTC $. A big gap can mean our forecast is wrong, so check his role and health first. KTC $ includes the star premium from KTC’s trade calculator.</p>
+    <p class="take">Gap is our price minus KTC $. <span data-caution></span> KTC $ includes the star premium from KTC’s trade calculator. We scale it so all players and picks together match our total.</p>
     <p class="take"><strong></strong></p>
     <div class="curve-tiers"></div>`;
   const buttons = box.querySelectorAll('[data-curve]'),
@@ -109,20 +116,24 @@ export function mountCurve(box, source) {
     const above = rows.filter((r) => r.gap >= 0.5),
       below = rows.filter((r) => r.gap <= -0.5).reverse(),
       cut = (list) => (all ? list : list.slice(0, FEW));
-    box.querySelector('.gap-list').innerHTML = `<table class="gaps"><thead><tr><th scope="col">Player</th>
+    box.querySelector('.gap-list').innerHTML = `<table class="gaps"><thead><tr><th scope="col">${selected === 'PICK' ? 'Pick' : 'Player'}</th>
       <th scope="col"><span class="key"><b class="ktc"></b>KTC <b class="ours"></b>Ours</span><span class="scale"><span>$0</span><span>${usd(max)}</span></span></th>
       <th scope="col">Gap</th></tr></thead>${group('We value more', cut(above))}${group('KTC charges more', cut(below))}</table>`;
     const total = above.length + below.length;
     more.hidden = Math.max(above.length, below.length) <= FEW;
-    more.textContent = all ? 'Show the biggest gaps' : `Show all ${total} players`;
+    more.textContent = all ? 'Show the biggest gaps' : `Show all ${total} ${selected === 'PICK' ? 'pick tiers' : 'players'}`;
   }
   function select(pos) {
     selected = pos;
     all = false;
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.curve === pos));
     const tiers = priceTiers(pos, source.assets);
-    box.querySelector('.take strong').textContent = takeaway(pos, tiers);
-    box.querySelector('.curve-tiers').innerHTML = tierTable(tiers);
+    const picks = pos === 'PICK';
+    box.querySelector('.take strong').textContent = picks ? '' : takeaway(pos, tiers);
+    box.querySelector('[data-caution]').textContent = picks
+      ? 'We price 2028 and 2029 from an average of past classes, so those gaps are less certain.'
+      : 'A big gap can mean our forecast is wrong, so check his role and health first.';
+    box.querySelector('.curve-tiers').innerHTML = picks ? '' : tierTable(tiers);
     draw();
   }
   more.onclick = () => {

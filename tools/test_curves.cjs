@@ -29,6 +29,16 @@ function expected(league) {
       .sort((a, b) => b.gap - a.gap);
     rows[pos] = [gaps.filter((g) => g.gap >= 0.5), gaps.filter((g) => g.gap <= -0.5).reverse()];
   }
+  const { tiers } = require('../ktc-redux/insights-' + league + '.json');
+  const picks = tiers
+    .map((t) => {
+      const ours = 37 * t.t5,
+        ktc = rate * t.k ** 1.9,
+        n = Math.round(ours - ktc);
+      return { gap: ours - ktc, check: false, text: [t.n, 'KTC $' + Math.round(ktc), 'Ours $' + Math.round(ours), (n > 0 ? '+$' : '−$') + Math.abs(n)] };
+    })
+    .sort((a, b) => b.gap - a.gap);
+  rows.PICK = [picks.filter((g) => g.gap >= 0.5), picks.filter((g) => g.gap <= -0.5).reverse()];
   return {
     count: assets.filter((p) => p.p !== 'PICK').length,
     rows,
@@ -123,11 +133,13 @@ async function run(b, league, theme, width) {
   for (const [pos, list] of Object.entries(rows)) {
     await p.click(`[data-curve="${pos}"]`);
     await shown(list);
+    if (Math.max(...list.map((g) => g.length)) <= 8) continue;
     await p.click('#curves [data-all]');
     await shown(list, true);
     await p.click('#curves [data-all]');
     await shown(list);
   }
+  await p.click('[data-curve=TE]');
   // The filter should also stay put when comparing the other league.
   assert(p.url().endsWith('#insights/positions/TE'));
   const other = league === 'sf' ? '1qb' : 'sf';
