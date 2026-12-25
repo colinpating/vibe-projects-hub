@@ -93,11 +93,17 @@ function say(doc, view, rows) {
     return `${half.length ? 'Only ' + half.join(' and ') : 'No spot'} paid off more than half the time. The average beat KTC’s price at ${up('average')} of ${rows.length} spots, but at only ${up('steady')} without each spot’s three best picks.`;
   }
   if (view === 'pos') {
+    // Tight ends against receivers in the 3rd, plus quarterbacks where they did best.
     const [top, later] = rows.filter((r) => r.name === 'RB'),
-      third = (p) => rows.find((r) => r.name === p && r.round === '3rd');
+      third = rows.filter((r) => r.round === '3rd'),
+      most = Math.max(...third.map((r) => r.paid)),
+      parts = ['QB', 'TE', 'WR']
+        .map((p) => third.find((r) => r.name === p))
+        .filter((r) => r && (r.name !== 'QB' || r.paid === most))
+        .map((r, i) => (i ? `${r.name}s ${percent(r.paid)}` : `${r.name}s paid off ${percent(r.paid)} of the time`));
     return (
       `RBs in the top four paid off ${percent(top.paid)} of the time. RBs later in the 1st paid off ${percent(later.paid)}.` +
-      (third('TE') ? ` In the 3rd, TEs paid off ${percent(third('TE').paid)} of the time and WRs ${percent(third('WR').paid)}.` : '')
+      (parts.length > 1 ? ` In the 3rd, ${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}.` : '')
     );
   }
   const [next, player] = rows,

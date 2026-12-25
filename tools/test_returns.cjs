@@ -83,6 +83,13 @@ async function run(b, league, theme, width) {
     );
     bars.forEach((bar, i) => [0, 1].forEach((k) => assert(Math.abs(100 * bar[k] - parseInt(got[i][k])) < 1.6, tag + ' bar')));
     assert(Math.abs(Math.max(...bars.map((x) => x[2])) - 1) < 0.01);
+    if (view === 'pos') {
+      const names = await p.locator('.hits tbody tr:not(.group) th').evaluateAll((x) => x.map((t) => t.firstChild.textContent));
+      const third = names.map((n, i) => [n, got[i][1]]).slice(names.lastIndexOf('RB'));
+      const best = third.reduce((a, b) => (parseInt(b[1]) > parseInt(a[1]) ? b : a));
+      const said = await p.innerText('#hit-rate .take strong');
+      for (const [n, paid] of [best, ...third.filter(([n]) => n === 'TE' || n === 'WR')]) assert(new RegExp(`In the 3rd.*${n}s (paid off )?${paid}`).test(said), said);
+    }
     if (view === 'pick') assert((await p.innerText('#hit-rate .take strong')).includes(`at ${want.beat[0]} of 7 spots, but at only ${want.beat[1]} without`));
     if (view === 'players') {
       const said = await p.innerText('#hit-rate .take strong');
