@@ -1386,6 +1386,7 @@ tbody tr:has(button) {
 #curves .gaps th, #curves .gaps td { text-align:left; vertical-align:middle; padding:7px 4px; white-space:normal }
 #curves .gaps th:first-child { padding-left:0; font-size:14px; font-weight:500; color:var(--text) }
 #curves .gaps thead th { font-size:12px; color:var(--sub); background:none }
+#curves .gaps thead, #curves .gaps thead tr { background:none }
 #curves .gaps th:last-child:not([colspan]), #curves .gaps td:last-child { text-align:right; padding-right:0; font-weight:600 }
 #curves .gaps small { display:block; font-size:12px; font-weight:400; color:var(--sub) }
 #curves .gaps .why { color:var(--text) }

@@ -74,7 +74,7 @@ async function main() {
               assert.equal(cols[2], (v < 0 ? '−' : '+') + '$' + Math.round(Math.abs(v)));
             }
             assert.equal(await p.locator('select#window').count(), 0);
-            assert.match(await range.getAttribute('aria-valuetext'), /Dec 2026.*Lifetime —.*Forecast only/);
+            assert.match(await range.getAttribute('aria-valuetext'), /Dec 2026.*Hindsight —.*Forecast only/);
             await share.locator('[data-key="RB"]').click();
             await check(id + '-' + key, true);
             const a = doc.months.slice(doc.months.findIndex((x) => x.ktc));
@@ -87,8 +87,8 @@ async function main() {
                 const q = a[at].ktc, amounts = q[key === 'live' ? 'lifetime' : 'premiumLifetime'];
                 const [cash, remaining] = amounts[role];
                 const sharePct = (cash + remaining) * 100 / Object.values(amounts).flat().reduce((x,y) => x+y);
-                assert(label.includes('Model ' + q[key][role].toFixed(1) + '%'), label);
-                assert(label.includes('Lifetime ' + sharePct.toFixed(1) + '%'), label);
+                assert(label.includes('Our forecast ' + q[key][role].toFixed(1) + '%'), label);
+                assert(label.includes('Hindsight ' + sharePct.toFixed(1) + '%'), label);
                 assert(label.includes(Math.round(cash).toLocaleString('en-US') + ' earned'), label);
                 assert(label.includes(Math.round(remaining).toLocaleString('en-US') + ' estimated'), label);
                 if (date === '2026-08') assert(label.includes('estimated (100.0%)'));
