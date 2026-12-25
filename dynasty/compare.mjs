@@ -115,7 +115,7 @@ export function comparison() {
   const j = data.history.findLastIndex(
     (d, i) => d < data.market && a.history?.[i] != null && b.history?.[i] != null,
   );
-  const change = (p) => marketCash(p.k - p.history[j], true);
+  const change = (p) => edgeCash(marketDollars(p.k) - marketDollars(p.history[j]));
   return (
     top +
     `<div class="duel"><div class="paired">${card(a)}${card(b)}</div>` +
@@ -123,8 +123,8 @@ export function comparison() {
       ['Price', label(a), label(b)],
       [
         line('Model value', (p) => price(p.value)),
-        line('KTC quote', (p) => marketCash(p.k)),
-        line('Usual KTC¹', (p) => (p.gap == null || p.k == null ? '—' : marketCash(p.k - p.gap))),
+        line('KTC $¹', (p) => marketCash(p.k)),
+        line('Gap', (p) => edgeCash(p.edge)),
         ...(j >= 0 && a.k != null && b.k != null
           ? [line('KTC change<small>Since ' + shortDate(data.history[j]) + '</small>', change)]
           : []),
@@ -133,7 +133,7 @@ export function comparison() {
     summary(a, b) +
     (a.t && b.t ? annual(a, b) : '') +
     hint(
-      '¹ Typical KTC quote for a veteran with the same model value. KTC quotes and changes use the current board’s dollar scale. Model dollars estimate discounted lifetime winnings.',
+      '¹ Includes KTC’s star premium. Gap is our price minus KTC $. Changes use the current board’s dollar scale. Model dollars estimate discounted lifetime winnings.',
     ) +
     '</div>'
   );

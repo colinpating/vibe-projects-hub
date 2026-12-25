@@ -69,8 +69,8 @@ export function playerRows() {
         (modelCheck(p) || (p.flag ? '<small class="flag">' + flagText(p) + '</small>' : '')) +
         '</span></button>',
       price(p.value),
-      marketCash(p.k),
-      marketCash(p.gap, true),
+      marketCash(p.k) + (p.ktcRank ? '<small class="ktc-rank">#' + p.ktcRank + '</small>' : ''),
+      edgeCash(p.edge),
     ]),
   );
   return (
@@ -79,12 +79,12 @@ export function playerRows() {
     (picks ? ' picks' : list.some(p => p.p === 'PICK') ? ' matches' : ' players') + '</span>' +
     (picks ? link('draft/values', 'Pick tiers') :
       link('insights/positions' + (s.pos === 'All' ? '' : '/' + s.pos), 'Value curves')) +
-    action('KTC gap', 'method', 'text') +
+    action('How KTC $ works', 'method', 'text') +
     action('Reset', 'reset', 'text') +
     '</div>' +
-    hint('KTC $ scales market quotes to our total. Gap compares KTC with its usual quote at our forecast.') +
+    hint('KTC $ includes KTC’s star premium, so prices add up in a trade. Gap is ours minus KTC. Plus means we like him more.') +
     pager(list.length) +
-    table(['#', th('n', picks ? 'Pick' : 'Player'), th('value', 'Model'), th('k', 'KTC $'), th('gap', 'Gap')], body, 'rank') +
+    table(['#', th('n', picks ? 'Pick' : 'Player'), th('value', 'Model'), th('k', 'KTC $'), th('edge', 'Gap')], body, 'rank') +
     (list.length ? pager(list.length, true) : hint('No matches. Change a filter or reset.')) +
     hint(picks ? '2029 picks use a generic-class estimate across all 12 slots. KTC shows the Mid price if quoted.' :
       'Lifetime dollars discount 8% annually. Check health and role before acting on any gap.')

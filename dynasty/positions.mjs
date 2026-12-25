@@ -43,8 +43,8 @@ export function mount(root, doc, curves) {
  <div class="section"><a href="#insights">‹ All insights</a><a href="#players">Players</a></div>
  <figure id="curves"></figure>
  <div class="section"><h2>Position history</h2>${scoringControl}</div>
- <p class="hint">Through ${shortDate(doc.asOf)}. This study uses one draft class of ${doc.slots} generic picks. Gaps compare lifetime model value with KTC’s share per team.</p>
- <table aria-label="Position shares and model minus KTC dollars per team">
+ <p class="hint">Through ${shortDate(doc.asOf)}. This study uses one draft class of ${doc.slots} generic picks. Gaps compare lifetime model value with KTC’s share per team. It uses raw KTC scores without the star premium in the curves above, so the gaps aren’t comparable.</p>
+ <table id="position-shares" aria-label="Position shares and model minus KTC dollars per team">
  <thead><tr><th scope="col">Pos</th><th scope="col">KTC</th><th scope="col">Model</th><th scope="col">Gap/team</th><th scope="col">95% range</th></tr></thead>
  <tbody></tbody></table>
  <p class="hint" id="quotecheck"></p>
@@ -67,7 +67,7 @@ export function mount(root, doc, curves) {
     rank = 'WR24';
   function table() {
     const g = doc.today['ktc-' + doc.players][scoring];
-    $('tbody').innerHTML = roles
+    $('#position-shares tbody').innerHTML = roles
       .map((p) => {
         const v = g.perTeam[p];
         return `<tr><th scope="row"><span class="badge ${p}">${role(p)}</span></th><td>${pct(last.ktc.share[p])}</td><td>${pct(g.share[p])}</td><td class="${v > 0 ? 'up' : 'down'}"><strong>${money(v)}</strong></td><td>${g.composition95[p].map(money).join(' to ')}</td></tr>`;
