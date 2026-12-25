@@ -10,21 +10,22 @@ const pct = (x) => Math.round(100 * x) + '%';
 function expected(league) {
   const doc = require(`../dynasty/returns-${league}.json`);
   const picks = Object.entries(doc.classes).flatMap(([y, list]) =>
-    list.map(([n, p, won, left], i) => ({ y: +y, i, n, p, v: won + left })),
+    list.map(([n, p, won, left], i) => ({ y: +y, i, n, p, left, v: won + (left || 0) })),
   );
   const mean = (a) => a.reduce((t, r) => t + r.v, 0) / a.length;
+  const cells = (hit, paid, worth, average) => [`${pct(hit)} ${pct(paid)} paid off`, usd(worth), usd(average)];
   const line = (list) => {
     const hits = list.filter((r) => r.v >= doc.floor);
-    return [pct(hits.length / list.length), usd(mean(hits)), usd(mean(list))];
+    return cells(hits.length / list.length, list.filter((r) => r.v >= doc.paid).length / list.length, mean(hits), mean(list));
   };
   const done = picks.filter((r) => r.y <= doc.settled);
-  const firsts = done.filter((r) => r.i < 12);
+  const slots = [[0, 4], [4, 12]].flatMap(([a, b]) => ['RB', 'WR', 'QB', 'TE'].map((p) => done.filter((r) => r.i >= a && r.i < b && r.p === p)));
   return {
     doc,
     picks,
     pick: [0, 1, 2, 3, 4, 5].map((t) => line(done.filter((r) => r.i >= 4 * t && r.i < 4 * t + 4))),
-    pos: ['QB', 'RB', 'WR', 'TE'].map((p) => line(firsts.filter((r) => r.p === p))),
-    players: doc.versus.flatMap((v) => [v.picks, v.players].map((s) => [pct(s.hit), usd(s.worth), usd(s.average)])),
+    pos: slots.filter((list) => list.length >= 10).map(line),
+    players: doc.versus.flatMap((v) => [v.picks, v.players].map((s) => cells(s.hit, s.paid, s.worth, s.average))),
   };
 }
 
@@ -55,14 +56,17 @@ async function run(b, league, theme, width) {
   };
   for (const view of ['pick', 'pos', 'players']) {
     await p.click(`[data-hits=${view}]`);
-    const got = await p.locator('.hits tbody tr').evaluateAll((rows) => rows.map((r) => [...r.cells].slice(1).map((c) => c.innerText.trim())));
+    const got = await p.locator('.hits tbody tr:not(.group)').evaluateAll((rows) => rows.map((r) => [...r.cells].slice(1).map((c) => c.innerText.trim().replace(/\s+/g, ' '))));
     assert.deepEqual(got, want[view], tag + ' ' + view);
     // The bars carry the same numbers as the text beside them.
-    const bars = await p.locator('.hits tbody tr').evaluateAll((rows) =>
-      rows.map((r) => [...r.querySelectorAll('i')].map((i) => i.firstElementChild.getBoundingClientRect().width / i.getBoundingClientRect().width)),
+    const bars = await p.locator('.hits tbody tr:not(.group)').evaluateAll((rows) =>
+      rows.map((r) => [...r.querySelectorAll('s')].map((s) => s.getBoundingClientRect().width / s.parentElement.getBoundingClientRect().width)),
     );
-    bars.forEach(([hit], i) => assert(Math.abs(100 * hit - parseInt(got[i][0])) < 1.6, tag + ' bar'));
-    assert(Math.abs(Math.max(...bars.map((x) => x[1])) - 1) < 0.01);
+    bars.forEach(([hit, paid], i) => {
+      const [a, b] = got[i][0].match(/\d+/g).map(Number);
+      assert(Math.abs(100 * hit - a) < 1.6 && Math.abs(100 * paid - b) < 1.6 && paid <= hit, tag + ' bar');
+    });
+    assert(Math.abs(Math.max(...bars.map((x) => x[2])) - 1) < 0.01);
     await check(view);
   }
   const years = Object.keys(want.doc.classes).length,
@@ -87,6 +91,10 @@ async function run(b, league, theme, width) {
     assert((await read()).includes(newest[12 * round + 1].n));
     await p.keyboard.press('ArrowDown');
     assert(!(await read()).includes(newest[12 * round + 1].n));
+    for (const r of want.picks.filter((x) => x.left === null && Math.floor(x.i / 12) === round)) {
+      await p.click(`#returns .grid button[aria-label*="${r.n}"]`);
+      assert.match(await read(), /No price/);
+    }
     const box = await cells.first().boundingBox();
     assert(box.height >= 24 && box.width >= 21, tag + ' cell ' + JSON.stringify(box));
     await check('round' + (round + 1));

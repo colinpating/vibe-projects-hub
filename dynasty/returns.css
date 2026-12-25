@@ -8,14 +8,19 @@
 #returns .hits :is(th, td) { padding:8px 0; text-align:left; vertical-align:middle; white-space:normal }
 #returns .hits thead th { font-size:12px; color:var(--sub); background:none }
 #returns .hits :is(thead, thead tr) { background:none }
-#returns .hits th:first-child { width:29% }
+#returns .hits th:first-child { width:24% }
+#returns .hits th:nth-child(2) { width:36% }
 #returns .hits tbody th { font-size:14px; font-weight:500; color:var(--text) }
 #returns .hits small { display:block; font-size:12px; font-weight:400; color:var(--sub) }
 #returns .hits :is(th, td):last-child { width:17%; text-align:right; font-weight:600 }
 #returns .hits :is(th, td):nth-child(2), #returns .hits :is(th, td):nth-child(3) { padding-right:14px }
 #returns .hits td b { font-size:14px; font-weight:500 }
-#returns .hits i { display:block; height:7px; margin-top:4px; background:var(--band); border-radius:0 4px 4px 0; overflow:hidden }
-#returns .hits s { display:block; height:100%; background:var(--brand); border-radius:0 4px 4px 0 }
+#returns .hits td small { display:inline; margin-left:2px }
+#returns .hits .group th { width:auto; padding-block:14px 4px; text-align:left; font-weight:600 }
+#returns .hits i { display:block; position:relative; height:7px; margin-top:4px; background:var(--band); border-radius:0 4px 4px 0; overflow:hidden }
+#returns .hits s { position:absolute; inset:0 auto 0 0; background:var(--brand); border-radius:0 4px 4px 0 }
+#returns :is(.hits s, .keys i).some { background:color-mix(in srgb, var(--brand) 44%, var(--bg)) }
+#returns .keys .full { background:var(--brand) }
 #returns .pick-read { display:block; min-height:46px; margin-block:9px 7px; font-size:14px; line-height:1.4 }
 #returns .pick-read small { display:block; color:var(--sub) }
 #returns .grid { font-size:12px; color:var(--sub) }
@@ -26,6 +31,7 @@
 #returns .grid button { height:24px; border-radius:3px }
 #returns .grid [aria-selected=true] { outline:2px solid var(--text); outline-offset:0 }
 #returns [data-heat='0'] { background:none; box-shadow:inset 0 0 0 1px var(--line) }
+#returns [data-heat='none'] { background:none; box-shadow:none; border:1px dashed var(--control) }
 #returns [data-heat='1'] { background:color-mix(in srgb, var(--brand) 22%, var(--bg)) }
 #returns [data-heat='2'] { background:color-mix(in srgb, var(--brand) 44%, var(--bg)) }
 #returns [data-heat='3'] { background:color-mix(in srgb, var(--brand) 70%, var(--bg)) }

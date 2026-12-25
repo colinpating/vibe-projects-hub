@@ -1,5 +1,11 @@
 # Projects hub handoff
 
+## December 25 · Hit rates on Pick values, awaiting review
+
+Branch `claude/pick-hit-rates` sits on `claude/clearer-price-charts`, so land that one first. Pair with MaxPF `claude/rookie-class-returns` and merge MaxPF before this. `#draft/values` gains two charts from `dynasty/returns-{sf,1qb}.json`. MaxPF's `fit/ktc/rookie_classes/study.py` writes both files. Copy them after a rerun, since the weekly job leaves them alone and the page prints their date. Only classes through 2021 count toward hit rates.
+
+The styles for this section and for Price gaps load with their own scripts, which keeps the shell under its size budget. Run `node tools/test_returns.cjs` with DESK_URL, AXE_PATH and optional RETURN_SHOTS.
+
 ## December 25 · Price gap chart, awaiting review
 
 Branch `claude/clearer-price-charts` pairs with the MaxPF branch of the same name. Merge MaxPF first. Price gaps replaces the rank curves on `#insights/positions` with one row per player. Notes under a name come from the weekly review in `ktc-redux/insights-*.json`. Position history is folded, and its charts draw when it opens.
