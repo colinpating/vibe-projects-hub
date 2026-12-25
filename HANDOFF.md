@@ -1,8 +1,8 @@
 # Projects hub handoff
 
-## December 25 · Late rookies and light college receiving, awaiting Colin
+## December 25 · Late rookies and light college receiving, published
 
-Branch `claude/late-rookie-prices`. New `nfl-prospect-model/` and `ktc-redux/` files from the matching prospect model and MaxPF branches, plus one sentence each on the rookie rankings and rookie sheet. Merge last. The full dashboard page also catches up with Wednesday's NFL prices.
+New `nfl-prospect-model/` and `ktc-redux/` files from the matching prospect model and MaxPF branches, plus one sentence each on the rookie rankings and rookie sheet. The full dashboard page also catches up with Wednesday's NFL prices.
 
 ## December 25 · Hit rates on Pick values, published
 
