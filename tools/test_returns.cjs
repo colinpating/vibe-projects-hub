@@ -1,4 +1,4 @@
-// Draft / Pick values: hit rate, value of a hit and the class grid. Serve the Pages root at DESK_URL.
+// Draft / Pick values: hit rate, share that beat KTC's price, value of a hit and the class grid. Serve the Pages root at DESK_URL.
 // Optional AXE_PATH and RETURN_SHOTS.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -6,24 +6,33 @@ const { DESK_URL = 'http://127.0.0.1:8000/', AXE_PATH, RETURN_SHOTS } = process.
 const usd = (x) => '$' + Math.round(x).toLocaleString('en-US');
 const pct = (x) => Math.round(100 * x) + '%';
 
-// Work the figures out again from the picks in the file.
-function expected(league) {
+// Work the figures out again from the picks in the file and the KTC prices in the table above.
+function expected(league, costs) {
   const doc = require(`../dynasty/returns-${league}.json`);
+  assert.equal(costs.length, doc.costs.length);
   const picks = Object.entries(doc.classes).flatMap(([y, list]) =>
     list.map(([n, p, won, left], i) => ({ y: +y, i, n, p, left, v: won + (left || 0) })),
   );
   const mean = (a) => a.reduce((t, r) => t + r.v, 0) / a.length;
-  const cells = (hit, paid, worth, average) => [`${pct(hit)} ${pct(paid)} paid off`, usd(worth), usd(average)];
+  const cells = (hit, paid, worth, average) => [pct(hit), pct(paid), usd(worth), usd(average)];
   const line = (list) => {
     const hits = list.filter((r) => r.v >= doc.floor);
-    return cells(hits.length / list.length, list.filter((r) => r.v >= doc.paid).length / list.length, mean(hits), mean(list));
+    return cells(hits.length / list.length, list.filter((r) => r.v > costs[Math.floor(r.i / 4)]).length / list.length, mean(hits), mean(list));
   };
   const done = picks.filter((r) => r.y <= doc.settled);
-  const slots = [[0, 4], [4, 12]].flatMap(([a, b]) => ['RB', 'WR', 'QB', 'TE'].map((p) => done.filter((r) => r.i >= a && r.i < b && r.p === p)));
+  const avg = (a) => a.reduce((t, x) => t + x, 0) / a.length;
+  const rows = [0, 1, 2, 3, 4, 5].map((t) => [t, t + 1]).concat([[6, 9]]).map(([a, b]) => ({
+    cost: avg(costs.slice(a, b)),
+    ours: avg(doc.generic.slice(a, b)),
+    list: done.filter((r) => r.i >= 4 * a && r.i < 4 * b),
+  }));
+  const slots = [[0, 4], [4, 12], [12, 24], [24, 36]].flatMap(([a, b]) => ['RB', 'WR', 'QB', 'TE'].map((p) => done.filter((r) => r.i >= a && r.i < b && r.p === p)));
   return {
     doc,
     picks,
-    pick: [0, 1, 2, 3, 4, 5].map((t) => line(done.filter((r) => r.i >= 4 * t && r.i < 4 * t + 4))),
+    pick: rows.map((r) => [...line(r.list).slice(0, 3), `${usd(mean(r.list))} ours ${usd(r.ours)}`]),
+    prices: { pick: rows.map((r) => r.cost), players: doc.versus.map((v) => v.ktc) },
+    beat: [rows.filter((r) => mean(r.list) > r.cost).length, rows.filter((r) => mean([...r.list].sort((x, y) => y.v - x.v).slice(3)) > r.cost).length],
     pos: slots.filter((list) => list.length >= 10).map(line),
     players: doc.versus.flatMap((v) => [v.picks, v.players].map((s) => cells(s.hit, s.paid, s.worth, s.average))),
   };
@@ -32,7 +41,6 @@ function expected(league) {
 async function run(b, league, theme, width) {
   const phone = width < 700,
     tag = `${league}-${theme}-${width}`,
-    want = expected(league),
     errors = [];
   const p = await b.newPage({ viewport: { width, height: 2600 }, isMobile: phone, hasTouch: phone });
   p.setDefaultTimeout(6000);
@@ -40,6 +48,12 @@ async function run(b, league, theme, width) {
   p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(DESK_URL + `dynasty/?league=${league}&theme=${theme}#draft/values`);
   await p.waitForSelector('#returns .hits tbody tr');
+  const quotes = await p.evaluate(() =>
+    ['1st', '2nd', '3rd'].flatMap((r) => ['Early', 'Mid', 'Late'].map((t) => [t + ' ' + r, marketDollars(data.tiers.find((x) => x.n === `${yrs[0]} ${t} ${r}`).k)])),
+  );
+  const want = expected(league, quotes.map((q) => q[1]));
+  const above = await p.locator('main > table tbody tr').evaluateAll((rows) => rows.map((r) => [r.cells[0].innerText.trim(), r.cells[2].innerText.trim()]));
+  for (const [name, price] of quotes) assert(above.some((r) => r[0] === name && r[1] === usd(price)), `${tag} ${name} ${usd(price)}`);
   const check = async (name) => {
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width, tag + ' width ' + name);
     assert(!/NaN|undefined|Infinity/.test(await p.innerText('#returns')), tag + name);
@@ -58,15 +72,18 @@ async function run(b, league, theme, width) {
     await p.click(`[data-hits=${view}]`);
     const got = await p.locator('.hits tbody tr:not(.group)').evaluateAll((rows) => rows.map((r) => [...r.cells].slice(1).map((c) => c.innerText.trim().replace(/\s+/g, ' '))));
     assert.deepEqual(got, want[view], tag + ' ' + view);
-    // The bars carry the same numbers as the text beside them.
+    if (view !== 'pos') {
+      const notes = await p.locator('.hits tbody th small').allInnerTexts();
+      const prices = want.prices[view].map((c) => 'KTC ' + usd(c));
+      assert.deepEqual(notes, view === 'pick' ? prices : want.doc.versus.flatMap((v, i) => [prices[i], 'KTC #' + v.rank]));
+    }
+    // The bars carry the same numbers as the text above them.
     const bars = await p.locator('.hits tbody tr:not(.group)').evaluateAll((rows) =>
       rows.map((r) => [...r.querySelectorAll('s')].map((s) => s.getBoundingClientRect().width / s.parentElement.getBoundingClientRect().width)),
     );
-    bars.forEach(([hit, paid], i) => {
-      const [a, b] = got[i][0].match(/\d+/g).map(Number);
-      assert(Math.abs(100 * hit - a) < 1.6 && Math.abs(100 * paid - b) < 1.6 && paid <= hit, tag + ' bar');
-    });
+    bars.forEach((bar, i) => [0, 1].forEach((k) => assert(Math.abs(100 * bar[k] - parseInt(got[i][k])) < 1.6, tag + ' bar')));
     assert(Math.abs(Math.max(...bars.map((x) => x[2])) - 1) < 0.01);
+    if (view === 'pick') assert((await p.innerText('#hit-rate .take strong')).includes(`at ${want.beat[0]} of 7 spots, but at only ${want.beat[1]} without`));
     if (view === 'players') {
       const said = await p.innerText('#hit-rate .take strong');
       for (const v of want.doc.versus) assert(said.includes(Math.abs(v.edge) < 0.05 ? 'about the same' : pct(Math.abs(v.edge)) + (v.edge > 0 ? ' more' : ' less')) && said.includes(v.ahead === v.summers ? 'all ' + v.summers : v.ahead + ' of ' + v.summers), said);
@@ -75,7 +92,7 @@ async function run(b, league, theme, width) {
   }
   const years = Object.keys(want.doc.classes).length,
     read = () => p.innerText('.pick-read');
-  for (const round of [0, 1]) {
+  for (const round of [0, 1, 2]) {
     await p.click(`[data-round="${round}"]`);
     const cells = p.locator('#returns .grid button');
     assert.equal(await cells.count(), 12 * years);
@@ -103,6 +120,12 @@ async function run(b, league, theme, width) {
     assert(box.height >= 24 && box.width >= 21, tag + ' cell ' + JSON.stringify(box));
     await check('round' + (round + 1));
   }
+  await p.setViewportSize({ width, height: 800 });
+  await p.click('#class-grid .take button');
+  await p.waitForSelector('dialog[open] #past-picks');
+  await p.waitForTimeout(100);
+  const [title, bar] = [await p.locator('#past-picks').boundingBox(), await p.locator('dialog .sheetTitle').boundingBox()];
+  assert(title.y >= bar.y + bar.height - 1 && title.y < bar.y + bar.height + 60, tag + ' opens at Past picks ' + JSON.stringify([title, bar]));
   assert.deepEqual(errors, [], tag);
   await p.close();
   console.log(tag, 'hit rates, comparisons and both grids passed');

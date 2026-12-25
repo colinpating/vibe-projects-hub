@@ -1025,7 +1025,9 @@ document.addEventListener('click', (e) => {
       openSheet(k === 'needs' ? 'Team needs' : 'Reading the prices', hint('Loading…'));
       const heading = $('#sheet-title');
       return import('./method.mjs').then(ui => {
-        if (heading.isConnected && sheet.open) ui[k]();
+        if (!heading.isConnected || !sheet.open) return;
+        ui[k]();
+        if (v) $('#' + v).scrollIntoView();
       }).catch(() => {
         if (heading.isConnected) heading.after('Price guide unavailable. Try reloading.');
       });
