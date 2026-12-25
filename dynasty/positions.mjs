@@ -1,5 +1,5 @@
 import { assessment, rule } from './assessment.mjs';
-import { mountCurve } from './curves.mjs';
+import { mountCurve, positionPrices } from './curves.mjs';
 
 // Aggregate snapshots only. One scoring scenario for the whole line and its lifetime settlement.
 const roles = ['QB', 'RB', 'WR', 'TE', 'PICK'];
@@ -32,8 +32,7 @@ const figure = (id, title, tools, keys, initial) => `
 export function mount(root, doc, curves) {
   const $ = (s) => root.querySelector(s);
   const sf = doc.format === 'sf',
-    all = doc.months,
-    last = all.at(-1);
+    all = doc.months;
   const rows = all.slice(all.findIndex((x) => x.ktc));
   const scoringControl = sf
     ? `<select id="scoring" aria-label="TE scoring for every month">
@@ -42,13 +41,15 @@ export function mount(root, doc, curves) {
   root.innerHTML = `
  <div class="section"><a href="#insights">‹ All insights</a><a href="#players">Players</a></div>
  <figure id="curves"></figure>
+ ${curves ? `<div class="section"><h2>Price by position</h2><small>KTC ${shortDate(curves.dates.market)}</small></div>
+ <table id="position-shares" aria-label="Position shares and our price minus KTC dollars per team">
+ <thead><tr><th scope="col">Pos</th><th scope="col">KTC</th><th scope="col">Ours</th><th scope="col">Gap/team</th></tr></thead>
+ <tbody>${positionPrices(curves.assets)
+   .map((g) => `<tr><th scope="row"><span class="badge ${g.pos}">${g.name}</span></th><td>${pct(100 * g.ktc)}</td><td>${pct(100 * g.ours)}</td><td class="${g.gap > 0 ? 'up' : 'down'}"><strong>${money(g.gap)}</strong></td></tr>`)
+   .join('')}</tbody></table>
+ <p class="hint">Share of all priced players and picks. Gap is our price minus KTC $, so plus means we value the position more. Gaps don’t predict trade profits.</p>` : ''}
  <div class="section"><h2>Position history</h2>${scoringControl}</div>
- <p class="hint">Through ${shortDate(doc.asOf)}. This study uses one draft class of ${doc.slots} generic picks. Gaps compare lifetime model value with KTC’s share per team. KTC’s side includes its star premium, like the curves above.</p>
- <table id="position-shares" aria-label="Position shares and model minus KTC dollars per team">
- <thead><tr><th scope="col">Pos</th><th scope="col">KTC</th><th scope="col">Model</th><th scope="col">Gap/team</th></tr></thead>
- <tbody></tbody></table>
- <p class="hint" id="quotecheck"></p>
- <p class="hint">Positive means the model assigns more discounted winnings than KTC’s share of the same budget. Gaps don’t predict trade profits. In the history charts, dashes show estimated KTC prices.</p>
+ <p class="hint">Through ${shortDate(doc.asOf)}. Each month counts only the next draft’s ${doc.slots} picks. The table above counts three drafts, so its player shares are lower. Dashes show estimated KTC prices.</p>
  <div id="checks"></div>
  ${figure('shares', 'Share of value', '<span>Shaded = all estimated</span>', roles, 'WR')}
  ${figure('relative', 'Price relative to WR12', '<span>1× = same price</span>', ranks, 'WR24')}
@@ -58,20 +59,13 @@ export function mount(root, doc, curves) {
 
  <p>Lifetime follows the original assets. We add extra prizes from replaying completed full seasons through 2025 to our August 2026 estimate of what remains. Each amount is discounted to the board at 8% a year. Each position’s share uses all five groups’ combined lifetime dollars as the denominator. In shaded months this group has no completed seasons. The lifetime line ends in August, before the 2026 season.</p>
  <p>A pick keeps its rookie’s earnings and remaining value in the picks group. We use the historical rookie order through 2025 and August DynastyProcess rookie order for 2026. The 2027 slots still have a year to wait. An unpriced player adds zero remaining value.</p>
- <p>${sf ? 'TE scoring applies to the model and payouts across every month. Redux uses 1.00 per catch. The 1.25 option is hypothetical.' : 'Die Nasty uses half a point per catch throughout.'} Market quotes stay on the standard ${sf ? 'superflex' : '1QB'} board. NFL inputs stop at Week 14 of 2026.</p>
+ <p>${sf ? 'TE scoring applies to the model and payouts across every month. Redux uses 1.00 per catch. The 1.25 option is hypothetical.' : 'Die Nasty uses half a point per catch throughout.'} KTC’s side uses its ${sf ? 'superflex list with the TE+ setting' : '1QB list'} throughout. NFL inputs stop at Week 14 of 2026.</p>
  </details>`;
   mountCurve($('#curves'), curves);
   let scoring = 'live',
     position = 'WR',
     rank = 'WR24';
   function table() {
-    const g = doc.today['ktc-' + doc.players][scoring];
-    $('#position-shares tbody').innerHTML = roles
-      .map((p) => {
-        const v = g.perTeam[p];
-        return `<tr><th scope="row"><span class="badge ${p}">${role(p)}</span></th><td>${pct(last.ktc.share[p])}</td><td>${pct(g.share[p])}</td><td class="${v > 0 ? 'up' : 'down'}"><strong>${money(v)}</strong></td></tr>`;
-      })
-      .join('');
     $('#checks').innerHTML = scoring === 'live'
       ? '<details class="review"><summary>Who priced each position better?</summary>' +
         hint('The checks use DynastyProcess prices in older August comparisons and April firsts and seconds for picks. They test the direction of the gap, not today’s exact KTC price. We grade against five to seven full seasons of prizes, with no closing estimate.') +
@@ -79,12 +73,6 @@ export function mount(root, doc, curves) {
         roles.map(p => '<details class="review"><summary>' + role(p) + ' · ' + esc(doc.audit[p].grade) + ' · ' +
           esc(doc.audit[p].verdict) + '</summary>' + assessment(doc.audit[p]) + '</details>').join('') + '</details>'
       : hint('We checked pricing errors only under the Desk’s 1.00 rule.');
-    const actual = doc.published[scoring].perTeam;
-    $('#quotecheck').textContent =
-      'Published Week 14 prices with 2027 picks' +
-      (scoring === 'current' ? ' adjusted for TE 1.25' : '') +
-      ' per team. ' +
-      roles.map((p) => role(p) + ' ' + money(actual[p])).join(' · ');
   }
   function redrawShares() {
     table();

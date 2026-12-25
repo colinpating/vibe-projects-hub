@@ -50,6 +50,18 @@ export function priceTiers(pos, all) {
     })
     .filter(Boolean);
 }
+// Every position's price gap on this board, as shares and as dollars per team.
+export function positionPrices(all) {
+  const pool = all.filter((p) => p.t && p.k > 0),
+    quote = ktcPricer(pool, modelDollars),
+    total = add(pool, modelDollars);
+  return ['QB', 'RB', 'WR', 'TE', 'PICK'].map((pos) => {
+    const group = pool.filter((p) => p.p === pos),
+      ours = add(group, modelDollars),
+      ktc = add(group, (p) => quote(p.k));
+    return { pos, name: pos === 'PICK' ? 'Picks' : pos, ours: ours / total, ktc: ktc / total, gap: (ours - ktc) / 12 };
+  });
+}
 // Within 15% counts as fair. Past years moved about that much either way.
 export const verdict = (r) => (r > 1.15 ? 'cheap' : r < 0.85 ? 'expensive' : 'fairly priced');
 export const tierTable = (tiers) =>

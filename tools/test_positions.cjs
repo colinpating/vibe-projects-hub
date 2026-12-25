@@ -11,6 +11,11 @@ async function main() {
     for (const width of [390, 1280])
       for (const lg of ['sf', '1qb']) {
         const doc = require('../dynasty/positional-' + lg + '.json');
+        const priced = require('../ktc-redux/values-' + lg + '.json').assets.filter((a) => a.t && a.k > 0),
+          sum = (x) => x.reduce((s, v) => s + v, 0),
+          life = (a) => Math.round((sum(a.t) + (a.extra || 0)) * 3700) / 100,
+          total = sum(priced.map(life)),
+          rate = total / sum(priced.map((a) => a.k ** 1.9));
         const p = await b.newPage({
           viewport: { width, height: 844 },
           isMobile: width === 390,
@@ -57,13 +62,14 @@ async function main() {
           const id = lg + '-' + theme + '-' + width;
           for (const key of lg === 'sf' ? ['live', 'current'] : ['live']) {
             if (lg === 'sf') await p.selectOption('#scoring', key);
-            const gaps = doc.today['ktc-' + doc.players][key],
-              roles = ['QB', 'RB', 'WR', 'TE', 'PICK'];
+            const roles = ['QB', 'RB', 'WR', 'TE', 'PICK'];
             assert.equal(await p.locator('#position-shares tbody tr').count(), 5);
             for (let j = 0; j < 5; j++) {
               const cols = await p.locator('#position-shares tbody tr').nth(j).locator('td').allTextContents(),
-                v = gaps.perTeam[roles[j]];
-              assert.equal(cols[1], gaps.share[roles[j]].toFixed(1) + '%');
+                group = priced.filter((a) => a.p === roles[j]),
+                ours = sum(group.map(life)),
+                v = (ours - rate * sum(group.map((a) => a.k ** 1.9))) / 12;
+              assert.equal(cols[1], ((100 * ours) / total).toFixed(1) + '%');
               assert.equal(cols[2], (v < 0 ? '−' : '+') + '$' + Math.round(Math.abs(v)));
             }
             assert.equal(await p.locator('select#window').count(), 0);

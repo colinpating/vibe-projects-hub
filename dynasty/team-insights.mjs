@@ -181,7 +181,7 @@ function sales(plan) {
         '?</summary>' +
         plan.monitor.map((i) => '<p>' + playerLink(assets[i]) + ' · ' + prices(assets[i]) + '</p>').join('') +
         hint(
-          'We look for at least $20 above the usual quote and a market price above Desk. Each misses at least one check.',
+          'We only list a receiver when his KTC $ is at least $20 above our price.',
         ) +
         '</details>'
       : '') +

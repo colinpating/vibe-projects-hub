@@ -193,6 +193,9 @@ tests.counter = async ({ p, lg, open, check }) => {
   await p.waitForSelector('.counter');
   assert.equal(await read(), saved);
   await p.click('a[href="#trades/finder"]');
+  await p.waitForSelector('#both');
+  // Some weeks no swap helps both lineups.
+  if (!(await p.locator('.deal').count())) await p.uncheck('#both');
   await p.locator('.deal').first().click();
   await p.click('[data-do=resume]');
   assert.equal(await read(), saved);
