@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 25 · One rate for played seasons, published
+
+Season $ pays a player's first NFL season at the same rate as later ones. It had used the draft forecast rate, 16% high in Super Dynasty and 19% in Die Nasty. Pairs with MaxPF `tools/typical.py`, so both must be merged before Tuesday's job. `dynasty/earned-*.json` was rebuilt. The 2026 split was recalculated from its own points and games. No price moves.
+
 ## December 25 · Late rookies and light college receiving, published
 
 New `nfl-prospect-model/` and `ktc-redux/` files from the matching prospect model and MaxPF branches, plus one sentence each on the rookie rankings and rookie sheet. The full dashboard page also catches up with Wednesday's NFL prices.
