@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 25 · every NFL season on player pages, awaiting Colin's yes
+
+The NFL seasons card stopped after a drafted player's sixth season. The rebuilt profiles carry his whole career. Season $ was rebuilt with `tools/earned.py`, so the added seasons count snap-only games like the first six do. 19 past seasons moved by $43 or less in Super Dynasty and ten blank ones became $0. No current price changes. Land the prospect model change first.
+
 ## December 25 · One rate for played seasons, published
 
 Season $ pays a player's first NFL season at the same rate as later ones. It had used the draft forecast rate, 16% high in Super Dynasty and 19% in Die Nasty. Pairs with MaxPF `tools/typical.py`, so both must be merged before Tuesday's job. `dynasty/earned-*.json` was rebuilt. The 2026 split was recalculated from its own points and games. No price moves.
