@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 25 · Late rookies and light college receiving, awaiting Colin
+
+Branch `claude/late-rookie-prices`. New `nfl-prospect-model/` and `ktc-redux/` files from the matching prospect model and MaxPF branches, plus one sentence each on the rookie rankings and rookie sheet. Merge last. The full dashboard page also catches up with Wednesday's NFL prices.
+
 ## December 25 · Hit rates on Pick values, published
 
 `#draft/values` has two charts from `dynasty/returns-{sf,1qb}.json`. MaxPF's `fit/ktc/rookie_classes/study.py` writes both files. Copy them after a rerun, since the weekly job leaves them alone and the page prints their date. KTC prices and the share that paid off follow the live quote. Only classes through 2021 count toward the rates.

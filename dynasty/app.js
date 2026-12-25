@@ -761,7 +761,7 @@ function rookieSheet(p) {
       (p.age ? ' / Draft age ' + (p.est ? 'about ' : '') + p.age.toFixed(1) : '') +
       '</div>' +
       table(['Model value', 'Trade PAR', 'Tier'], [row([price(p.value), val(p.par, 1), priceTier(p.value)])]) +
-      hint(p.cons ? 'Consensus rank ' + p.cons + ' overall.' : 'No consensus rank available.') +
+      hint((p.cons ? 'Consensus rank ' + p.cons + ' overall.' : 'On no rookie list.') + (p.cons < 25 && p.cons ? '' : ' Our price leans partway toward what rookies ranked there have returned.')) +
       '<div class="section">' +
       action('About Trade PAR', 'pars', 'text') +
       link('draft/rookies/current', 'Rookie rankings') +
