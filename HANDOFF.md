@@ -1,8 +1,12 @@
 # Projects hub handoff
 
-## December 25 · every NFL season on player pages, awaiting Colin's yes
+## December 25 · rookie correction moved into points, awaiting Colin's yes
 
-The NFL seasons card stopped after a drafted player's sixth season. The rebuilt profiles carry his whole career. Season $ was rebuilt with `tools/earned.py`, so the added seasons count snap-only games like the first six do. 19 past seasons moved by $43 or less in Super Dynasty and ten blank ones became $0. No current price changes. Land the prospect model change first.
+Trade PAR for rookies now includes the correction that used to sit in a separate dollar rate, so it rises about 16% in Super Dynasty and 19% in Die Nasty. Every price is unchanged. Land the prospect model change first.
+
+## December 25 · every NFL season on player pages, published
+
+The NFL seasons card stopped after a drafted player's sixth season. The rebuilt profiles carry his whole career. Season $ was rebuilt with `tools/earned.py`, so the added seasons count snap-only games like the first six do. 19 past seasons moved by $43 or less in Super Dynasty and ten blank ones became $0. No current price changes.
 
 ## December 25 · One rate for played seasons, published
 

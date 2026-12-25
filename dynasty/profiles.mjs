@@ -759,7 +759,7 @@ function guide() {
     table(['QB', 'RB', 'WR', 'TE'], [row(['QB', 'RB', 'WR', 'TE'].map((k) => fmtN(b.levels[k], 2)))]) +
     hint(
       (key === 'sf' ? 'Superflex, TE catches worth 1.00.' : 'One QB, TE catches worth 0.50.') +
-        ' Trade PAR measures fantasy points above replacement. A missed game adds no surplus. For pricing, a bad week offsets a good one. Only the season surplus has a zero floor. Rookie and NFL projections use separate dollar rates.',
+        ' Trade PAR measures fantasy points above replacement. A missed game adds no surplus. For pricing, a bad week offsets a good one. Only the season surplus has a zero floor. Every point uses one dollar rate. Rookie projections are first raised about ' + (key === 'sf' ? 16 : 19) + '%.',
     ) +
     hint(
       'The first year counts in full. Later years are discounted 8% annually. The model estimates years 6–10 from year five, age and survival, then applies 75% of the adjustment on the original price scale. The five forecasts include that adjustment. With other inputs fixed, age alone can reduce the career multiplier by at most 5% per year. The calculator’s 3% allowance applies only to a quick sale.',
