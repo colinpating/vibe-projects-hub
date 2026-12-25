@@ -33,6 +33,7 @@ async function run() {
                 assert.equal(await p.locator('.deal').count(), 0);
                 assert(await p.locator('.finder-tools a[href="#trades"]').isVisible());
               } else {
+                await p.click('#history > summary');
                 await p.click('#checks summary');
                 assert.equal(await p.locator('#scoring').count(), league === 'sf' ? 1 : 0);
                 assert.match(await p.innerText('#checks'), /Confidence is about a market mistake/);

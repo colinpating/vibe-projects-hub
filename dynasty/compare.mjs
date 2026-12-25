@@ -94,7 +94,7 @@ function summary(a, b) {
     warning + hint(
       `<strong>${note}</strong> Sending ${label(send)} for ${label(get)} changes your discounted lineup value by ${lineCash(c.ownSeasons[0])} in 2027 and ${lineCash(c.mine)} over 2027–31.`,
     ) +
-    `<div class="section">${action(warning ? 'Compare manually' : 'Check this swap', 'offer:' + send.id + ':' + get.id, 'primary')}${link('insights/positions' + (a.p === b.p ? '/' + a.p : ''), 'Value curves')}</div>`
+    `<div class="section">${action(warning ? 'Compare manually' : 'Check this swap', 'offer:' + send.id + ':' + get.id, 'primary')}${link('insights/positions' + (a.p === b.p ? '/' + a.p : ''), 'Price gaps')}</div>`
   );
 }
 

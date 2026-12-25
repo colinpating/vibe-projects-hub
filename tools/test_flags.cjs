@@ -165,6 +165,7 @@ async function exercise(browser, league, theme, width) {
   await check("trade-review");
   await p.keyboard.press("Escape");
   await goto("insights/positions");
+  await p.click("#history > summary");
   await p.click("#checks summary");
   await p.locator("#checks details details summary").first().click();
   assert.match(await p.innerText("#checks"), /Market error/);

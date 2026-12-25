@@ -78,7 +78,7 @@ export function playerRows() {
     list.length +
     (picks ? ' picks' : list.some(p => p.p === 'PICK') ? ' matches' : ' players') + '</span>' +
     (picks ? link('draft/values', 'Pick tiers') :
-      link('insights/positions' + (s.pos === 'All' ? '' : '/' + s.pos), 'Value curves')) +
+      link('insights/positions' + (s.pos === 'All' ? '' : '/' + s.pos), 'Price gaps')) +
     action('How KTC $ works', 'method', 'text') +
     action('Reset', 'reset', 'text') +
     '</div>' +

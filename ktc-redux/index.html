@@ -835,7 +835,7 @@ body :is(table, svg text, input, button, select, .mast, .mp-entry) {
         <div class="lane"><span class="lane-l">Send</span><div class="barrow"><div class="bar" id="bGive"></div><span class="tot" id="tGive"></span></div></div>
         <div class="lane"><span class="lane-l">Receive</span><div class="barrow"><div class="bar" id="bGet"></div><span class="tot" id="tGet"></span></div></div>
       </div>
-      <p class="cap">Lifetime dollars, discounted 8% annually. KTC $ includes KTC’s star premium. Lines are <span id="step">$185</span> apart.</p>
+      <p class="cap">Lifetime dollars, discounted 8% annually. KTC $ includes KTC’s star premium. Lines are <span id="step">$250</span> apart.</p>
     </div>
     <div class="net">
       <div class="big" id="net">$0</div>
@@ -1229,7 +1229,8 @@ function renderTrade(L) {
   $('cGet').innerHTML = X.get.length ? X.get.map(p => chip(p, 'get')).join('') : '<span class="empty">Tap another team\'s player below</span>';
   const froms = [...new Set(X.get.map(p => L.teams[own(L, p)]))];
   $('from').textContent = froms.length ? 'from ' + froms.join(', ') : '';
-  const top = Math.max(X.G.t5, X.R.t5, 10), step = top > 40 ? 10 : 5, mx = Math.ceil(top / step) * step;
+  // Round dollar lines, few enough that the labels fit a phone.
+  const top = Math.max(X.G.t5, X.R.t5, 10), step = ([100, 200, 250, 500, 1000, 2000].find(d => top * 37 <= (innerWidth < 350 ? 3 : 4) * d) || 5000) / 37, mx = Math.ceil(top / step - 1e-9) * step;
   let lines = '';
   for (let v = 0; v <= mx + 1e-9; v += step) {
     const x = v / mx * 100;

@@ -936,7 +936,7 @@ function pageView(id) {
     ];
     if (data.curves) {
       const { built, market } = data.curves.dates;
-      list.unshift(['Value curves', shortDate(built)], ['KTC', shortDate(market)]);
+      list.unshift(['Price gaps', shortDate(built)], ['KTC', shortDate(market)]);
     }
     if (b)
       list.unshift(

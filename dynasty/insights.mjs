@@ -104,7 +104,7 @@ function starCard() {
   if (tiers.length < 4) return '';
   const h = starStudy[key], sf = key === 'sf';
   const cents = (v) => '$' + v.toFixed(2);
-  return '<section class="stars-depth">' + head('Stars or depth?', link('insights/positions', 'Value curves')) +
+  return '<section class="stars-depth">' + head('Stars or depth?', link('insights/positions', 'Price gaps')) +
     '<h3>' + (sf
       ? 'Top-12 stars are no bargain at KTC’s full price. Your deepest bench is the part to sell.'
       : 'Buy stars with depth, even at KTC’s calculator price.') + '</h3>' +
@@ -130,7 +130,7 @@ function priceChart() {
       txt(w - 1, y + 4, ourGap(amount), 'end', 'strong');
     return { x, y, info: [name, ourGap(amount) + ' KTC per team'] };
   });
-  return frame('price-gaps', 'Position prices', link('insights/positions', 'Full history'),
+  return frame('price-gaps', 'Position prices', link('insights/positions', 'Player gaps'),
     'Our price vs KTC $, per team', shortDate(date), w, 116, svg, marks,
     'Above means we value the position more than KTC does. Includes KTC’s star premium and picks from ' + yrs[0] + '–' + String(yrs[2]).slice(2) + '.', true);
 }
