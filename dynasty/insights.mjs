@@ -134,7 +134,7 @@ function priceChart() {
   });
   return frame('price-gaps', 'Position prices', link('insights/positions', 'Full history'),
     'KTC $ vs our price, per team', shortDate(date), w, 116, svg, marks,
-    'Extra means KTC charges more than we would. Includes KTC’s star premium and picks from ' + yrs[0] + '–' + String(yrs[2]).slice(2) + '. Full history uses raw KTC scores, so its gaps differ.', true);
+    'Extra means KTC charges more than we would. Includes KTC’s star premium and picks from ' + yrs[0] + '–' + String(yrs[2]).slice(2) + '. The history prices one generic draft class instead.', true);
 }
 
 const groupNames = {
@@ -224,7 +224,7 @@ function lifeSample(x) {
 }
 // Today's rank curve is a separate question from what old purchases earned.
 function marketTable() {
-  if (!data.comparable || !data.quoteRate) return '';
+  if (!data.comparable || !data.quote) return '';
   const mean = pool => {
     const priced = pool.filter(p => p.edge != null);
     return priced.length ? costGap(-add(priced,p => p.edge)/priced.length) : '—';
@@ -247,7 +247,7 @@ function marketTable() {
 // The WR price today and the historical comparisons have different baselines.
 // Use the same tier slice in the headline and the evidence table.
 function receiverGap(from, to) {
-  if (!data.comparable || !data.quoteRate) return null;
+  if (!data.comparable || !data.quote) return null;
   const ranked = assets.filter(p => p.p === 'WR' && p.k > 0)
     .sort((a, b) => b.k - a.k).slice(from - 1, to).filter(p => Number.isFinite(p.edge));
   if (!ranked.length || (to && ranked.length !== to - from + 1)) return null;

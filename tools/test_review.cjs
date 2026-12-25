@@ -58,7 +58,7 @@ async function fullTools(p, league, theme, width) {
       const {assets} = require('../ktc-redux/values-' + league + '.json');
       const life = a => Math.round((a.t.reduce((s,t) => s+t, 0)+(a.extra||0))*3700)/100;
       const pool = assets.filter(a => a.t && a.k>0);
-      const rate = pool.reduce((s,a) => s+life(a), 0)/pool.reduce((s,a) => s+a.k,0);
+      const rate = pool.reduce((s,a) => s+life(a), 0)/pool.reduce((s,a) => s+a.k**1.9,0);
       const usd = x => '$' + Math.round(x).toLocaleString('en-US');
       const visible = await p.locator('#lbd tr').evaluateAll(rows =>
         rows.map(r => [r.dataset.id,r.cells[5].textContent,r.cells[6].textContent]));
@@ -67,7 +67,7 @@ async function fullTools(p, league, theme, width) {
         const a = assets.find(a => a.n+'|'+a.p === asset);
         assert(a, asset);
         assert.equal(dollars, a.t ? usd(life(a)) : '—', asset);
-        assert.equal(market, a.k == null ? '—' : usd(a.k * rate), asset);
+        assert.equal(market, a.k == null ? '—' : usd(a.k**1.9 * rate), asset);
       }
       // Converted dollar tick labels need their own space beside the y axis.
       assert(await p.locator('#sc svg').evaluate(svg => {

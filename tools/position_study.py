@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 DEST = Path(__file__).resolve().parents[1] / "dynasty"
-# MaxPF fit/market/v2/positional.py. Re-review new exports before changing this allowlist.
+# MaxPF fit/market/v2/positional.py, then star_premium.py for KTC's side. Re-review new exports before changing this allowlist.
 DIGEST = {
-    "sf": "e6118f96b4d6fac31465e9a7f5cf9cc01bf06764cc3c6e19908e2e5d2f4f3228",
-    "1qb": "dd9266b7b62a2893dc0d6f09aefd9eac0aebb452810d1cf6416f6a43fc551bce",
+    "sf": "c9d7c14e65b727decc0bd033ace111180c21b72274d93204ca7abb0d38f4165d",
+    "1qb": "06fb7db9337ed5a51ecd6d7ea7234a2547dcd97fe8a26f0717caa743d6bc2f32",
 }
 
 
@@ -25,6 +25,8 @@ def sync(source=None, copy=False):
         if doc["settlement"] != dict(close="2026-08-28", through=2025, discount=0.08,
                                      columns=["replayedDollars", "modelDollars"]):
             raise ValueError("Position settlement mismatch")
+        if doc["ktcPower"] != 1.9:
+            raise ValueError("Position history needs the Desk's KTC price")
         end = doc["months"][-1]
         gap = doc["today"][f"ktc-{doc['players']}"]
         for rule in ("live", "current"):

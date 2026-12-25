@@ -835,7 +835,7 @@ body :is(table, svg text, input, button, select, .mast, .mp-entry) {
         <div class="lane"><span class="lane-l">Send</span><div class="barrow"><div class="bar" id="bGive"></div><span class="tot" id="tGive"></span></div></div>
         <div class="lane"><span class="lane-l">Receive</span><div class="barrow"><div class="bar" id="bGet"></div><span class="tot" id="tGet"></span></div></div>
       </div>
-      <p class="cap">Lifetime dollars, discounted 8% annually. KTC $ scales quotes to the same league budget. Lines are <span id="step">$185</span> apart.</p>
+      <p class="cap">Lifetime dollars, discounted 8% annually. KTC $ includes KTC’s star premium. Lines are <span id="step">$185</span> apart.</p>
     </div>
     <div class="net">
       <div class="big" id="net">$0</div>
@@ -878,7 +878,7 @@ body :is(table, svg text, input, button, select, .mast, .mp-entry) {
     <div class="seg" id="pos" role="group" aria-label="Position"><button type="button" data-pos="All" aria-pressed="true">All</button><button type="button" data-pos="QB" aria-pressed="false">QB</button><button type="button" data-pos="RB" aria-pressed="false">RB</button><button type="button" data-pos="WR" aria-pressed="false">WR</button><button type="button" data-pos="TE" aria-pressed="false">TE</button><button type="button" data-pos="PICK" aria-pressed="false">Picks</button></div>
     <label class="sr" for="q">Search players</label><input type="search" id="q" placeholder="Search players, picks or teams" autocomplete="off">
   </div>
-  <p class="ch-s">KTC $ scales market quotes to our total. Gap compares a quote with the usual KTC price at our forecast. Check the player’s role and health first.</p>
+  <p class="ch-s">KTC $ includes the star premium from KTC’s trade calculator. Gap is our price minus KTC $. Plus means we value him more. Check his role and health first.</p>
   <div class="scroll"><table class="list" id="list"><thead id="lhd"></thead><tbody id="lbd"></tbody></table></div>
   <p class="cnt" id="cnt"></p>
   <button type="button" class="link lmore" id="lMore" hidden>Show all</button>
@@ -940,7 +940,7 @@ body :is(table, svg text, input, button, select, .mast, .mp-entry) {
   <p class="key" id="tvKey"></p>
   <div class="tv" id="tvWrap"><div id="tv" role="list"></div><div class="tip" id="tvTip" hidden></div></div>
   <div class="scroll"><table class="list tvt" id="tvT"></table></div>
-  <p class="ch-n">Bars show lineup dollars for starters and 25% of the four best reserves. Each season after 2027 is discounted 8% annually. For the KTC lineup we translate each quote back through the veteran curve and use our season weights. Unlike the KTC $ column, this estimates roster fit. Players missing from KTC keep our values. Tap a bar for the breakdown.</p>
+  <p class="ch-n">Bars show lineup dollars for starters and 25% of the four best reserves. Each season after 2027 is discounted 8% annually. The KTC lineup spreads each player’s KTC $ over the seasons the way our forecast does. Unlike the KTC $ column, this estimates roster fit. Players missing from KTC keep our values. Tap a bar for the breakdown.</p>
 </div>
 </section>
 <section class="band card" id="chartCard" aria-labelledby="chh2">
@@ -948,8 +948,8 @@ body :is(table, svg text, input, button, select, .mast, .mp-entry) {
   <div class="lhead"><h2 id="chh2">KTC vs. player value</h2></div>
   <p class="ch-s" id="chS"></p>
   <div class="sc" id="sc"></div>
-  <p class="key"><span><i></i>Player</span><span><i class="rk"></i>Rookie (not in the curve's fit)</span><span><i class="pk"></i>Pick (its tier's average)</span><span><i class="ln"></i>What KTC pays on average</span><span id="scOff"></span></p>
-  <p class="ch-n">The market curve is what KTC pays on average at each lifetime price, a smoothed average through the <span id="scN">—</span> veterans on KTC's list; a dot's height above or below it is the table’s gap. The dollar axis is stretched at the low end (a square-root scale), where most players are. The dashed lines are the middle of each axis. The Players filters work here too: a position filters the chart (RB, say, to spread it out); a team or a search highlights its players, named where there's room. Tap a dot for the numbers.</p>
+  <p class="key"><span><i></i>Player</span><span><i class="rk"></i>Rookie</span><span><i class="pk"></i>Pick (its tier's average)</span><span><i class="ln"></i>Same price</span><span id="scOff"></span></p>
+  <p class="ch-n">On the line, KTC and our model agree. Players above it cost more on KTC, and players below it cost less. KTC $ includes its star premium. Both axes are stretched at the low end (a square-root scale), where most players are. The dashed lines are the middle of each axis. The Players filters work here too: a position filters the chart (RB, say, to spread it out); a team or a search highlights its players, named where there's room. Tap a dot for the numbers.</p>
 </div>
 </section>
 </main>
@@ -992,7 +992,7 @@ body :is(table, svg text, input, button, select, .mast, .mp-entry) {
         <li>During a drafted player’s first four NFL seasons, the model updates his draft forecast as weeks and games accumulate. The draft weight falls at a different rate for each position. A provisional update uses offensive snaps to reduce draft weight for tight ends in NFL years one through three. We will recheck both the quarterback and tight end rules in January 2027. Even a season without a game counts as evidence. Each future season uses its own draft and NFL estimates, with historical position shares for career years six and seven. Beyond that only the NFL estimate is available. Players without a draft forecast need four games across this season and last.</li>
         <li>2027 picks depend on the prospect model and consensus order, so April’s draft will move them. Players outside the model and the 2028–29 picks use historical estimates with 1.00 per tight end catch in Super Dynasty. The 2028 picks average nine classes and depend on a projected 2027 season.</li>
         <li>KTC is KTC's crowdsourced dynasty value from its full lists of <span id="kAsof">unknown date</span>: standard superflex for Super Dynasty, 1QB for Die Nasty, including players below the top 50 and every pick tier for 2027–29. A page fetch of KTC's site shows only its top 50, so the lists come from a public scrape of all its pages, the values KTC's own. Picks are named KTC's way, by the expected spot in the round: Early 1–4, Mid 5–8, Late 9–12. Tight ends use the unadjusted KTC list for each format.</li>
-        <li>Curve gap: the KTC quote minus what KTC pays on average for his projected value, the market curve on the chart: a smoothed average through the veterans on KTC's list with 4 or more games over 2025–26 (rookies are measured against it, not used to fit it). A negative gap means a lower quote than usual. Check the forecast, health and role first. We scale KTC quotes to the same dollar total as our priced players and picks. They measure market demand, not projected winnings.</li>
+        <li>KTC $ and Gap: KTC scores don’t add up in a trade, because its calculator gives the best player a premium. Raising each score to the power 1.9 reproduces that premium. We then scale the results to the same dollar total as our priced players and picks. Gap is our price minus KTC $, so plus means we value him more. KTC $ measures market demand, not projected winnings. Check the forecast, health and role before acting on a gap.</li>
       </ul>
     </div>
   </div>
@@ -1019,30 +1019,16 @@ const signedMoney = x => {
   const cents = Math.round(Math.abs(x)*3700);
   return (cents ? (x < 0 ? '−' : '+') : '') + '$' + (cents/100).toFixed(2);
 };
-const kf = x => {
-  if (x == null || !LG[S.lg]?.quoteRate) return '—';
-  const v = x * LG[S.lg].quoteRate;
-  return v && Math.abs(v) < 1 ? '$' + Math.abs(v).toFixed(2) : dollars(v);
+// KTC $ for one player or pick, and KTC's own points for its calculator's totals.
+const kd = v => v == null ? '—' : v && Math.abs(v) < 1 ? '$' + v.toFixed(2) : dollars(v);
+const kf = k => kd(LG[S.lg].price(k));
+const edge = (L, p) => p.t && p.k > 0 ? lifetime(p) - L.price(p.k) : null;
+const ks = v => {
+  if (v == null) return '—';
+  const n = Math.round(v);
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + dollars(Math.abs(n));
 };
-const ks = x => {
-  const v = x * LG[S.lg]?.quoteRate;
-  return x == null || !LG[S.lg]?.quoteRate ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') +
-    (v && Math.abs(v) < 1 ? '$' + Math.abs(v).toFixed(2) : dollars(Math.abs(v)));
-};
-const HOLDS = {"sf":[7,10,11,19,30,32,63,64,68,69,95,106,111,112,117,128,139,159,169,179,186,189,197,209,213,241,250,253,258,261,262,270,271,272,281,282,284,290,291,325,330,337,342,348,351,356,357,358,359,360,362,372,377,378,380,381,402,403,405,408,409,414,415,418,419,420,423,424,429,432,433,434,435,437,438,445,446,448,453,456,458,459,460,461,463,464,465,468,471,475,477,479,480,481,482,483,484,485,486,489,490,492],"1qb":[4,5,12,19,23,48,54,63,77,92,93,97,106,113,131,132,147,167,168,174,175,195,234,238,248,257,258,259,268,278,282,291,292,295,297,298,300,301,302,328,331,336,338,339,344,351,353,359,362,386,387,389,391,394,398,399,408,410,412,413,415,420,427,428,430,431,432,433,436,438,439,441,442,443,444,445,447,449,450,451,453,455,456,460,461,463,464,465,467,468,470,471,472]};
-const FUTURE = {"sf":[[[6.15,[1.86701,2.42754,2.28788],[0.53926,1.0914,0.86176],[0.1653,0.53563,0.4689],[0.10526,0.24428,0.26946],[0.06085,0.15543,0.16422]],[6.39,[1.80654,2.3692,2.23485],[0.52599,1.07696,0.84583],[0.16318,0.52716,0.46443],[0.10443,0.24137,0.26649],[0.06012,0.15432,0.16296]],[7.12,[1.63083,2.19786,2.08064],[0.48583,1.03297,0.79856],[0.15691,0.50136,0.45067],[0.10183,0.23266,0.25748],[0.05792,0.15093,0.15911]],[6.81,[1.70403,2.26959,2.14492],[0.50286,1.05169,0.81844],[0.15955,0.51233,0.45655],[0.10295,0.23634,0.26131],[0.05885,0.15238,0.16075]],[7.04,[1.65075,2.21743,2.09814],[0.49051,1.03812,0.80399],[0.15763,0.50438,0.4523],[0.10214,0.23367,0.25853],[0.05818,0.15133,0.15956]],[6.93,[1.67592,2.2421,2.12024],[0.49637,1.04457,0.81083],[0.15854,0.50816,0.45432],[0.10252,0.23494,0.25985],[0.0585,0.15183,0.16012]],[7.45,[1.55785,2.12586,2.01649],[0.46836,1.0137,0.77846],[0.15425,0.49008,0.44459],[0.10067,0.22892,0.25355],[0.05696,0.14942,0.15741]],[5.35,[2.08148,2.63197,2.476],[0.5843,1.14004,0.91698],[0.17268,0.56425,0.48382],[0.10802,0.25425,0.27951],[0.06331,0.15911,0.16846]],[6.05,[1.89296,2.45247,2.31063],[0.54487,1.09749,0.86855],[0.16621,0.53921,0.47078],[0.10561,0.24551,0.27071],[0.06116,0.15589,0.16475]],[5.94,[1.9201,2.4785,2.33444],[0.5507,1.1038,0.87561],[0.16715,0.54292,0.47273],[0.10598,0.2468,0.27201],[0.06148,0.15637,0.1653]],[6.7,[1.73131,2.29618,2.16885],[0.5091,1.05851,0.82577],[0.16052,0.51633,0.45868],[0.10335,0.2377,0.2627],[0.0592,0.1529,0.16134]],[6.08,[1.88554,2.44535,2.30413],[0.54327,1.09575,0.86661],[0.16595,0.53819,0.47025],[0.10552,0.24516,0.27035],[0.06107,0.15576,0.1646]]],[[6.22,[1.71398,2.23332],[0.49592,1.00684],[0.15253,0.49378],[0.09725,0.22545],[0.05616,0.14363]],[6.47,[1.65485,2.17618],[0.48287,0.99262],[0.15045,0.48543],[0.09642,0.2226],[0.05544,0.14254]],[7.3,[1.47402,1.99941],[0.44111,0.9468],[0.14397,0.45857],[0.0937,0.21356],[0.05315,0.13899]],[6.98,[1.54149,2.06575],[0.45704,0.96434],[0.14641,0.46885],[0.09475,0.21699],[0.05402,0.14036]],[6.96,[1.54691,2.07105],[0.4583,0.96572],[0.14661,0.46966],[0.09484,0.21726],[0.05409,0.14046]],[6.79,[1.58329,2.10662],[0.46669,0.97493],[0.14791,0.47506],[0.09538,0.21908],[0.05455,0.14118]],[7.14,[1.50762,2.0325],[0.44909,0.9556],[0.14519,0.46373],[0.09423,0.21528],[0.05359,0.13968]],[5.58,[1.86925,2.38182],[0.52894,1.04257],[0.1579,0.51479],[0.09929,0.23274],[0.05796,0.14634]],[6.27,[1.70056,2.22038],[0.49299,1.00364],[0.15206,0.4919],[0.09706,0.22481],[0.056,0.14338]],[5.95,[1.77733,2.29417],[0.50961,1.02169],[0.15474,0.5025],[0.0981,0.22846],[0.05691,0.14476]],[6.14,[1.73313,2.25175],[0.50009,1.01137],[0.1532,0.49644],[0.09751,0.22637],[0.05639,0.14397]],[6.21,[1.71637,2.23562],[0.49645,1.0074],[0.15261,0.49411],[0.09728,0.22557],[0.05619,0.14367]]],[[6.38,[1.55312],[0.45162],[0.14004],[0.08956],[0.05158]],[6.57,[1.51128],[0.44229],[0.13856],[0.08897],[0.05107]],[7.22,[1.3808],[0.41213],[0.13388],[0.087],[0.04941]],[7.1,[1.40422],[0.41767],[0.13473],[0.08737],[0.04972]],[6.71,[1.48289],[0.43586],[0.13755],[0.08856],[0.05072]],[6.68,[1.48885],[0.43722],[0.13776],[0.08864],[0.05079]],[6.95,[1.43327],[0.42446],[0.13577],[0.08781],[0.05009]],[5.76,[1.68952],[0.48104],[0.14478],[0.0914],[0.05319]],[6.41,[1.54709],[0.45029],[0.13982],[0.08948],[0.05151]],[5.94,[1.64875],[0.47241],[0.14337],[0.09086],[0.05272]],[5.94,[1.64907],[0.47248],[0.14338],[0.09087],[0.05272]],[6.34,[1.56189],[0.45356],[0.14034],[0.08968],[0.05169]]]],"1qb":[[[6.35,[1.70076,2.03654,2.02544],[0.42791,0.99544,0.65394],[0.10962,0.45621,0.3792],[0.07589,0.20018,0.22596],[0.04443,0.12518,0.14157]],[6.11,[1.77728,2.09468,2.08497],[0.4377,1.00296,0.66203],[0.11128,0.46547,0.38302],[0.0765,0.20265,0.22843],[0.04501,0.126,0.14275]],[6.36,[1.69924,2.03538,2.02425],[0.42772,0.99528,0.65378],[0.10959,0.45602,0.37913],[0.07588,0.20013,0.22591],[0.04441,0.12516,0.14155]],[5.69,[1.914,2.19703,2.18912],[0.45444,1.01549,0.67612],[0.11427,0.48159,0.38963],[0.07753,0.20694,0.2327],[0.04601,0.12742,0.14478]],[6.51,[1.6549,2.0014,1.98932],[0.4219,0.99073,0.64901],[0.10864,0.45057,0.37687],[0.07551,0.19868,0.22445],[0.04407,0.12467,0.14085]],[6.87,[1.5491,1.91942,1.9046],[0.40756,0.97927,0.63741],[0.10637,0.43731,0.37134],[0.07461,0.19513,0.22089],[0.04321,0.12348,0.13913]],[7.95,[1.25906,1.68731,1.6605],[0.36418,0.94248,0.60353],[0.10028,0.39868,0.35498],[0.07183,0.18473,0.21041],[0.04065,0.11991,0.13396]],[6.57,[1.63585,1.98673,1.97421],[0.41937,0.98873,0.64695],[0.10823,0.44821,0.37589],[0.07536,0.19805,0.22382],[0.04392,0.12446,0.14055]],[6.52,[1.65071,1.99817,1.986],[0.42134,0.99029,0.64856],[0.10855,0.45005,0.37665],[0.07548,0.19854,0.22431],[0.04403,0.12463,0.14078]],[6.12,[1.77446,2.09255,2.08279],[0.43734,1.00269,0.66173],[0.11122,0.46513,0.38288],[0.07648,0.20256,0.22834],[0.04499,0.12597,0.14271]],[6.8,[1.56852,1.93456,1.9203],[0.41024,0.98144,0.63957],[0.10678,0.43977,0.37237],[0.07478,0.19579,0.22155],[0.04337,0.1237,0.13945]],[6.16,[1.75954,2.08125,2.07124],[0.43546,1.00125,0.66017],[0.1109,0.46334,0.38215],[0.07636,0.20208,0.22786],[0.04488,0.12581,0.14248]]],[[6.45,[1.55054,1.86659],[0.39276,0.91885],[0.10099,0.41928],[0.07005,0.18451],[0.04093,0.11562]],[6.18,[1.62622,1.92426],[0.40254,0.92643],[0.10263,0.42849],[0.07066,0.18697],[0.04151,0.11644]],[6.38,[1.56944,1.88105],[0.39523,0.92078],[0.1014,0.4216],[0.0702,0.18513],[0.04108,0.11582]],[5.91,[1.70679,1.98496],[0.41259,0.93405],[0.10438,0.4381],[0.07128,0.18953],[0.04211,0.11729]],[6.38,[1.56936,1.88099],[0.39522,0.92077],[0.1014,0.42159],[0.0702,0.18513],[0.04108,0.11582]],[6.63,[1.49968,1.82744],[0.386,0.91351],[0.0999,0.41298],[0.06963,0.18283],[0.04053,0.11505]],[7.61,[1.24658,1.62764],[0.34966,0.8834],[0.09454,0.38011],[0.06731,0.17401],[0.03837,0.11205]],[6.6,[1.50738,1.83339],[0.38703,0.91433],[0.10006,0.41394],[0.06969,0.18309],[0.04059,0.11514]],[6.54,[1.52517,1.8471],[0.38941,0.91621],[0.10044,0.41615],[0.06984,0.18368],[0.04073,0.11534]],[6.14,[1.63939,1.93423],[0.4042,0.9277],[0.10291,0.43008],[0.07076,0.18739],[0.04161,0.11658]],[6.78,[1.4592,1.79606],[0.3805,0.9091],[0.09903,0.4079],[0.06928,0.18147],[0.0402,0.11459]],[6.39,[1.56637,1.87871],[0.39483,0.92047],[0.10133,0.42122],[0.07018,0.18503],[0.04105,0.11579]]],[[6.54,[1.41309],[0.36054],[0.09303],[0.06466],[0.03771]],[6.2,[1.50129],[0.37202],[0.09493],[0.06538],[0.0384]],[6.41,[1.44711],[0.36503],[0.09376],[0.06494],[0.03798]],[6.06,[1.53962],[0.37686],[0.09576],[0.06568],[0.03869]],[6.27,[1.48331],[0.36972],[0.09454],[0.06524],[0.03826]],[6.48,[1.42892],[0.36264],[0.09337],[0.06479],[0.03784]],[7.32,[1.22284],[0.33394],[0.08898],[0.06298],[0.03613]],[6.66,[1.38234],[0.35643],[0.09237],[0.0644],[0.03747]],[6.58,[1.40239],[0.35912],[0.0928],[0.06457],[0.03763]],[6.16,[1.51243],[0.37343],[0.09517],[0.06547],[0.03848]],[6.78,[1.35135],[0.35221],[0.0917],[0.06414],[0.03722]],[6.54,[1.41359],[0.36061],[0.09304],[0.06467],[0.03772]]]]};
-const LG = {}, KEYS = [];
-for (const L of D.leagues) {
-  L.ix = {};
-  const quoted = L.players.filter(p=>p.t && p.k>0);
-  L.quoteRate = quoted.length ? quoted.reduce((s,p)=>s+lifetime(p),0) / quoted.reduce((s,p)=>s+p.k,0) : null;
-  L.future = FUTURE[L.key];
-  L.held = new Set((HOLDS[L.key] || []).map(i => L.players[i]));
-  for (const p of L.players) { p.id = p.n + '|' + p.p; L.ix[p.id] = p; }
-  L.ktop = Math.max(...L.players.map(p => p.k || 0));
-  LG[L.key] = L; KEYS.push(L.key);
-}
-
+const kp = (x, signed) => (x < 0 ? '−' : signed && x > 0 ? '+' : '') + Math.abs(Math.round(x)).toLocaleString('en-US');
 // KTC's own trade calculator and its value adjustment (keeptradecut.com's site code as in use in Nov 2026: processVNew
 // / solveForX / adjustPackageNew, ported line for line by a public league site and checked there against KTC's
 // calculator; added Dec 4, 2026). Each asset gets a score that grows faster than its value and is highest for the
@@ -1051,6 +1037,15 @@ for (const L of D.leagues) {
 // even when the adjusted totals are within 5% of each other.
 // Shared by the offline Desk exporter and the standalone Redux build.
 const HAIRCUT = 0.03; // Maximum quick-sale concession on adjusted KTC.
+// Adds KTC's star premium. Same power as market_price.py.
+const KTC_PRICE_POWER = 1.9;
+function ktcPricer(players, price) {
+  const quoted = players.filter(p => p.t && p.k > 0);
+  if (!quoted.length) return () => null;
+  const add = f => quoted.reduce((s, p) => s + f(p), 0);
+  const rate = add(price) / add(p => p.k ** KTC_PRICE_POWER);
+  return k => k == null ? null : rate * k ** KTC_PRICE_POWER;
+}
 const ktcNear = (x, y) => { x = Math.max(0, x); y = Math.max(0, y); return !(Math.round(10 * Math.min(100, Math.abs(x - y) / (x + y) * 100)) / 10 > 5); };
 function ktcCalc(one, two, top) {
   const T1 = one.reduce((a, b) => a + b, 0), T2 = two.reduce((a, b) => a + b, 0);
@@ -1161,6 +1156,19 @@ function upgradeRoles(L,rosters,me,years) {
   });
 }
 
+const HOLDS = {"sf":[7,10,11,19,30,32,63,64,68,69,95,106,111,112,117,128,139,159,169,179,186,189,197,209,213,241,250,253,258,261,262,270,271,272,281,282,284,290,291,325,330,337,342,348,351,356,357,358,359,360,362,372,377,378,380,381,402,403,405,408,409,414,415,418,419,420,423,424,429,432,433,434,435,437,438,445,446,448,453,456,458,459,460,461,463,464,465,468,471,475,477,479,480,481,482,483,484,485,486,489,490,492],"1qb":[4,5,12,19,23,48,54,63,77,92,93,97,106,113,131,132,147,167,168,174,175,195,234,238,248,257,258,259,268,278,282,291,292,295,297,298,300,301,302,328,331,336,338,339,344,351,353,359,362,386,387,389,391,394,398,399,408,410,412,413,415,420,427,428,430,431,432,433,436,438,439,441,442,443,444,445,447,449,450,451,453,455,456,460,461,463,464,465,467,468,470,471,472]};
+const FUTURE = {"sf":[[[6.15,[1.86701,2.42754,2.28788],[0.53926,1.0914,0.86176],[0.1653,0.53563,0.4689],[0.10526,0.24428,0.26946],[0.06085,0.15543,0.16422]],[6.39,[1.80654,2.3692,2.23485],[0.52599,1.07696,0.84583],[0.16318,0.52716,0.46443],[0.10443,0.24137,0.26649],[0.06012,0.15432,0.16296]],[7.12,[1.63083,2.19786,2.08064],[0.48583,1.03297,0.79856],[0.15691,0.50136,0.45067],[0.10183,0.23266,0.25748],[0.05792,0.15093,0.15911]],[6.81,[1.70403,2.26959,2.14492],[0.50286,1.05169,0.81844],[0.15955,0.51233,0.45655],[0.10295,0.23634,0.26131],[0.05885,0.15238,0.16075]],[7.04,[1.65075,2.21743,2.09814],[0.49051,1.03812,0.80399],[0.15763,0.50438,0.4523],[0.10214,0.23367,0.25853],[0.05818,0.15133,0.15956]],[6.93,[1.67592,2.2421,2.12024],[0.49637,1.04457,0.81083],[0.15854,0.50816,0.45432],[0.10252,0.23494,0.25985],[0.0585,0.15183,0.16012]],[7.45,[1.55785,2.12586,2.01649],[0.46836,1.0137,0.77846],[0.15425,0.49008,0.44459],[0.10067,0.22892,0.25355],[0.05696,0.14942,0.15741]],[5.35,[2.08148,2.63197,2.476],[0.5843,1.14004,0.91698],[0.17268,0.56425,0.48382],[0.10802,0.25425,0.27951],[0.06331,0.15911,0.16846]],[6.05,[1.89296,2.45247,2.31063],[0.54487,1.09749,0.86855],[0.16621,0.53921,0.47078],[0.10561,0.24551,0.27071],[0.06116,0.15589,0.16475]],[5.94,[1.9201,2.4785,2.33444],[0.5507,1.1038,0.87561],[0.16715,0.54292,0.47273],[0.10598,0.2468,0.27201],[0.06148,0.15637,0.1653]],[6.7,[1.73131,2.29618,2.16885],[0.5091,1.05851,0.82577],[0.16052,0.51633,0.45868],[0.10335,0.2377,0.2627],[0.0592,0.1529,0.16134]],[6.08,[1.88554,2.44535,2.30413],[0.54327,1.09575,0.86661],[0.16595,0.53819,0.47025],[0.10552,0.24516,0.27035],[0.06107,0.15576,0.1646]]],[[6.22,[1.71398,2.23332],[0.49592,1.00684],[0.15253,0.49378],[0.09725,0.22545],[0.05616,0.14363]],[6.47,[1.65485,2.17618],[0.48287,0.99262],[0.15045,0.48543],[0.09642,0.2226],[0.05544,0.14254]],[7.3,[1.47402,1.99941],[0.44111,0.9468],[0.14397,0.45857],[0.0937,0.21356],[0.05315,0.13899]],[6.98,[1.54149,2.06575],[0.45704,0.96434],[0.14641,0.46885],[0.09475,0.21699],[0.05402,0.14036]],[6.96,[1.54691,2.07105],[0.4583,0.96572],[0.14661,0.46966],[0.09484,0.21726],[0.05409,0.14046]],[6.79,[1.58329,2.10662],[0.46669,0.97493],[0.14791,0.47506],[0.09538,0.21908],[0.05455,0.14118]],[7.14,[1.50762,2.0325],[0.44909,0.9556],[0.14519,0.46373],[0.09423,0.21528],[0.05359,0.13968]],[5.58,[1.86925,2.38182],[0.52894,1.04257],[0.1579,0.51479],[0.09929,0.23274],[0.05796,0.14634]],[6.27,[1.70056,2.22038],[0.49299,1.00364],[0.15206,0.4919],[0.09706,0.22481],[0.056,0.14338]],[5.95,[1.77733,2.29417],[0.50961,1.02169],[0.15474,0.5025],[0.0981,0.22846],[0.05691,0.14476]],[6.14,[1.73313,2.25175],[0.50009,1.01137],[0.1532,0.49644],[0.09751,0.22637],[0.05639,0.14397]],[6.21,[1.71637,2.23562],[0.49645,1.0074],[0.15261,0.49411],[0.09728,0.22557],[0.05619,0.14367]]],[[6.38,[1.55312],[0.45162],[0.14004],[0.08956],[0.05158]],[6.57,[1.51128],[0.44229],[0.13856],[0.08897],[0.05107]],[7.22,[1.3808],[0.41213],[0.13388],[0.087],[0.04941]],[7.1,[1.40422],[0.41767],[0.13473],[0.08737],[0.04972]],[6.71,[1.48289],[0.43586],[0.13755],[0.08856],[0.05072]],[6.68,[1.48885],[0.43722],[0.13776],[0.08864],[0.05079]],[6.95,[1.43327],[0.42446],[0.13577],[0.08781],[0.05009]],[5.76,[1.68952],[0.48104],[0.14478],[0.0914],[0.05319]],[6.41,[1.54709],[0.45029],[0.13982],[0.08948],[0.05151]],[5.94,[1.64875],[0.47241],[0.14337],[0.09086],[0.05272]],[5.94,[1.64907],[0.47248],[0.14338],[0.09087],[0.05272]],[6.34,[1.56189],[0.45356],[0.14034],[0.08968],[0.05169]]]],"1qb":[[[6.35,[1.70076,2.03654,2.02544],[0.42791,0.99544,0.65394],[0.10962,0.45621,0.3792],[0.07589,0.20018,0.22596],[0.04443,0.12518,0.14157]],[6.11,[1.77728,2.09468,2.08497],[0.4377,1.00296,0.66203],[0.11128,0.46547,0.38302],[0.0765,0.20265,0.22843],[0.04501,0.126,0.14275]],[6.36,[1.69924,2.03538,2.02425],[0.42772,0.99528,0.65378],[0.10959,0.45602,0.37913],[0.07588,0.20013,0.22591],[0.04441,0.12516,0.14155]],[5.69,[1.914,2.19703,2.18912],[0.45444,1.01549,0.67612],[0.11427,0.48159,0.38963],[0.07753,0.20694,0.2327],[0.04601,0.12742,0.14478]],[6.51,[1.6549,2.0014,1.98932],[0.4219,0.99073,0.64901],[0.10864,0.45057,0.37687],[0.07551,0.19868,0.22445],[0.04407,0.12467,0.14085]],[6.87,[1.5491,1.91942,1.9046],[0.40756,0.97927,0.63741],[0.10637,0.43731,0.37134],[0.07461,0.19513,0.22089],[0.04321,0.12348,0.13913]],[7.95,[1.25906,1.68731,1.6605],[0.36418,0.94248,0.60353],[0.10028,0.39868,0.35498],[0.07183,0.18473,0.21041],[0.04065,0.11991,0.13396]],[6.57,[1.63585,1.98673,1.97421],[0.41937,0.98873,0.64695],[0.10823,0.44821,0.37589],[0.07536,0.19805,0.22382],[0.04392,0.12446,0.14055]],[6.52,[1.65071,1.99817,1.986],[0.42134,0.99029,0.64856],[0.10855,0.45005,0.37665],[0.07548,0.19854,0.22431],[0.04403,0.12463,0.14078]],[6.12,[1.77446,2.09255,2.08279],[0.43734,1.00269,0.66173],[0.11122,0.46513,0.38288],[0.07648,0.20256,0.22834],[0.04499,0.12597,0.14271]],[6.8,[1.56852,1.93456,1.9203],[0.41024,0.98144,0.63957],[0.10678,0.43977,0.37237],[0.07478,0.19579,0.22155],[0.04337,0.1237,0.13945]],[6.16,[1.75954,2.08125,2.07124],[0.43546,1.00125,0.66017],[0.1109,0.46334,0.38215],[0.07636,0.20208,0.22786],[0.04488,0.12581,0.14248]]],[[6.45,[1.55054,1.86659],[0.39276,0.91885],[0.10099,0.41928],[0.07005,0.18451],[0.04093,0.11562]],[6.18,[1.62622,1.92426],[0.40254,0.92643],[0.10263,0.42849],[0.07066,0.18697],[0.04151,0.11644]],[6.38,[1.56944,1.88105],[0.39523,0.92078],[0.1014,0.4216],[0.0702,0.18513],[0.04108,0.11582]],[5.91,[1.70679,1.98496],[0.41259,0.93405],[0.10438,0.4381],[0.07128,0.18953],[0.04211,0.11729]],[6.38,[1.56936,1.88099],[0.39522,0.92077],[0.1014,0.42159],[0.0702,0.18513],[0.04108,0.11582]],[6.63,[1.49968,1.82744],[0.386,0.91351],[0.0999,0.41298],[0.06963,0.18283],[0.04053,0.11505]],[7.61,[1.24658,1.62764],[0.34966,0.8834],[0.09454,0.38011],[0.06731,0.17401],[0.03837,0.11205]],[6.6,[1.50738,1.83339],[0.38703,0.91433],[0.10006,0.41394],[0.06969,0.18309],[0.04059,0.11514]],[6.54,[1.52517,1.8471],[0.38941,0.91621],[0.10044,0.41615],[0.06984,0.18368],[0.04073,0.11534]],[6.14,[1.63939,1.93423],[0.4042,0.9277],[0.10291,0.43008],[0.07076,0.18739],[0.04161,0.11658]],[6.78,[1.4592,1.79606],[0.3805,0.9091],[0.09903,0.4079],[0.06928,0.18147],[0.0402,0.11459]],[6.39,[1.56637,1.87871],[0.39483,0.92047],[0.10133,0.42122],[0.07018,0.18503],[0.04105,0.11579]]],[[6.54,[1.41309],[0.36054],[0.09303],[0.06466],[0.03771]],[6.2,[1.50129],[0.37202],[0.09493],[0.06538],[0.0384]],[6.41,[1.44711],[0.36503],[0.09376],[0.06494],[0.03798]],[6.06,[1.53962],[0.37686],[0.09576],[0.06568],[0.03869]],[6.27,[1.48331],[0.36972],[0.09454],[0.06524],[0.03826]],[6.48,[1.42892],[0.36264],[0.09337],[0.06479],[0.03784]],[7.32,[1.22284],[0.33394],[0.08898],[0.06298],[0.03613]],[6.66,[1.38234],[0.35643],[0.09237],[0.0644],[0.03747]],[6.58,[1.40239],[0.35912],[0.0928],[0.06457],[0.03763]],[6.16,[1.51243],[0.37343],[0.09517],[0.06547],[0.03848]],[6.78,[1.35135],[0.35221],[0.0917],[0.06414],[0.03722]],[6.54,[1.41359],[0.36061],[0.09304],[0.06467],[0.03772]]]]};
+const LG = {}, KEYS = [];
+for (const L of D.leagues) {
+  L.ix = {};
+  L.price = ktcPricer(L.players, lifetime);
+  L.future = FUTURE[L.key];
+  L.held = new Set((HOLDS[L.key] || []).map(i => L.players[i]));
+  for (const p of L.players) { p.id = p.n + '|' + p.p; L.ix[p.id] = p; }
+  L.ktop = Math.max(...L.players.map(p => p.k || 0));
+  LG[L.key] = L; KEYS.push(L.key);
+}
+
 const EX = {sf: ['Ashton Jeanty|RB', 'Chris Olave|WR', 'Puka Nacua|WR'], '1qb': ['Tetairoa McMillan|WR', 'Cam Skattebo|RB', "Ja'Marr Chase|WR"]};
 const STORE = 'tradecheck.v1';
 let S = null, panelSeen = true;
@@ -1176,7 +1184,7 @@ function sides(L) {
   const sum = a => {
     const t = L.years.map(() => 0); let k = 0, kAll = true;
     for (const p of a) { (p.t || []).forEach((v, i) => { t[i] += v; }); if (p.k == null) kAll = false; else k += p.k; }
-    return {t, t5: sumPrice(a) / 37, k: kAll ? k : null};
+    return {t, t5: sumPrice(a) / 37, k: kAll ? k : null, kd: kAll ? a.reduce((s, p) => s + L.price(p.k), 0) : null};
   };
   return {give: out.give, get: out.get, G: sum(out.give), R: sum(out.get)};
 }
@@ -1256,13 +1264,13 @@ function renderTrade(L) {
   let nk = '';
   if (KC) {
     const kn = Math.round(KC.t1 - KC.t2), adj = Math.round(KC.a1 > 0 ? KC.a1 : KC.a2 > 0 ? KC.a2 : 0);
-    nk = `KTC's trade calculator: ${ks(kn)} for you${adj ? `, after its value adjustment adds ${kf(adj)} to ${KC.a1 > 0 ? 'what you get' : 'what you give'}` : ''}${ktcNear(KC.t1, KC.t2) ? ' (even by KTC\'s 5% rule)' : ''}`;
+    nk = `KTC's trade calculator: ${kp(kn, true)} points for you${adj ? `, after its value adjustment adds ${kp(adj)} to ${KC.a1 > 0 ? 'what you get' : 'what you give'}` : ''}${ktcNear(KC.t1, KC.t2) ? ' (even by KTC\'s 5% rule)' : ''}`;
   }
   $('nk').textContent = nk;
-  const N = {t: yrs.map((_, i) => X.R.t[i] - X.G.t[i]), t5: net, k: X.R.k != null && X.G.k != null ? X.R.k - X.G.k : null};
-  const row = (lab, T) => `<tr><td>${lab}</td>${T.t.map(v => `<td>${money(v)}</td>`).join('')}<td><b>${money(T.t5)}</b></td>${kc ? `<td>${kf(T.k)}</td>` : ''}</tr>`;
+  const N = {t: yrs.map((_, i) => X.R.t[i] - X.G.t[i]), t5: net, kd: X.R.kd != null && X.G.kd != null ? X.R.kd - X.G.kd : null};
+  const row = (lab, T) => `<tr><td>${lab}</td>${T.t.map(v => `<td>${money(v)}</td>`).join('')}<td><b>${money(T.t5)}</b></td>${kc ? `<td>${kd(T.kd)}</td>` : ''}</tr>`;
   const lrow = (lab, d, cls) => `<tr class="${cls}"><td>${lab}</td>${d.map(v => `<td>${signedMoney(v)}</td>`).join('')}<td>${signedMoney(d.reduce((a, b) => a + b, 0))}</td>${kc ? '<td></td>' : ''}</tr>`;
-  $('box').innerHTML = `<thead><tr><th>Dollars</th>${yrs.map(y => `<th><span class="full">${y}</span><span class="short">’${String(y).slice(2)}</span></th>`).join('')}<th><span class="full">Total</span><span class="short">Total</span></th>${kc ? `<th><span class="full">${esc(L.ktc)}</span><span class="short">KTC $</span></th>` : ''}</tr></thead><tbody>${row('Send', X.G)}${row('Receive', X.R)}<tr><td>Assets, net</td>${N.t.map(v => `<td>${signedMoney(v)}</td>`).join('')}<td>${signedMoney(N.t5)}</td>${kc ? `<td>${ks(N.k)}</td>` : ''}</tr>${KC ? `<tr><td>KTC calculator, net</td>${yrs.map(() => '<td></td>').join('')}<td></td><td>${ks(Math.round(KC.t1 - KC.t2))}</td></tr>` : ''}${lrow('Your lineup', dMe, 'lu')}${dP ? lrow('Their lineup', dP, '') : ''}</tbody>`;
+  $('box').innerHTML = `<thead><tr><th>Dollars</th>${yrs.map(y => `<th><span class="full">${y}</span><span class="short">’${String(y).slice(2)}</span></th>`).join('')}<th><span class="full">Total</span><span class="short">Total</span></th>${kc ? `<th><span class="full">${esc(L.ktc)}</span><span class="short">KTC $</span></th>` : ''}</tr></thead><tbody>${row('Send', X.G)}${row('Receive', X.R)}<tr><td>Assets, net</td>${N.t.map(v => `<td>${signedMoney(v)}</td>`).join('')}<td>${signedMoney(N.t5)}</td>${kc ? `<td>${ks(N.kd)}</td>` : ''}</tr>${KC ? `<tr><td>KTC calculator, net points</td>${yrs.map(() => '<td></td>').join('')}<td></td><td>${kp(KC.t1 - KC.t2, true)}</td></tr>` : ''}${lrow('Your lineup', dMe, 'lu')}${dP ? lrow('Their lineup', dP, '') : ''}</tbody>`;
   const all = [...X.give, ...X.get], w = [];
   if (all.some(p => p.generic)) w.push('2029 picks are generic-class estimates across all slots in the round. Prices include 2032–33. Lineups stop in 2031.');
   else if (all.some(p => p.season === 2028)) w.push('Prices include the fifth year of 2028 picks (2032). Lineup changes and annual columns stop in 2031.');
@@ -1282,19 +1290,9 @@ function renderTrade(L) {
   upSticky();
 }
 
-// KTC vs. player value in the league's KTC format: its players, and its picks at their tier's average; the curve of what
-// KTC pays on average through the veterans; the middle of each axis dashed; value points on a square-root scale, where
-// most players sit near zero. The position buttons filter it; a team or a search highlights and names its players.
+// KTC vs. player value in the league's KTC format: its players, and its picks at their tier's average; a line where
+// both prices agree; the middle of each axis dashed; both on a square-root scale, where most players sit near zero. The position buttons filter it; a team or a search highlights and names its players.
 const shortName = n => { const w = n.split(' '); return w.length > 1 ? w[0][0] + '. ' + w.slice(1).join(' ') : n; };
-// what KTC pays at value points x: straight between the curve's points in the square root of value points, flat past its ends
-const curveAt = (L, x) => {
-  const gx = L.curve.x, gy = L.curve.y, u = Math.sqrt(Math.max(0, x));
-  for (let i = 1; i < gx.length; i++) {
-    const u0 = Math.sqrt(gx[i - 1]), u1 = Math.sqrt(gx[i]);
-    if (u <= u1) return gy[i - 1] + (gy[i] - gy[i - 1]) * Math.max(0, u - u0) / (u1 - u0);
-  }
-  return gy[gy.length - 1];
-};
 function renderScatter() {
   const L = LG[S.lg], box = $('sc');
   if (!L || !L.curve) return;
@@ -1305,28 +1303,27 @@ function renderScatter() {
   players.forEach(p => { if (seen[p.lab] > 1) p.lab = p.n; });      // two J. Loves: full names
   const picks = (L.ktc_picks || []).map(p => ({...p, p: 'PICK', kind: 'pk', lab: p.n}));
   const all = [...players, ...picks];
-  const gapOf = p => p.gap != null ? p.gap : p.k - curveAt(L, p.t5);
+  const market = p => L.price(p.k) / 37, gapOf = p => L.price(p.k) - lifetime(p);
   const show = all.filter(p => S.pos === 'All' || p.p === S.pos);
   const q = S.q.trim().toLowerCase(), team = S.team, hl = team !== 'all' || !!q;
   const lit = p => (team === 'all' || (p.kind !== 'pk' && p.o === +team)) && (!q || p.n.toLowerCase().includes(q) || (p.kind !== 'pk' && L.teams[p.o].toLowerCase().includes(q)));
   const W = Math.max(300, Math.round(box.clientWidth || 600));
   const phone = W < 600, H = phone ? Math.round(W * 1.55) : Math.round(Math.min(760, Math.max(500, W * 0.78)));
   const fs = phone ? 10.5 : 12, m = {l: 62, r: 18, t: 32, b: 44};
-  const top = Math.max(...all.map(p => p.t5), ...L.curve.x);
+  const top = Math.max(...all.map(p => Math.max(lifetime(p) / 37, market(p))));
   const xMax = [5, 10, 15, 20, 25, 30, 40, 50].find(v => v >= top) || Math.ceil(top / 10) * 10;
-  const yMin = Math.min(0, Math.floor(Math.min(...all.map(p => p.k)) / 500) * 500), yMax = 10400;      // room above KTC's 9,999 for names
-  const X = v => m.l + Math.sqrt(Math.max(0, v) / xMax) * (W - m.l - m.r), Y = v => m.t + (yMax - v) / (yMax - yMin) * (H - m.t - m.b);
+  const X = v => m.l + Math.sqrt(Math.max(0, v) / xMax) * (W - m.l - m.r), Y = v => H - m.b - Math.sqrt(Math.max(0, v) / xMax) * (H - m.t - m.b);
   const med = v => { const z = v.slice().sort((u, w) => u - w), k = z.length >> 1; return z.length % 2 ? z[k] : (z[k - 1] + z[k]) / 2; };
-  const mx = med(players.map(p => lifetime(p)/37)), my = med(players.map(p => p.k));
+  const mx = med(players.map(p => lifetime(p)/37)), my = med(players.map(market));
   let g = '';
-  for (let y = Math.ceil(yMin / 1000) * 1000; y <= 10000; y += 1000) g += `<line class="gr" x1="${m.l}" x2="${W - m.r}" y1="${Y(y)}" y2="${Y(y)}"/><text class="tk" x="${m.l - 6}" y="${Y(y) + 4}" text-anchor="end">${kf(y)}</text>`;
   const ticks = (phone ? [0, 1, 5, 12, 25, 40, 60] : [0, 0.5, 1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50]).filter(x => x <= xMax);
+  for (const y of ticks) g += `<line class="gr" x1="${m.l}" x2="${W - m.r}" y1="${Y(y)}" y2="${Y(y)}"/><text class="tk" x="${m.l - 6}" y="${Y(y) + 4}" text-anchor="end">${money(y)}</text>`;
   for (const x of ticks) g += `<line class="gr" x1="${X(x)}" x2="${X(x)}" y1="${m.t}" y2="${H - m.b}"/><text class="tk" x="${X(x)}" y="${H - m.b + 16}" text-anchor="middle">${money(x)}</text>`;
   g += `<line class="ax" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}"/><line class="ax" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>`;
   g += `<text class="axt" x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle">LIFETIME PRICE ($)</text>`;
-  g += `<text class="axt" transform="translate(13 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">SCALED KTC $ (${sf ? 'SF' : '1QB'})</text>`;
+  g += `<text class="axt" transform="translate(13 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">KTC $ (${sf ? 'SF' : '1QB'})</text>`;
   g += `<line class="q" x1="${X(mx)}" x2="${X(mx)}" y1="${m.t}" y2="${H - m.b}"/><line class="q" x1="${m.l}" x2="${W - m.r}" y1="${Y(my)}" y2="${Y(my)}"/>`;
-  g += `<polyline class="fit" points="${L.curve.x.map((x, i) => [x, L.curve.y[i]]).filter(([x]) => x <= xMax).map(([x, y]) => `${X(x).toFixed(1)},${Y(Math.min(yMax, y)).toFixed(1)}`).join(' ')}"/>`;
+  g += `<polyline class="fit" points="${X(0)},${Y(0)} ${X(xMax)},${Y(xMax)}"/>`;
   // the two corners away from the curve: a strip above the plot, where the best players would cover a tag inside it,
   // and the bottom right, which stays empty
   const taken = [];
@@ -1335,12 +1332,12 @@ function renderScatter() {
     taken.push({x0: x, x1: x + w, y0: y, y1: y + h});
     return `<g class="tag"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/><text x="${x + w / 2}" y="${y + 12.5}" text-anchor="middle">${txt}</text></g>`;
   };
-  g += tag('ABOVE KTC CURVE', true, true) + tag('BELOW KTC CURVE', false, false);
+  g += tag('COSTS MORE ON KTC', true, true) + tag('COSTS LESS ON KTC', false, false);
   // marks: players, rookies, picks; smaller when there are many; faded when a team or search highlights others
   const small = show.length > 120, R = p => p.kind === 'pk' ? 5 : (small ? (phone ? 3 : 3.6) : 4.5);
   let marks = '', labs = '';
   for (const p of show.filter(p => !lit(p)).concat(show.filter(lit))) {
-    const cx = X(lifetime(p)/37), cy = Y(p.k), f = lit(p) ? '' : ' fade';
+    const cx = X(lifetime(p)/37), cy = Y(market(p)), f = lit(p) ? '' : ' fade';
     marks += p.kind === 'pk' ? `<rect class="pk${f}" x="${cx - 5}" y="${cy - 5}" width="10" height="10" rx="1.5"/>` : `<circle class="dot${p.kind === 'rk' ? ' rk' : ''}${f}" cx="${cx}" cy="${cy}" r="${R(p)}"/>`;
     if (!hl || lit(p)) taken.push({x0: cx - R(p) - 1, x1: cx + R(p) + 1, y0: cy - R(p) - 1, y1: cy + R(p) + 1});   // faded ones don't block a name
   }
@@ -1353,7 +1350,7 @@ function renderScatter() {
   let nl = 0;
   for (const p of show.filter(lit).sort((u, v) => Math.abs(gapOf(v)) - Math.abs(gapOf(u)))) {
     if (nl >= cap) break;
-    const cx = X(lifetime(p)/37), cy = Y(p.k), w = p.lab.length * cw + 2, r = R(p) + 3, h = fs;
+    const cx = X(lifetime(p)/37), cy = Y(market(p)), w = p.lab.length * cw + 2, r = R(p) + 3, h = fs;
     const cand = [[r, fs * 0.35, 'start'], [-r, fs * 0.35, 'end'], [r - 2, -h * 0.55, 'start'], [r - 2, h * 1.25, 'start'],
       [-r + 2, -h * 0.55, 'end'], [-r + 2, h * 1.25, 'end'], [0, -r - 2, 'middle'], [0, r + h, 'middle']];
     let pick = null, first = null;
@@ -1369,12 +1366,11 @@ function renderScatter() {
     taken.push(pick[3]); nl++;
     labs += `<text class="lab${p.kind === 'pk' ? ' pkl' : ''}" style="font-size:${fs}px" x="${pick[0]}" y="${pick[1]}" text-anchor="${pick[2]}">${esc(p.lab)}</text>`;
   }
-  const vs = p => { const gg = Math.round(gapOf(p)); return (gg === 0 ? 'On' : ks(gg) + ' vs') + ' the curve' + (p.kind === 'rk' ? ' (a rookie: measured against it, not used to fit it)' : ''); };
+  const vs = p => { const gg = Math.round(gapOf(p)); return gg === 0 ? 'Same price' : `KTC is ${dollars(Math.abs(gg))} ${gg > 0 ? 'higher' : 'lower'}`; };
   const desc = p => `${p.n}${p.kind === 'pk' ? '' : ` (${p.p})`}, ${dollars(lifetime(p))}, KTC ${kf(p.k)}: ${vs(p)}`;
   let hits = '';
-  show.forEach((p, i) => { hits += `<circle class="hit" role="img" data-i="${i}" tabindex="${i ? -1 : 0}" aria-label="${esc(desc(p))}" cx="${X(lifetime(p)/37)}" cy="${Y(p.k)}" r="${small ? 7 : 12}"/>`; });
+  show.forEach((p, i) => { hits += `<circle class="hit" role="img" data-i="${i}" tabindex="${i ? -1 : 0}" aria-label="${esc(desc(p))}" cx="${X(lifetime(p)/37)}" cy="${Y(market(p))}" r="${small ? 7 : 12}"/>`; });
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="KTC value against lifetime dollars, ${esc(L.name)}">${g}${marks}${labs}${hits}</svg><div class="tip" id="tip" hidden></div>`;
-  $('scN').textContent = L.curve.n;
   const off = L.players.filter(p => p.k != null && p.t5 == null);
   $('scOff').textContent = off.length ? `Not shown, as they aren't valued: ${off.map(p => `${p.n} (${p.f === 'few' ? p.g + ' games' : 'no NFL games over 2025–26'})`).join(', ')}.` : '';
   const tip = $('tip');
@@ -1421,24 +1417,12 @@ function teamParts(L, roster, v) {
   return parts;
 }
 const psum = P => Object.values(P).reduce((a, b) => a + b, 0);
-// the value points over 2027-31 at which KTC pays k on average (the curve read backwards, as curveAt reads it)
-const curveInv = (L, k) => {
-  const gx = L.curve.x, gy = L.curve.y;
-  if (k <= gy[0]) return gx[0];
-  for (let i = 1; i < gx.length; i++) {
-    if (k <= gy[i] && gy[i] > gy[i - 1]) {
-      const u0 = Math.sqrt(gx[i - 1]), u1 = Math.sqrt(gx[i]), u = u0 + (u1 - u0) * (k - gy[i - 1]) / (gy[i] - gy[i - 1]);
-      return u * u;
-    }
-  }
-  return gx[gx.length - 1];
-};
 function teamRows(L) {
   const H = L.years.length, kc = !!L.curve, kt = new Map();
   if (kc) for (const p of L.players) {
     if (p.k == null) continue;
-    const x = curveInv(L, p.k), t = p.t || [], t5 = p.t5 || 0;
-    kt.set(p, L.years.map((_, h) => t5 > 0 ? x * (t[h] || 0) / t5 : x / H));
+    const x = L.price(p.k) / 37, t = p.t || [], own = (lifetime(p) || 0) / 37;
+    kt.set(p, L.years.map((_, h) => own > 0 ? x * (t[h] || 0) / own : x / H));
   }
   return L.teams.map((name, ti) => {
     const roster = lineupRoster(L, L.players.filter(p => p.o === ti), ti);
@@ -1661,14 +1645,14 @@ function renderNeeds(L) {
     + rows.map((r, i) => `<tr class="${i === 0 ? 'me' : ''}"><td class="pl">${r.role}</td>${r.rank.map((k, h) => `<td>${ordn(k)}<small>${money(parts[t][h][r.pos])}</small></td>`).join('')}<td>${fmt(r.add[0])}</td><td><b>${fmt(r.add5)}</b></td>`
       + `<td>${L.curve ? `<button type="button" data-need="${r.pos}">Find ${r.pos} deals</button>` : ''}</td></tr>`).join('') + '</tbody>';
   // depth: what the lineup loses without each player, against his own value points
-  const sur = R[t].filter(p => HOLDS[L.key] && !L.held.has(p) && p.p !== 'PICK' && p.t && p.k > 0 && Number.isFinite(p.gap) && p.t.reduce((a,b)=>a+b,0) >= 1).map(p => {
+  const sur = R[t].filter(p => HOLDS[L.key] && !L.held.has(p) && p.p !== 'PICK' && p.t && p.k > 0 && p.t.reduce((a,b)=>a+b,0) >= 1).map(p => {
     const without = R[t].filter(q => q !== p);
     const loss = L.years.reduce((a, _, h) => a + base[h] - teamValue(L, without, h, null, t), 0);
     return {p, loss, value: p.t.reduce((a,b)=>a+b,0)};
   }).filter(z => z.loss <= 0.6 * z.value).sort((a,b)=>b.value-a.value).slice(0, 5);
   const kc = !!L.curve;
   $('surT').innerHTML = sur.length ? `<thead><tr><th class="pl">Player</th><th>Pos</th><th>Lifetime $</th><th>Your lineup loses</th>${kc ? `<th>${esc(L.ktc)}</th><th>Gap</th>` : ''}</tr></thead><tbody>`
-    + sur.map(z => `<tr data-id="${esc(z.p.id)}"><td class="pl"><b>${esc(z.p.n)}</b></td><td>${esc(z.p.p)}</td><td>${dollars(lifetime(z.p))}</td><td>${fmt(z.loss)}</td>${kc ? `<td>${kf(z.p.k)}</td><td>${ks(z.p.gap)}</td>` : ''}</tr>`).join('') + '</tbody>'
+    + sur.map(z => `<tr data-id="${esc(z.p.id)}"><td class="pl"><b>${esc(z.p.n)}</b></td><td>${esc(z.p.p)}</td><td>${dollars(lifetime(z.p))}</td><td>${fmt(z.loss)}</td>${kc ? `<td>${kf(z.p.k)}</td><td>${ks(edge(L, z.p))}</td>` : ''}</tr>`).join('') + '</tbody>'
     : '<tbody><tr><td class="pl dim">No screened surplus to show.</td></tr></tbody>';
   $('needN').textContent = `Ranks compare discounted lineup dollars at each position across ${T} teams. Include flex starters and count reserves at 25%. Upgrades use the league median for each roster spot. WR2 means each team’s second-best receiver. Removing one listed player costs at most 60% of his price in lineup dollars. Moving two can cost more. Find deals opens the trade finder on deals that bring back that position.`;
 }
@@ -1692,7 +1676,7 @@ function renderPicks(L) {
     if (!a || !b || !(a.t5 > 0) || !(b.t5 > 0)) continue;
     // Same generic curve for the two later drafts. Don't manufacture
     // different year premiums by dividing the rounded numbers.
-    const rt = y0 === L.years[1] ? 1 + L.disc : a.t5 / b.t5, rk = a.k / b.k, e = rt / rk;
+    const rt = y0 === L.years[1] ? 1 + L.disc : a.t5 / b.t5, rk = L.price(a.k) / L.price(b.k), e = rt / rk;
     rows.push({r, tier, a, b, rt, rk, get: e > 1 + PK_EDGE ? y0 : e < 1 - PK_EDGE ? y1 : null,
                mine: [own[`${y0} ${tier} ${r}`] ? `${y0}${own[`${y0} ${tier} ${r}`] > 1 ? ' ×' + own[`${y0} ${tier} ${r}`] : ''}` : '',
                       own[`${y1} ${tier} ${r}`] ? `${y1}${own[`${y1} ${tier} ${r}`] > 1 ? ' ×' + own[`${y1} ${tier} ${r}`] : ''}` : ''].filter(Boolean).join(', ')});
@@ -1833,7 +1817,7 @@ function renderFinder(L) {
     : `No deal within the minimum adds to ${L.teams[me]}'s lineup${S.tfBoth ? ' and theirs' : ''}${S.tfPos !== 'all' ? ` bringing back ${S.tfPos === 'PICK' ? 'a pick' : 'a ' + S.tfPos}` : ''} with these settings.`;
   $('tfList').innerHTML = rows.slice(0, n).map((d, i) => {
     const net = sumPrice(d.get) - sumPrice(d.give);
-    const kt = d.kn > 0 ? `You concede ${kf(d.kn)} KTC` : d.kn < 0 ? `You gain ${kf(-d.kn)} KTC` : 'Even KTC';
+    const kt = d.kn > 0 ? `You concede ${kp(d.kn)} KTC points` : d.kn < 0 ? `You gain ${kp(-d.kn)} KTC points` : 'Even KTC';
     return `<button type="button" class="rtb" data-tf="${TF[key].indexOf(d)}"><span class="d">${{'11': '1 for 1', '21': '2 for 1', '12': '1 for 2'}[d.sh]} with ${esc(L.teams[d.t])}</span>`
       + `Send ${d.give.map(p => `<b>${nm(p)}</b>`).join(', ')}<br>Receive ${d.get.map(p => `<b>${nm(p)}</b>`).join(', ')}`
       + `<span class="g"><span>Lifetime ${signedMoney(net / 37)}</span><span>${kt}</span><span>Your lineup <span class="up">${signedMoney(d.g)}</span></span><span>Theirs <b>${signedMoney(d.them)}</b></span></span></button>`;
@@ -1859,7 +1843,7 @@ function renderTable(L) {
   const rows = L.players.filter(p => (S.team === 'all' || p.o === +S.team) && (S.pos === 'All' || p.p === S.pos)
     && (!q || p.n.toLowerCase().includes(q) || L.teams[p.o].toLowerCase().includes(q) || String(p.nfl).toLowerCase() === q));
   const miss = S.dir < 0 ? -1e9 : 1e9;          // players without a value go last either way
-  const val = {t5: p => lifetime(p) ?? miss, t1: p => p.t ? p.t[0] : miss, k: p => p.k ?? miss, gap: p => p.gap ?? miss, n: p => p.n}[S.sort];
+  const val = {t5: p => lifetime(p) ?? miss, t1: p => p.t ? p.t[0] : miss, k: p => p.k ?? miss, gap: p => edge(L, p) ?? miss, n: p => p.n}[S.sort];
   rows.sort((a, b) => { const x = val(a), y = val(b); return ((typeof x === 'string' ? x.localeCompare(y) : x - y) * S.dir) || ((b.t5 ?? -1) - (a.t5 ?? -1)); });
   const th = (k, lab, cls) => `<th class="${cls || ''}"${S.sort === k ? ` aria-sort="${S.dir < 0 ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort="${k}">${lab}${S.sort === k ? (S.dir < 0 ? ' ↓' : ' ↑') : ''}</button></th>`;
   $('lhd').innerHTML = `<tr><th class="add"><span class="sr">In the trade</span></th>${th('n', 'Player', 'pl')}<th class="pos">Pos</th><th class="tm pl">Team</th>${th('t1', '<span class="full">2027</span><span class="short">’27</span>')}${th('t5', '<span class="full">Lifetime $</span><span class="short">Life $</span>')}${kc ? th('k', `<span class="full">${esc(L.ktc)}</span><span class="short">KTC $</span>`) + th('gap', 'Gap') : ''}</tr>`;
@@ -1876,9 +1860,9 @@ function renderTable(L) {
     return `<tr class="${on ? 'on ' + side : ''}" data-id="${esc(p.id)}"><td class="add"><button type="button" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(p.n)}">${on ? '✓' : '+'}</button></td>`
       + `<td class="pl"><b>${esc(p.n)}</b>${p.r ? '<span class="rk">rookie</span>' : ''}<small>${pick ? '' : `<span class="pp">${esc(p.p)}, </span>`}${esc(sub)}${L.held.has(p) ? " · Check model" : ""}<span class="own">${team}</span></small></td>`
       + `<td class="pos">${pick ? 'Pick' : esc(p.p)}</td><td class="tm pl">${team}</td><td>${p.t ? money(p.t[0]) : '—'}</td><td><b>${v5}</b></td>`
-      + (kc ? `<td>${kf(p.k)}</td><td>${ks(p.gap)}</td>` : '') + '</tr>';
+      + (kc ? `<td>${kf(p.k)}</td><td>${ks(edge(L, p))}</td>` : '') + '</tr>';
   }).join('') : '<tr><td></td><td class="pl dim" colspan="7">No players match.</td></tr>';
-  $('cnt').textContent = `${cut ? `The first ${LIST_N} of ${rows.length}` : `${rows.length} of ${L.players.length}`} rostered players and draft picks in ${L.name}, sorted by ${{t5: 'lifetime dollars', t1: '2027 dollars', k: L.ktc, gap: 'gap to what KTC pays', n: 'name'}[S.sort]}.`;
+  $('cnt').textContent = `${cut ? `The first ${LIST_N} of ${rows.length}` : `${rows.length} of ${L.players.length}`} rostered players and draft picks in ${L.name}, sorted by ${{t5: 'lifetime dollars', t1: '2027 dollars', k: L.ktc, gap: 'our price minus KTC $', n: 'name'}[S.sort]}.`;
   $('lMore').hidden = rows.length <= LIST_N + 10;
   $('lMore').textContent = S.listAll ? `Show the first ${LIST_N}` : `Show all ${rows.length}`;
 }
@@ -1949,7 +1933,7 @@ function wire() {
   $('lhd').addEventListener('click', e => {
     const b = e.target.closest('button[data-sort]'); if (!b) return;
     const k = b.dataset.sort;
-    if (S.sort === k) S.dir = -S.dir; else { S.sort = k; S.dir = k === 'n' ? 1 : (k === 'gap' ? 1 : -1); }
+    if (S.sort === k) S.dir = -S.dir; else { S.sort = k; S.dir = k === 'n' ? 1 : -1; }
     renderTable(LG[S.lg]); saveLocal();
   });
   $('lbd').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) toggle(tr.dataset.id, !!e.target.closest('button')); });

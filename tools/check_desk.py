@@ -411,14 +411,22 @@ for key, lid in IDS.items():
     screened = audit["passed"] + [[f["asset"], f["id"]] for f in flags]
     assert sorted(screened) == [[i, identities[p["o"], p["p"], p["n"]]]
                                 for i, p in enumerate(prices["assets"]) if p["p"] != "PICK"]
+    # KTC $ minus our price, the number every shortlist sorts by.
+    def dollars(a):
+        return math.floor(3700 * (sum(a.get("t") or []) + (a.get("extra") or 0)) + .5) / 100
+    pool = [a for a in prices["assets"] if a.get("t") and (a.get("k") or 0) > 0]
+    rate = sum(map(dollars, pool)) / sum(a["k"] ** 1.9 for a in pool)
+    premium = {i: rate * a["k"] ** 1.9 - dollars(a) for i, a in enumerate(prices["assets"])
+               if a.get("t") and (a.get("k") or 0) > 0}
     for side,sign in (("above",1),("below",-1)):
-        ordered = sorted((i for i,p in enumerate(prices["assets"]) if p["p"] != "PICK" and p.get("k")
-                          and (p.get("gap") or 0)*sign>0), key=lambda i: -sign*prices["assets"][i]["gap"])
+        ordered = sorted((i for i,p in enumerate(prices["assets"]) if p["p"] != "PICK"
+                          and premium.get(i, 0)*sign>0), key=lambda i: -sign*premium[i])
         assert [(f["rank"],f["asset"]) for f in flags if f["side"] == side and f["rank"]] == list(enumerate(ordered[:25],1))
     for f in flags:
         player = prices["assets"][f["asset"]]
         r, = [r for r in lg["rosters"] if (r["name"],r["owner"],r["pos"]) == (player["n"],player["o"],player["p"])]
         assert f["id"]=="n"+str(r["pid"]) and (f["name"],f["pos"],f["gap"])==(player["n"],player["p"],player.get("gap"))
+        assert (f["premium"] is None) == (f["asset"] not in premium) and abs((f["premium"] or 0) - premium.get(f["asset"], 0)) < .011
         assert f["type"] in ("suspected_model_flaw","missing_information","plausible_market_disagreement")
         assert f["reason"].strip() and f["tags"]
     blocked = {f["asset"]:f["reason"] for f in flags if f["type"]!="plausible_market_disagreement"}
@@ -489,10 +497,6 @@ for key, lid in IDS.items():
     me = prices["me"]
     assert plan["owner"] == me == lg["me"]
     assets = prices["assets"]
-    def dollars(a):
-        return math.floor(3700 * (sum(a.get("t") or []) + (a.get("extra") or 0)) + .5) / 100
-    pool = [a for a in assets if a.get("t") and (a.get("k") or 0) > 0]
-    rate = sum(map(dollars, pool)) / sum(a["k"] for a in pool)
     held = {i for i,a in enumerate(assets) if i in blocked or i in cards["provisional"]
             or a.get("s") or a["n"] in cards["rbFlags"]}
     assert set(plan["caution"]) == {i for i in held if assets[i]["o"] == me}
@@ -512,10 +516,10 @@ for key, lid in IDS.items():
         a = assets[i]
         assert a["p"] == "WR" and a["o"] == me and i not in held
         assert sum(b["p"]=="WR" and (b.get("k") or 0) > a["k"] for b in assets) >= 12
-        assert (i in plan["sell"]) == (rate*a["gap"] >= 20 and rate*a["k"] > dollars(a))
+        assert (i in plan["sell"]) == (premium[i] >= 20)
     for t in plan["targets"]:
         a = assets[t["id"]]
-        assert t["id"] not in held and a["o"] != me and a["gap"] <= 0 and rate*a["k"] <= dollars(a)
+        assert t["id"] not in held and a["o"] != me and premium[t["id"]] <= 0
         assert t["window"] > 0 and t["gain"] > 0
         assert any(n["pos"] == a["p"] and n["rank"] > 6 for n in plan["needs"])
     assert len(plan["offers"]) <= 3
@@ -642,6 +646,7 @@ for key, lid in IDS.items():
         assert len(lead["season"]) == len(lead["player"]) == 2
         assert lead["end"] == 2025 and lead["years"] == 2026 - lead["start"]
     entry = shell + [f"ktc-redux/values-{key}.json", f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
-    assert sum(map(size, entry)) <= 75300
+    # Weekly data moves this by a few hundred bytes.
+    assert sum(map(size, entry)) <= 76000
     print(key, "cold bytes / gzip", sum((ROOT / f).stat().st_size for f in entry), sum(map(size, entry)),
           "next", season["next"], "Sleeper max gap", lg["check"]["max_gap"])
