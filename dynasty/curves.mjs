@@ -1,4 +1,10 @@
 // Live prices. KTC $ includes the star premium from its trade calculator.
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = new URL('curves.css' + new URL(import.meta.url).search, import.meta.url);
+const ready = new Promise((resolve, reject) => ([css.onload, css.onerror] = [resolve, reject]));
+document.head.append(css);
+await ready;
 const tabs = ['All', 'QB', 'RB', 'WR', 'TE', 'PICK'];
 const tab = (p) => (p === 'All' ? 'Players' : p === 'PICK' ? 'Picks' : p);
 const FEW = 8;
@@ -130,8 +136,8 @@ export function mountCurve(box, source) {
     const tiers = priceTiers(pos, source.assets);
     const picks = pos === 'PICK';
     box.querySelector('.take strong').textContent = picks ? '' : takeaway(pos, tiers);
-    box.querySelector('[data-caution]').textContent = picks
-      ? 'We price 2028 and 2029 from an average of past classes, so those gaps are less certain.'
+    box.querySelector('[data-caution]').innerHTML = picks
+      ? 'We price 2028 and 2029 from an average of past classes. <a href="#draft/values">See how past picks did</a>.'
       : 'A big gap can mean our forecast is wrong, so check his role and health first.';
     box.querySelector('.curve-tiers').innerHTML = picks ? '' : tierTable(tiers);
     draw();

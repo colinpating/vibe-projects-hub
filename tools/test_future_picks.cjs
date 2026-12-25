@@ -53,7 +53,7 @@ async function check(browser, key, theme, width) {
   await p.click('[href="#draft/values/' + year + '"]');
   await p.waitForSelector('[data-do="yr:' + year + '"][aria-pressed=true]');
   assert.match(await p.innerText('main'), /through 2033/);
-  assert.equal(await p.locator('main tbody tr').count(), 12);
+  assert.equal(await p.locator('main > table tbody tr').count(), 12);
   await inspect('tiers');
 
   await open('players');

@@ -30,7 +30,8 @@ export function draft() {
           'Five career-adjusted seasons per pick through ' + (state.yr + 4) + '. ') +
           'Discounted 8% a year to 2027. KTC $ includes KTC’s star premium. Gap is our price minus KTC $. ' +
           action('Read the gap', 'method', 'text'),
-      )
+      ) +
+      (data.returns ? '<div id="returns"></div>' : '')
     );
   }
   if (!data.matched) return nav + pendingPicks() + hint(link('league/order', 'Draft order and slot odds'));
