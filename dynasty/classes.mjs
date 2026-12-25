@@ -128,7 +128,7 @@ function guide(k) {
         (k === 'sf' ? '15.31, 8.44, 9.08 and 8.22. The grade table uses half PPR even for tight ends.' :
           '17.64, 9.11, 9.87 and 7.54.')) +
       hint(
-        'Draft dollars estimate lifetime winnings at entry. Trade PAR counts projected fantasy points above the league bar over five seasons, floored at zero each season. It includes a rookie correction of about 16% in Super Dynasty and 19% in Die Nasty. Both discount 8% per year after the first. A blank means no estimate.',
+        'Draft dollars estimate lifetime winnings at entry. Trade PAR counts projected fantasy points above the league bar over five seasons, floored at zero each season. It includes a 10% raise for rookies and a cut of up to 30% for backs taken around round 4. Both discount 8% per year after the first. A blank means no estimate.',
       ) +
         hint(
           'Grade, typical and return use the prospect model’s five-year fantasy points above its own bar. They explain the grade only. Typical is the median at that rank in other drafts since 2008. Past return averages actual five-year results at that rank and its two neighbors in held-out classes through 2021.',
