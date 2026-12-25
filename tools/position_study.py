@@ -8,8 +8,8 @@ from pathlib import Path
 DEST = Path(__file__).resolve().parents[1] / "dynasty"
 # MaxPF fit/market/v2/positional.py, then star_premium.py for KTC's side. Re-review new exports before changing this allowlist.
 DIGEST = {
-    "sf": "c9d7c14e65b727decc0bd033ace111180c21b72274d93204ca7abb0d38f4165d",
-    "1qb": "06fb7db9337ed5a51ecd6d7ea7234a2547dcd97fe8a26f0717caa743d6bc2f32",
+    "sf": "c1e2dc724077e4701fcb826b2e38aa02b200dfb9eab33c576c03327b2ad264cf",
+    "1qb": "4e4c2e83c41ed18779812dccc5cdc320029fdebdfc0a9d908dae3d5be9fe63c2",
 }
 
 
@@ -27,6 +27,8 @@ def sync(source=None, copy=False):
             raise ValueError("Position settlement mismatch")
         if doc["ktcPower"] != 1.9:
             raise ValueError("Position history needs the Desk's KTC price")
+        if doc["ktcTE"] != ("TE+" if key == "sf" else "off"):
+            raise ValueError("Position history needs each league's KTC tight end setting")
         end = doc["months"][-1]
         gap = doc["today"][f"ktc-{doc['players']}"]
         for rule in ("live", "current"):

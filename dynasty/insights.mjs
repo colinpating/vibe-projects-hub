@@ -1,5 +1,5 @@
 import { categories } from './history.mjs';
-import { priceTiers, tierTable } from './curves.mjs';
+import { priceTiers, tierTable, positionPrices } from './curves.mjs';
 // Loaded only on Insights. Use the Desk shell's table, sheet and SVG helpers.
 const css = document.createElement('link');
 css.rel = 'stylesheet';
@@ -120,21 +120,19 @@ function priceChart() {
   if (!data.assets) return '';
   const pool = data.assets.filter((p) => p.edge != null), date = data.market;
   if (!pool.length) return '';
-  const gaps = Object.fromEntries(['QB', 'RB', 'WR', 'TE', 'PICK'].map((pos) =>
-    [pos, add(pool.filter((p) => p.p === pos), (p) => p.edge) / data.teams.length]));
-  const w = chartWidth(), mid = (w - 55) / 2, max = Math.max(1, ...Object.values(gaps).map(Math.abs));
+  const gaps = positionPrices(data.assets);
+  const w = chartWidth(), mid = (w - 55) / 2, max = Math.max(1, ...gaps.map((g) => Math.abs(g.gap)));
   let svg = ln(mid, 0, mid, 115, 'axisline');
-  const marks = Object.entries(gaps).map(([pos, amount], i) => {
+  const marks = gaps.map(({ pos, name, gap: amount }, i) => {
     const y = i * 23 + 12, x = mid + (mid - 42) * amount / max;
-    const name = pos === 'PICK' ? 'Picks' : pos;
     svg += txt(0, y + 4, name, 'start', 'strong') +
       box(Math.min(x, mid), y - 6, Math.abs(x - mid), 12, colors(pos)) +
-      txt(w - 1, y + 4, costGap(-amount), 'end', 'strong');
-    return { x, y, info: [name, costGap(-amount) + ' per team'] };
+      txt(w - 1, y + 4, ourGap(amount), 'end', 'strong');
+    return { x, y, info: [name, ourGap(amount) + ' KTC per team'] };
   });
   return frame('price-gaps', 'Position prices', link('insights/positions', 'Full history'),
-    'KTC $ vs our price, per team', shortDate(date), w, 116, svg, marks,
-    'Extra means KTC charges more than we would. Includes KTC’s star premium and picks from ' + yrs[0] + '–' + String(yrs[2]).slice(2) + '. The history prices one generic draft class instead.', true);
+    'Our price vs KTC $, per team', shortDate(date), w, 116, svg, marks,
+    'Above means we value the position more than KTC does. Includes KTC’s star premium and picks from ' + yrs[0] + '–' + String(yrs[2]).slice(2) + '.', true);
 }
 
 const groupNames = {
@@ -152,7 +150,7 @@ function words(value, above, below) {
     ' ' + (value > 0 ? above : below);
 }
 const result = n => words(n, 'better', 'worse');
-const costGap = n => words(n, 'extra', 'less');
+const ourGap = n => words(n, 'above', 'below');
 const paidGap = n => words(n, 'over', 'under');
 const errors = (a) => 'Desk ' + words(a.ours, 'too high', 'too low') +
   ' · Market ' + words(a.theirs, 'too high', 'too low') + '.';
@@ -227,7 +225,7 @@ function marketTable() {
   if (!data.comparable || !data.quote) return '';
   const mean = pool => {
     const priced = pool.filter(p => p.edge != null);
-    return priced.length ? costGap(-add(priced,p => p.edge)/priced.length) : '—';
+    return priced.length ? ourGap(add(priced,p => p.edge)/priced.length) : '—';
   };
   const players = ['QB','RB','WR','TE'].map(pos => {
     const group = assets.filter(p => p.p === pos && p.k > 0).sort((a,b) => b.k - a.k);
@@ -236,7 +234,7 @@ function marketTable() {
   const picks = yrs.slice(0,3).map(y => row([y,...[1,2,3,4].map(rd =>
     mean(assets.filter(p => p.p === 'PICK' && p.season === y && p.rd === rd)))]));
   return '<details class="breakdown quotes"><summary>What KTC pays today · Players and picks</summary>' +
-    hint(shortDate(data.market) + ' · Average KTC $ minus our price. Extra means KTC charges more. Includes players under review. No fifth-round quote.') +
+    hint(shortDate(data.market) + ' · Our average price against KTC $. Below means KTC charges more than we would. Includes players under review. No fifth-round quote.') +
     table(['KTC rank','1–12','13–24','25–48','49+'],players,'wr-tiers') +
     table(['Draft','R1','R2','R3','R4'],picks,'wr-tiers') +
     hint('Future picks tie up a roster’s buying power. The April study covered picks in that year’s draft only.') +
@@ -260,13 +258,13 @@ function receiverTiers() {
   const tierRows = detail => tiers.map(([id, from, to]) => {
     const group = wr[id], label = to ? from + '–' + to : from + '+';
     if (detail) return row([label, result(group.trimOne), result(group.trim), rangeWords([group.epL,group.epH])]);
-    return row([label, costGap(receiverGap(from, to)), paidGap(group.priceBias), result(group.halfedge)]);
+    return row([label, ourGap(receiverGap(from, to) == null ? null : -receiverGap(from, to)), paidGap(group.priceBias), result(group.halfedge)]);
   });
   const stars = wr.WR1;
   return '<p>Each row compares one price tier with players outside that tier. The combined result for WRs outside the top 12 excludes every receiver in that group from the comparison, so it isn’t an average of the rows.</p>' +
-    table(['WR rank', 'KTC vs our price', 'Paid vs earned', 'Career vs similar buys'], tierRows(false), 'wr-tiers buyer-table') +
+    table(['WR rank', 'Ours vs KTC', 'Paid vs earned', 'Career vs similar buys'], tierRows(false), 'wr-tiers buyer-table') +
     (receiverGap(13,24) == null ? '<p>Current WR quotes are unavailable.</p>' :
-      '<p>On ' + shortDate(data.market) + ', we took the average KTC $, which includes its star premium, minus our price. The historical ranks use August prices.</p>') +
+      '<p>On ' + shortDate(data.market) + ', we compared our average price with KTC $, which includes its star premium. The historical ranks use August prices.</p>') +
     '<p>Paid over or under compares price with prizes earned through 2025. Better or worse compares career returns after cost. Other receivers outside each tier can qualify. Picks cannot.</p>' +
     '<p>' + (key === 'sf'
       ? 'Every tier’s range allows a gain or loss. Only one August board has five full seasons of results.'

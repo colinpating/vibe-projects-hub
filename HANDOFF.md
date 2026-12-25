@@ -1,8 +1,8 @@
 # Projects hub handoff
 
-## December 25 · KTC $ with the star premium
+## December 25 · KTC values, awaiting review
 
-The Desk change is live (PR #49). Branch `claude/ktc-price-everywhere` extends it to KTC Redux, the finder, Your team and Position history, awaiting Colin's review. Merge MaxPF `claude/ktc-star-premium` first, then this, on the same day. The price lives in `ktc-redux/lineup.js`. Rerun `tools/test_ktc_price.cjs` if KTC changes its calculator.
+One KTC price is live (PRs #49 and #50). Branch `claude/ktc-right-values` pairs with the MaxPF branch of the same name. Merge MaxPF first, then this, on the same day. It moves KTC scores from December 18 to 24 and prices Super Dynasty tight ends at KTC's TE+ setting. Position gaps now come from the live board in one place, `positionPrices` in `dynasty/curves.mjs`. With accessibility checks on, the sort, draft and review suites fail on main too (axe 4 label rule on the Details and Remove buttons).
 
 ## December 24 · local RB efficiency candidate
 

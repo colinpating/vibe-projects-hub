@@ -73,7 +73,7 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
         if (lead.id==='depth') {
           assert.match(text, /Rookies did/);
           if (sf) {
-            assert.match(text, /includes its star premium, minus our price/);
+            assert.match(text, /our average price with KTC \$, which includes its star premium/);
             assert.match(text, /WRs ranked 13th or lower did \$32 worse/);
           } else {
             assert.match(text, /\$448 forecast, \$610 earned, \$725 paid/);
