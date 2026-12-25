@@ -669,7 +669,7 @@ function results(m) {
           [r.season === 2026 ? 'Season $ so far' : 'Season $', prize(dollars)],
         ]) + '</details>';
     }).join('') +
-    hint('Missed games add no points and carry no replacement charge. We count each week’s score from zero, then subtract the bar for each game played. The first NFL season uses the rookie rate.')
+    hint('Missed games add no points and carry no replacement charge. We count each week’s score from zero, then subtract the bar for each game played.')
   );
 }
 function pricePair(m) {

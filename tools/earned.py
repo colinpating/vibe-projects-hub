@@ -58,7 +58,7 @@ def extract(maxpf, league, snapshot):
                 continue
             if profile:
                 points.setdefault(draft, {})[y] = total
-            amount = round(float(dollars(league, pos, int(r["entry"]) == y, total, games)), 2)
+            amount = round(float(dollars(league, pos, total, games)), 2)
             for link in (uid, draft if profile else None):
                 if link:
                     years = rows.setdefault(link, {})
