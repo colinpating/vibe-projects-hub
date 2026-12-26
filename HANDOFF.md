@@ -1,6 +1,10 @@
 # Projects hub handoff
 
-## December 25 · 10% rookie raise and fourth-round backs, awaiting Colin's yes
+## December 26 · starter check for college receivers, published
+
+Prices follow the prospect model's new count of college games played. Ryan Coleman-Williams moves $450 → $445 in Super Dynasty and $411 → $406 in Die Nasty. No other player moves $1.
+
+## December 25 · 10% rookie raise and fourth-round backs, published
 
 Draft prices for every class and 2027 picks use a 10% raise, no receiver discount and a cut for backs taken around the fourth round. Among current players only those backs move. Land the prospect model first, then MaxPF, then this.
 
