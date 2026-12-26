@@ -128,13 +128,13 @@ function guide(k) {
         (k === 'sf' ? '15.31, 8.44, 9.08 and 8.22. The grade table uses half PPR even for tight ends.' :
           '17.64, 9.11, 9.87 and 7.54.')) +
       hint(
-        'Draft dollars estimate lifetime winnings at entry. Trade PAR counts projected fantasy points above the league bar over five seasons, floored at zero each season. It includes a 10% raise for rookies and a cut of up to 30% for backs taken around round 4. Early receivers move by up to 30% for whether their last college season was their best, and a sudden jump at an older age is cut by up to 40%. Both discount 8% per year after the first. A blank means no estimate.',
+        'Draft dollars estimate lifetime winnings at entry. Trade PAR counts projected fantasy points above the league bar over five seasons, floored at zero each season. It includes a 10% raise for rookies and a cut of up to 30% for backs taken around round 4. Early receivers move by up to 30% for whether their last college season was their best, and a sudden jump at an older age is cut by up to 40%. Tight end forecasts count the average of their best and last college seasons, where other positions average every season. Both discount 8% per year after the first. A blank means no estimate.',
       ) +
         hint(
           'Grade, typical and return use the prospect model’s five-year fantasy points above its own bar. They explain the grade only. Typical is the median at that rank in other drafts since 2008. Past return averages actual five-year results at that rank and its two neighbors in held-out classes through 2021.',
         ) +
         hint(
-          'Added measures the change from including college production over draft pick and age. For tight ends the pick drives the projection. Starter means at least one top-24 season by points per game in five years, top 12 for tight ends and one-QB passers.',
+          'Added measures the change from including college production over draft pick and age. For tight ends this grade uses the pick alone. Their prices count college production too. Starter means at least one top-24 season by points per game in five years, top 12 for tight ends and one-QB passers.',
         ) +
         hint(
           'NFL results cover five seasons through the 2021 class. Later classes have only results so far. Projected NFL picks can move. Missing results are unknown, not zero.',
@@ -496,7 +496,7 @@ function depth(db, s, k) {
           }),
         ) +
         hint(
-          'Counts come from reordering with and without production. Added points average over the final group. Tight ends use draft capital alone.',
+          'Counts come from reordering with and without production. Added points average over the final group. The tight end grade uses draft capital alone.',
         ),
     ) +
     fold(

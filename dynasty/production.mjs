@@ -106,6 +106,11 @@ function seasonDetails(m, s) {
     )
   );
 }
+// The college score in tight end prices, before its limits (te_score() in the prospect model's tools/trade_par.py).
+function bestAndLast(rows) {
+  const last = rows.reduce((a, b) => (b.season > a.season ? b : a));
+  return (Math.max(...rows.map((s) => s.season_score)) + last.season_score) / 2;
+}
 function contribution(m) {
   const rows = m.r.college.filter(counted);
   if (!rows.length) return '';
@@ -126,6 +131,7 @@ function contribution(m) {
     stack([
       [qb ? 'Passing before smoothing' : 'Before smoothing', average('season_score', (s) => weight(s, rows))],
       [qb ? 'Passing after smoothing' : 'Career score', fmtN(p.career, 3)],
+      ...(m.p === 'TE' ? [['Best and last season average', fmtN(bestAndLast(rows), 3)]] : []),
       ...(qb
         ? [
             ['Rushing before smoothing', average('rush_score', (s) => s.rush_share)],
@@ -134,7 +140,7 @@ function contribution(m) {
         : []),
     ]) +
     (m.p === 'TE'
-      ? hint('For tight ends, this is scouting context. It adds no points to the projection.')
+      ? hint('Tight end prices use the average of his best and last season scores, not the career score. It counts from 0.2, about typical for a drafted tight end, up to 1.4.')
       : '') +
     '</details>'
   );
