@@ -36,10 +36,19 @@ const dollars = (t) => Number(t.replace('−', '-').replace(/[$+,]/g, ''));
       assert(!s.rows.some(([l]) => l === 'Round 4 range') || pick > 40, name + ' pick ' + pick);
     }
     assert.deepEqual([...all.near].sort(), [1, 2], 'only slots with a price');
+    // Every rookie ranked in five rounds is compared, including at slots nobody's pick is projected to hold.
+    const ranked = await p.evaluate(async () => {
+      const { differs } = await import('./breakdown.mjs');
+      const found = differs(data.rook, new Map(data.slots.map((x, i) => [i + 1, x])));
+      return [found.length, data.rook.filter((a) => a.cons && a.cons <= 60).length, found.slice(0, 4).map((x) => x.a.n), found.slice(-4).reverse().map((x) => x.a.n)];
+    });
+    assert.equal(ranked[0], ranked[1]);
     const rows = await p.$$eval('table.differs tbody tr', (trs) =>
       trs.map((r) => [...r.cells].map((c) => c.innerText.split('\n').map((x) => x.trim()).filter(Boolean))),
     );
     assert.equal(rows.length, 10);
+    const shown = rows.filter((r) => r.length === 4).map((r) => r[0].join(' '));
+    [...ranked[2], ...ranked[3]].forEach((n, i) => assert(shown[i].includes(n), shown[i] + ' should be ' + n));
     const gaps = rows.filter((r) => r.length === 4).map((r) => {
       const [ours, pick, gap] = [r[1][0], r[2][0], r[3][0]].map(dollars);
       assert(Math.abs(ours - pick - gap) <= 1, r.join(' '));

@@ -77,9 +77,8 @@ export function draft() {
 
 // The rookies our price likes and dislikes most, against the pick each one is ranked at.
 function gaps() {
-  const slots = new Map(
-    assets.filter((a) => a.p === 'PICK' && a.season === 2027 && a.x).map((a) => [(a.rd - 1) * 12 + Number(a.x.split('.')[1]), a.value]),
-  );
+  // Every exact slot. The picks teams own only cover the slots they're projected at.
+  const slots = new Map((data.slots || []).map((worth, i) => [i + 1, worth]));
   const all = differs(data.rook, slots);
   if (all.length < 10) return '';
   const line = ({ a, worth, gap, why }) =>

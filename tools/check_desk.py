@@ -392,6 +392,12 @@ for key, lid in IDS.items():
     prices=chunk("ktc-redux/values",key,100000)
     assert prices["teams"]==names and prices["run"]==season["run"] and prices["lineup"]==model["lineup"]
     projection = prices["future"]
+    # A price for every rookie slot, which the picks teams own have to agree with where their slot is settled.
+    assert len(prices["slots"]) == 60 and all(x >= y > 0 for x, y in zip(prices["slots"], prices["slots"][1:]))
+    for a in prices["assets"]:
+        if a["p"] == "PICK" and a["season"] == 2027 and a.get("lo") == a.get("hi") and a.get("t"):
+            at = 12 * (a["rd"] - 1) + int(a["x"].split(".")[1])
+            assert abs(prices["slots"][at - 1] - 37 * sum(a["t"])) < 5, a["n"]
     assert projection == read(f"ktc-redux/needs-{key}.json")["future"]
     assert projection == json.loads((ROOT / "ktc-redux/index.html").read_text().split("const FUTURE = ")[1].split(";")[0])[key]
     assert len(projection) == 3
