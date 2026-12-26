@@ -6,6 +6,8 @@ const inputs = {
   WR: ['Age', 'Production'],
   TE: ['Production'],
 };
+// A release without one of these has a shorter list: quarterbacks without passing, or backs without age.
+const used = (pos, n) => (inputs[pos].length === n ? inputs[pos] : inputs[pos].filter((x) => x !== (pos === 'QB' ? 'Passing' : 'Age')));
 export const names = { QB: 'quarterback', RB: 'back', WR: 'receiver', TE: 'tight end' };
 const share = (x) => (x >= 0.5 ? 'ahead of ' : 'behind ') + Math.min(99, Math.round(100 * Math.max(x, 1 - x))) + '%';
 const cash = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(x);
@@ -17,9 +19,10 @@ export function parts(a, total) {
   if (!path || !(total > 0)) return null;
   const to = path.map(Math.round),
     end = Math.round(total),
-    n = inputs[a.p].length,
+    list = used(a.p, s.ahead.length),
+    n = list.length,
     c = Math.round(100 * (s.change ?? 0));
-  const rows = inputs[a.p].map((name, i) => [
+  const rows = list.map((name, i) => [
     name === 'Age' ? 'Age ' + a.age.toFixed(1) : name,
     name === 'Age' ? 'typically ' + s.age.toFixed(1) : share(s.ahead[i]),
     to[i],
@@ -28,11 +31,16 @@ export function parts(a, total) {
   if (a.p === 'WR')
     rows.push(['Last season', c ? Math.abs(c) + '% ' + (c > 0 ? 'above' : 'below') + ' his best' : 'matched his best', to[n], to[n + 1]]);
   if (a.p === 'RB') rows.push(['Round 4 range', 'backs there fell short', to[n], to[n + 1]]);
-  // A dollar of rounding belongs to the last step, not to a line of its own.
   const last = to.at(-1);
   if (Math.abs(end - last) > 1) rows.push(['Rookie rankings', a.cons ? 'ranked ' + a.cons : 'on no list', last, end]);
-  else rows.at(-1)[3] = end;
-  return { start: to[0], end, rows: rows.filter(([, , x, y]) => x !== y) };
+  return settle(to[0], rows, end);
+}
+// A dollar or two of rounding belongs to the last step that moved him, not to a line of its own.
+function settle(start, rows, end) {
+  const i = rows.findLastIndex((r) => r[2] !== r[3]);
+  if (i < 0) return { start: end, end, rows: [] };
+  rows[i][3] = end;
+  return { start, end, rows: rows.slice(0, i + 1).filter(([, , x, y]) => x !== y) };
 }
 // Bars from zero for the first and last lines, and from where the line above ended for the steps between.
 function draw(title, first, rows, last, note, market) {
@@ -90,9 +98,7 @@ export function nflParts(p, x) {
       rows.push([label, small, at, s[key]]);
       at = s[key];
     }
-  const end = Math.round(p.value);
-  rows.at(-1)[3] = end;
-  return { ppg, start: s.s[0], end, rows: rows.filter(([, , a, b]) => a !== b) };
+  return { ppg, ...settle(s.s[0], rows, Math.round(p.value)) };
 }
 export function nflBreakdown(p, x) {
   const s = nflParts(p, x);

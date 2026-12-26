@@ -28,10 +28,11 @@ def size(path):
 
 def check_steps(pos, steps, age):
     """A typical player at his pick, one price per input, then the receiver and running back rules."""
-    inputs = {"QB": 3, "RB": 3, "WR": 2, "TE": 1}[pos]
+    inputs = len(steps["ahead"])
+    assert inputs in {"QB": (2, 3), "RB": (2, 3), "WR": (2,), "TE": (1,)}[pos]
     assert set(steps) <= {"sf", "1qb", "ahead", "age", "change"} and {"ahead"} < set(steps)
-    assert len(steps["ahead"]) == inputs and all(0 <= x <= 1 for x in steps["ahead"])
-    assert ("age" in steps) == (pos != "TE") and ("change" not in steps or pos == "WR") and age
+    assert all(0 <= x <= 1 for x in steps["ahead"]) and ("change" not in steps or pos == "WR")
+    assert ("age" in steps) == (pos in ("QB", "WR") or pos == "RB" and inputs == 3) and age
     for k in {"sf", "1qb"} & set(steps):
         assert len(steps[k]) == 1 + inputs + (pos in ("RB", "WR")) and min(steps[k]) >= 0
 

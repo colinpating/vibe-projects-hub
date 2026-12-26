@@ -347,7 +347,8 @@ async function show(t, id, tab, initial) {
           other.r = await record(other);
         }),
       );
-    if (m.year === 2027 && tab === 'overview') {
+    // Both tabs draw his price, and the last step names his ranking.
+    if (m.year === 2027 && ['overview', 'value'].includes(tab)) {
       const board = await read('../nfl-prospect-model/board-' + key + '.json');
       if (board.snapshot !== context.index.snapshot || board.league !== key)
         throw Error('Class build mismatch');

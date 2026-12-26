@@ -19,7 +19,7 @@ const dollars = (t) => Number(t.replace('−', '-').replace(/[$+,]/g, ''));
     const all = await p.evaluate(async () => {
       const { parts, differs } = await import('./breakdown.mjs');
       const slots = new Map([[1, 100], [2, 100]]);
-      return { rookies: data.rook.map((a) => [a.n, Math.round(a.value), parts(a, a.value)]), near: differs(data.rook, slots).map((x) => x.a.cons) };
+      return { rookies: data.rook.map((a) => [a.n, Math.round(a.value), parts(a, a.value)]), near: differs(data.rook, slots).map((x) => x.a.cons), picks: Object.fromEntries(data.rook.map((a) => [a.n, a.nfl])) };
     });
     assert(all.rookies.length > 60);
     for (const [name, price, s] of all.rookies) {
@@ -31,6 +31,9 @@ const dollars = (t) => Number(t.replace('−', '-').replace(/[$+,]/g, ''));
         at = to;
       }
       assert.equal(at, price, name);
+      // Backs nowhere near round four never show its line.
+      const pick = all.picks[name];
+      assert(!s.rows.some(([l]) => l === 'Round 4 range') || pick > 40, name + ' pick ' + pick);
     }
     assert.deepEqual([...all.near].sort(), [1, 2], 'only slots with a price');
     const rows = await p.$$eval('table.differs tbody tr', (trs) =>
@@ -63,6 +66,15 @@ const dollars = (t) => Number(t.replace('−', '-').replace(/[$+,]/g, ''));
     assert(await p.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1), tag + ' sheet overflow');
     await audit('dialog .builds');
     if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'breakdown-' + tag + '.png') });
+    // Opened directly, the Price tab still knows where the rankings have a late rookie.
+    const late = await p.evaluate(() => {
+      const a = data.rook.find((x) => x.cons > 24 && Math.abs(x.steps[key].at(-1) - x.value) > 2);
+      return { id: 'b2027-' + a.p.toLowerCase() + '-' + a.n.toLowerCase().replace(/[^a-z0-9]/g, ''), cons: a.cons };
+    });
+    await p.goto('about:blank');
+    await p.goto(base + 'dynasty/?league=' + league + '&theme=' + theme + '#draft/rookies/profile/' + late.id + '/value');
+    await p.waitForSelector('dialog .builds');
+    assert((await p.innerText('dialog .builds')).includes('ranked ' + late.cons), tag + ' ' + late.id);
     // A player already in the NFL shows what built his draft price. A veteran without one shows nothing.
     await p.goto(base + 'dynasty/?league=' + league + '&theme=' + theme + '#draft/rookies/profile/d2024-4/value');
     await p.waitForSelector('dialog .builds');
