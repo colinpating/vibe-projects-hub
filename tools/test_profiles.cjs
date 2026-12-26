@@ -143,7 +143,7 @@ async function journey(browser, width, theme, league) {
     await p.waitForFunction(
       (k) =>
         document.querySelector('#format')?.value === k &&
-        document.querySelector('dialog').innerText.includes(k === 'sf' ? '$777' : '$711'),
+        document.querySelector('dialog').innerText.includes(k === 'sf' ? '$900' : '$822'),
       other,
     );
     await p.selectOption('#format', league);
