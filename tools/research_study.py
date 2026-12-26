@@ -22,9 +22,9 @@ MATURE = {
 def stamp_market(reviewed, copy):
     """Pin the Market import graph and its studies together, including code-only releases."""
     modules = ("insights.mjs", "history.mjs", "assessment.mjs", "curves.mjs", "positions.mjs", "players.mjs",
-               "picks.mjs", "breakdown.mjs", "returns.mjs", "compare.mjs", "counter.mjs", "trades.mjs", "team-insights.mjs", "method.mjs")
+               "picks.mjs", "breakdown.mjs", "returns.mjs", "compare.mjs", "counter.mjs", "trades.mjs", "team-insights.mjs", "method.mjs", "versus.mjs")
     digest = hashlib.sha256()
-    for name in ("app.js", *modules, "insights.css", "curves.css", "returns.css"):
+    for name in ("app.js", *modules, "insights.css", "curves.css", "returns.css", "versus-sf.json", "versus-1qb.json"):
         digest.update(hashlib.sha256((DEST / name).read_bytes()).digest())
     for content in reviewed.values():
         digest.update(hashlib.sha256(content).digest())

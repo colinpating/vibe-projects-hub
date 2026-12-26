@@ -43,7 +43,8 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
         sf ? ['D','TE','depth'] : ['depth','QB','G','swap']);
       assert.equal(await p.locator('.signal:visible').count(), sf ? 0 : 1);
       assert.equal(await p.locator('.macro-call, .signals > :not(article)').count(), 0);
-      assert.equal(await p.locator('[data-do^="offer:"]').count(),0);
+      // Only Us or KTC suggests trades here. test_versus.cjs checks each one.
+      assert.equal(await p.locator('[data-do^="offer:"]:not(.us-ktc *)').count(),0);
       await p.locator('.watch > summary').click();
       await screen('watch');
       await clean('main');

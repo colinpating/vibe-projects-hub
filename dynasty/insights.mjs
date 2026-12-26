@@ -1,5 +1,6 @@
 import { categories } from './history.mjs';
 import { priceTiers, tierTable, positionPrices } from './curves.mjs';
+import { card as versusCard, past } from './versus.mjs';
 // Loaded only on Insights. Use the Desk shell's table, sheet and SVG helpers.
 const css = document.createElement('link');
 css.rel = 'stylesheet';
@@ -91,27 +92,22 @@ export function fit(code) {
     hint(link('trades', 'Check a trade')));
 }
 
-// Past results: tools/ktc_star_study.py, KTC's December boards from 2020 to 2024
-// at calculator prices, prizes through 2025 plus an estimate of what remains.
-const starStudy = {
-  sf: { top: 0.83, next: 1.07, depth: 1.04, star: 819, pair: 1005, wins: 0 },
-  '1qb': { top: 1.1, next: 1.02, depth: 0.92, star: 796, pair: 697, wins: 4 },
-};
+// Past results come with the KTC record, December boards from 2020 to 2024.
 function starCard() {
   // Past studies stay readable when this week's prices can't load.
   if (!data.assets) return '';
-  const tiers = priceTiers('All', data.assets);
+  const tiers = priceTiers('All', data.assets), h = data.record?.stars;
   if (tiers.length < 4) return '';
-  const h = starStudy[key], sf = key === 'sf';
+  const sf = key === 'sf';
   const cents = (v) => '$' + v.toFixed(2);
   return '<section class="stars-depth">' + head('Stars or depth?', link('insights/positions', 'Price gaps')) +
     '<h3>' + (sf
-      ? 'Top-12 stars are no bargain at KTC’s full price. Your deepest bench is the part to sell.'
+      ? 'Top-12 stars are no bargain at KTC’s full price. Ranks 13–36 have been. Sell your deepest bench.'
       : 'Buy stars with depth, even at KTC’s calculator price.') + '</h3>' +
     tierTable(tiers) +
-    hint('Past boards, 2020–24. Each $1 paid for KTC’s top 12 returned ' + cents(h.top) + '. Ranks 13–36 returned ' +
-      cents(h.next) + ' and ranks 37–150 ' + cents(h.depth) + '. In a fair 2-for-1, a top-12 star returned ' + usd(h.star) + ' and the two players ' + usd(h.pair) +
-      '. The star side came out ahead in ' + (h.wins || 'none') + ' of the five years. We couldn’t test ranks below 150 because older boards leave out many players who washed out.') +
+    (h ? hint('Past boards, 2020–24. Each $1 paid for KTC’s top 12 returned ' + cents(h.tiers[0]) + ', ranks 13–36 ' + cents(h.tiers[1]) +
+      ', ranks 37–150 ' + cents(h.tiers[2]) + ' and ranks 151–300 ' + cents(h.tiers[3]) + '. In a fair 2-for-1, a top-12 star returned ' + usd(h.star) +
+      ' and the two players ' + usd(h.pair) + '. The star side came out ahead in ' + (h.ahead === 5 ? 'all' : h.ahead || 'none') + ' of the five years.') : '') +
     '</section>';
 }
 
@@ -231,6 +227,7 @@ function marketTable() {
     const group = assets.filter(p => p.p === pos && p.k > 0).sort((a,b) => b.k - a.k);
     return row([pos, ...[[0,12],[12,24],[24,48],[48]].map(r => mean(group.slice(...r)))]);
   });
+  const qb = data.record?.calls.find((c) => c.side === 'sell' && c.pos === 'QB');
   const picks = yrs.slice(0,3).map(y => row([y,...[1,2,3,4].map(rd =>
     mean(assets.filter(p => p.p === 'PICK' && p.season === y && p.rd === rd)))]));
   return '<details class="breakdown quotes"><summary>What KTC pays today · Players and picks</summary>' +
@@ -238,7 +235,7 @@ function marketTable() {
     table(['KTC rank','1–12','13–24','25–48','49+'],players,'wr-tiers') +
     table(['Draft','R1','R2','R3','R4'],picks,'wr-tiers') +
     hint('Future picks tie up a roster’s buying power. The April study covered picks in that year’s draft only.') +
-    hint(key === 'sf' ? 'Check the QB forecast first. Across 36 purchases in 2021 the model fell $50 short of earnings and the market fell $13 short. Don’t read an expensive QB as an automatic sell.' :
+    hint(key === 'sf' ? (qb ? past(qb) + ' ' : '') + 'We missed on the 2020 board, so check the QB forecast and your own cover before selling one.' :
       'Check routes before buying a discounted TE. A player can log blocking snaps without earning targets.') + '</details>';
 }
 
@@ -360,7 +357,7 @@ export function insights() {
   const main = topics.filter(({audit:a}) => weight[a.grade] >= 2 && a.verdict !== 'unresolved');
   const watch = topics.filter(t => !main.includes(t));
   const cards = list => list.length ? '<div class="signals">' + list.map(card).join('') + '</div>' : '';
-  return starCard() + cards(main) +
+  return (data.record ? versusCard(data.record) : '') + starCard() + cards(main) +
     (watch.length ? '<details class="watch"><summary>Other patterns we’re watching (' + watch.length +
       ')<small>' + (watch.every(t => t.audit.grade === 'Low') ? 'Low confidence. ' : '') + watch.map(t => esc(t.x.id === 'depth' ? 'Wide receivers' : titles[t.x.id])).join(', ') + '</small></summary>' +
       cards(watch) + earlier(data.research, weight) + '</details>' : '') +

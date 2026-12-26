@@ -1,21 +1,21 @@
-#curves .gaps { width:100%; table-layout:fixed; border-collapse:collapse }
-#curves .gaps th:nth-child(2) { width:38% }
-#curves .gaps th:last-child:not([colspan]) { width:60px }
-#curves .gaps th, #curves .gaps td { text-align:left; vertical-align:middle; padding:7px 4px; white-space:normal }
-#curves .gaps th:first-child { padding-left:0; font-size:14px; font-weight:500; color:var(--text) }
-#curves .gaps thead th { font-size:12px; color:var(--sub); background:none }
-#curves .gaps thead, #curves .gaps thead tr { background:none }
-#curves .gaps th:last-child:not([colspan]), #curves .gaps td:last-child { text-align:right; padding-right:0; font-weight:600 }
-#curves .gaps small { display:block; font-size:12px; font-weight:400; color:var(--sub) }
-#curves .gaps .why { color:var(--text) }
-#curves .gaps .group th { padding-top:14px; font-weight:600 }
-#curves .span { display:block; position:relative; height:12px; margin-inline:6px }
-#curves .span i { position:absolute; top:5px; height:2px; background:var(--control) }
-#curves .gaps b { display:inline-block; width:10px; height:10px; border-radius:50%; border:2px solid var(--text); background:var(--bg) }
-#curves .gaps b.ours { border-color:var(--brand); background:var(--brand) }
-#curves .span b { position:absolute; top:1px; margin-left:-5px }
-#curves .key { display:block; margin-inline:1px }
-#curves .key b { margin-right:3px }
-#curves .key b.ours { margin-left:8px }
-#curves .scale { display:flex; justify-content:space-between; font-weight:400 }
+:is(#curves,.us-ktc) .gaps { width:100%; table-layout:fixed; border-collapse:collapse }
+:is(#curves,.us-ktc) .gaps th:nth-child(2) { width:38% }
+:is(#curves,.us-ktc) .gaps th:last-child:not([colspan]) { width:60px }
+:is(#curves,.us-ktc) .gaps th, :is(#curves,.us-ktc) .gaps td { text-align:left; vertical-align:middle; padding:7px 4px; white-space:normal }
+:is(#curves,.us-ktc) .gaps th:first-child { padding-left:0; font-size:14px; font-weight:500; color:var(--text) }
+:is(#curves,.us-ktc) .gaps thead th { font-size:12px; color:var(--sub); background:none }
+:is(#curves,.us-ktc) .gaps thead, :is(#curves,.us-ktc) .gaps thead tr { background:none }
+:is(#curves,.us-ktc) .gaps th:last-child:not([colspan]), :is(#curves,.us-ktc) .gaps td:last-child { text-align:right; padding-right:0; font-weight:600 }
+:is(#curves,.us-ktc) .gaps small { display:block; font-size:12px; font-weight:400; color:var(--sub) }
+:is(#curves,.us-ktc) .gaps .why { color:var(--text) }
+:is(#curves,.us-ktc) .gaps .group th { padding-top:14px; font-weight:600 }
+:is(#curves,.us-ktc) .span { display:block; position:relative; height:12px; margin-inline:6px }
+:is(#curves,.us-ktc) .span i { position:absolute; top:5px; height:2px; background:var(--control) }
+:is(#curves,.us-ktc) .gaps b { display:inline-block; width:10px; height:10px; border-radius:50%; border:2px solid var(--text); background:var(--bg) }
+:is(#curves,.us-ktc) .gaps b.ours { border-color:var(--brand); background:var(--brand) }
+:is(#curves,.us-ktc) .span b { position:absolute; top:1px; margin-left:-5px }
+:is(#curves,.us-ktc) .key { display:block; margin-inline:1px }
+:is(#curves,.us-ktc) .key b { margin-right:3px }
+:is(#curves,.us-ktc) .key b.ours { margin-left:8px }
+:is(#curves,.us-ktc) .scale { display:flex; justify-content:space-between; font-weight:400 }
 #curves [data-all] { min-height:44px }

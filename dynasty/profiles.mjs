@@ -2,6 +2,7 @@ import { mountAnnual, seasonNote, evidence as seasonEvidence } from './annual.mj
 // On-demand player research. One dialog, one history entry per player, no offer in the URL.
 import { college, pin, chart } from './production.mjs';
 import { breakdown, nflBreakdown } from './breakdown.mjs';
+import { versus, callOf, past } from './versus.mjs';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
 css.href = new URL('profiles.css', import.meta.url);
@@ -358,6 +359,7 @@ async function show(t, id, tab, initial) {
       m.rook = m.class.find((p) => makeId(p) === m.id);
     }
   }
+  const calls = m.active && tab === 'overview' ? await versus(key).catch(() => null) : null;
   if (!stampOK(t) || !sheet.open) return;
   current = { m, tab };
   const active = m.active;
@@ -397,7 +399,10 @@ async function show(t, id, tab, initial) {
   sheet.prepend(header);
   sheet.classList.add('playerResearch');
   const built = sheet.querySelector('.built');
-  if (built) built.innerHTML = nflBreakdown(active, m.x);
+  if (built) {
+    const call = callOf(calls, active);
+    built.innerHTML = (call ? hint(past(call)) : '') + nflBreakdown(active, m.x);
+  }
   if (active && (overview || tab === 'value')) {
     mountAnnual(active, m.past, m.x, m.split);
     const host = sheet.querySelector('.history-placeholder');

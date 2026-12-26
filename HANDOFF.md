@@ -1,5 +1,17 @@
 # Projects hub handoff
 
+## December 26 · us or KTC, waiting for Colin
+
+When we and KTC disagree on an NFL player by 20% or more, who has been right? [The study](https://github.com/colinpating/MaxPF/blob/claude/versus-ktc/fit/versus_ktc/RESULTS.md) covers December boards from 2020 to 2024. No price changes.
+
+- **Insights / Market** opens with "Us or KTC?": the calls to trust, the trade that joins two of them, and today's version from Colin's roster. The other calls and the checks are folded underneath.
+- **Price gaps, player pages and Your team** show the same record beside a big gap.
+- **Stars or depth?** uses corrected numbers. The old study left out players who later washed out, so `tools/ktc_star_study.py` is gone.
+- The numbers are `dynasty/versus-*.json`, copied by hand from MaxPF's `fit/versus_ktc/site-*.json`. Nothing weekly rebuilds them. The wording in `dynasty/versus.mjs` assumes the calls in `tools/check_desk.py`, which fails if they change.
+- `node tools/test_versus.cjs` checks every number against the file and each suggested trade against the live prices.
+
+Based on "what builds each price" below. Land that first, then MaxPF's study, then this.
+
 ## December 26 · what builds each price, waiting for Colin
 
 - **NFL players.** "What builds the $543" on the Overview starts from a typical player at his position who scores what he does, then adds his own age, draft pick, catches, games, this season against last, and the starting job, usage and draft estimate where they apply. KTC $ is the last line. MaxPF's `fit/ktc/price_steps.py` writes the steps in the weekly refresh and `tools/copy_redux.py` puts them in `ktc-redux/basis-*.json`. A player with fewer than four games, or a build without the file, has no chart.

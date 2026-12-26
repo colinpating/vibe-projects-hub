@@ -1,11 +1,16 @@
 // The Wednesday Desk export owns the shortlist. A mixed or stale release must
 // never turn an old array index into an instruction to trade another player.
 export { fit } from './insights.mjs';
+import { callOf } from './versus.mjs';
 const group = { QB: 'quarterback', RB: 'running back', TE: 'tight end', WR: 'receiver' };
 const safe = (p) => p && p.value != null && !p.check && !p.s && !p.flag && !p.provisional;
 const change = (n) => Math.abs(n) < 0.5 ? 'Even' : usd(Math.abs(n)) + (n > 0 ? ' more' : ' less');
 const prices = (p) =>
   'Desk ' + price(p.value) + ' · KTC ' + marketCash(p.k);
+const history = (p) => {
+  const call = callOf(data.record, p);
+  return call ? ' Past calls like this won ' + call.right + ' of 5 years.' : '';
+};
 const rank = (p) => data.comparisons.depth.find((r) => r.asset === p.id)?.rank;
 
 function current(plan) {
@@ -145,10 +150,6 @@ function hold(p) {
   );
 }
 function sales(plan) {
-  const card =
-    key === 'sf'
-      ? 'We only have 2021 to check.'
-      : 'Selling can backfire.';
   return (
     head('Ask for offers', link('insights', 'Market evidence')) +
     hint('Desk estimates career prizes. KTC $ includes its star premium.') +
@@ -165,16 +166,17 @@ function sales(plan) {
               playerLink(p) +
               '<small>WR' +
               rank(p) +
-              ' · Low confidence</small></div><b>' +
+              '</small></div><b>' +
               prices(p) +
               '</b><p>' +
               appeal +
+              history(p) +
               '</p></article>'
             );
           })
           .join('')
       : hint('No healthy veteran WR outside the top 12 clears both price checks.')) +
-    hint(card + ' Hold out for the KTC price.') +
+    hint('Hold out for the KTC price.') +
     (plan.monitor.length
       ? '<details class="plan-more"><summary>WR13–24 · Why hold ' +
         esc(assets[plan.monitor[0]].n) +
@@ -223,6 +225,7 @@ function targets({ targets }) {
               name(p.o) +
               ' · ' +
               (p.p === 'RB' && p.age >= 29 ? 'Short-term help. Expect fewer carries later.' : evidence[p.p]) +
+              history(p) +
               '</p></article>'
             );
           })
