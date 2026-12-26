@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 26 · tight ends priced on college production, published
+
+Tight end prices now come from the pick and college production, like the other positions. They average the best and last seasons. Trey'Dez Green moves $293 → $321 in Super Dynasty and $199 → $219 in Die Nasty, Jamari Johnson $230 → $148 and $156 → $90. A tight end's College tab shows the average his price uses. The grade and top-12 odds still use the pick alone. The method and evidence are in the prospect model. `test_practice.cjs` now reads the top rookie's price from the board.
+
 ## December 26 · a receiver's last college season, published
 
 Early receivers move by up to 30% for whether their last college season was their best, and a sudden jump at an older age is cut. Jeremiah Smith moves $777 → $900 in Super Dynasty and $711 → $822 in Die Nasty. The rule and evidence are in the prospect model.

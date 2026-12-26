@@ -1,6 +1,7 @@
 // Practice edge cases and independent replay of the retired 78accf6 draft board.
 const assert = require('node:assert/strict'),
   { chromium } = require('playwright');
+const top = require('../nfl-prospect-model/board-sf.json').rankings.reduce((a, b) => (b.value > a.value ? b : a));
 const failures = [];
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -111,7 +112,7 @@ const failures = [];
     await p.waitForTimeout(150);
     assert.equal(await p.locator('dialog[open]').count(), 0);
     assert.equal(await p.inputValue('#league'), 'sf');
-    assert((await p.innerText('.draftRank')).includes('$812'));
+    assert((await p.innerText('.draftRank')).includes('$' + Math.round(top.value)));
     console.log('Escape while waiting on a different league passed');
     assert.deepEqual(failures, []);
     console.log(

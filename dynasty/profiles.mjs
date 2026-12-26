@@ -424,7 +424,7 @@ function brief(m) {
         d.cut +
         ' season in his first five years. '
       : '') +
-      (m.p === 'TE' ? 'College stats describe his role. The TE projection uses draft capital only.' : gain) +
+      (m.p === 'TE' ? 'His grade and odds use the draft pick alone. His price also counts the average of his best and last college seasons.' : gain) +
       (p.beyond_range ? ' His production exceeded the training range. The projection is capped.' : ''),
   );
 }
@@ -759,7 +759,7 @@ function guide() {
     table(['QB', 'RB', 'WR', 'TE'], [row(['QB', 'RB', 'WR', 'TE'].map((k) => fmtN(b.levels[k], 2)))]) +
     hint(
       (key === 'sf' ? 'Superflex, TE catches worth 1.00.' : 'One QB, TE catches worth 0.50.') +
-        ' Trade PAR measures fantasy points above replacement. A missed game adds no surplus. For pricing, a bad week offsets a good one. Only the season surplus has a zero floor. Every point uses one dollar rate. Rookie projections are first raised 10%. Backs taken around round 4 are cut up to 30%. Early receivers move by up to 30% for whether their last college season was their best, and a sudden jump at an older age is cut by up to 40%.',
+        ' Trade PAR measures fantasy points above replacement. A missed game adds no surplus. For pricing, a bad week offsets a good one. Only the season surplus has a zero floor. Every point uses one dollar rate. Rookie projections are first raised 10%. Backs taken around round 4 are cut up to 30%. Early receivers move by up to 30% for whether their last college season was their best, and a sudden jump at an older age is cut by up to 40%. Tight end forecasts count the average of their best and last college seasons, where other positions average every season.',
     ) +
     hint(
       'The first year counts in full. Later years are discounted 8% annually. The model estimates years 6–10 from year five, age and survival, then applies 75% of the adjustment on the original price scale. The five forecasts include that adjustment. With other inputs fixed, age alone can reduce the career multiplier by at most 5% per year. The calculator’s 3% allowance applies only to a quick sale.',
