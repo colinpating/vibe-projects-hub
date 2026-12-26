@@ -256,3 +256,5 @@ dialog.playerResearch {
 .playerResearch .builds .down i { background: var(--bad); }
 .playerResearch .builds .ours i { background: var(--text); }
 .playerResearch .builds .ours > * { border-top: 1px solid var(--line); font-weight: 600; }
+.playerResearch .builds .market i { background: none; box-shadow: inset 0 0 0 1.5px var(--control); }
+.playerResearch .builds .market :is(th, td) { font-weight: 500; color: var(--sub); }

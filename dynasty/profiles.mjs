@@ -1,7 +1,7 @@
 import { mountAnnual, seasonNote, evidence as seasonEvidence } from './annual.mjs';
 // On-demand player research. One dialog, one history entry per player, no offer in the URL.
 import { college, pin, chart } from './production.mjs';
-import { breakdown } from './breakdown.mjs';
+import { breakdown, nflBreakdown } from './breakdown.mjs';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
 css.href = new URL('profiles.css', import.meta.url);
@@ -395,6 +395,8 @@ async function show(t, id, tab, initial) {
   header.append(sheet.querySelector('.sheetTitle'), sheet.querySelector('.panes'), sheet.querySelector('.switcher'));
   sheet.prepend(header);
   sheet.classList.add('playerResearch');
+  const built = sheet.querySelector('.built');
+  if (built) built.innerHTML = nflBreakdown(active, m.x);
   if (active && (overview || tab === 'value')) {
     mountAnnual(active, m.past, m.x, m.split);
     const host = sheet.querySelector('.history-placeholder');

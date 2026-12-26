@@ -459,7 +459,7 @@ for key, lid in IDS.items():
         assert part["run"] == season["run"] and part["market"] == redux["ktc_asof"]
         assert part["built"] == redux["built"] and part["rosters"] == redux["asof"]
         assert part["discount"] == .08 and part["years"] == model["years"][:len(part["years"])] and 0 <= part["haircut"] < .1
-    basis = chunk("ktc-redux/basis", key, 65000)
+    basis = chunk("ktc-redux/basis", key, 100000)
     assert basis["review"] == review
     notes = {f["id"]:f["reason"] for f in flags if f["asset"] not in blocked}
     assert {i:x["context"] for i,x in basis["rows"].items() if "context" in x} == notes
@@ -476,6 +476,11 @@ for key, lid in IDS.items():
             assert uid == "n" + player["pid"]
             if x.get("entry") and x.get("cls"):
                 assert x["entry"] == x["cls"]
+            if "steps" in x:
+                step = x["steps"]
+                assert set(step) <= {"s", "i", "u", "job", "role", "draft"} and [len(step[k]) for k in "siu"] == [6, 8, 3]
+                last = step.get("draft", step.get("role", step.get("job", step["s"][-1])))
+                assert abs(last - 37 * sum(a["t"])) < 2 and min(step["s"]) >= 0, a["n"]
 
     assert cards["rbFlags"] == needs["rbFlags"] == trades["rbFlags"]
     assert prices["roles"]=={y:v["roles"] for y,v in needs["needs"].items()}

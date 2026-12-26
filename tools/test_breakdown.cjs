@@ -69,6 +69,39 @@ const dollars = (t) => Number(t.replace('−', '-').replace(/[$+,]/g, ''));
     steps = await read();
     assert.equal(steps.slice(0, -1).reduce((a, [, x]) => a + dollars(x), 0), dollars(steps.at(-1)[1]));
     assert.match(await p.innerText('dialog'), /What built his \$\d+ draft price/);
+    // An NFL player's steps start from a typical player who scores like him and end at our price, with KTC's below it.
+    const nfl = await p.evaluate(async () => {
+      const { nflParts } = await import('./breakdown.mjs');
+      const basis = await read('../ktc-redux/basis-' + key + '.json');
+      const mine = new Map(assets.filter((a) => a.p !== 'PICK').map((a) => [assetRef(a), a]));
+      return Object.values(basis.rows).filter((x) => x.steps).map((x) => {
+        const a = mine.get(assetRef(x));
+        return [a.n, a.p, Math.round(a.value), nflParts(a, x)];
+      });
+    });
+    assert(nfl.length > 250);
+    for (const [name, position, price, s] of nfl) {
+      if (!s) {
+        assert.equal(price, 0, name);
+        continue;
+      }
+      assert.equal(s.end, price, name);
+      let at = s.start;
+      for (const [label, small, from, to] of s.rows) {
+        assert(label && small && from === at && to !== from && !/NaN|undefined/.test(label + small), name + ' ' + label);
+        assert(position !== 'QB' || !/catches/.test(label), name);
+        at = to;
+      }
+      assert.equal(at, price, name);
+    }
+    const hubbard = 'dynasty/?league=' + league + '&theme=' + theme + '#players/profile/d2021-126/overview';
+    await p.goto(base + hubbard);
+    await p.waitForSelector('dialog .built .builds');
+    steps = await read();
+    assert.match(steps.at(-1)[0], /KTC/);
+    assert.equal(steps.slice(0, -2).reduce((a, [, x]) => a + dollars(x), 0), dollars(steps.at(-2)[1]));
+    assert(await p.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1), tag + ' NFL sheet overflow');
+    await audit('dialog .built');
     // The board names each rookie's ranking.
     await p.goto(base + 'dynasty/?league=' + league + '&theme=' + theme + '#draft/rookies/current');
     await p.waitForSelector('table.draftRank');

@@ -34,22 +34,76 @@ export function parts(a, total) {
   else rows.at(-1)[3] = end;
   return { start: to[0], end, rows: rows.filter(([, , x, y]) => x !== y) };
 }
-export function breakdown(a, total) {
-  const s = parts(a, total);
-  if (!s) return '';
-  const top = Math.max(s.start, s.end, ...s.rows.map((r) => r[3])),
+// Bars from zero for the first and last lines, and from where the line above ended for the steps between.
+function draw(title, first, rows, last, note, market) {
+  const top = Math.max(first[2], last[2], market || 0, ...rows.map((r) => r[3])),
     at = (x) => (100 * x) / top;
   const line = (label, small, from, to, amount, kind) =>
     `<tr class="${kind}"><th scope="row">${label}${small ? '<small>' + small + '</small>' : ''}</th>` +
     `<td><i style="margin-left:${at(Math.min(from, to))}%;width:${Math.max(0.8, at(Math.abs(to - from)))}%"></i></td><td>${amount}</td></tr>`;
   return (
-    head(a.drafted ? 'What built his $' + s.end + ' draft price' : 'What builds the $' + s.end) +
+    head(title) +
     `<table class="builds" aria-label="What builds his price, one step at a time"><tbody>` +
-    line('Typical ' + names[a.p], 'at ' + (a.drafted ? 'pick ' : 'projected pick ') + a.nfl, 0, s.start, '$' + s.start, 'whole') +
-    s.rows.map(([label, small, x, y]) => line(label, small, x, y, cash(y - x), y > x ? 'up' : 'down')).join('') +
-    line(a.drafted ? 'Draft price' : 'Our price', '', 0, s.end, '$' + s.end, 'whole ours') +
+    line(first[0], first[1], 0, first[2], '$' + first[2], 'whole') +
+    rows.map(([label, small, x, y]) => line(label, small, x, y, cash(y - x), y > x ? 'up' : 'down')).join('') +
+    line(last[0], last[1], 0, last[2], '$' + last[2], 'whole ours') +
+    (market ? line('KTC $', '', 0, market, '$' + market, 'whole market') : '') +
     '</tbody></table>' +
-    hint('Compared with drafted ' + names[a.p] + 's taken near his pick.')
+    hint(note)
+  );
+}
+export function breakdown(a, total) {
+  const s = parts(a, total);
+  if (!s) return '';
+  return draw(
+    a.drafted ? 'What built his $' + s.end + ' draft price' : 'What builds the $' + s.end,
+    ['Typical ' + names[a.p], 'at ' + (a.drafted ? 'pick ' : 'projected pick ') + a.nfl, s.start],
+    s.rows,
+    [a.drafted ? 'Draft price' : 'Our price', '', s.end],
+    'Compared with drafted ' + names[a.p] + 's taken near his pick.',
+  );
+}
+// A player already in the NFL: a typical player who scores what he does, then his own age, pick, catches, games and form.
+// The steps come from MaxPF's fit/ktc/price_steps.py. p is his asset, x his row in the basis file.
+export function nflParts(p, x) {
+  const s = x?.steps;
+  if (!s || !(p.value > 0)) return null;
+  const [ppg, age, pick, catches, games, before, now, last] = s.i,
+    [usualAge, usualPick, usualCatches] = s.u,
+    drafted = (n) => (n >= 300 ? 'undrafted' : Math.round(n));
+  const labels = [
+    // The model uses his age on September 1. The page shows today's.
+    ['Age ' + p.age.toFixed(1), 'typically ' + (usualAge + p.age - age).toFixed(1)],
+    [pick >= 300 ? 'Undrafted' : 'NFL pick ' + pick, 'typically ' + drafted(usualPick)],
+    [catches.toFixed(1) + ' catches a game', 'typically ' + usualCatches.toFixed(1)],
+    ['Games', games + ' this season' + (before ? ', ' + before + ' last' : '')],
+    ['This season', now.toFixed(1) + ' a game, ' + last.toFixed(1) + ' last'],
+  ];
+  const rows = labels.map((l, i) => [...l, s.s[i], s.s[i + 1]]);
+  let at = s.s.at(-1);
+  for (const [key, label, small] of [
+    ['job', 'Starting job', 'starts we expect'],
+    ['role', 'Usage', 'how he’s used and runs'],
+    ['draft', 'Draft estimate', 'counts ' + (100 * (x.weight ?? 0)).toFixed(0) + '%'],
+  ])
+    if (s[key] != null) {
+      rows.push([label, small, at, s[key]]);
+      at = s[key];
+    }
+  const end = Math.round(p.value);
+  rows.at(-1)[3] = end;
+  return { ppg, start: s.s[0], end, rows: rows.filter(([, , a, b]) => a !== b) };
+}
+export function nflBreakdown(p, x) {
+  const s = nflParts(p, x);
+  if (!s) return '';
+  return draw(
+    'What builds the $' + s.end,
+    ['Typical ' + names[p.p], 'scoring ' + s.ppg.toFixed(1) + ' a game', s.start],
+    s.rows,
+    ['Our price', '', s.end],
+    'Compared with ' + names[p.p] + 's who have scored about as much since 2015. His average counts recent seasons most.',
+    p.edge == null ? 0 : Math.round(p.value - p.edge),
   );
 }
 // Our price against what the pick at his ranking is worth, with the biggest reason for the difference.
