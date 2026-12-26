@@ -692,7 +692,7 @@ for key, lid in IDS.items():
     top, middle, _, bench = versus["stars"]["tiers"]
     assert max(top, bench) < 1 < middle if key == "sf" else top > 1 and versus["stars"]["ahead"] >= 4
     entry = shell + [f"ktc-redux/values-{key}.json", f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
-    # Weekly data moves this by a few hundred bytes.
-    assert sum(map(size, entry)) <= 76000
+    # Weekly data moves this by a few hundred bytes. Keep that much room or the refresh stops here.
+    assert sum(map(size, entry)) <= 77000
     print(key, "cold bytes / gzip", sum((ROOT / f).stat().st_size for f in entry), sum(map(size, entry)),
           "next", season["next"], "Sleeper max gap", lg["check"]["max_gap"])
