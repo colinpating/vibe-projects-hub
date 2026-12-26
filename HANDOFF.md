@@ -7,7 +7,7 @@
 - **My picks.** "Where we differ from the rankings" lists the four 2027 rookies our price likes most and least against the pick each is ranked at, with the main reason. The record above it is `dynasty/differs.json`, copied by hand from MaxPF's `fit/ktc/rookie_classes/differs.py`.
 - **Board.** Each 2027 rookie shows his ranking.
 
-No price changes. Land the prospect model first, then MaxPF, then this. `node tools/test_breakdown.cjs` checks that every player's steps add up to his price. `test_season.cjs` and `test_usability.cjs` already fail on main: one counts rows from before the playoffs, the other expects no warning on a tight end who now has one.
+No price changes. Land the prospect model first, then MaxPF, then this. `node tools/test_breakdown.cjs` checks that every player's steps add up to his price. `test_season.cjs` and `test_usability.cjs` were out of date and now match the page.
 
 ## December 26 · tight ends priced on college production, published
 

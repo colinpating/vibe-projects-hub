@@ -206,7 +206,8 @@ async function journey(b, key, width, theme) {
     }
     await p.click('a[href="#draft/values/' + draft + '"]');
     await p.waitForSelector('main h2:has-text("Market by pick range")');
-    const quoted = await cells(p, 'main table');
+    // The hit-rate table further down the page has its own test.
+    const quoted = await cells(p, 'main table:not(.hits)');
     const tiers = require('../ktc-redux/insights-' + key + '.json').tiers.filter((t) =>
       t.n.startsWith(draft),
     );
