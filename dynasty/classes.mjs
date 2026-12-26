@@ -186,7 +186,7 @@ function grid(list, fields, s, group = false) {
     const expanded = s.expanded === r.id;
     if (compact)
       cells.push(
-        `<button aria-label="Details for ${esc(r.n)}" aria-expanded="${expanded}" data-expand="${r.id}">${expanded ? 'Hide' : 'View'}</button>`,
+        `<button aria-label="${expanded ? 'Hide' : 'View'} details for ${esc(r.n)}" aria-expanded="${expanded}" data-expand="${r.id}">${expanded ? 'Hide' : 'View'}</button>`,
       );
     const details =
       compact && expanded
@@ -326,6 +326,7 @@ function board(db, s, k, model, blends) {
     i,
     s.p === 'All' ? 'R' + (i + 1) : i * 12 + 1 + '–' + Math.min(ordered.length, (i + 1) * 12),
   ]);
+  const ranked = new Map(y === 2027 ? db.consensus(y).map((c) => [c.n, c.rank]) : []);
   function identity(r) {
     const current = blends[r.id.slice(1)];
     const ix = y === 2027 ? model.rook.findIndex((p) => p.n === r.n && p.p === r.p) : -1;
@@ -337,6 +338,7 @@ function board(db, s, k, model, blends) {
         esc(r.school || '') +
         ' / ' +
         cell(r, 'age') +
+        (ranked.has(r.n) ? ' / ranked ' + ranked.get(r.n) : '') +
         '</small>' +
         (current != null ? '<small>NFL blend ' + price(37 * current) + '</small>' : '') +
         '</span>',

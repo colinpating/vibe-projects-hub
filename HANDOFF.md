@@ -1,5 +1,13 @@
 # Projects hub handoff
 
+## December 26 · what builds each rookie price, waiting for Colin
+
+- **Player pages.** "What builds the $412" starts from a typical player at his pick and adds his own age, production, rushing or catching, then the position rules. It's on a rookie's Overview and on everyone's Price tab (`dynasty/breakdown.mjs`). The steps come from the prospect model with the profiles.
+- **My picks.** "Where we differ from the rankings" lists the four 2027 rookies our price likes most and least against the pick each is ranked at, with the main reason. The record above it is `dynasty/differs.json`, copied by hand from MaxPF's `fit/ktc/rookie_classes/differs.py`.
+- **Board.** Each 2027 rookie shows his ranking.
+
+No price changes. Land the prospect model first, then MaxPF, then this. `node tools/test_breakdown.cjs` checks that every rookie's steps add up to his price.
+
 ## December 26 · tight ends priced on college production, published
 
 Tight end prices now come from the pick and college production, like the other positions. They average the best and last seasons. Trey'Dez Green moves $293 → $321 in Super Dynasty and $199 → $219 in Die Nasty, Jamari Johnson $230 → $148 and $156 → $90. A tight end's College tab shows the average his price uses. The grade and top-12 odds still use the pick alone. The method and evidence are in the prospect model. `test_practice.cjs` now reads the top rookie's price from the board.

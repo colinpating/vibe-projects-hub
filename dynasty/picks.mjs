@@ -1,4 +1,7 @@
 // Load the pick tables only on Draft.
+import { differs } from './breakdown.mjs';
+// How past disagreements with the rankings turned out, from MaxPF's fit/ktc/rookie_classes/differs.py.
+const past = await read('differs.json').catch(() => null);
 export function draft() {
   const selectYear =
     '<div class="filters year">' +
@@ -68,7 +71,41 @@ export function draft() {
       'Lifetime prices use five career-adjusted seasons, discounted to 2027. Gap is our price minus KTC $. ' +
       action('Read the gap', 'method', 'text'),
     ) +
-    (state.yr === 2027 && my.length ? shortlist(my) : hint(link('draft/rookies/current', 'See the 2027 rookie board')))
+    (state.yr === 2027 && my.length ? shortlist(my) + gaps() : hint(link('draft/rookies/current', 'See the 2027 rookie board')))
+  );
+}
+
+// The rookies our price likes and dislikes most, against the pick each one is ranked at.
+function gaps() {
+  const slots = new Map(
+    assets.filter((a) => a.p === 'PICK' && a.season === 2027 && a.x).map((a) => [(a.rd - 1) * 12 + Number(a.x.split('.')[1]), a.value]),
+  );
+  const all = differs(data.rook, slots);
+  if (all.length < 10) return '';
+  const line = ({ a, worth, gap, why }) =>
+    row([
+      action(pos(a.p) + esc(a.n), 'rookie:' + data.rook.indexOf(a), 'text') + '<small>' + why + '</small>',
+      price(a.value),
+      price(worth) + '<small>' + Math.ceil(a.cons / 12) + '.' + String(((a.cons - 1) % 12) + 1).padStart(2, '0') + '</small>',
+      edgeCash(gap),
+    ]);
+  const group = (label, some) => '<tr><th colspan="4" scope="rowgroup">' + label + '</th></tr>' + some.map(line).join('');
+  const { higher, lower } = past?.[key] || {};
+  return (
+    head('Where we differ from the rankings') +
+    (higher
+      ? hint(
+          'Since ' + past.first + ', the four rookies a year we liked most above their ranking returned $' + higher.returned +
+            ' each on picks worth $' + higher.pick + '. The four we liked least returned $' + lower.returned + ' on picks worth $' +
+            lower.pick + '. Those classes had real NFL picks. These are projections.',
+        )
+      : '') +
+    table(
+      ['Main reason', 'Ours', 'His pick', 'Gap'],
+      [group('We’re higher', all.slice(0, 4)), group('We’re lower', all.slice(-4).reverse())],
+      'differs',
+    ) +
+    hint('His pick is what the slot he’s ranked at is worth to us. Tap a name for every step of his price.')
   );
 }
 

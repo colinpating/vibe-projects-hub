@@ -26,6 +26,16 @@ def size(path):
     return len(gzip.compress((ROOT / path).read_bytes()))
 
 
+def check_steps(pos, steps, age):
+    """A typical player at his pick, one price per input, then the receiver and running back rules."""
+    inputs = {"QB": 3, "RB": 3, "WR": 2, "TE": 1}[pos]
+    assert set(steps) <= {"sf", "1qb", "ahead", "age", "change"} and {"ahead"} < set(steps)
+    assert len(steps["ahead"]) == inputs and all(0 <= x <= 1 for x in steps["ahead"])
+    assert ("age" in steps) == (pos != "TE") and ("change" not in steps or pos == "WR") and age
+    for k in {"sf", "1qb"} & set(steps):
+        assert len(steps[k]) == 1 + inputs + (pos in ("RB", "WR")) and min(steps[k]) >= 0
+
+
 def chunk(prefix, key, budget, schema=1):
     name = f"{prefix}-{key}.json"
     doc = read(name)
@@ -103,7 +113,10 @@ for key in IDS:
                                                 rank.get((r["player"],pos)))
     assert len(expected) == len(board["rankings"])
     for p in board["rankings"]:
-        assert set(p)=={"n","p","school","age","est","value","par","cons"}
+        assert set(p)=={"n","p","school","age","est","value","par","cons","nfl","steps"}
+        check_steps(p["p"], p["steps"], p["age"])
+        # Past the 24th-ranked rookie the price leans toward the rankings, after the last step.
+        assert (p["cons"] or 99) > 24 or abs(p["steps"][key][-1]-p["value"]) < .06, p["n"]
         assert (p["value"],p["par"],p["school"],p["age"],p["est"],p["cons"])==expected.pop((p["n"],p["p"]))
     assert board["snapshot"] in html
     print(key, "public consensus rows", len(mocks))
@@ -151,7 +164,11 @@ def check_profiles():
             assert rd == src["draft_round"] and slot == (src["pick"] or src.get("mdd_rank") or src.get("consensus_rank"))
             slug = re.sub("[^a-z0-9]", "", n.lower())
             assert pid == (f"d{year}-{slot}" if rd else f"b{year}-{pos}-{slug}")
-            assert item.keys() <= {"p", "college", "nfl", "comps"}
+            assert item.keys() <= {"p", "college", "nfl", "comps", "steps"}
+            if "steps" in item:
+                check_steps(tag, item["steps"], src["draft_age"])
+                for k, f in (("sf", "title_tep_superflex" if tag == "TE" else "title_superflex"), ("1qb", "title_1qb")):
+                    assert year == 2027 or abs(item["steps"][k][-1] - 3700 * src[f]) < .06, n
             assert all(src[k] == v for k, v in item["p"].items())
             for k in ("draft_age", "career", "capcar_value3", "capcar_hit", "title_superflex", "title_1qb",
                       "title_tep_superflex", "par_superflex", "par_1qb", "value_superflex", "value_1qb"):

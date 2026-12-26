@@ -1,6 +1,7 @@
 import { mountAnnual, seasonNote, evidence as seasonEvidence } from './annual.mjs';
 // On-demand player research. One dialog, one history entry per player, no offer in the URL.
 import { college, pin, chart } from './production.mjs';
+import { breakdown } from './breakdown.mjs';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
 css.href = new URL('profiles.css', import.meta.url);
@@ -410,7 +411,7 @@ function brief(m) {
     d = grade(m);
   if (!m.r.college.length) return hint('No college seasons recorded.');
   const gain =
-    d.delta == null
+    d.delta == null || m.r.steps
       ? ''
       : ' College production ' +
         (d.delta >= 0 ? 'added ' : 'cost ') +
@@ -424,7 +425,7 @@ function brief(m) {
         d.cut +
         ' season in his first five years. '
       : '') +
-      (m.p === 'TE' ? 'His grade and odds use the draft pick alone. His price also counts the average of his best and last college seasons.' : gain) +
+      (m.p === 'TE' ? 'His grade and odds use the draft pick alone.' : gain) +
       (p.beyond_range ? ' His production exceeded the training range. The projection is capped.' : ''),
   );
 }
@@ -436,7 +437,7 @@ function practice(m) {
   let out =
     hint(
       `${m.p}${rank(posList)} of ${posList.length} and ${rank(m.class)} of ${m.class.length} by projected prize money. ${slots(m)} is an assumption.`,
-    ) + brief(m);
+    ) + brief(m) + breakdown({ ...m.rook, nfl: m.slot }, m.rook.value);
   if (!picks.length) return out + hint('No confirmed draft rights to try.');
   const pick = picks.find((p) => assetRef(p) === view.pick) || picks[0];
   const slot = (pick.rd - 1) * 12 + Number(pick.x.split('.')[1]);
@@ -717,12 +718,19 @@ function pricePair(m) {
     )
   );
 }
+function drafted(m) {
+  const p = m.r?.p;
+  if (!m.r?.steps) return '';
+  const total = p[m.p === 'TE' && key === 'sf' ? 'title_tep_superflex' : key === 'sf' ? 'title_superflex' : 'title_1qb'] * 3700;
+  return breakdown({ p: m.p, age: p.draft_age, steps: m.r.steps, nfl: m.slot, drafted: !!m.round, cons: m.rook?.cons }, total);
+}
 function value(m) {
   const a = m.active,
     x = m.x,
     b = context.b;
   return (
     pricePair(m) +
+    drafted(m) +
     (a
       ? head('What drives today’s price') +
         stack([
