@@ -1,3 +1,4 @@
+import { verdict as pastCalls } from './versus.mjs';
 // Live prices. KTC $ includes the star premium from its trade calculator.
 const css = document.createElement('link');
 css.rel = 'stylesheet';
@@ -115,16 +116,18 @@ export function mountCurve(box, source) {
         <td><span class="span" aria-hidden="true"><i style="left:${x(a)};width:${x(b - a)}"></i><b class="ktc" style="left:${x(r.ktc)}"></b><b class="ours" style="left:${x(r.ours)}"></b></span></td>
         <td class="${r.gap > 0 ? 'up' : 'down'}">${edgeCash(r.gap)}</td></tr>`;
     };
-    const group = (name, list) =>
-      list.length
-        ? `<tbody><tr class="group"><th scope="colgroup" colspan="3">${name}</th></tr>${list.map(line).join('')}</tbody>`
+    const group = (name, list, side) => {
+      const past = source.record && ['QB', 'RB', 'WR', 'TE'].includes(selected) ? pastCalls(source.record, side, selected) : '';
+      return list.length
+        ? `<tbody><tr class="group"><th scope="colgroup" colspan="3">${name}${past ? `<small>${past}</small>` : ''}</th></tr>${list.map(line).join('')}</tbody>`
         : '';
+    };
     const above = rows.filter((r) => r.gap >= 0.5),
       below = rows.filter((r) => r.gap <= -0.5).reverse(),
       cut = (list) => (all ? list : list.slice(0, FEW));
     box.querySelector('.gap-list').innerHTML = `<table class="gaps"><thead><tr><th scope="col">${selected === 'PICK' ? 'Pick' : 'Player'}</th>
       <th scope="col"><span class="key"><b class="ktc"></b>KTC <b class="ours"></b>Ours</span><span class="scale"><span>$0</span><span>${usd(max)}</span></span></th>
-      <th scope="col">Gap</th></tr></thead>${group('We value more', cut(above))}${group('KTC charges more', cut(below))}</table>`;
+      <th scope="col">Gap</th></tr></thead>${group('We value more', cut(above), 'buy')}${group('KTC charges more', cut(below), 'sell')}</table>`;
     const total = above.length + below.length;
     more.hidden = Math.max(above.length, below.length) <= FEW;
     more.textContent = all ? 'Show the biggest gaps' : `Show all ${total} ${selected === 'PICK' ? 'pick tiers' : 'players'}`;
@@ -138,7 +141,7 @@ export function mountCurve(box, source) {
     box.querySelector('.take strong').textContent = picks ? '' : takeaway(pos, tiers);
     box.querySelector('[data-caution]').innerHTML = picks
       ? 'We price 2028 and 2029 from an average of past classes. <a href="#draft/values">See how past picks did</a>.'
-      : 'A big gap can mean our forecast is wrong, so check his role and health first.';
+      : 'A big gap can mean our forecast is wrong, so check his role and health first.' + (source.record ? ' <a href="#insights">See which gaps to trust</a>.' : '');
     box.querySelector('.curve-tiers').innerHTML = picks ? '' : tierTable(tiers);
     draw();
   }

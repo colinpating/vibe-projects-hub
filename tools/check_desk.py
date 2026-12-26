@@ -674,6 +674,23 @@ for key, lid in IDS.items():
         assert 0 <= lead["positive"] <= lead["years"] <= lead["n"]
         assert len(lead["season"]) == len(lead["player"]) == 2
         assert lead["end"] == 2025 and lead["years"] == 2026 - lead["start"]
+    # Us or KTC. The card's headline and the stars headline are written for these results.
+    versus = chunk("dynasty/versus", key, 1600)
+    calls = {f"{c[0]} {c[1]}": c for c in versus["calls"]}
+    assert set(calls) == {f"{side} {pos}" for side in ("buy", "sell") for pos in ("QB", "young QB", "RB", "WR", "TE")}
+    assert versus["seasons"] == [2020, 2024] and versus["line"] == 1.2
+    assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR"} | ({"sell QB"} if key == "sf" else set())
+    for side, pos, n, ktc, returned, years, each, held, status in calls.values():
+        assert (n < 20) == (status == "few") and min(ktc, returned) > 0 and len(years) == 5 and set(years) <= {0, 1} and 0 <= each <= 100
+        assert status in {"trust", "mixed", "few", "even", "ktc"} and len(held) == 4
+        if status == "trust":
+            assert (returned > ktc) == (side == "buy") and sum(years) >= 3 and (held[0] > 0) == (side == "buy") == (held[2] > 0)
+    assert set(versus["trade"]) == ({"WR", "QB"} if key == "sf" else {"WR"})
+    for t in versus["trade"].values():
+        assert all(t[k][0] > 0 and t[k][1] >= 3 for k in ("career", "season", "august", "any"))
+    assert versus["waiting"]["August 28"][0] > 0 and versus["waiting"]["August 28"][1] >= 3
+    top, middle, _, bench = versus["stars"]["tiers"]
+    assert max(top, bench) < 1 < middle if key == "sf" else top > 1 and versus["stars"]["ahead"] >= 4
     entry = shell + [f"ktc-redux/values-{key}.json", f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
     # Weekly data moves this by a few hundred bytes. Keep that much room or the refresh stops here.
     assert sum(map(size, entry)) <= 77000
