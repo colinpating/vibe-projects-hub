@@ -410,7 +410,9 @@ function shade(x) {
   return ` style="--heat:${Math.round(4 + 28 * x)}%"`;
 }
 function cell(html, text, heat, amount) {
-  return `<td${shade(heat)}><button type="button" data-reading="${esc(text)}" data-amount="${amount}" aria-label="${esc(text)}">${html}</button></td>`;
+  // Start with what the cell shows, so voice control can find it by its number.
+  const shown = String(html ?? '').replace(/<[^>]*>/g, '').trim();
+  return `<td${shade(heat)}><button type="button" data-reading="${esc(text)}" data-amount="${amount}" aria-label="${shown ? shown + '. ' : ''}${esc(text)}">${html}</button></td>`;
 }
 function matrix(title, labels, rows, instructions) {
   const names = data.snapshot.teams;
