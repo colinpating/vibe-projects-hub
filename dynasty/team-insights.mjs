@@ -1,7 +1,7 @@
 // The Wednesday Desk export owns the shortlist. A mixed or stale release must
 // never turn an old array index into an instruction to trade another player.
 export { fit } from './insights.mjs';
-import { callOf } from './versus.mjs';
+import { callOf, tag } from './versus.mjs';
 const group = { QB: 'quarterback', RB: 'running back', TE: 'tight end', WR: 'receiver' };
 const safe = (p) => p && p.value != null && !p.check && !p.s && !p.flag && !p.provisional;
 const change = (n) => Math.abs(n) < 0.5 ? 'Even' : usd(Math.abs(n)) + (n > 0 ? ' more' : ' less');
@@ -9,7 +9,7 @@ const prices = (p) =>
   'Desk ' + price(p.value) + ' · KTC ' + marketCash(p.k);
 const history = (p) => {
   const call = callOf(data.record, p, data.evidence.find((r) => r.n === p.n && r.p === p.p && r.o === p.o)?.cls);
-  return call ? ' Past calls like this won ' + call.right + ' of 5 years.' : '';
+  return call ? ' ' + tag(call) : '';
 };
 const rank = (p) => data.comparisons.depth.find((r) => r.asset === p.id)?.rank;
 

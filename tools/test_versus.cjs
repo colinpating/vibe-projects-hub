@@ -126,7 +126,8 @@ async function run(b, league, theme, width) {
   for (const x of cards) {
     const side = Math.max(x.ours, x.ktc) < 50 ? '' : x.ours >= 1.2 * x.ktc ? 'buy' : x.ktc >= 1.2 * x.ours ? 'sell' : '';
     const c = veteran(classes, x, next) ? calls.find((q) => q.side === side && q.pos === x.p) : undefined;
-    assert.equal(x.text.match(/Past calls like this won (\d) of 5 years/)?.[1], c && String(c.right), tag + x.text);
+    const says = { trust: `We’ve been right on these, ${c?.right} of 5 years.`, ktc: 'KTC has done better on these.', mixed: 'Promising, not proven.', even: 'No clear edge on these.', few: 'Too few to judge.' };
+    assert.deepEqual(Object.values(says).filter((t) => x.text.includes(t)), c ? [says[c.status]] : [], tag + x.text);
   }
   await check('.action-plan', 'team');
   assert.deepEqual(errors, [], tag);

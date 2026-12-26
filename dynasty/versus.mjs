@@ -28,6 +28,7 @@ export function callOf(doc, p, drafted) {
 }
 const span = (n) => (n === 5 ? 'all five years' : n ? ['one', 'two', 'three', 'four'][n - 1] + ' of five years' : 'none of the five years');
 export const verdict = (c) => (c.pos === 'QB' ? 'Year 4 on: ' : '') + verdicts[c.status] + ' · We won ' + c.right + ' of 5 years';
+export const tag = (c) => verdicts[c.status] + (c.status === 'trust' ? ', ' + c.right + ' of 5 years.' : '.');
 export const past = (c) =>
   '<b>' + verdicts[c.status] + '.</b> ' + plural[c.pos] +
   (c.side === 'buy' ? ' we priced this far above KTC' : ' KTC priced this far above us') +
