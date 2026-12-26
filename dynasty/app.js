@@ -672,6 +672,7 @@ function playerSheet(p, back) {
           'KTC $ includes the star premium from KTC’s trade calculator.') +
           (p.check ? ' Verify the forecast before using this gap.' : ''),
       ) +
+      (pick ? '' : '<div class="built"></div>') +
       (p.extra != null ? hint('Price includes $' + num(p.extra * 37) + ' for ' + (p.generic ? '2032–33' : '2032') + '. The lineup and chart stop in 2031.') : '') +
       (p.generic ? hint('Price uses the whole round. For lineups, the original team’s expected slot is ' + data.future[0][p.frm][0].toFixed(1) + ' out of 12.') : '') +
       (pick && !p.generic && p.o === me ? '<div id="pick-odds">Checking slot odds…</div>' : '') +

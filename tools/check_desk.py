@@ -26,6 +26,17 @@ def size(path):
     return len(gzip.compress((ROOT / path).read_bytes()))
 
 
+def check_steps(pos, steps, age):
+    """A typical player at his pick, one price per input, then the receiver and running back rules."""
+    inputs = len(steps["ahead"])
+    assert inputs in {"QB": (2, 3), "RB": (2, 3), "WR": (2,), "TE": (1,)}[pos]
+    assert set(steps) <= {"sf", "1qb", "ahead", "age", "change"} and {"ahead"} < set(steps)
+    assert all(0 <= x <= 1 for x in steps["ahead"]) and ("change" not in steps or pos == "WR")
+    assert ("age" in steps) == (pos in ("QB", "WR") or pos == "RB" and inputs == 3) and age
+    for k in {"sf", "1qb"} & set(steps):
+        assert len(steps[k]) == 1 + inputs + (pos in ("RB", "WR")) and min(steps[k]) >= 0
+
+
 def chunk(prefix, key, budget, schema=1):
     name = f"{prefix}-{key}.json"
     doc = read(name)
@@ -103,7 +114,10 @@ for key in IDS:
                                                 rank.get((r["player"],pos)))
     assert len(expected) == len(board["rankings"])
     for p in board["rankings"]:
-        assert set(p)=={"n","p","school","age","est","value","par","cons"}
+        assert set(p)=={"n","p","school","age","est","value","par","cons","nfl","steps"}
+        check_steps(p["p"], p["steps"], p["age"])
+        # Past the 24th-ranked rookie the price leans toward the rankings, after the last step.
+        assert (p["cons"] or 99) > 24 or abs(p["steps"][key][-1]-p["value"]) < .06, p["n"]
         assert (p["value"],p["par"],p["school"],p["age"],p["est"],p["cons"])==expected.pop((p["n"],p["p"]))
     assert board["snapshot"] in html
     print(key, "public consensus rows", len(mocks))
@@ -151,7 +165,11 @@ def check_profiles():
             assert rd == src["draft_round"] and slot == (src["pick"] or src.get("mdd_rank") or src.get("consensus_rank"))
             slug = re.sub("[^a-z0-9]", "", n.lower())
             assert pid == (f"d{year}-{slot}" if rd else f"b{year}-{pos}-{slug}")
-            assert item.keys() <= {"p", "college", "nfl", "comps"}
+            assert item.keys() <= {"p", "college", "nfl", "comps", "steps"}
+            if "steps" in item:
+                check_steps(tag, item["steps"], src["draft_age"])
+                for k, f in (("sf", "title_tep_superflex" if tag == "TE" else "title_superflex"), ("1qb", "title_1qb")):
+                    assert year == 2027 or abs(item["steps"][k][-1] - 3700 * src[f]) < .06, n
             assert all(src[k] == v for k, v in item["p"].items())
             for k in ("draft_age", "career", "capcar_value3", "capcar_hit", "title_superflex", "title_1qb",
                       "title_tep_superflex", "par_superflex", "par_1qb", "value_superflex", "value_1qb"):
@@ -374,6 +392,12 @@ for key, lid in IDS.items():
     prices=chunk("ktc-redux/values",key,100000)
     assert prices["teams"]==names and prices["run"]==season["run"] and prices["lineup"]==model["lineup"]
     projection = prices["future"]
+    # A price for every rookie slot, which the picks teams own have to agree with where their slot is settled.
+    assert len(prices["slots"]) == 60 and all(x >= y > 0 for x, y in zip(prices["slots"], prices["slots"][1:]))
+    for a in prices["assets"]:
+        if a["p"] == "PICK" and a["season"] == 2027 and a.get("lo") == a.get("hi") and a.get("t"):
+            at = 12 * (a["rd"] - 1) + int(a["x"].split(".")[1])
+            assert abs(prices["slots"][at - 1] - 37 * sum(a["t"])) < 5, a["n"]
     assert projection == read(f"ktc-redux/needs-{key}.json")["future"]
     assert projection == json.loads((ROOT / "ktc-redux/index.html").read_text().split("const FUTURE = ")[1].split(";")[0])[key]
     assert len(projection) == 3
@@ -442,7 +466,7 @@ for key, lid in IDS.items():
         assert part["run"] == season["run"] and part["market"] == redux["ktc_asof"]
         assert part["built"] == redux["built"] and part["rosters"] == redux["asof"]
         assert part["discount"] == .08 and part["years"] == model["years"][:len(part["years"])] and 0 <= part["haircut"] < .1
-    basis = chunk("ktc-redux/basis", key, 65000)
+    basis = chunk("ktc-redux/basis", key, 100000)
     assert basis["review"] == review
     notes = {f["id"]:f["reason"] for f in flags if f["asset"] not in blocked}
     assert {i:x["context"] for i,x in basis["rows"].items() if "context" in x} == notes
@@ -459,6 +483,11 @@ for key, lid in IDS.items():
             assert uid == "n" + player["pid"]
             if x.get("entry") and x.get("cls"):
                 assert x["entry"] == x["cls"]
+            if "steps" in x:
+                step = x["steps"]
+                assert set(step) <= {"s", "i", "u", "job", "role", "draft"} and [len(step[k]) for k in "siu"] == [6, 8, 3]
+                last = step.get("draft", step.get("role", step.get("job", step["s"][-1])))
+                assert abs(last - 37 * sum(a["t"])) < 2 and min(step["s"]) >= 0, a["n"]
 
     assert cards["rbFlags"] == needs["rbFlags"] == trades["rbFlags"]
     assert prices["roles"]=={y:v["roles"] for y,v in needs["needs"].items()}
@@ -646,7 +675,7 @@ for key, lid in IDS.items():
         assert len(lead["season"]) == len(lead["player"]) == 2
         assert lead["end"] == 2025 and lead["years"] == 2026 - lead["start"]
     entry = shell + [f"ktc-redux/values-{key}.json", f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
-    # Weekly data moves this by a few hundred bytes.
-    assert sum(map(size, entry)) <= 76000
+    # Weekly data moves this by a few hundred bytes. Keep that much room or the refresh stops here.
+    assert sum(map(size, entry)) <= 77000
     print(key, "cold bytes / gzip", sum((ROOT / f).stat().st_size for f in entry), sum(map(size, entry)),
           "next", season["next"], "Sleeper max gap", lg["check"]["max_gap"])
