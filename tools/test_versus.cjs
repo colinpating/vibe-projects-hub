@@ -6,6 +6,9 @@ const { DESK_URL = 'http://127.0.0.1:8000/', AXE_PATH, SHOTS } = process.env;
 const usd = (x) => '$' + Math.round(x).toLocaleString('en-US');
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const flat = (s) => s.trim().replace(/\s+/g, ' ');
+// Quarterbacks only count from their fourth season.
+const drafted = (league) => new Map(Object.values(require(`../ktc-redux/basis-${league}.json`).rows).map((r) => [[r.n, r.p, r.o].join(), r.cls]));
+const veteran = (list, x, next) => x.p !== 'QB' || list.get([x.n, x.p, x.o].join()) <= next - 4;
 
 function record(league) {
   const doc = require(`../dynasty/versus-${league}.json`);
@@ -13,7 +16,7 @@ function record(league) {
 }
 
 async function run(b, league, theme, width) {
-  const phone = width < 700, tag = `${league}-${theme}-${width}`, errors = [], { doc, calls } = record(league);
+  const phone = width < 700, tag = `${league}-${theme}-${width}`, errors = [], { doc, calls } = record(league), classes = drafted(league);
   const p = await b.newPage({ viewport: { width, height: 900 }, isMobile: phone, hasTouch: phone });
   p.setDefaultTimeout(8000);
   p.on('console', (m) => ['error', 'warning'].includes(m.type()) && errors.push(m.text()));
@@ -38,7 +41,7 @@ async function run(b, league, theme, width) {
   const same = (got, want, top) => {
     assert.equal(got.length, want.length, tag);
     for (const c of want) {
-      const text = `${c.side === 'buy' ? 'Buy' : 'Sell'} ${c.pos}s KTC ${usd(c.ktc)} · Returned ${usd(c.returned)} ${c.right} of 5`;
+      const text = `${c.side === 'buy' ? 'Buy' : 'Sell'} ${c.pos === 'QB' ? 'veteran QB' : c.pos}s KTC ${usd(c.ktc)} · Returned ${usd(c.returned)} ${c.right} of 5`;
       const row = got.find((r) => r.text === text);
       assert(row, tag + ' ' + text + ' | ' + got.map((r) => r.text).join(' | '));
       assert(Math.abs(row.dots[0] - (100 * c.ktc) / top) < 0.1 && Math.abs(row.dots[1] - (100 * c.returned) / top) < 0.1, tag + ' dots ' + text);
@@ -57,14 +60,14 @@ async function run(b, league, theme, width) {
   const deals = await p.locator('.us-ktc .swaps article').evaluateAll((list) => list.map((a) => {
     const [, i, j] = a.querySelector('h5 button').dataset.do.split(':').map(Number), [give, get] = [assets[i], assets[j]];
     const others = [...a.querySelectorAll('p button')].map((x) => assets[+x.dataset.do.split(':')[1]]);
-    return { text: a.innerText.replace(/\s+/g, ' '), mine: give.o === me, pos: give.p, lineup: 37 * compare([give], [get], get.o).mine, give: { value: give.value, ktc: give.value - give.edge, k: give.k, n: give.n },
-      gets: [get, ...others].map((x) => ({ n: x.n, theirs: x.o !== me, pos: x.p, value: x.value, ktc: x.value - x.edge, k: x.k, ok: x.reviewed && !x.check })), ok: give.reviewed && !give.check };
+    return { text: a.innerText.replace(/\s+/g, ' '), mine: give.o === me, pos: give.p, next: yrs[0], lineup: 37 * compare([give], [get], get.o).mine, give: { value: give.value, ktc: give.value - give.edge, k: give.k, n: give.n, p: give.p, o: give.o },
+      gets: [get, ...others].map((x) => ({ n: x.n, theirs: x.o !== me, pos: x.p, value: x.value, ktc: x.value - x.edge, k: x.k, ok: x.reviewed && !x.check && !x.provisional && x.flag !== 'high' })), ok: give.reviewed && !give.check && !give.provisional };
   }));
   assert(deals.length, tag + ' no trades today. Fine if nobody qualifies, so check the feed by hand.');
   assert.equal(new Set(deals.map((d) => d.gets[0].n)).size, deals.length);
   for (const d of deals) {
     assert(d.mine && d.ok && d.lineup >= 1 && d.give.ktc >= 1.2 * d.give.value && d.give.ktc >= 50, tag + d.text);
-    assert(trusted.some((c) => c.side === 'sell' && c.pos === d.pos), tag + d.text);
+    assert(trusted.some((c) => c.side === 'sell' && c.pos === d.pos) && veteran(classes, d.give, d.next), tag + d.text);
     for (const g of d.gets) assert(g.theirs && g.ok && g.pos === 'RB' && g.value >= 1.2 * g.ktc && g.k <= 1.05 * d.give.k && g.ktc >= 0.85 * d.give.ktc, tag + d.text + g.n);
     for (const n of [d.give.ktc, d.give.value, d.gets[0].ktc, d.gets[0].value, d.lineup]) assert(d.text.includes(usd(n)), tag + d.text + n);
   }
@@ -93,15 +96,18 @@ async function run(b, league, theme, width) {
   await p.goto(base + 'players');
   await p.waitForSelector('#results .identity');
   const picks = await p.evaluate(() => {
-    const list = assets.filter((x) => x.p !== 'PICK' && x.edge != null && x.t).map((x) => ({ id: x.id, p: x.p, ours: x.value, ktc: x.value - x.edge }));
+    const list = assets.filter((x) => x.p !== 'PICK' && x.edge != null && x.t).map((x) => ({ id: x.id, n: x.n, p: x.p, o: x.o, ours: x.value, ktc: x.value - x.edge }));
     const big = (side) => list.filter((x) => Math.max(x.ours, x.ktc) >= 60 && (side === 'buy' ? x.ours >= 1.25 * x.ktc : x.ktc >= 1.25 * x.ours));
-    return { buy: big('buy')[0], sell: big('sell')[0], none: list.find((x) => x.ours > 100 && Math.abs(x.ours / x.ktc - 1) < 0.1) };
+    return { buy: [big('buy').find((x) => x.p !== 'QB')], sell: [big('sell').find((x) => x.p !== 'QB'), ...big('sell').filter((x) => x.p === 'QB').slice(0, 6)],
+      none: [list.find((x) => x.ours > 100 && Math.abs(x.ours / x.ktc - 1) < 0.1)] };
   });
-  for (const [side, x] of Object.entries(picks)) {
+  const next = await p.evaluate(() => yrs[0]);
+  assert(picks.sell.some((x) => !veteran(classes, x, next)), tag + ' no young quarterback to check');
+  for (const [side, x] of Object.entries(picks).flatMap(([s, list]) => list.map((x) => [s, x]))) {
     await p.evaluate((id) => inspect(assets[id]), x.id);
     await p.waitForSelector('dialog .profileNav');
     await p.waitForTimeout(300);
-    const built = flat(await p.innerText('dialog .built')), c = calls.find((q) => q.side === side && q.pos === x.p);
+    const built = flat(await p.innerText('dialog .built')), c = veteran(classes, x, next) && calls.find((q) => q.side === side && q.pos === x.p);
     if (c) assert(built.includes(`returned ${usd(c.returned)} on ${usd(c.ktc)}`), tag + side + built);
     else assert(!built.includes('returned $'), tag + built);
     if (c && side === 'buy') await check('dialog', 'player');
@@ -114,12 +120,12 @@ async function run(b, league, theme, width) {
   await p.waitForSelector('.action-plan');
   const cards = await p.locator('.player-call').evaluateAll((list) => list.map((a) => {
     const x = assets[+a.querySelector('button').dataset.do.split(':')[1]];
-    return { text: a.innerText.replace(/\s+/g, ' '), p: x.p, ours: x.value, ktc: x.value - x.edge };
+    return { text: a.innerText.replace(/\s+/g, ' '), n: x.n, o: x.o, p: x.p, ours: x.value, ktc: x.value - x.edge };
   }));
   assert(cards.length);
   for (const x of cards) {
     const side = Math.max(x.ours, x.ktc) < 50 ? '' : x.ours >= 1.2 * x.ktc ? 'buy' : x.ktc >= 1.2 * x.ours ? 'sell' : '';
-    const c = calls.find((q) => q.side === side && q.pos === x.p);
+    const c = veteran(classes, x, next) ? calls.find((q) => q.side === side && q.pos === x.p) : undefined;
     assert.equal(x.text.match(/Past calls like this won (\d) of 5 years/)?.[1], c && String(c.right), tag + x.text);
   }
   await check('.action-plan', 'team');

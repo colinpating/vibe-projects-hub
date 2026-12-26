@@ -105,7 +105,7 @@ async function load(k, section, view) {
     tab('maxpf/data', 'desk').catch(() => null),
     section === 'draft' ? tab('nfl-prospect-model', 'board') : null,
     view === 'finder' ? market('trades') : view === 'examples' ? market('trades').catch(() => null) : null,
-    section === 'trades' || view === 'examples' ? market('basis').catch(() => null) : null,
+    section === 'trades' || ['examples', 'market'].includes(view) ? market('basis').catch(() => null) : null,
     section === 'trades' ? import('./trades.mjs') : section === 'players'
       ? (view === 'compare' ? import('./compare.mjs') : import('./players.mjs')) : null,
   ]);
@@ -130,7 +130,7 @@ async function load(k, section, view) {
     top: Math.max(...v.assets.map((a) => a.k || 0)),
     finder: deals?.comparisons,
     plan: deals?.built === c.built && deals?.market === c.market && deals?.rosters === c.rosters ? deals?.plan : null,
-    evidence: view === 'examples' && basis?.league === k && basis.run === v.run && basis.review === v.review
+    evidence: ['examples', 'market'].includes(view) && basis?.league === k && basis.run === v.run && basis.review === v.review
       ? Object.values(basis.rows) : null,
     board: board?.board,
     rook: board?.rankings,

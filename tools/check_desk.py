@@ -681,8 +681,8 @@ for key, lid in IDS.items():
     assert versus["seasons"] == [2020, 2024] and versus["line"] == 1.2
     assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR"} | ({"sell QB"} if key == "sf" else set())
     for side, pos, n, ktc, returned, years, each, held, status in calls.values():
-        assert n >= 25 and min(ktc, returned) > 0 and len(years) == 5 and set(years) <= {0, 1} and 0 <= each <= 100
-        assert status in {"trust", "december", "even", "ktc"} and len(held) == 4
+        assert (n < 20) == (status == "few") and min(ktc, returned) > 0 and len(years) == 5 and set(years) <= {0, 1} and 0 <= each <= 100
+        assert status in {"trust", "mixed", "few", "even", "ktc"} and len(held) == 4
         if status == "trust":
             assert (returned > ktc) == (side == "buy") and sum(years) >= 3 and (held[0] > 0) == (side == "buy") == (held[2] > 0)
     assert set(versus["trade"]) == ({"WR", "QB"} if key == "sf" else {"WR"})

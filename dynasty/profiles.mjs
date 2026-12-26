@@ -400,7 +400,7 @@ async function show(t, id, tab, initial) {
   sheet.classList.add('playerResearch');
   const built = sheet.querySelector('.built');
   if (built) {
-    const call = callOf(calls, active);
+    const call = callOf(calls, active, m.x?.cls);
     built.innerHTML = (call ? hint(past(call)) : '') + nflBreakdown(active, m.x);
   }
   if (active && (overview || tab === 'value')) {

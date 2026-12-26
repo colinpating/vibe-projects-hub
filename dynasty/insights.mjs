@@ -235,7 +235,7 @@ function marketTable() {
     table(['KTC rank','1–12','13–24','25–48','49+'],players,'wr-tiers') +
     table(['Draft','R1','R2','R3','R4'],picks,'wr-tiers') +
     hint('Future picks tie up a roster’s buying power. The April study covered picks in that year’s draft only.') +
-    hint(key === 'sf' ? (qb ? past(qb) + ' ' : '') + 'We missed on the 2020 board, so check the QB forecast and your own cover before selling one.' :
+    hint(key === 'sf' ? (qb ? past(qb) + ' ' : '') + 'Check the QB forecast and your own cover before selling one.' :
       'Check routes before buying a discounted TE. A player can log blocking snaps without earning targets.') + '</details>';
 }
 
