@@ -117,9 +117,9 @@ export function mountCurve(box, source) {
         <td class="${r.gap > 0 ? 'up' : 'down'}">${edgeCash(r.gap)}</td></tr>`;
     };
     const group = (name, list, side) => {
-      const call = source.record?.calls.find((c) => c.side === side && c.pos === selected);
+      const past = source.record && ['QB', 'RB', 'WR', 'TE'].includes(selected) ? pastCalls(source.record, side, selected) : '';
       return list.length
-        ? `<tbody><tr class="group"><th scope="colgroup" colspan="3">${name}${call ? `<small>${pastCalls(call)}</small>` : ''}</th></tr>${list.map(line).join('')}</tbody>`
+        ? `<tbody><tr class="group"><th scope="colgroup" colspan="3">${name}${past ? `<small>${past}</small>` : ''}</th></tr>${list.map(line).join('')}</tbody>`
         : '';
     };
     const above = rows.filter((r) => r.gap >= 0.5),

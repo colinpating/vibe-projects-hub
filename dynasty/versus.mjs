@@ -1,6 +1,6 @@
 // Us or KTC? How our disagreements turned out, December boards 2020–24. Numbers come from MaxPF's fit/versus_ktc.
-// Quarterbacks count from their fourth season. Before that our price leans on a job forecast the old boards don't have.
-const plural = { QB: 'Veteran quarterbacks', RB: 'Backs', WR: 'Receivers', TE: 'Tight ends' };
+// Quarterbacks split at their fourth season, where our price stops using a job forecast.
+const plural = { QB: 'Veteran quarterbacks', 'young QB': 'Quarterbacks in years one to three', RB: 'Backs', WR: 'Receivers', TE: 'Tight ends' };
 const verdicts = {
   trust: 'We’ve been right on these',
   ktc: 'KTC has done better on these',
@@ -18,16 +18,19 @@ export async function versus(league) {
   return { ...doc, calls };
 }
 
-// The study's own line: 20% apart, with $50 or more at stake. drafted is only needed for quarterbacks.
+// The study's own line: 20% apart, with $50 or more at stake. Only a quarterback needs his draft year.
 export function callOf(doc, p, drafted) {
-  if (!doc || p.p === 'PICK' || p.edge == null || (p.p === 'QB' && !(drafted <= yrs[0] - 4))) return;
+  if (!doc || p.p === 'PICK' || p.edge == null || (p.p === 'QB' && !drafted)) return;
+  const pos = p.p === 'QB' && drafted > yrs[0] - 4 ? 'young QB' : p.p;
   const ktc = p.value - p.edge;
   if (Math.max(p.value, ktc) < 50) return;
   const side = p.value >= doc.line * ktc ? 'buy' : ktc >= doc.line * p.value ? 'sell' : '';
-  return doc.calls.find((c) => c.side === side && c.pos === p.p);
+  return doc.calls.find((c) => c.side === side && c.pos === pos);
 }
 const span = (n) => (n === 5 ? 'all five years' : n ? ['one', 'two', 'three', 'four'][n - 1] + ' of five years' : 'none of the five years');
-export const verdict = (c) => (c.pos === 'QB' ? 'Year 4 on: ' : '') + verdicts[c.status] + ' · We won ' + c.right + ' of 5 years';
+// For a heading over one position's gaps. Quarterbacks get a line for each age group.
+export const verdict = (doc, side, pos) => doc.calls.filter((c) => c.side === side && c.pos.endsWith(pos))
+  .map((c) => (pos === 'QB' ? (c.pos === 'QB' ? 'Year four on: ' : 'Years one to three: ') : '') + verdicts[c.status] + ' · We won ' + c.right + ' of 5 years').join('<br>');
 export const tag = (c) => verdicts[c.status] + (c.status === 'trust' ? ', ' + c.right + ' of 5 years.' : '.');
 export const past = (c) =>
   '<b>' + verdicts[c.status] + '.</b> ' + plural[c.pos] +

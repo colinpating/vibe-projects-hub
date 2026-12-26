@@ -6,9 +6,9 @@ const { DESK_URL = 'http://127.0.0.1:8000/', AXE_PATH, SHOTS } = process.env;
 const usd = (x) => '$' + Math.round(x).toLocaleString('en-US');
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const flat = (s) => s.trim().replace(/\s+/g, ' ');
-// Quarterbacks only count from their fourth season.
+// Quarterbacks split at their fourth season.
 const drafted = (league) => new Map(Object.values(require(`../ktc-redux/basis-${league}.json`).rows).map((r) => [[r.n, r.p, r.o].join(), r.cls]));
-const veteran = (list, x, next) => x.p !== 'QB' || list.get([x.n, x.p, x.o].join()) <= next - 4;
+const group = (list, x, next) => (x.p === 'QB' && list.get([x.n, x.p, x.o].join()) > next - 4 ? 'young QB' : x.p);
 
 function record(league) {
   const doc = require(`../dynasty/versus-${league}.json`);
@@ -67,7 +67,7 @@ async function run(b, league, theme, width) {
   assert.equal(new Set(deals.map((d) => d.gets[0].n)).size, deals.length);
   for (const d of deals) {
     assert(d.mine && d.ok && d.lineup >= 1 && d.give.ktc >= 1.2 * d.give.value && d.give.ktc >= 50, tag + d.text);
-    assert(trusted.some((c) => c.side === 'sell' && c.pos === d.pos) && veteran(classes, d.give, d.next), tag + d.text);
+    assert(trusted.some((c) => c.side === 'sell' && c.pos === d.pos) && group(classes, d.give, d.next) === d.pos, tag + d.text);
     for (const g of d.gets) assert(g.theirs && g.ok && g.pos === 'RB' && g.value >= 1.2 * g.ktc && g.k <= 1.05 * d.give.k && g.ktc >= 0.85 * d.give.ktc, tag + d.text + g.n);
     for (const n of [d.give.ktc, d.give.value, d.gets[0].ktc, d.gets[0].value, d.lineup]) assert(d.text.includes(usd(n)), tag + d.text + n);
   }
@@ -88,7 +88,8 @@ async function run(b, league, theme, width) {
   for (const pos of ['QB', 'RB', 'WR', 'TE']) {
     await p.click(`[data-curve=${pos}]`);
     const notes = await p.locator('#curves .group small').allInnerTexts();
-    assert.deepEqual(notes.map((t) => +t.match(/(\d) of 5 years$/)[1]), ['buy', 'sell'].map((s) => calls.find((c) => c.side === s && c.pos === pos).right), tag + pos + notes);
+    const won = ['buy', 'sell'].flatMap((s) => calls.filter((c) => c.side === s && c.pos.endsWith(pos)).map((c) => c.right));
+    assert.deepEqual(notes.flatMap((t) => [...t.matchAll(/(\d) of 5 years/g)].map((m) => +m[1])), won, tag + pos + notes);
   }
   await check('#curves', 'gaps');
 
@@ -102,12 +103,12 @@ async function run(b, league, theme, width) {
       none: [list.find((x) => x.ours > 100 && Math.abs(x.ours / x.ktc - 1) < 0.1)] };
   });
   const next = await p.evaluate(() => yrs[0]);
-  assert(picks.sell.some((x) => !veteran(classes, x, next)), tag + ' no young quarterback to check');
+  assert(picks.sell.some((x) => group(classes, x, next) === 'young QB'), tag + ' no young quarterback to check');
   for (const [side, x] of Object.entries(picks).flatMap(([s, list]) => list.map((x) => [s, x]))) {
     await p.evaluate((id) => inspect(assets[id]), x.id);
     await p.waitForSelector('dialog .profileNav');
     await p.waitForTimeout(300);
-    const built = flat(await p.innerText('dialog .built')), c = veteran(classes, x, next) && calls.find((q) => q.side === side && q.pos === x.p);
+    const built = flat(await p.innerText('dialog .built')), c = calls.find((q) => q.side === side && q.pos === group(classes, x, next));
     if (c) assert(built.includes(`returned ${usd(c.returned)} on ${usd(c.ktc)}`), tag + side + built);
     else assert(!built.includes('returned $'), tag + built);
     if (c && side === 'buy') await check('dialog', 'player');
@@ -125,7 +126,7 @@ async function run(b, league, theme, width) {
   assert(cards.length);
   for (const x of cards) {
     const side = Math.max(x.ours, x.ktc) < 50 ? '' : x.ours >= 1.2 * x.ktc ? 'buy' : x.ktc >= 1.2 * x.ours ? 'sell' : '';
-    const c = veteran(classes, x, next) ? calls.find((q) => q.side === side && q.pos === x.p) : undefined;
+    const c = calls.find((q) => q.side === side && q.pos === group(classes, x, next));
     const says = { trust: `We’ve been right on these, ${c?.right} of 5 years.`, ktc: 'KTC has done better on these.', mixed: 'Promising, not proven.', even: 'No clear edge on these.', few: 'Too few to judge.' };
     assert.deepEqual(Object.values(says).filter((t) => x.text.includes(t)), c ? [says[c.status]] : [], tag + x.text);
   }

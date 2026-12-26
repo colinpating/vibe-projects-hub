@@ -675,9 +675,9 @@ for key, lid in IDS.items():
         assert len(lead["season"]) == len(lead["player"]) == 2
         assert lead["end"] == 2025 and lead["years"] == 2026 - lead["start"]
     # Us or KTC. The card's headline and the stars headline are written for these results.
-    versus = chunk("dynasty/versus", key, 1500)
+    versus = chunk("dynasty/versus", key, 1600)
     calls = {f"{c[0]} {c[1]}": c for c in versus["calls"]}
-    assert set(calls) == {f"{side} {pos}" for side in ("buy", "sell") for pos in ("QB", "RB", "WR", "TE")}
+    assert set(calls) == {f"{side} {pos}" for side in ("buy", "sell") for pos in ("QB", "young QB", "RB", "WR", "TE")}
     assert versus["seasons"] == [2020, 2024] and versus["line"] == 1.2
     assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR"} | ({"sell QB"} if key == "sf" else set())
     for side, pos, n, ktc, returned, years, each, held, status in calls.values():
