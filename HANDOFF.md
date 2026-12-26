@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 26 · a receiver's last college season, published
+
+Early receivers move by up to 30% for whether their last college season was their best, and a sudden jump at an older age is cut. Jeremiah Smith moves $777 → $900 in Super Dynasty and $711 → $822 in Die Nasty. The rule and evidence are in the prospect model.
+
 ## December 26 · starter check for college receivers, published
 
 Prices follow the prospect model's new count of college games played. Ryan Coleman-Williams moves $450 → $445 in Super Dynasty and $411 → $406 in Die Nasty. No other player moves $1.
