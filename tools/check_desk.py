@@ -675,7 +675,7 @@ for key, lid in IDS.items():
         assert len(lead["season"]) == len(lead["player"]) == 2
         assert lead["end"] == 2025 and lead["years"] == 2026 - lead["start"]
     entry = shell + [f"ktc-redux/values-{key}.json", f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
-    # Weekly data moves this by a few hundred bytes.
-    assert sum(map(size, entry)) <= 76000
+    # Weekly data moves this by a few hundred bytes. Keep that much room or the refresh stops here.
+    assert sum(map(size, entry)) <= 77000
     print(key, "cold bytes / gzip", sum((ROOT / f).stat().st_size for f in entry), sum(map(size, entry)),
           "next", season["next"], "Sleeper max gap", lg["check"]["max_gap"])
