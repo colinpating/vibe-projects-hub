@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 26 · three small price fixes, waiting for Colin
+
+Quarterback prices drop college passing, back prices drop draft age, and tight ends and receivers already in the NFL mix in the current draft price. Kenyon Sadiq moves $325 → $299 in Super Dynasty and $208 → $186 in Die Nasty. Everyone else on a roster moves $14 or less, 2027 rookies $11 or less and picks $2 or less. The evidence is in the prospect model and MaxPF branches of the same name. Land those two first and rebuild from the newest NFL week.
+
 ## December 26 · what builds each price, waiting for Colin
 
 - **NFL players.** "What builds the $543" on the Overview starts from a typical player at his position who scores what he does, then adds his own age, draft pick, catches, games, this season against last, and the starting job, usage and draft estimate where they apply. KTC $ is the last line. MaxPF's `fit/ktc/price_steps.py` writes the steps in the weekly refresh and `tools/copy_redux.py` puts them in `ktc-redux/basis-*.json`. A player with fewer than four games, or a build without the file, has no chart.
