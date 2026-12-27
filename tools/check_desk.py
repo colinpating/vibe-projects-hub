@@ -7,6 +7,7 @@ import json
 import math
 import re
 from pathlib import Path
+from statistics import median
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--prospects-only", action="store_true",
@@ -42,6 +43,126 @@ def chunk(prefix, key, budget, schema=1):
     doc = read(name)
     assert doc["schema"] == schema and doc["league"] == key and (ROOT / name).stat().st_size < budget, name
     return doc
+
+
+def check_starters(prices, plan):
+    """Rebuild lineups from the public annual paths, independently of the JS exporter."""
+    assert plan["method"] == "starters-v1"
+    assets, me, slots = prices["assets"], prices["me"], prices["lineup"]
+    future = prices["future"]
+    groups = {p: [p + str(i + 1) for i in range(slots[p])] for p in ("QB", "RB", "WR", "TE", "FLEX")}
+    groups["QB"] += ["SF" + str(i + 1) for i in range(slots["SFLEX"])]
+
+    def score(owner, out=None, incoming=None):
+        paths = []
+        for i, a in enumerate(assets):
+            if (a["o"] != owner or i == out) and i != incoming:
+                continue
+            # Traded rights retain the original team's distribution.
+            path = [0, 0] + future[0][a["frm"]][a["rd"]] if a.get("generic") else a.get("t")
+            if path:
+                paths.append((a["p"], path))
+        for lag, draft in enumerate(future[1:], 3):
+            paths.extend(("PICK", [0] * lag + path) for path in draft[owner][1:])
+        years = []
+        for h in range(5):
+            pool = sorted(((p, path[h]) for p, path in paths), key=lambda x: -x[1])
+            row = {}
+            # Remove each selection before considering the next slot. Missing starters
+            # contribute zero. A pick may play flex but never fills a fixed position.
+            def take(positions, minimum=0):
+                for idx, (p, value) in enumerate(pool):
+                    if p in positions and value >= minimum:
+                        return pool.pop(idx)[1]
+                return 0
+
+            for p in ("QB", "RB", "WR", "TE", "FLEX"):
+                eligible = ("RB", "WR", "TE", "PICK") if p == "FLEX" else (p,)
+                for i in range(slots[p]):
+                    row[p + str(i + 1)] = take(eligible)
+            for i in range(slots["SFLEX"]):
+                row["SF" + str(i + 1)] = take(("QB",), .1) or (pool.pop(0)[1] if pool else 0)
+            # Reserve credit belongs only in whole-lineup rankings and trade deltas.
+            row["total"] = sum(row.values()) + .25 * sum(v for _, v in pool[:4])
+            years.append(row)
+        return years
+
+    base = [score(i) for i in range(len(prices["teams"]))]
+
+    def rank(values):
+        return 1 + sum(v > values[me] + 1e-9 for v in values)
+
+    def value(years, roles, horizon=5):
+        return sum(row[role] for row in years[:horizon] for role in roles)
+
+    def gap(roles, horizon=5):
+        values = [value(years, roles, horizon) for years in base]
+        return median(values) - values[me]
+
+    def check_money(actual, expected):
+        assert abs(actual - 37 * expected) <= .00500001, (prices["league"], actual, 37 * expected)
+
+    assert plan["ranks"] == [rank([team[h]["total"] for team in base]) for h in range(5)]
+    assert set(prices["roles"]) == {"1", "3", "5"}
+    for horizon, rows in prices["roles"].items():
+        assert sorted(p for p, _ in rows) == sorted(groups)
+        assert rows == sorted(rows, key=lambda row: -row[1])
+        for p, amount in rows:
+            assert abs(amount - gap(groups[p], int(horizon))) <= .000050001, (prices["league"], horizon, p)
+    # Recompute each benchmark from combined contributions over the whole
+    # horizon. Taking separate medians per slot or year gives different results.
+    needs = plan["needs"]
+    assert sorted(n["pos"] for n in needs) == sorted(groups)
+    assert needs == sorted(needs, key=lambda n: -n["gap"])
+    for n in needs:
+        roles = groups[n["pos"]]
+        assert n["count"] == len(roles) and [s["role"] for s in n["slots"]] == roles
+        assert n["rank"] == rank([value(team, roles) for team in base])
+        check_money(n["cost"], value(base[me], roles))
+        check_money(n["gap"], gap(roles))
+        check_money(n["first"], gap(roles, 1))
+        for s in n["slots"]:
+            role = s["role"]
+            assert s["rank"] == rank([value(team, [role]) for team in base])
+            check_money(s["gap"], gap([role]))
+
+    def impact(after, record):
+        # Freeze pre-trade medians. Surplus above the benchmark earns no
+        # extra relief, and newly opened holes count against the net.
+        changes = {}
+        for pos, roles in groups.items():
+            before = value(base[me], roles)
+            benchmark = median(value(team, roles) for team in base)
+            changes[pos] = min(benchmark, value(after, roles)) - min(benchmark, before)
+        check_money(record["relief"], sum(changes.values()))
+        return changes
+
+    assert len({t["id"] for t in plan["targets"]}) == len(plan["targets"])
+    targets = [t["pos"] for t in plan["targets"]]
+    assert targets == [n["pos"] for n in needs if n["gap"] > 0 and n["pos"] in targets]
+    for t in plan["targets"]:
+        after = score(me, incoming=t["id"])
+        changes = impact(after, t)
+        assert t["relief"] > 0 and t["closed"] > 0
+        check_money(t["closed"], changes[t["pos"]])
+        delta = [a["total"] - b["total"] for a, b in zip(after, base[me])]
+        check_money(t["gain"], sum(delta))
+        check_money(t["first"], delta[0])
+        check_money(t["window"], sum(delta[plan["peak"]:plan["peak"] + 3]))
+    for t in plan["offers"]:
+        a, b = t["out"], t["into"]
+        after = score(me, a, b)
+        changes = impact(after, t)
+        # Tied improvements at cent precision go to the larger existing need.
+        cents = {n["pos"]: math.floor(changes[n["pos"]] * 3700 + .5) for n in needs}
+        assert t["focus"] == (max(cents, key=cents.get) if max(cents.values()) > 0 else None)
+        other = assets[b]["o"]
+        for owner, years, field, total in ((me, after, "annual", "gain"),
+                                           (other, score(other, b, a), "theirAnnual", "partner")):
+            delta = [x["total"] - y["total"] for x, y in zip(years, base[owner])]
+            check_money(t[total], sum(delta))
+            for amount, expected in zip(t[field], delta, strict=True):
+                check_money(amount, expected)
 
 
 sys.path.insert(0, str(ROOT / "tools"))
@@ -597,13 +718,8 @@ for key, lid in IDS.items():
     assert abs(portfolio["total"][0] - sum(map(dollars, own))) < .01
     assert abs(portfolio["total"][0] - sum(portfolio[k][0] for k in ("starters","bench","picks"))) < .01
     assert abs(portfolio["picks"][0] - sum(dollars(a) for a in own if a["p"] == "PICK")) < .01
-    assert all(1 <= r <= 12 for r in plan["ranks"]) and len(plan["ranks"]) == 5
+    check_starters(prices, plan)
     assert plan["peak"] == min(range(3), key=lambda j: sum(plan["ranks"][j:j+3]))
-    for n in plan["needs"]:
-        by_team = [sum(sorted((dollars(a) for a in assets if a["p"] == n["pos"] and a["o"] == j),
-                              reverse=True)[:n["count"]]) for j in range(12)]
-        assert abs(by_team[me] - n["cost"]) < .01
-        assert n["rank"] == 1 + sum(v > n["cost"] + .001 for v in by_team)
     for i in plan["sell"] + plan["monitor"]:
         a = assets[i]
         assert a["p"] == "WR" and a["o"] == me and i not in held
@@ -612,14 +728,23 @@ for key, lid in IDS.items():
     for t in plan["targets"]:
         a = assets[t["id"]]
         assert t["id"] not in held and a["o"] != me and premium[t["id"]] <= 0
+        assert a["p"] in (("RB", "WR", "TE") if t["pos"] == "FLEX" else (t["pos"],))
         assert t["window"] > 0 and t["gain"] > 0
-        assert any(n["pos"] == a["p"] and n["rank"] > 6 for n in plan["needs"])
+    for idea in plan["packages"]:
+        indices = idea["out"] + idea["into"]
+        assert len(idea["out"]) == len(idea["into"]) == 2 and len(set(indices)) == 4
+        assert not held.intersection(indices) and all(assets[i]["p"] != "PICK" for i in indices)
+        assert all(assets[i]["o"] == me for i in idea["out"])
+        assert len({assets[i]["o"] for i in idea["into"]}) == 1 and assets[idea["into"][0]]["o"] != me
+        assert idea["relief"] > 0 and any(n["pos"] == idea["focus"] and n["gap"] > 0 for n in plan["needs"])
     assert len(plan["offers"]) <= 3
     for t in plan["offers"]:
         a,b = assets[t["out"]],assets[t["into"]]
         assert not held.intersection((t["out"],t["into"])) and a["o"] == me != b["o"]
         offer = trades["comparisons"][t["index"]]
         assert (offer["send"],offer["receive"],offer["partner"]) == (a["n"],b["n"],names[b["o"]])
+        assert t["priceOK"] == (offer["give"] >= math.floor(.5 + offer["get"] * (1 - trades["haircut"])))
+        assert t["both"] or t["relief"] >= 0
         assert abs(dollars(b) - dollars(a) - t["net"]) < .01 and t["net"] >= 0
         for annual, total, ref in (("annual","gain","mine"),("theirAnnual","partner","other")):
             assert len(t[annual]) == 5 and abs(sum(t[annual])-t[total]) <= .031

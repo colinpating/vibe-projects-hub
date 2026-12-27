@@ -195,6 +195,7 @@ function summary(base, edit) {
      line('You, 2027–31', (c) => lineCash(c.mine)),
      line('Partner in 2027', (c) => lineCash(c.otherSeasons[0])),
      line('Partner, 2027–31', (c) => lineCash(c.theirs)),
+     ...(data.comparable ? [line('Starter gaps closed', c => edgeCash(fitForTrade(c.left, c.right).relief))] : []),
      section('Sell after 2027 ($)'),
      exitLine('Your play', 'play'),
      exitLine('Your resale', 'resale'),
@@ -205,10 +206,11 @@ function summary(base, edit) {
      market('You receive', (m) => ktcPoints(m.t1)),
      market('Minimum (−' + num(data.haircut * 100) + '%)', (m) => ktcPoints(floor(m))),
      market('Gap to minimum', (m) => ktcPoints(m.t1 - floor(m), true)),
+     market('Partner gap', m => ktcPoints(m.t2 - Math.round(m.t1 * (1 - data.haircut)), true)),
    ],
  )}
  <div class="section">${action('Keep original', 'original', 'text')}${action('Use counter', 'accept', 'primary')}</div>
  ${hint('The resale scenario replaces later scoring with one discounted sale. Rookie points are excluded. Later picks use today’s tier one year closer. A dash means no estimate.')}
- ${hint('Added amounts show the cost or gain to you. Package adjustments are recalculated for each offer. Lineup totals include four backups at 25%. Check roles and availability before acting.')}
+ ${hint('Closing starter gaps adds no bonus to lineup value. A negative amount means a larger shortfall. Package adjustments are recalculated for each offer. Lineup totals include four backups at 25%. Check roles and availability before acting.')}
  </div>`;
 }

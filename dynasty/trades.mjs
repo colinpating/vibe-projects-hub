@@ -1,5 +1,5 @@
 import { badge, offerCard } from './resale-view.mjs';
-import { check, current } from './resale.mjs';
+import { check, current, recommendation } from './resale.mjs';
 import { offerView, controls } from './counter.mjs';
 export { restore, change } from './counter.mjs';
 export function calc() {
@@ -52,7 +52,8 @@ export function calc() {
           ' KTC points. ' +
           (ktc.t1 < floor
             ? 'This falls short by ' + ktcPoints(floor - ktc.t1) + '.'
-            : 'This clears it by ' + ktcPoints(ktc.t1 - floor) + '. Your minimum only checks your side.'),
+            : 'This clears it by ' + ktcPoints(ktc.t1 - floor) + '.') +
+        (ktc.t2 < Math.round(ktc.t1 * (1 - data.haircut)) ? ' Below their KTC limit.' : ' Their side clears its limit.'),
       )
     : hint('No market comparison for this package.');
   return (
@@ -98,7 +99,8 @@ export function calc() {
             row(['2027 alone', lineCash(ownSeasons[0]), lineCash(otherSeasons[0])]),
             row(['KTC points received', ktcPoints(ktc?.t1), ktcPoints(ktc?.t2)]),
           ],
-        ) + offerCard(left, right, swap) + market
+        ) + (data.comparable ? hint(gapNote(fitForTrade(left, right)) + ' over five years. This is already reflected in the lineup comparison.') : '') +
+          offerCard(left, right, swap) + market
       : '') +
     '<div class="count">' +
     action('Load example', 'example', 'text') +
@@ -314,16 +316,22 @@ export function finder() {
     return cases.get(r);
   }
   const improves = r => sale ? estimate(r).us >= 1 && estimate(r).them >= 1 : scores(r).every(x => x > 0);
-  const tier = r => {
-    const v = estimate(r);
-    if (v.reason) return 2;
-    if (v.us < 1 || v.them < 1 || v.hold < 1 || v.otherHold < 1) return 3;
-    if (v.later || v.cheap) return 2;
-    return v.own.close || v.other.close ? 1 : 0;
-  };
+  const rankings = new Map();
+  function ranking(r) {
+    if (!rankings.has(r)) {
+      const [a, b] = sides(r), v = estimate(r);
+      const priceOK = r.give >= Math.round(r.get * (1 - data.haircut));
+      const paused = [a, b].some(p => p.s || p.flag || p.provisional);
+      const tier = paused ? 6 : recommendation(v, priceOK, v.hold, v.otherHold);
+      rankings.set(r, { tier, priceOK, paused, ...fitForTrade([a], [b]) });
+    }
+    return rankings.get(r);
+  }
+  const order = (a, b) => ranking(a).tier - ranking(b).tier ||
+    ranking(b).relief - ranking(a).relief || estimate(b).hold - estimate(a).hold;
   const list = pool.filter((r) => !both || improves(r)).sort((a, b) =>
     sale ? (estimate(b).us ?? -Infinity) - (estimate(a).us ?? -Infinity) :
-      (recommended ? tier(a) - tier(b) : 0) || (byPoints ? 0 : net.get(b) - net.get(a)) || scores(b)[0] - scores(a)[0]);
+      (recommended ? order(a,b) : 0) || (byPoints ? 0 : net.get(b) - net.get(a)) || scores(b)[0] - scores(a)[0]);
   history.replaceState(
     {
       ...history.state,
@@ -363,10 +371,11 @@ export function finder() {
    ],
    recommended ? 'recommended' : sale ? 'sale' : byPoints ? Number(!!near) : 'life',
  )}</div></div>` +
-    hint(info + (recommended ? ' We put gains for both teams over both horizons first, then sort by lifetime value.' +
-      (list.some(r => tier(r) < 2) ? '' : ' No clear two-sided fit.') :
+    hint(info + (recommended ? ' First we check both price limits and both teams’ gains over both horizons. Then we rank by how much each trade closes your starter gaps.' +
+      (list.some(r => ranking(r).tier < 2) ? '' : ' No clear two-sided fit.') :
       sale ? ' Top numbers include one season of play plus discounted resale. Five-year lineup gains are below.' :
       ' The label compares your five-year lineup gain with selling after 2027. Lifetime gain appears beside the return.') + ' ' + expand) +
+    (recommended && data.plan?.packages?.length ? hint(link('insights/team', 'See your team’s trade plan')) : '') +
     pager(list.length) +
     table(
       ['Send / receive', 'Period', 'You ($)', 'Partner ($)'],
@@ -389,6 +398,9 @@ export function finder() {
               (r.status[1] ? ' (' + esc(r.status[1]) + ')' : '') +
               '<small>' +
               esc(r.partner) +
+              (recommended ? '</small><small>' + gapNote(ranking(r)) +
+                (ranking(r).paused ? ' · Check status' : !ranking(r).priceOK ? ' · Below their KTC limit' :
+                 ranking(r).tier >= 3 ? ' · No clear two-sided gain' : '') : '') +
               '</small>' +
               '<small>' + badge(exit) + (exit.reason ? '' : ' ' + edgeCash(exit.us) + ' after 2027') + '</small>' +
               (!sale && Math.abs(scores(r)[0]) < 0.1 ? '<small>Near tie. Check the role.</small>' : ''),
@@ -421,7 +433,7 @@ export function finder() {
               : 'No match improves both sides over this period.',
         )) +
     hint(
-      `${eligible.length} saved swaps meet the 3% market limit. Sorted by ${recommended ? 'two-sided fit, then lifetime gain' : sale ? '2027 gain including resale' : byPoints ? period + ' lineup gain in dollars' : 'lifetime dollar gain'}. Four backups count at 25%. ${statusNote()}`,
+      `${eligible.length} saved swaps meet your 3% market limit. Sorted by ${recommended ? 'two-sided fit, then starter gaps closed' : sale ? '2027 gain including resale' : byPoints ? period + ' lineup gain in dollars' : 'lifetime dollar gain'}. Four backups count at 25%. ${statusNote()}`,
     )
   );
 }

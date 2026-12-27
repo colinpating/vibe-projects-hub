@@ -96,3 +96,13 @@ export function evaluate(L, left, right, hold, otherHold) {
 export function check(left, right, swap = compare(left, right, right[0].o)) {
   return evaluate(data, left, right, 37 * swap.mine, 37 * swap.theirs);
 }
+
+// Sort within each tier by the net reduction in starter deficits. No
+// change to expected payouts, the exit forecast or explicit value sorts.
+export function recommendation(v, priceOK, gain, partner) {
+  if (v.reason) return 4;
+  if (gain < 1 || v.us < 1) return 5;
+  if (!priceOK || partner < 1 || v.them < 1) return 3;
+  if (v.later || v.cheap) return 2;
+  return v.own.close || v.other.close ? 1 : 0;
+}

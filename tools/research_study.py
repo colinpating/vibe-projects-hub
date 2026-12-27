@@ -23,11 +23,11 @@ def stamp_market(reviewed, copy):
     """Pin the Market import graph and its studies together, including code-only releases."""
     modules = ("insights.mjs", "history.mjs", "assessment.mjs", "curves.mjs", "positions.mjs", "players.mjs",
                "picks.mjs", "draft-sync.mjs", "breakdown.mjs", "returns.mjs", "compare.mjs", "counter.mjs", "trades.mjs", "team-insights.mjs", "method.mjs", "versus.mjs",
-               "gap-check.mjs", "gap-results.mjs", "trade-signals.mjs", "trade-evidence.mjs", "profiles.mjs",
+               "gap-check.mjs", "gap-results.mjs", "trade-signals.mjs", "trade-evidence.mjs", "profiles.mjs", "player-sheet.mjs",
                "resale.mjs", "resale-forecast.mjs", "resale-picks.mjs", "resale-play.mjs",
                "resale-play-data.mjs", "resale-view.mjs")
     digest = hashlib.sha256()
-    for name in ("app.js", *modules, "trade-signals.css", "resale.css", "insights.css", "curves.css", "returns.css", "versus-sf.json", "versus-1qb.json"):
+    for name in ("app.js", "charts.js", "../ktc-redux/lineup.js", *modules, "trade-signals.css", "resale.css", "insights.css", "curves.css", "returns.css", "versus-sf.json", "versus-1qb.json"):
         digest.update(hashlib.sha256((DEST / name).read_bytes()).digest())
     for content in reviewed.values():
         digest.update(hashlib.sha256(content).digest())
@@ -41,6 +41,8 @@ def stamp_market(reviewed, copy):
         raise ValueError("Missing Market build markers")
     block = (
         f'\n    <script type="importmap">{json.dumps({"imports": imports})}</script>'
+        f'\n    <script defer src="../ktc-redux/lineup.js{suffix}"></script>'
+        f'\n    <script defer src="charts.js{suffix}"></script>'
         f'\n    <script defer src="app.js{suffix}"></script>\n    '
     )
     expected = before + marker + block + end + after

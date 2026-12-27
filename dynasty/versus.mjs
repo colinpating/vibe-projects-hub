@@ -1,4 +1,4 @@
-import { check, current } from './resale.mjs';
+import { check, current, recommendation } from './resale.mjs';
 import studies from './trade-evidence.mjs';
 // Us or KTC? How our disagreements turned out, December boards 2020–24. Numbers come from MaxPF's fit/versus_ktc.
 // Quarterbacks split at their fourth season, where our price stops using a job forecast. Backs split at NFL pick 64, even when the second round ends earlier.
@@ -80,6 +80,8 @@ function swaps(doc) {
   };
   const backs = assets.filter(p => p.o !== me && data.teams[p.o] && p.p === 'RB' && ready(p, 'buy'))
     .sort((a, b) => b.value - a.value);
+  const priority = x => recommendation(x.sale, x.balanced, x.sale.hold, x.sale.otherHold);
+  const order = (a, b) => priority(a) - priority(b) || b.fit.relief - a.fit.relief || b.sale.hold - a.sale.hold;
   const used = new Set();
   return mine().filter(p => ready(p, 'sell')).sort((a, b) => a.edge - b.edge)
     .map(give => {
@@ -91,23 +93,22 @@ function swaps(doc) {
           const { t1, t2 } = swap.ktc;
           const balanced = Math.min(t1, t2) >= Math.round(Math.max(t1, t2) * (1 - data.haircut));
           const mutual = sale.otherHold >= 1 && sale.us >= 1 && sale.them >= 1;
-          return { give, get, sale, balanced, mutual };
+          return { give, get, sale, balanced, mutual, fit: fitForTrade([give], [get]) };
         }).filter(Boolean);
-      const [choice] = fits.sort((a, b) => Number(b.balanced && b.mutual) - Number(a.balanced && a.mutual) ||
-        Number(b.mutual) - Number(a.mutual) || a.sale.rank - b.sale.rank);
+      const [choice] = fits.sort(order);
       if (choice) used.add(choice.get.id);
       return choice;
-    }).filter(Boolean).slice(0, 3);
+    }).filter(Boolean).sort(order).slice(0, 3);
 }
 
 function today(list) {
   if (!list.length) return '';
-  const example = ({ give, get, sale, balanced, mutual }) => {
+  const example = ({ give, get, sale, balanced, mutual, fit }) => {
     const note = sale.otherHold <= -1 && sale.them <= -1 ? 'Partner loses in both cases.' :
       !mutual ? 'At least one side loses its gain.' : sale.own.close || sale.other.close ? 'Small margin for error.' : 'Both sides gain.';
     return '<article><h5>' + action(label(give) + ' → ' + label(get), 'offer:' + give.id + ':' + get.id, 'text') + '</h5>' +
       '<p><b>' + note + '</b>' + (balanced ? '' : ' The adjusted KTC prices are too far apart.') + '</p>' +
-      '<p>Five years ' + edgeCash(sale.hold) + ' · Partner ' + edgeCash(sale.otherHold) +
+      '<p>' + gapNote(fit) + '</p><p>Five years ' + edgeCash(sale.hold) + ' · Partner ' + edgeCash(sale.otherHold) +
       '<br>Sell after 2027 ' + edgeCash(sale.us) + ' · Partner ' + edgeCash(sale.them) + '</p>' +
       '<p>KTC ' + marketCash(give.k) + ' → ' + marketCash(get.k) + ' · Desk ' + price(give.value) + ' → ' + price(get.value) +
       (give.p === 'QB' ? '<br>Check QB depth.' : '') +
