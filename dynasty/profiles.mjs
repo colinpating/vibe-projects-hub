@@ -1,5 +1,6 @@
 import { mountAnnual, seasonNote, evidence as seasonEvidence } from './annual.mjs';
 // On-demand player research. One dialog, one history entry per player, no offer in the URL.
+import { ageSeries, SCOUT } from './age-series.mjs';
 import { college, pin, chart } from './production.mjs';
 import { breakdown, nflBreakdown } from './breakdown.mjs';
 import { versus, callOf, past } from './versus.mjs';
@@ -25,7 +26,7 @@ const stampOK = (t) => t === ticket && office.league === key;
 let context, current, stamp, origin, depth, view;
 const defaultView = () => ({
   band: 'r1',
-  metric: 0,
+  metric: null,
   mode: 'near',
   sort: 'similarity',
   dir: -1,
@@ -340,7 +341,11 @@ async function show(t, id, tab, initial) {
     const r = await record(m);
     if (!stampOK(t) || !sheet.open) return;
     m.r = r;
-    if (tab === 'college') m.chart = await chunk(m.p.toLowerCase());
+    if (tab === 'college') {
+      m.chart = await ageSeries(m.p, chunk);
+      if (view.metric == null) view.metric = m.chart.scout ? SCOUT : 0;
+      if (view.metric >= m.chart.metrics.length) view.metric = 0;
+    }
     if (tab === 'comps')
       await Promise.all(
         (r.comps?.[view.mode] || []).map(async ([i]) => {

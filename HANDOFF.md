@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 27 · college production by age
+
+Draft → Classes → Age charts compares the leading six prospects on a shared scale. Choose 12 or all players, change the order or edit individual names. College → Compare class carries the selected player into that comparison. Running backs start on Excluding draft capital when the matching `profiles/rb-scout.json` is available. Other positions retain their existing production measures. Run `tools/test_class_chart.cjs` against the served hub with Playwright. Keep the matching profile exporter in the prospect project for future releases.
+
 ## December 27 · us or KTC
 
 When we and KTC disagree on an NFL player by 20% or more, who has been right? [The study](https://github.com/colinpating/MaxPF/blob/master/fit/versus_ktc/RESULTS.md) covers December boards from 2020 to 2024. No price changes.

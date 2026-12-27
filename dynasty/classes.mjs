@@ -1,3 +1,5 @@
+import { ageSeries, rbNames, rbUnit, rbNote, SCOUT } from './age-series.mjs';
+import { comparison, mountComparison } from './class-chart.mjs';
 import { slotName } from './draft.mjs';
 import {
   positions,
@@ -975,11 +977,11 @@ function profilesGrid(db, s, k, chart) {
     passing = p === 'QB';
   const names = passing
     ? ['Adjusted yards per attempt', 'Rush yards per game']
-    : ['Adjusted, games played', 'Adjusted, all games', 'Raw, games played'];
+    : ['Adjusted, games played', 'Adjusted, all games', 'Raw, games played', ...(chart.scout ? rbNames : [])];
   const unit = passing
     ? names[s.metric]
     : p === 'RB'
-      ? 'Half-PPR points per 100 plays'
+      ? s.metric >= SCOUT ? rbUnit(s.metric) : 'Half-PPR points per 100 plays'
       : 'Yards per team pass attempt';
   const band = chart.bands[s.band === 'r1' ? 'r1' : passing ? k : 'hit'];
   const list = sortRows(db.pool(s.year, p), s.order, ['slot', 'age'].includes(s.order) ? 1 : -1);
@@ -989,9 +991,10 @@ function profilesGrid(db, s, k, chart) {
         'order',
         'Order player charts',
         [
-          ['slot', 'NFL pick'],
-          ...(s.year > 2027 ? [] : [['projected', 'Projection']]),
-          ['score', 'College score'],
+          ...(s.year <= 2027 ? [['college', 'Rank by scouting grade'], ['value', 'Rank by price']] : []),
+          ['slot', 'Rank by NFL pick'],
+          ...(s.year > 2027 ? [] : [['projected', 'Rank by projection']]),
+          ['score', 'Rank by production'],
           ['age', 'Youngest'],
         ],
         s.order,
@@ -1012,6 +1015,10 @@ function profilesGrid(db, s, k, chart) {
           s.band,
         ),
     ) +
+    (chart.scoutUnavailable ? hint('Weighted data unavailable for this release. Showing original production.') : '') +
+    (s.metric >= SCOUT ? hint(rbNote(s.metric)) : '') +
+    comparison(list, s, chart, band, unit) +
+    head('Individual charts') +
     hint(
       unit +
         ' by age. Open dots are excluded seasons. Solid line is the player. The dashed line and shading show the group median and middle half. Each chart has its own scale. Select a name for season logs.',
@@ -1030,8 +1037,9 @@ function profilesGrid(db, s, k, chart) {
           hint(
             'Age ' +
               cell(r, 'age') +
-              ' / Score ' +
-              fmt(r.score, 2) +
+              (s.metric === SCOUT
+                ? ' / Weighted career score ' + fmt(chart.scout.career[r.id], 2)
+                : ' / Score ' + fmt(r.score, 2)) +
               (present(r.projected) ? ' / Projected ' + cell(r, 'projected') : '') +
               (present(r.gain) ? ' / Added ' + delta(r.gain) : '') +
               (present(r.actual) ? ' / ' + result(r.year) + ' ' + fmt(r.actual) : ''),
@@ -1101,7 +1109,7 @@ export async function prepare(view, k, model) {
   const mode = view === 'classes' ? modes.find(([m]) => m === path)?.[0] || 'depth' : view;
   const s = (store[mode] ??= {
     year: 2027,
-    pos: 'WR',
+    pos: mode === 'profiles' ? 'RB' : 'WR',
     p: 'All',
     round: 0,
     unit: 'value',
@@ -1127,9 +1135,23 @@ export async function prepare(view, k, model) {
     returnIndex: 13,
     metric: 0,
     band: 'r1',
-    order: 'slot',
+    order: mode === 'profiles' ? 'college' : 'slot',
     show: 6,
   });
+  if (mode === 'profiles') {
+    const [, , , position, year, id] = location.hash.split('/profile/')[0].split('/');
+    if (yearsAll.includes(+year) && positionsFor(+year).includes(position)) {
+      store.year = +year;
+      store.pos = position;
+      delete s.groupKey;
+      s.focusPlayer = id;
+      s.metric = position === 'RB' ? SCOUT : 0;
+      s.count = 6;
+      s.order = +year <= 2027 ? 'college' : 'score';
+      history.replaceState(history.state, '', '#draft/classes/profiles');
+      routed = location.href;
+    }
+  }
   if (s.unit === 'points') s.unit = 'value';
   if (s.sort === 'points') s.sort = 'value';
   const mixed = mode === 'rookies' || mode === 'depth' || mode === 'consensus';
@@ -1162,11 +1184,12 @@ export async function prepare(view, k, model) {
   }
   if (store.pos && s.pos !== store.pos) {
     s.metric = 0;
+    s.rbMetricChosen = false;
     s.pos = store.pos;
   }
   function reconcile() {
     if (s.year > 2027) {
-      if (s.order === 'projected') s.order = 'slot';
+      if (['college', 'value', 'projected'].includes(s.order)) s.order = 'score';
       if (!positionsFor(s.year).includes(s.p)) s.p = 'All';
       if (!positionsFor(s.year).includes(s.pos)) {
         s.pos = 'WR';
@@ -1185,9 +1208,13 @@ export async function prepare(view, k, model) {
   let chart;
   async function fetchChart() {
     const path = s.pos;
-    const next = await read(base + 'profiles/' + path.toLowerCase() + '.json');
+    const next = await ageSeries(path, name => read(base + 'profiles/' + name + '.json'));
     if (next.rev !== rev) throw Error('Wrong chart revision');
-    if (path === s.pos) chart = next;
+    if (path !== s.pos) return;
+    chart = next;
+    if (chart.scout && !s.rbMetricChosen && s.metric === 0) s.metric = SCOUT;
+    if (s.metric >= chart.metrics.length) s.metric = 0;
+    if (s.year <= 2027 && !s.orderChosen) s.order = 'college';
   }
   if (mode === 'profiles') await fetchChart();
   let blends = {};
@@ -1223,6 +1250,7 @@ export async function prepare(view, k, model) {
     const active = document.activeElement,
       offset = active?.getBoundingClientRect().top;
     root.innerHTML = html();
+    bindComparison();
     root.querySelectorAll('details').forEach((t, i) => (t.open = !!opened[i]));
     const after = root.querySelector('.gridRoll');
     if (scroller && after) {
@@ -1249,6 +1277,8 @@ export async function prepare(view, k, model) {
     }
     const root = $('#room');
     s[field] = typeof s[field] === 'number' ? +v : v;
+    if (field === 'metric' && s.pos === 'RB') s.rbMetricChosen = true;
+    if (field === 'order') { s.orderChosen = true; delete s.groupKey; }
     if (['p', 'pos', 'year', 'cohort', 'rounds', 'finish', 'detail'].includes(field)) {
       Object.assign(s, { limit: 50, show: 6, sort: '', spot: 0, round: 0, full: 0, expanded: '' });
       if (field === 'year') {
@@ -1257,6 +1287,7 @@ export async function prepare(view, k, model) {
         s.previous = s.year;
       }
       if (field === 'pos') {
+        s.rbMetricChosen = false;
         s.metric = 0;
         store.pos = s.pos;
       }
@@ -1277,8 +1308,12 @@ export async function prepare(view, k, model) {
     }
     update(selector);
   }
+  function bindComparison() {
+    if (mode === 'profiles') mountComparison($('#room'), s, save, update, (id, n) => launch({id, n}));
+  }
   function mount() {
     const root = $('#room');
+    bindComparison();
     root.onchange = (e) => {
       if (e.target.matches('select'))
         set(
