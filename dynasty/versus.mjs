@@ -121,6 +121,7 @@ export function card(doc) {
       '. With plain fantasy points in place of our prize money, it was ' + buy.season[2] + '% and ' + -sell.season[2] + '%.') +
     hint('<b>Don’t bank on one.</b> Only ' + buy.each + '% of those backs beat their KTC price. A few big ones carry the average.') +
     hint('<b>It’s mostly the kind of player.</b> Any early-round back returned ' + usd(t.any[0]) + ' more than any receiver at the same KTC price. Backs drafted later returned ' + usd(t.late[0]) + ' more.') +
+    hint('<b>Is it just backs having a moment?</b> Partly. With prizes split between positions the way they were in 2015–19, the receiver trade makes ' + usd(doc.held[0]) + ' instead of ' + usd(t.career[0]) + ', ahead in ' + span(doc.held[1]) + '.') +
     hint('<b>Stars carry it.</b> Without the three best backs, the early-round edge between two backs falls to ' + usd(two.rest) + '. The same test found nothing for receivers or tight ends.') +
     hint('<b>Don’t wait.</b> KTC tends to come our way. By late August the same trade cost ' + doc.waiting['August 28'][0] + '% more on average, and more in ' + span(doc.waiting['August 28'][1]) +
       '. Trades made in August still returned ' + usd(t.august[0]) + ' more.') +

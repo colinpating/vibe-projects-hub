@@ -58,6 +58,7 @@ async function run(b, league, theme, width) {
   same(await rows(1), calls.filter((c) => c.status !== 'trust'), await scale(1));
   const text = flat(await p.innerText('.us-ktc'));
   for (const [pos, t] of Object.entries(doc.trade)) for (const n of [t.career[0], t.season[0]]) assert(text.includes(usd(n)), `${tag} ${pos} ${n}`);
+  assert(text.includes(`${usd(doc.held[0])} instead of ${usd(doc.trade.WR.career[0])}`), tag + ' older split');
   const back = calls.find((c) => c.side === 'sell' && c.pos === 'RB');
   assert(text.includes(`He returned ${usd(doc.rounds.career[0])} more, ahead in all five years`) && doc.rounds.career[1] === 5 && back.returned > back.ktc, tag + ' two backs');
   for (const n of doc.rounds.missed) assert(text.includes(n), tag + ' ' + n);

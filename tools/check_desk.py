@@ -692,6 +692,7 @@ for key, lid in IDS.items():
     assert versus["rounds"]["rest"] > 0 and all(versus["rounds"][k][0] > 0 and versus["rounds"][k][1] == 5 for k in ("career", "august"))
     assert calls["sell RB"][8] == "ktc" and calls["sell RB"][4] > calls["sell RB"][3] and calls["sell RB"][6] > 50 and len(versus["rounds"]["missed"]) == 3
     assert versus["waiting"]["August 28"][0] > 0 and versus["waiting"]["August 28"][1] >= 3
+    assert 0 < versus["held"][0] < versus["trade"]["WR"]["career"][0] and versus["held"][1] >= 4
     top, middle, _, bench = versus["stars"]["tiers"]
     assert max(top, bench) < 1 < middle if key == "sf" else top > 1 and versus["stars"]["ahead"] >= 4
     entry = shell + [f"ktc-redux/values-{key}.json", f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
