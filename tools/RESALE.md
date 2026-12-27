@@ -37,10 +37,6 @@ Under $50 refers to the opening market quote. Lineup value already depends on pr
 
 The simple PPG conversion gave zero to almost every player. Among those with directly observed opening prices who got zero, 487 of 606 and 449 of 566 had directly observed positive quotes a year later. The 2-cent gain from adding the PPG inputs to the smooth forecast falls within sampling noise. Resampling players together across years gave 95% intervals for the change in RMSE that included zero in both formats. These are reconstructed forecasts with only three test seasons. Market quotes are estimates of trade value, not executed trades or winnings.
 
-### Schedule comparison
-
-Insights → Your team → Schedule test and each matched player's Price tab show the current and trial counts of games with stats, plus the change in discounted career value. Both use the same weekly MaxPF comparison. A missing comparison is omitted. A trial cannot reprice assets or change sale proceeds. Run `node tools/test_schedule.cjs` against the served release to check the two rosters and profile links.
-
 ## Refresh and verify
 
 After copying the latest MaxPF release, regenerate the play-only file and stamp the module graph. The release check rejects an unmatched price path. Runtime guards withhold comparisons if prices or identities disagree. The current forecast season is 2027. Revisit the coefficients, rookie quotes, play export and guard together before rolling seasons.

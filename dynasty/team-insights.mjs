@@ -111,20 +111,6 @@ function outlook({ ranks, peak, needs }, best) {
       action('See roles', 'needs', 'text'));
 }
 
-function scheduleComparison() {
-  const players = mine().filter(p => p.p !== 'PICK' && p.t).map(p => {
-    const evidence = data.evidence.find(r => r.n === p.n && r.p === p.p && r.o === p.o);
-    return { p, test: scheduleTrial(evidence?.schedule) };
-  }).filter(r => r.test).sort((a, b) => b.test.size - a.test.size);
-  if (!players.length) return '';
-  return fold('Schedule test · ' + yrs[0] + ' games',
-    hint(scheduleNote) +
-    table(['Player', 'Current → test', 'Career Δ'], players.map(({p, test}) =>
-      row([playerLink(p), test.games, test.change])), 'buyer-table') +
-    hint('Career Δ is the change in discounted career value. The largest changes appear first.'),
-    'schedule-trial');
-}
-
 function roster({ portfolio: p, ranks, peak }) {
   const labels = { total: 'Total', starters: 'Starters', bench: 'Bench', picks: 'Picks' };
   return fold('Roster value · ' + price(p.total[0]) + ' · #' + p.total[1] + ' in the league',
@@ -287,7 +273,7 @@ export function insights() {
   const best = fresh && [...doubles, ...singles.filter(x => !x.priority)].sort((a,b) => b.v.hold - a.v.hold)[0];
   return '<div class="action-plan">' + outlook(data.plan, best) +
     (fresh ? '' : hint('Archived comparison. Refresh prices and rosters before acting.')) +
-    packageIdeas(doubles) + trades(singles) + roster(data.plan) + scheduleComparison() + watchlist(data.plan) +
+    packageIdeas(doubles) + trades(singles) + roster(data.plan) + watchlist(data.plan) +
     head('Compare similar players and picks') +
     '<div class="fit-links">' + Object.keys(data.comparisons)
       .map(k => action({ depth: 'WR13+', D: 'Older QBs', TE: 'Tight ends', swap: 'RB or WR',
