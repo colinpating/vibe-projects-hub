@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const read = (file) => JSON.parse(fs.readFileSync('nfl-prospect-model/profiles/' + file + '.json'));
 const grade = read('rb-scout'),
   base = read('rb');
+const index = read('index').index;
+const series = { RB: base.series, QB: read('qb').series, TE: read('te').series, WR: read('wr').series };
 const baugh = 'b2027-rb-jadanbaugh';
 const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
 async function test(browser, league, width, theme) {
@@ -35,6 +37,50 @@ async function test(browser, league, width, theme) {
     );
   const view = async () => JSON.parse(await p.getAttribute('.trackCanvas', 'data-chart'));
   const count = async (n) => assert.equal(await p.locator('.trackCanvas [data-path]').count(), n);
+  const { columns, rows } = read('../classes-' + league);
+  // Derive expectations from the published picks and individual seasons, independent of the UI.
+  const ranked = (year, pos, order = 'slot') => {
+    const key = order === 'value' ? 'price' : order;
+    const score = (row) =>
+      key === 'slot' ? (index[row[0]][4] ?? Infinity) : -(row[columns.indexOf(key)] ?? -Infinity);
+    return rows
+      .filter(([id]) => index[id][1] === pos && index[id][2] === year)
+      .sort((a, b) => score(a) - score(b))
+      .map(([id]) => id);
+  };
+  const eligible = (id) => {
+    const pos = index[id][1];
+    return series[pos][id]?.some(
+      (point, i) =>
+        Number.isFinite(point[0]) && Number.isFinite(pos === 'RB' ? grade.series[id][i] : point[1]),
+    );
+  };
+  const ordered = async (year, pos, limit, order = 'slot', extra = '') => {
+    assert.equal(await p.inputValue('#order'), order);
+    const ids = ranked(year, pos, order);
+    const expected = ids.filter(eligible).slice(0, limit);
+    if (extra && !expected.includes(extra)) expected.push(extra);
+    await count(expected.length);
+    assert.deepEqual(
+      (await view()).shown.map(([id]) => id),
+      expected,
+    );
+    assert.deepEqual(
+      await p.locator('.miniProfiles strong button').allTextContents(),
+      ids.slice(0, 6).map((id) => index[id][0]),
+    );
+    if (order === 'slot') {
+      assert.equal(
+        await p.innerText('#order option:checked'),
+        year >= 2027 ? 'Projected NFL pick' : 'NFL draft pick',
+      );
+      assert.deepEqual(
+        await p.locator('[data-track]').allTextContents(),
+        expected.map((id) => (index[id][4] == null ? '' : '#' + index[id][4] + ' ') + index[id][0]),
+      );
+    }
+    await overflow();
+  };
   const change = async (sel, v) => {
     await p.selectOption(sel, String(v));
     await p.waitForFunction(
@@ -66,23 +112,21 @@ async function test(browser, league, width, theme) {
     await change('#seasonPin', 2);
     await p.click('dialog a:text("Compare class")');
     await p.waitForSelector('.trackCanvas svg');
-    await count(6);
-    await overflow();
     assert.equal(await p.inputValue('#pos'), 'RB');
     assert.equal(await p.inputValue('#year'), '2027');
-    assert.equal(await p.inputValue('#order'), 'college');
+    assert.equal(await p.inputValue('#gridMetric'), '3');
+    await ordered(2027, 'RB', 6, 'slot', baugh);
     assert.match(await p.innerText('.trackNote'), /Baugh.*1\.01/);
     assert.deepEqual((await view()).ref, grade.bands.r1);
     await p.focus('.trackCanvas');
     await p.keyboard.press('ArrowLeft');
     assert.match(await p.innerText('.trackNote'), /6\.49/);
-    const chosen = p.locator('.trackKey [data-track]').filter({ hasText: 'Isaac Brown' });
-    await chosen.click();
-    assert.match(await p.innerText('.trackNote'), /Isaac Brown/);
+    const other = (await view()).shown.find(([id]) => id !== baugh);
+    await p.locator('.trackKey [data-track]').filter({ hasText: other[1] }).click();
+    assert((await p.innerText('.trackNote')).includes(other[1]));
     await p.locator('.trackCanvas [data-path="0"] circle').first().click({ force: true });
     await p.selectOption('#trackCount', '99');
-    await count(22);
-    await overflow();
+    await ordered(2027, 'RB', 99);
     await change('#gridBand', 'hit');
     for (const i of [0, 1, 2, 4, 3]) {
       await change('#gridMetric', i);
@@ -104,32 +148,36 @@ async function test(browser, league, width, theme) {
       }
     }
     await p.click('[data-reset-tracks]');
-    await count(6);
+    await ordered(2027, 'RB', 6);
     await p.selectOption('#addTrack', { index: 1 });
     await count(7);
+    const extra = (await view()).shown.at(-1)[0];
+    await ordered(2027, 'RB', 6, 'slot', extra);
     await p.click('[data-remove-track]');
     await count(6);
-    await change('#order', 'value');
-    await p.waitForFunction(() => document.querySelector('[data-track="0"]').innerText.includes('Baugh'));
-    for (const [pos, n] of [
-      ['WR', 35],
-      ['TE', 15],
-      ['QB', 15],
-      ['RB', 22],
-    ]) {
+    await p.goto(url + '#draft/classes/profiles/RB/2027/' + extra);
+    await p.waitForSelector('.trackCanvas [data-path="6"]');
+    await ordered(2027, 'RB', 6, 'slot', extra);
+    assert.equal((await view()).index, 6);
+    for (const pos of ['WR', 'TE', 'QB', 'RB']) {
       await change('#pos', pos);
       await p.selectOption('#trackCount', '99');
-      await count(n);
-      await overflow();
+      await ordered(2027, pos, 99);
     }
-    await change('#year', 2021);
-    assert((await view()).shown.every((t) => t[0].startsWith('d2021-')));
+    for (const year of [2021, 2028, 2027]) {
+      await change('#year', year);
+      await ordered(year, 'RB', 99);
+    }
+    await change('#order', 'college');
+    await ordered(2027, 'RB', 99, 'college');
+    await change('#order', 'value');
+    await ordered(2027, 'RB', 99, 'value');
+    await change('#year', 2028);
+    await ordered(2028, 'RB', 99);
     await change('#year', 2027);
-    await count(22);
     await p.reload();
     await p.waitForSelector('.trackCanvas svg');
-    await count(22);
-    await overflow();
+    await ordered(2027, 'RB', 99, 'value');
     assert.deepEqual(errors, []);
     console.log('Passed', league, width, theme);
   } finally {

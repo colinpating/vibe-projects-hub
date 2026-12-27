@@ -3,7 +3,7 @@
 const fixed = (v) => (Number.isFinite(v) ? v.toFixed(2) : '—');
 const swatch = (i) =>
   i < 6 ? 'var(--track' + i + ')' : 'hsl(' + ((137 * i + 44) % 360) + ', 75%, var(--track-lightness))';
-export function comparison(list, s, chart, band, unit) {
+export function comparison(list, s, chart, band, unit, order = s.order) {
   const metric = +s.metric;
   const available = list
     .map((player) => {
@@ -15,14 +15,14 @@ export function comparison(list, s, chart, band, unit) {
     })
     .filter((t) => t.pts.length);
   if (!available.length) return hint('No dated seasons for this group.');
-  const identity = [s.year, s.pos, s.order, s.count || 6].join('/');
+  const identity = [s.year, s.pos, order, s.count || 6].join('/');
   if (s.groupKey !== identity) {
     s.groupKey = identity;
     s.customTracks = false;
     s.tracks = available.slice(0, s.count || 6).map((t) => t.player.id);
     if (s.focusPlayer && available.some((t) => t.player.id === s.focusPlayer)) {
       if (!s.tracks.includes(s.focusPlayer)) {
-        s.tracks.unshift(s.focusPlayer);
+        s.tracks.push(s.focusPlayer);
         s.customTracks = true;
       }
       s.chosen = s.focusPlayer;
@@ -32,7 +32,9 @@ export function comparison(list, s, chart, band, unit) {
     // Availability can change when a metric excludes uncounted seasons.
     s.tracks = available.slice(0, s.count || 6).map((t) => t.player.id);
   }
-  const shown = s.tracks.map((id) => available.find((t) => t.player.id === id)).filter(Boolean);
+  // A player added by hand or from a card belongs in the same order as the class.
+  const tracked = new Set(s.tracks);
+  const shown = available.filter((t) => tracked.has(t.player.id));
   if (!shown.length) shown.push(available[0]);
   const opts = available
     .filter((t) => !shown.includes(t))
@@ -57,7 +59,7 @@ export function comparison(list, s, chart, band, unit) {
     .map(
       ({ player: p }, i) =>
         `<div class="trackKey" style="--ink:${swatch(i)}">
-      <button type="button" data-track="${i}" aria-pressed="false"><i></i>${esc(p.n)}</button>
+      <button type="button" data-track="${i}" aria-pressed="false"><i></i>${order === 'slot' && Number.isFinite(p.slot) ? '#' + p.slot + ' ' : ''}${esc(p.n)}</button>
       ${shown.length > 1 ? `<button type="button" data-remove-track="${p.id}" aria-label="Remove ${esc(p.n)}">×</button>` : ''}
     </div>`,
     )

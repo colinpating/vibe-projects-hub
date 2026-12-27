@@ -984,21 +984,22 @@ function profilesGrid(db, s, k, chart) {
       ? s.metric >= SCOUT ? rbUnit(s.metric) : 'Half-PPR points per 100 plays'
       : 'Yards per team pass attempt';
   const band = chart.bands[s.band === 'r1' ? 'r1' : passing ? k : 'hit'];
-  const list = sortRows(db.pool(s.year, p), s.order, ['slot', 'age'].includes(s.order) ? 1 : -1);
+  const pool = db.pool(s.year, p);
+  const orders = [
+    ...(pool.some((r) => present(r.slot))
+      ? [['slot', s.year >= 2027 ? 'Projected NFL pick' : 'NFL draft pick']]
+      : []),
+    ...(s.year <= 2027 ? [['college', 'Rank by scouting grade'], ['value', 'Rank by price']] : []),
+    ...(s.year > 2027 ? [] : [['projected', 'Rank by projection']]),
+    ['score', 'Rank by production'],
+    ['age', 'Youngest'],
+  ];
+  // Keep an explicit preference when visiting a class that lacks the selected measure.
+  const order = orders.some(([key]) => key === s.order) ? s.order : orders[0][0];
+  const list = sortRows(pool, order, ['slot', 'age'].includes(order) ? 1 : -1);
   return (
     tools(
-      select(
-        'order',
-        'Order player charts',
-        [
-          ...(s.year <= 2027 ? [['college', 'Rank by scouting grade'], ['value', 'Rank by price']] : []),
-          ['slot', 'Rank by NFL pick'],
-          ...(s.year > 2027 ? [] : [['projected', 'Rank by projection']]),
-          ['score', 'Rank by production'],
-          ['age', 'Youngest'],
-        ],
-        s.order,
-      ) +
+      select('order', 'Order player charts', orders, order) +
         select(
           'gridMetric',
           'College measure',
@@ -1017,7 +1018,7 @@ function profilesGrid(db, s, k, chart) {
     ) +
     (chart.scoutUnavailable ? hint('Weighted data unavailable for this release. Showing original production.') : '') +
     (s.metric >= SCOUT ? hint(rbNote(s.metric)) : '') +
-    comparison(list, s, chart, band, unit) +
+    comparison(list, s, chart, band, unit, order) +
     head('Individual charts') +
     hint(
       unit +
@@ -1135,10 +1136,12 @@ export async function prepare(view, k, model) {
     returnIndex: 13,
     metric: 0,
     band: 'r1',
-    order: mode === 'profiles' ? 'college' : 'slot',
+    order: 'slot',
     show: 6,
   });
   if (mode === 'profiles') {
+    // Migrate sessions opened before pick order became the default.
+    if (!s.orderChosen) s.order = 'slot';
     const [, , , position, year, id] = location.hash.split('/profile/')[0].split('/');
     if (yearsAll.includes(+year) && positionsFor(+year).includes(position)) {
       store.year = +year;
@@ -1147,7 +1150,6 @@ export async function prepare(view, k, model) {
       s.focusPlayer = id;
       s.metric = position === 'RB' ? SCOUT : 0;
       s.count = 6;
-      s.order = +year <= 2027 ? 'college' : 'score';
       history.replaceState(history.state, '', '#draft/classes/profiles');
       routed = location.href;
     }
@@ -1189,7 +1191,6 @@ export async function prepare(view, k, model) {
   }
   function reconcile() {
     if (s.year > 2027) {
-      if (['college', 'value', 'projected'].includes(s.order)) s.order = 'score';
       if (!positionsFor(s.year).includes(s.p)) s.p = 'All';
       if (!positionsFor(s.year).includes(s.pos)) {
         s.pos = 'WR';
@@ -1214,7 +1215,6 @@ export async function prepare(view, k, model) {
     chart = next;
     if (chart.scout && !s.rbMetricChosen && s.metric === 0) s.metric = SCOUT;
     if (s.metric >= chart.metrics.length) s.metric = 0;
-    if (s.year <= 2027 && !s.orderChosen) s.order = 'college';
   }
   if (mode === 'profiles') await fetchChart();
   let blends = {};
