@@ -26,7 +26,9 @@ async function run(browser, league, width) {
   const ideas = p.locator('.package-idea');
   if (pinned) assert.equal(await ideas.count(), isSF ? 0 : 3);
   if (await ideas.count()) {
-    await p.locator('.package-ideas summary').click();
+    const summary = p.locator('.package-ideas summary');
+    if (pinned && !isSF) assert.match(await summary.innerText(), /RB \/ QB/);
+    await summary.click();
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const tests = await p.evaluate(async () => {
       const {check} = await import('./resale.mjs');

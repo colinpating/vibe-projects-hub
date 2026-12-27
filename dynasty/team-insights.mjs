@@ -223,10 +223,11 @@ function packageIdeas(plan) {
   }
   if (!results.length) return '';
   results.sort((a,b) => b.t.relief - a.t.relief || b.v.hold - a.v.hold);
-  return fold('Two-for-two ideas · ' + group(results[0].t.focus) + ' · ' +
-    Math.min(results.length,3) + (results.length === 1 ? ' match' : ' matches'),
+  const displayed = results.slice(0, 3);
+  const focuses = [...new Set(displayed.map(x => group(x.t.focus)))];
+  return fold('Two-for-two ideas (' + displayed.length + ') · ' + focuses.join(' / '),
     hint('Both price limits clear. Both teams gain over five years and after resale. You send the left side. Small margins can disappear. These packages have no separate backtest.') +
-    results.slice(0,3).map(({t, v, basic, title, ids, partner}) =>
+    displayed.map(({t, v, basic, title, ids, partner}) =>
       '<article class="package-idea"><h3>' + action(title, 'offer:' + ids.join(':'), 'text') + '</h3>' +
       '<small>' + name(partner) + '</small><p>' + starterFit(t.focus, t.relief) + '</p>' +
       scenarios(v, v.hold, v.otherHold) +
