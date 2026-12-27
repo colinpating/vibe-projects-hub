@@ -48,8 +48,8 @@ export function evidence(league) {
       '</b></td><td>' + dollars(x.low) + ' to ' + dollars(x.high) + '</td></tr>';
   };
   return '<section class="gap-proof"><h3>How much of a $100 gap held up?</h3>' +
-    hint('For backs of similar age and KTC price, a $100 higher model valuation corresponded to about <b>' +
-      dollars(r.positions.RB.total) + '</b> more the next year, including ' + dollars(r.positions.RB.play) + ' from play. WR gains came mostly from resale. QB and TE results were inconclusive.') +
+    hint('For RBs at similar ages and KTC prices, each extra $100 predicted <b>' +
+      dollars(r.positions.RB.total) + '</b> more in a year, including ' + dollars(r.positions.RB.play) + ' from play. WR gains mostly came from resale. QB and TE were inconclusive.') +
     '<details class="gap-table"><summary>Play and resale by position</summary>' +
     '<table aria-label="One-year value per $100 of extra model premium"><thead><tr><th scope="col">Pos</th><th scope="col">Play</th>' +
     '<th scope="col">Total</th><th scope="col">Total range</th></tr></thead><tbody>' +

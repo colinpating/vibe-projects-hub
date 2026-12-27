@@ -108,12 +108,12 @@ export function card(doc) {
   return '<section class="us-ktc">' + head('Us or KTC?', link('insights/positions', 'Price gaps')) +
     '<h3>Early-round RBs gained ground against receivers.' + (q ? ' Check starting jobs before selling veteran quarterbacks.' : '') + '</h3>' +
     chart([['', of('trust')]]) +
-    hint('Players we had 20% or more away from KTC each December, 2020–24. Returned includes replayed prizes and remaining value through Week 15 of 2026. Early-round means the first two rounds of the NFL draft.' + (q ? ' Veteran means year four on.' : '')) +
+    hint('December 2020–24 gaps of 20% or more. Returns include replayed prizes and remaining value through Week 15 of 2026. Early RBs went in NFL rounds 1–2.' + (q ? ' Veteran means year four on.' : '')) +
     evidence(doc.league) +
     '<details class="rb-comparison"><summary>Two backs at the same KTC price?</summary>' +
     hint('The back drafted in the first two NFL rounds did better on average. A few stars drove much of the difference.') +
     hint('He returned ' + usd(two.career[0]) + ' more, ahead in ' + span(two.career[1]) + ', regardless of our ranking. Check the player before selling. Our sell calls were right on ' + find('sell', 'RB').each + '% of those, but the misses were ' + missed.slice(0, 2).join(', ') + ' and ' + missed[2] + '.') + '</details>' +
-    '<h3>Which trades are worth exploring?</h3>' +
+    '<h3>WR for an early-round RB?</h3>' +
     hint('We compared an early-round back we liked with a receiver' + (q ? ' or veteran QB' : '') + ' we’d sell. At a similar KTC price, about ' + usd(10 * Math.round(t.price / 10)) + ', the back returned ' + usd(t.career[0]) + ' more' +
       (q ? ' than the receiver and ' + usd(q.career[0]) + ' more than the quarterback' : '') + ', ahead in ' + span(Math.min(t.career[1], q?.career[1] ?? 5)) +
       '. After one season he was already ' + usd(t.season[0]) + (q ? ' and ' + usd(q.season[0]) : '') + ' ahead, counting prizes and his new KTC price.') +
