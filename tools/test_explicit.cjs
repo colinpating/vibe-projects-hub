@@ -6,8 +6,8 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   try {
-    for (const league of ['sf', '1qb']) for (const width of [390,1280]) {
-      const p = await browser.newPage({viewport: {width, height: 844}, isMobile: width===390, hasTouch: width===390});
+    for (const league of ['sf', '1qb']) for (const width of [320,390,1280]) {
+      const p = await browser.newPage({viewport: {width, height: 844}, isMobile: width<600, hasTouch: width<600});
       p.setDefaultTimeout(7000);
       const errors = [];
       p.on('popup', () => errors.push('new tab'));
@@ -19,7 +19,7 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       const {leads} = require('../dynasty/research-'+league+'.json');
       await p.clock.setFixedTime(new Date(require('../ktc-redux/insights-'+league+'.json').built + 'T12:00Z'));
       const screen = async (layer) => {
-        assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),layer);
         assert.equal(await p.getAttribute('html','data-theme'),'dark');
         if (process.env.EXPLICIT_SHOTS)
           await p.screenshot({fullPage:true,path:path.join(process.env.EXPLICIT_SHOTS,league+'-'+layer+'-'+width+'.png')});
@@ -63,6 +63,13 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       }
       await p.locator('.quotes summary').click();
       assert.match(await p.locator('.quotes').innerText(), /2029/);
+      await screen('prices-by-rank');
+      const rankGap = await p.evaluate(() => {
+        const wr = assets.filter(a => a.p==='WR' && a.k>0).sort((a,b) => b.k - a.k)
+          .slice(12,24).filter(a => a.edge != null);
+        return edgeCash(add(wr,a => a.edge) / wr.length);
+      });
+      assert.equal(await p.locator('.quotes tbody').first().locator('tr').nth(2).locator('td').nth(1).innerText(),rankGap);
       for (const lead of leads) {
         const c = p.locator('[data-topic="'+lead.id+'"]');
         assert.equal(await c.locator('summary').innerText(),'Evidence');

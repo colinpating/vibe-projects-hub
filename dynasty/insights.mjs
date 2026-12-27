@@ -217,7 +217,7 @@ function marketTable() {
   if (!data.comparable || !data.quote) return '';
   const mean = pool => {
     const priced = pool.filter(p => p.edge != null);
-    return priced.length ? ourGap(add(priced,p => p.edge)/priced.length) : '—';
+    return priced.length ? edgeCash(add(priced,p => p.edge)/priced.length) : '—';
   };
   const players = ['QB','RB','WR','TE'].map(pos => {
     const group = assets.filter(p => p.p === pos && p.k > 0).sort((a,b) => b.k - a.k);
@@ -227,9 +227,9 @@ function marketTable() {
   const picks = yrs.slice(0,3).map(y => row([y,...[1,2,3,4].map(rd =>
     mean(assets.filter(p => p.p === 'PICK' && p.season === y && p.rd === rd)))]));
   return '<details class="breakdown quotes"><summary>KTC prices by player rank and draft round</summary>' +
-    hint(shortDate(data.market) + ' · Our average price against KTC $. Below means KTC charges more than we would. Includes players under review. No fifth-round quote.') +
-    table(['KTC rank','1–12','13–24','25–48','49+'],players,'wr-tiers') +
-    table(['Draft','R1','R2','R3','R4'],picks,'wr-tiers') +
+    hint(shortDate(data.market) + ' · Average Desk price minus KTC, rounded to dollars. A negative gap means KTC values that group more. Includes players under review. Round 5 has no quote.') +
+    table(['KTC rank','1–12','13–24','25–48','49+'],players,'wr-tiers buyer-table') +
+    table(['Draft','R1','R2','R3','R4'],picks,'wr-tiers buyer-table') +
     hint('Future picks tie up a roster’s buying power. The April study covered picks in that year’s draft only.') +
     hint(key === 'sf' ? (qb ? past(qb) + ' ' : '') + 'Check the QB forecast and your own cover before selling one.' :
       'Check routes before buying a discounted TE. A player can log blocking snaps without earning targets.') + '</details>';
