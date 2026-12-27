@@ -107,3 +107,11 @@
 .us-ktc article p { margin:2px 0 0; font-size:14px; line-height:1.4; color:var(--sub); }
 .us-ktc .hint { padding-inline:0; }
 .us-ktc summary { padding-block:12px; font-size:14px; font-weight:600; cursor:pointer; }
+
+.us-ktc .gap-proof { margin:14px 0; padding:12px; background:var(--sheet); border:1px solid var(--line); border-radius:10px; }
+.us-ktc .gap-proof table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+.us-ktc .gap-proof :is(th,td) { padding:6px 1px; text-align:right; background:none; border-bottom:1px solid var(--line); }
+.us-ktc .gap-proof th:first-child { text-align:left; }
+.us-ktc .gap-proof thead th { font-size:12px; color:var(--sub); }
+.us-ktc .gap-proof summary { color:var(--brand); padding:10px 0 4px; }
+.us-ktc .gap-proof .hint { margin:6px 0; }

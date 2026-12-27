@@ -54,7 +54,12 @@ async function run(b, league, theme, width) {
   const scale = async (n) => +(await p.locator('.us-ktc .scale').nth(n).textContent()).match(/\$(\d+)$/)[1];
   const trusted = calls.filter((c) => c.status === 'trust');
   same(await rows(0), trusted, await scale(0));
-  await p.locator('.us-ktc summary').click();
+  for (const panel of ['.gap-table', '.gap-proof details:last-child', '.gap-scale', '.rb-comparison', '.other-calls'])
+    await p.locator('.us-ktc ' + panel + ' summary').click();
+  const numbers = await p.locator('.gap-proof').innerText();
+  for (const n of (league === 'sf' ? ['$80', '$60', '$40', '42 trades', '$6 on average', '$8, ahead'] :
+    ['$75', '$56', '$38', '35 trades', '$51 on average', '$51, ahead'])) assert(numbers.includes(n), tag + n);
+  await check('.gap-proof', 'evidence');
   same(await rows(1), calls.filter((c) => c.status !== 'trust'), await scale(1));
   const text = flat(await p.innerText('.us-ktc'));
   for (const [pos, t] of Object.entries(doc.trade)) for (const n of [t.career[0], t.season[0]]) assert(text.includes(usd(n)), `${tag} ${pos} ${n}`);
@@ -80,7 +85,7 @@ async function run(b, league, theme, width) {
     for (const g of d.gets) assert(g.theirs && g.ok && group(classes, { n: g.n, p: g.pos, o: g.o }, d.next) === 'RB' && g.value >= 1.2 * g.ktc && g.k <= 1.05 * d.give.k && g.ktc >= 0.85 * d.give.ktc, tag + d.text + g.n);
     for (const n of [d.give.ktc, d.give.value, d.gets[0].ktc, d.gets[0].value, d.lineup]) assert(d.text.includes(usd(n)), tag + d.text + n);
   }
-  const week = require(`../ktc-redux/basis-${league}.json`), closed = text.match(/Trading closed after Week (\d+)\. Offer these when it reopens\./);
+  const week = require(`../ktc-redux/basis-${league}.json`), closed = text.match(/Trading closed after Week (\d+)\. Recheck roles and prices when trading reopens\./);
   assert.equal(closed ? +closed[1] : 0, week.scored >= week.deadline ? week.deadline : 0, tag + ' deadline');
   await check('.us-ktc', 'card');
   // Past stars or depth numbers come from the same file.
@@ -108,19 +113,23 @@ async function run(b, league, theme, width) {
   await p.goto(base + 'players');
   await p.waitForSelector('#results .identity');
   const picks = await p.evaluate(() => {
-    const list = assets.filter((x) => x.p !== 'PICK' && x.edge != null && x.t).map((x) => ({ id: x.id, n: x.n, p: x.p, o: x.o, ours: x.value, ktc: x.value - x.edge }));
+    const playerPrice = ktcPricer(assets.filter(a => a.p !== 'PICK'), modelDollars);
+    const list = assets.filter((x) => x.p !== 'PICK' && x.edge != null && x.t).map((x) => ({ id: x.id, players: playerPrice(x.k), n: x.n, p: x.p, o: x.o, ours: x.value, ktc: x.value - x.edge }));
     const big = (side) => list.filter((x) => Math.max(x.ours, x.ktc) >= 60 && (side === 'buy' ? x.ours >= 1.25 * x.ktc : x.ktc >= 1.25 * x.ours));
     const backs = (side) => big(side).filter((x) => x.p === 'RB').slice(0, 5);
     return { buy: [big('buy').find((x) => x.p !== 'QB'), ...backs('buy')], sell: [big('sell').find((x) => x.p !== 'QB'), ...backs('sell'), ...big('sell').filter((x) => x.p === 'QB').slice(0, 6)],
       none: [list.find((x) => x.ours > 100 && Math.abs(x.ours / x.ktc - 1) < 0.1)] };
   });
   const next = await p.evaluate(() => yrs[0]);
+  const signal = (a,b) => Math.max(a,b) < 50 ? '' : a >= 1.2*b ? 'buy' : b >= 1.2*a ? 'sell' : '';
+  const eligible = (x,side) => side && signal(x.ours,x.players) === side;
   for (const g of ['young QB', 'RB', 'late RB']) assert([...picks.buy, ...picks.sell].some((x) => group(classes, x, next) === g), tag + ' nobody to check: ' + g);
   for (const [side, x] of Object.entries(picks).flatMap(([s, list]) => list.map((x) => [s, x]))) {
     await p.evaluate((id) => inspect(assets[id]), x.id);
     await p.waitForSelector('dialog .profileNav');
     await p.waitForTimeout(300);
-    const built = flat(await p.innerText('dialog .built')), c = calls.find((q) => q.side === side && q.pos === group(classes, x, next));
+    const built = flat(await p.innerText('dialog .built')), c = eligible(x,side) && calls.find((q) => q.side === side && q.pos === group(classes, x, next));
+    if (side !== 'none' && !eligible(x,side)) assert(built.includes('Depends on including picks'), tag + built);
     if (c) assert(built.includes(`returned ${usd(c.returned)} on ${usd(c.ktc)}`), tag + side + built);
     else assert(!built.includes('returned $'), tag + built);
     if (c && side === 'buy') await check('dialog', 'player');
@@ -133,13 +142,13 @@ async function run(b, league, theme, width) {
   await p.waitForSelector('.action-plan');
   const cards = await p.locator('.player-call').evaluateAll((list) => list.map((a) => {
     const x = assets[+a.querySelector('button').dataset.do.split(':')[1]];
-    return { text: a.innerText.replace(/\s+/g, ' '), n: x.n, o: x.o, p: x.p, ours: x.value, ktc: x.value - x.edge };
+    return { players: ktcPricer(assets.filter(a => a.p !== 'PICK'), modelDollars)(x.k), text: a.innerText.replace(/\s+/g, ' '), n: x.n, o: x.o, p: x.p, ours: x.value, ktc: x.value - x.edge };
   }));
   assert(cards.length);
   for (const x of cards) {
     const side = Math.max(x.ours, x.ktc) < 50 ? '' : x.ours >= 1.2 * x.ktc ? 'buy' : x.ktc >= 1.2 * x.ours ? 'sell' : '';
-    const c = calls.find((q) => q.side === side && q.pos === group(classes, x, next));
-    const says = { trust: `We’ve been right on these, ${c?.right} of 5 years.`, ktc: 'KTC has done better on these.', mixed: 'Promising, not proven.', even: 'No clear edge on these.', few: 'Too few to judge.' };
+    const c = eligible(x,side) && calls.find((q) => q.side === side && q.pos === group(classes, x, next));
+    const says = { trust: `This group did better historically, ${c?.right} of 5 years.`, ktc: 'KTC has done better on these.', mixed: 'Promising, not proven.', even: 'No clear edge on these.', few: 'Too few to judge.' };
     assert.deepEqual(Object.values(says).filter((t) => x.text.includes(t)), c ? [says[c.status]] : [], tag + x.text);
   }
   await check('.action-plan', 'team');

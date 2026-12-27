@@ -3,6 +3,7 @@ import { mountAnnual, seasonNote, evidence as seasonEvidence } from './annual.mj
 import { ageSeries, SCOUT } from './age-series.mjs';
 import { college, pin, chart } from './production.mjs';
 import { breakdown, nflBreakdown } from './breakdown.mjs';
+import { profileCheck } from './gap-check.mjs';
 import { versus, callOf, past } from './versus.mjs';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
@@ -406,7 +407,7 @@ async function show(t, id, tab, initial) {
   const built = sheet.querySelector('.built');
   if (built) {
     const call = callOf(calls, active, m.x);
-    built.innerHTML = (call ? hint(past(call)) : '') + nflBreakdown(active, m.x);
+    built.innerHTML = (calls ? profileCheck(active) : '') + (call ? hint(past(call)) : '') + nflBreakdown(active, m.x);
   }
   if (active && (overview || tab === 'value')) {
     mountAnnual(active, m.past, m.x, m.split);
