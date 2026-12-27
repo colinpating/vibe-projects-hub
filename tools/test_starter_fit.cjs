@@ -13,6 +13,9 @@ async function run(browser, league, width) {
   const root = (process.env.DESK_URL || 'http://127.0.0.1:8000/') + 'dynasty/?league=' + league + '#';
   await p.goto(root + 'insights/team');
   await p.waitForSelector('.outlook');
+  assert.doesNotMatch(await p.innerText('.action-plan'), /Schedule test|Current → test/);
+  assert.deepEqual(await p.evaluate(() => [0, .662, -.662, .0001, -.0001, .999, 1].map(edgeCash)),
+    ['$0', '+$0.66', '−$0.66', '+<$0.01', '−<$0.01', '+<$1', '+$1']);
   const priorities = await p.evaluate(() => starterProfile());
   assert.deepEqual(priorities, report.plan.needs);
   const isSF = league === 'sf';
@@ -21,15 +24,16 @@ async function run(browser, league, width) {
     const lead = priorities[0];
     assert.equal(lead.pos, isSF ? 'QB' : 'RB');
     assert.equal(lead.rank, isSF ? 10 : 11);
-    assert.equal(lead.gap, isSF ? 202.30 : 330.78);
+    assert.equal(lead.gap, isSF ? 200.62 : 334.11);
     if (!isSF) assert.deepEqual(lead.slots.map(s => s.rank), [12,7]);
   }
   const expected = await p.evaluate(() => {
     const all = [];
     for (const t of data.plan.packages) {
       const left = t.out.map(i=>assets[i]), right = t.into.map(i=>assets[i]);
-      if (![...left,...right].every(x=>!x.s && !x.flag && !x.provisional && !x.check && x.k > 0 && x.t)) continue;
       const c = compare(left, right, right[0].o), { t1,t2 } = c.ktc;
+      if (Math.abs(c.mine*37 - t.gain) > .005001) throw Error('Package uses stale lineup values');
+      if (![...left,...right].every(x=>!x.s && !x.flag && !x.provisional && !x.check && x.k > 0 && x.t)) continue;
       if (Math.min(t1,t2) < Math.round(Math.max(t1,t2)*(1-data.haircut)) || Math.min(c.mine,c.theirs)*37 < 1) continue;
       all.push({ids:[t.out[0],t.into[0],t.out[1],t.into[1]], amount:c.mine*37, prize:t.prize});
     }
@@ -94,7 +98,7 @@ async function run(browser, league, width) {
     if (pinned) {
       assert(tests.some(t => t.gains[2] < 1 || t.gains[3] < 1), 'resale must not veto a mutual lineup gain');
       const headline = await p.innerText('.outlook');
-      assert.match(headline,isSF ? /Darnold[\s\S]*Partner −\$6[\s\S]*Partner −\$4/ : /Golden[\s\S]*Partner \+\$16/);
+      assert.match(headline,isSF ? /Darnold[\s\S]*Partner −\$3[\s\S]*Partner −\$3/ : /Golden[\s\S]*Partner \+\$11[\s\S]*Partner \+\$0\.66/);
       assert.match(await p.innerText('.package-ideas > summary'), isSF ? /#2/ : /#1/);
     }
     await ideas.first().locator('button').click();
@@ -112,8 +116,15 @@ async function run(browser, league, width) {
     const scores = data.finder.map((r,index) => {
       const a = assets.find(p=>p.o===me && p.n===r.send);
       const b = assets.find(p=>p.p===r.pos && data.teams[p.o]===r.partner && p.n===r.receive);
-      if (!a || !b || a.check || b.check || r.get < r.floor) return;
+      if (!a || !b) throw Error('Unmatched Finder assets');
       const v = compare([a],[b],b.o);
+      // The export rounds each side to 0.01 value points. Check both
+      // the first year and discounted total for every candidate.
+      const expected = [r.first[0], r.first[1], r.mine, r.other];
+      const live = [v.ownSeasons[0], v.otherSeasons[0], v.mine, v.theirs];
+      if (!live.every((x,i) => Math.abs(x - expected[i]) <= .005001))
+        throw Error('Finder uses stale lineup values for ' + r.send + ' → ' + r.receive);
+      if (a.check || b.check || r.get < r.floor) return;
       const tier = [a,b].some(p => p.s || p.flag || p.provisional) ? 4 : v.mine*37 < 1 ? 3 :
         Number(r.give < Math.round(r.get*(1-data.haircut))) + Number(v.theirs*37 < 1);
       return {index,tier,hold:v.mine,asset:Math.round(100*(b.value-a.value)),mine:r.mine};

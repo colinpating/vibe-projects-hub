@@ -102,6 +102,7 @@ async function journey(browser, width, theme, league) {
     await inspect('nfl');
     await tab('value');
     const v = await inspect('blend');
+    assert.doesNotMatch(v, /Schedule test|Current → test/);
     const basis = read('ktc-redux/basis-' + league).rows.n12527;
     assert(v.includes((100 * basis.weight).toFixed(1) + '%') && v.includes(price) && v.includes('2025–2029') && v.includes('2027–2031'));
     await tab('comps');

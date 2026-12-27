@@ -676,13 +676,7 @@ for key, lid in IDS.items():
     assert all(basis[k] == needs[k] for k in ("levels", "years", "week", "market", "built"))
     roster = {(p["owner"], p["pos"], p["name"]): p for p in lg["rosters"]}
     for (uid, x), a in zip(basis["rows"].items(), model["players"], strict=True):
-        if "schedule" in x:
-            values = x["schedule"]
-            assert a["p"] != "PICK" and a.get("t") and isinstance(values, list) and len(values) == 3
-            assert all(type(v) in (int, float) and math.isfinite(v) for v in values)
-            assert all(0 <= v <= 17 for v in values[:2])
-            # The five displayed annual values allow a combined rounding error of $0.925.
-            assert 37 * sum(a["t"]) + values[2] >= -1, a["n"]
+        assert "schedule" not in x, "Rebuild the profile export without the retired schedule comparison"
         assert all(x[k] == a[k] for k in ("n", "p", "o", "g", "r", "weight", "f", "career", "cls", "pick", "src") if k in a)
         if a["p"] == "PICK":
             assert uid == f"{key}-{a['season']}-{a['rd']}-{a['frm']}"

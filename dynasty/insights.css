@@ -131,16 +131,8 @@
 .market-insights .us-ktc > .hint:first-of-type { font-size:15px; color:var(--text); line-height:1.5; }
 .market-insights .watch { border-bottom:0; }
 .market-insights .us-ktc { padding-bottom:0; }
-.action-plan > .plan-more > summary { padding-block:12px; line-height:20px; }
 .action-plan .plan-more .player-call { padding-inline:0; }
 .action-plan .fit-links button { min-height:44px; }
-.schedule-trial .buyer-table { font-variant-numeric:tabular-nums; }
-.schedule-trial .buyer-table :is(th, td):nth-child(2) { width:36%; white-space:nowrap; }
-.schedule-trial .buyer-table :is(th, td):last-child { width:23%; white-space:nowrap; }
-.schedule-trial .buyer-table button { font-size:inherit; white-space:normal; overflow-wrap:anywhere; }
-@media (max-width:360px) {
-  .schedule-trial .buyer-table :is(th, td) { font-size:12px; padding-inline:1px; }
-}
 
 .package-idea { border-top:1px solid var(--line); padding:6px 0; }
 .package-idea h3 { margin:4px 0; }
