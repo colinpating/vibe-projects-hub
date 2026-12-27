@@ -118,6 +118,32 @@ async function test(browser, lg, width) {
   await p.goBack();
   await p.waitForSelector('.deal');
   assert.equal(await p.inputValue('#horizon'),'sale');
+  // Current recommendations may contain no inexpensive player. Exercise the
+  // low-price path on a manual offer and verify both sides use one sale.
+  const low = await p.evaluate(async () => {
+    const { priceCheck } = await import('./gap-check.mjs');
+    const { check } = await import('./resale.mjs');
+    const { forecastExit } = await import('./resale-forecast.mjs');
+    const quote = a => priceCheck(assets, a)?.nfl;
+    const a = assets.find(p => p.o === me && quote(p) < 50);
+    const b = assets.find(p => p.o !== me && quote(p) >= 50);
+    if (!a || !b) return null;
+    const v = check([a],[b]);
+    const price = p => forecastExit(key, p, quote(p));
+    if (!v.cheap || v.error !== null || v.sent !== price(a) || v.received !== price(b) ||
+        Math.abs(v.play + v.theirs - v.us - v.them) > 1e-6) throw Error('Bad low-price resale');
+    loadDeal([a.n,b.n]);
+    go('trades');
+    return edgeCash((price(b) - price(a)) / 1.08);
+  });
+  if (low !== null) {
+    await p.waitForSelector('.calc .exit-card');
+    assert.equal(await p.innerText('.calc .exit-math span:nth-child(2) strong'), low);
+    assert.match(await p.innerText('.calc .exit-note'), /Under \$50/);
+    await audit('manual resale');
+    await p.goBack();
+    await p.waitForSelector('.deal');
+  }
   await p.clock.setFixedTime(new Date(now + 10*86400000));
   await p.reload();
   await p.waitForSelector('.deal');

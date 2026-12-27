@@ -27,8 +27,56 @@ const fits = {
 };
 // END fit_resale.py
 
+// At a $25 opening quote, retain each position's intercept and age slope.
+// The shared slopes use current full price and first-year allocation.
+// BEGIN fit_resale.py --lower
+const lowAnchors = {
+  '1qb': { // 1246 player-seasons
+    shared: [0.159532992, -0.06034423],
+    QB: [26.154518483, -7.661494705],
+    RB: [15.138136817, -2.73711044],
+    TE: [21.965192828, -7.345670712],
+    WR: [21.396716689, -8.477591644],
+  },
+  'sf': { // 1275 player-seasons
+    shared: [0.057588464, 0.335274891],
+    QB: [16.44460066, -2.105486311],
+    RB: [10.22369232, -2.255838212],
+    TE: [20.741062146, -7.76861935],
+    WR: [18.258491138, -6.432444153],
+  },
+};
+// END fit_resale.py --lower
+
+// A monotone rational quadratic between two values, 25 dollars apart.
+// Matching the endpoint slopes avoids price jumps and kinks at $25 and $50.
+function segment(t, start, end, left, right) {
+  const height = end - start;
+  if (height <= 0) return start;
+  const slope = height / 25, mix = t * (1 - t);
+  return start + height * (slope * t * t + left * mix) /
+    (slope * (t * t + (1 - t) ** 2) + (left + right) * mix);
+}
+
+function lowExit(fit, pos, market, age, price, year, cap, slope) {
+  if (cap <= 0) return 0;
+  const [base, years] = fit[pos];
+  const [full, first] = fit.shared;
+  const local = Math.max(0, base + years * age + full * price + first * year);
+  // Split the $25 estimate between carrying the quote and the low-price fit.
+  // A smooth minimum keeps it below the $50 forecast even for thin markets.
+  const target = (25 + local) / 2;
+  // Leave room for a smooth final slope when the $50 estimate is tiny.
+  const ceiling = cap * .95;
+  const lo = Math.min(target, ceiling), hi = Math.max(target, ceiling);
+  const mid = lo / (1 + (lo / hi) ** 4) ** .25;
+  const middleSlope = 2 * mid / 25 * (1 - mid / cap); // harmonic mean of both secants
+  return market <= 25 ? segment(market / 25, 0, mid, 1, middleSlope)
+    : segment((market - 25) / 25, mid, cap, middleSlope, Math.max(0, slope));
+}
+
 // Nominal dollars at sale. The trade evaluator discounts once. Market is
-// priceCheck(pool, asset).nfl. Values below $50 extrapolate beyond the fit.
+// priceCheck(pool, asset).nfl. The regular fit is unchanged at $50 and above.
 export function forecastExit(league, asset, market) {
   const fit = fits[league];
   const row = fit?.rows?.[asset?.p];
@@ -40,8 +88,11 @@ export function forecastExit(league, asset, market) {
   const price = Math.round(asset.t.reduce((s, v) => s + v, 0) * 3700) / 100;
   const [base, quote, years] = row;
   const [interaction, full, first] = fit.shared;
-  const estimate = base + quote * market + years * age + interaction * age * market +
+  const value = Math.max(50, market);
+  const regular = base + quote * value + years * age + interaction * age * value +
     full * price + first * asset.t[0] * 37;
+  const estimate = market >= 50 ? regular : lowExit(lowAnchors[league], asset.p, market,
+    age, price, asset.t[0] * 37, regular, quote + interaction * age);
   return Number.isFinite(estimate) ? Math.max(0, estimate) : null;
 }
 
