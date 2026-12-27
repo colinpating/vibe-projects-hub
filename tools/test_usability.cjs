@@ -88,7 +88,10 @@ tests.compare = async ({ p, lg, check, open }) => {
   for (const x of [taylor, te.find(x => x.n === 'Oronde Gadsden')])
     assert(duel.includes('$' + Math.round(value(x))));
   if (swap) assert(duel.includes(swap.start + ' in 2027 and ' + swap.total + ' over 2027–31'));
-  assert.doesNotMatch(await p.innerText('.duel'), /Check model:/);
+  // The warning shows only when the weekly review holds one of the two back.
+  const held = require('../ktc-redux/flags-' + lg + '.json').flags.some(
+    f => ['Mason Taylor', 'Oronde Gadsden'].includes(f.name) && f.type !== 'plausible_market_disagreement');
+  assert.equal(/Check model:/.test(await p.innerText('.duel')), held);
   await check('compare');
   await p.locator('.paired [data-do]').last().click();
   await p.waitForSelector('[data-pane=college]');

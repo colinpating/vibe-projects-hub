@@ -1,6 +1,7 @@
 import { mountAnnual, seasonNote, evidence as seasonEvidence } from './annual.mjs';
 // On-demand player research. One dialog, one history entry per player, no offer in the URL.
 import { college, pin, chart } from './production.mjs';
+import { breakdown, nflBreakdown } from './breakdown.mjs';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
 css.href = new URL('profiles.css', import.meta.url);
@@ -346,7 +347,8 @@ async function show(t, id, tab, initial) {
           other.r = await record(other);
         }),
       );
-    if (m.year === 2027 && tab === 'overview') {
+    // Both tabs draw his price, and the last step names his ranking.
+    if (m.year === 2027 && ['overview', 'value'].includes(tab)) {
       const board = await read('../nfl-prospect-model/board-' + key + '.json');
       if (board.snapshot !== context.index.snapshot || board.league !== key)
         throw Error('Class build mismatch');
@@ -394,6 +396,8 @@ async function show(t, id, tab, initial) {
   header.append(sheet.querySelector('.sheetTitle'), sheet.querySelector('.panes'), sheet.querySelector('.switcher'));
   sheet.prepend(header);
   sheet.classList.add('playerResearch');
+  const built = sheet.querySelector('.built');
+  if (built) built.innerHTML = nflBreakdown(active, m.x);
   if (active && (overview || tab === 'value')) {
     mountAnnual(active, m.past, m.x, m.split);
     const host = sheet.querySelector('.history-placeholder');
@@ -410,7 +414,7 @@ function brief(m) {
     d = grade(m);
   if (!m.r.college.length) return hint('No college seasons recorded.');
   const gain =
-    d.delta == null
+    d.delta == null || m.r.steps
       ? ''
       : ' College production ' +
         (d.delta >= 0 ? 'added ' : 'cost ') +
@@ -424,7 +428,7 @@ function brief(m) {
         d.cut +
         ' season in his first five years. '
       : '') +
-      (m.p === 'TE' ? 'His grade and odds use the draft pick alone. His price also counts the average of his best and last college seasons.' : gain) +
+      (m.p === 'TE' ? 'His grade and odds use the draft pick alone.' : gain) +
       (p.beyond_range ? ' His production exceeded the training range. The projection is capped.' : ''),
   );
 }
@@ -436,7 +440,7 @@ function practice(m) {
   let out =
     hint(
       `${m.p}${rank(posList)} of ${posList.length} and ${rank(m.class)} of ${m.class.length} by projected prize money. ${slots(m)} is an assumption.`,
-    ) + brief(m);
+    ) + brief(m) + breakdown({ ...m.rook, nfl: m.slot }, m.rook.value);
   if (!picks.length) return out + hint('No confirmed draft rights to try.');
   const pick = picks.find((p) => assetRef(p) === view.pick) || picks[0];
   const slot = (pick.rd - 1) * 12 + Number(pick.x.split('.')[1]);
@@ -717,12 +721,19 @@ function pricePair(m) {
     )
   );
 }
+function drafted(m) {
+  const p = m.r?.p;
+  if (!m.r?.steps) return '';
+  const total = p[m.p === 'TE' && key === 'sf' ? 'title_tep_superflex' : key === 'sf' ? 'title_superflex' : 'title_1qb'] * 3700;
+  return breakdown({ p: m.p, age: p.draft_age, steps: m.r.steps, nfl: m.slot, drafted: !!m.round, cons: m.rook?.cons }, total);
+}
 function value(m) {
   const a = m.active,
     x = m.x,
     b = context.b;
   return (
     pricePair(m) +
+    drafted(m) +
     (a
       ? head('What drives today’s price') +
         stack([
@@ -759,7 +770,7 @@ function guide() {
     table(['QB', 'RB', 'WR', 'TE'], [row(['QB', 'RB', 'WR', 'TE'].map((k) => fmtN(b.levels[k], 2)))]) +
     hint(
       (key === 'sf' ? 'Superflex, TE catches worth 1.00.' : 'One QB, TE catches worth 0.50.') +
-        ' Trade PAR measures fantasy points above replacement. A missed game adds no surplus. For pricing, a bad week offsets a good one. Only the season surplus has a zero floor. Every point uses one dollar rate. Rookie projections are first raised 10%. Backs taken around round 4 are cut up to 30%. Early receivers move by up to 30% for whether their last college season was their best, and a sudden jump at an older age is cut by up to 40%. Tight end forecasts count the average of their best and last college seasons, where other positions average every season.',
+        ' Trade PAR measures fantasy points above replacement. A missed game adds no surplus. For pricing, a bad week offsets a good one. Only the season surplus has a zero floor. Every point uses one dollar rate. Rookie projections are first raised 10%. Backs taken around round 4 are cut up to 30%. Early receivers move by up to 30% for whether their last college season was their best, and a sudden jump at an older age is cut by up to 40%. Tight end forecasts count the average of their best and last college seasons, where other positions average every season. Quarterback prices leave out college passing and back prices leave out draft age. Neither improved them.',
     ) +
     hint(
       'The first year counts in full. Later years are discounted 8% annually. The model estimates years 6–10 from year five, age and survival, then applies 75% of the adjustment on the original price scale. The five forecasts include that adjustment. With other inputs fixed, age alone can reduce the career multiplier by at most 5% per year. The calculator’s 3% allowance applies only to a quick sale.',

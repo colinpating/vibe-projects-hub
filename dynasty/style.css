@@ -1471,3 +1471,6 @@ tbody tr:has(button) {
   font-weight: 500;
 }
 .ktc-rank { display:block; color:var(--muted); }
+.differs small { display: block; margin-top: 2px; font-size: 13px; color: var(--sub); }
+.differs td:first-child { white-space: normal; }
+.differs [scope='rowgroup'] { padding-top: 14px; text-align: left; font-weight: 600; color: var(--text); background: none; }

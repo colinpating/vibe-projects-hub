@@ -245,3 +245,16 @@ dialog.playerResearch {
   color: var(--brand);
   padding: 6px 0;
 }
+/* What builds a draft price. Each bar starts where the one above it ends. */
+.playerResearch .builds { table-layout: fixed; font-size: 14px; }
+.playerResearch .builds :is(th, td) { padding: 7px 8px 7px 0; border: 0; background: none; vertical-align: middle; text-align: left; }
+.playerResearch .builds th { width: 41%; padding: 7px 8px 7px var(--s); font-weight: 500; color: var(--text); }
+.playerResearch .builds small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); }
+.playerResearch .builds td:last-child { width: 66px; padding-right: var(--s); text-align: right; font-weight: 600; }
+.playerResearch .builds i { display: block; height: 14px; border-radius: 3px; background: var(--control); }
+.playerResearch .builds .up i { background: var(--good); }
+.playerResearch .builds .down i { background: var(--bad); }
+.playerResearch .builds .ours i { background: var(--text); }
+.playerResearch .builds .ours > * { border-top: 1px solid var(--line); font-weight: 600; }
+.playerResearch .builds .market i { background: none; box-shadow: inset 0 0 0 1.5px var(--control); }
+.playerResearch .builds .market :is(th, td) { font-weight: 500; color: var(--sub); }

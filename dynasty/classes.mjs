@@ -128,8 +128,11 @@ function guide(k) {
         (k === 'sf' ? '15.31, 8.44, 9.08 and 8.22. The grade table uses half PPR even for tight ends.' :
           '17.64, 9.11, 9.87 and 7.54.')) +
       hint(
-        'Draft dollars estimate lifetime winnings at entry. Trade PAR counts projected fantasy points above the league bar over five seasons, floored at zero each season. It includes a 10% raise for rookies and a cut of up to 30% for backs taken around round 4. Early receivers move by up to 30% for whether their last college season was their best, and a sudden jump at an older age is cut by up to 40%. Tight end forecasts count the average of their best and last college seasons, where other positions average every season. Both discount 8% per year after the first. A blank means no estimate.',
+        'Draft dollars estimate lifetime winnings at entry. Trade PAR counts projected fantasy points above the league bar over five seasons, floored at zero each season. It includes a 10% raise for rookies and a cut of up to 30% for backs taken around round 4. Early receivers move by up to 30% for whether their last college season was their best, and a sudden jump at an older age is cut by up to 40%. Tight end forecasts count the average of their best and last college seasons, where other positions average every season. Quarterback prices leave out college passing and back prices leave out draft age. Draft dollars and Trade PAR discount later seasons by 8% per year. A blank means no estimate.',
       ) +
+        hint(
+          'For grades without each player’s own NFL pick, open Classes → Class strength → Excluding draft capital.',
+        ) +
         hint(
           'Grade, typical and return use the prospect model’s five-year fantasy points above its own bar. They explain the grade only. Typical is the median at that rank in other drafts since 2008. Past return averages actual five-year results at that rank and its two neighbors in held-out classes through 2021.',
         ) +
@@ -186,7 +189,7 @@ function grid(list, fields, s, group = false) {
     const expanded = s.expanded === r.id;
     if (compact)
       cells.push(
-        `<button aria-label="Details for ${esc(r.n)}" aria-expanded="${expanded}" data-expand="${r.id}">${expanded ? 'Hide' : 'View'}</button>`,
+        `<button aria-label="${expanded ? 'Hide' : 'View'} details for ${esc(r.n)}" aria-expanded="${expanded}" data-expand="${r.id}">${expanded ? 'Hide' : 'View'}</button>`,
       );
     const details =
       compact && expanded
@@ -326,6 +329,7 @@ function board(db, s, k, model, blends) {
     i,
     s.p === 'All' ? 'R' + (i + 1) : i * 12 + 1 + '–' + Math.min(ordered.length, (i + 1) * 12),
   ]);
+  const ranked = new Map(y === 2027 ? db.consensus(y).map((c) => [c.n, c.rank]) : []);
   function identity(r) {
     const current = blends[r.id.slice(1)];
     const ix = y === 2027 ? model.rook.findIndex((p) => p.n === r.n && p.p === r.p) : -1;
@@ -337,6 +341,7 @@ function board(db, s, k, model, blends) {
         esc(r.school || '') +
         ' / ' +
         cell(r, 'age') +
+        (ranked.has(r.n) ? ' / ranked ' + ranked.get(r.n) : '') +
         '</small>' +
         (current != null ? '<small>NFL blend ' + price(37 * current) + '</small>' : '') +
         '</span>',
@@ -857,13 +862,22 @@ function historyCharts(db, s, k) {
   const returns = top.series.filter((t) => t.y <= 2021).map((t) => ({ ...t, label: t.y }));
   const median = quantile(prior.map((t) => t.strength));
   const bars = top.series.map((t) => ({ name: t.y, v: t.strength, ref: median }));
+  const excluding = 'Excluding draft capital';
   const measures = [
-    ['college', 'Without NFL pick'],
+    ['college', excluding],
     ['score', 'College score'],
   ];
   return (
     head('Top ' + top.n + ' ' + p + 's', y) +
     choose('measure', measures, metric) +
+    hint(
+      'This grade leaves out each player’s own actual or projected NFL pick. ' +
+        (p === 'RB'
+          ? 'Compared with backs the same age, receiving counts in full and rushing counts half. Teammates’ draft picks still earn full credit.'
+          : p === 'QB'
+            ? 'The grade uses college passing, rushing and age.'
+            : 'The grade uses age and college production. Teammates’ draft picks still count.'),
+    ) +
     columns('historyYear', bars, top.series.indexOf(now), 'Strength by year', 'projected') +
     hint(
       y +
@@ -874,7 +888,7 @@ function historyCharts(db, s, k) {
         ' median. ' +
         Math.min(now.leaders.length, top.n) +
         ' players. ' +
-        (metric === 'college' ? 'Grade points from college production and age.' : 'College scores.'),
+        (metric === 'college' ? 'Grade points excluding draft capital.' : 'College scores.'),
     ) +
     hint(
       now.leaders
@@ -924,7 +938,7 @@ function historyCharts(db, s, k) {
       [
         ['actual', 'Actual'],
         ['capital', 'Pick + age'],
-        ['college', 'College'],
+        ['college', excluding],
       ],
       s.returnIndex,
       'Draft year, total grade points',
@@ -941,7 +955,7 @@ function historyCharts(db, s, k) {
           fmt(top.r[0], 2) +
           ', pick and age ' +
           fmt(top.r[1], 2) +
-          ', college only ' +
+          ', excluding draft capital ' +
           fmt(top.r[2], 2) +
           '.',
       ) +
@@ -950,7 +964,7 @@ function historyCharts(db, s, k) {
             (k === 'sf' ? 'Superflex and one point per TE catch.' : 'One QB and half PPR.'),
         ) +
         table(
-          ['Draft', 'Actual', 'Pick + age', 'College'],
+          ['Draft', 'Actual', 'Pick + age', excluding],
           returns.map((r) => row([r.y, fmt(r.actual), fmt(r.capital), fmt(r.college)])),
         ),
     )
