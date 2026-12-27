@@ -1,3 +1,5 @@
+import { check } from './resale.mjs';
+import { badge } from './resale-view.mjs';
 // Us or KTC? How our disagreements turned out, December boards 2020–24. Numbers come from MaxPF's fit/versus_ktc.
 // Quarterbacks split at their fourth season, where our price stops using a job forecast. Backs split after the draft's second round.
 import { priceCheck, sensitivity, evidence, currentGaps } from './gap-check.mjs';
@@ -73,29 +75,35 @@ function swaps(doc) {
     .map((give) => {
       const fits = backs
         .filter((b) => b.k <= 1.05 * give.k && b.value - b.edge >= 0.85 * (give.value - give.edge))
-        .map((b) => ({ ...b, lineup: 37 * compare([give], [b], b.o).mine }))
-        .filter((b) => b.lineup >= 1);
+        .map(b => {
+          const swap = compare([give], [b], b.o);
+          return { ...b, lineup: 37 * swap.mine, sale: check([give], [b], swap) };
+        })
+        .filter(b => b.lineup >= 1)
+        .sort((a,b) => a.sale.rank - b.sale.rank);
       const get = fits.find((b) => !used.has(b.id));
       if (get) used.add(get.id);
-      return { give, get, others: fits.filter((b) => b !== get).slice(0, 3) };
+      return { give, get, others: fits.filter((b) => b !== get && b.sale.us >= 1).slice(0, 3) };
     })
     .filter((s) => s.get)
     .slice(0, 3);
 }
 const today = (list) =>
   list.length
-    ? '<h4>Even on KTC today</h4>' +
+    ? '<h4>Even on KTC today · ' + link('insights/signals', 'Resale flags') + '</h4>' +
       (data.deadline ? hint('Trading closed after Week ' + data.deadline + '. Recheck roles and prices when trading reopens.') : '') +
       list
         .map(
           ({ give, get, others }) =>
             '<article><h5>' + action(label(give) + ' → ' + label(get), 'offer:' + give.id + ':' + get.id, 'text') + '</h5><p>' +
-            'KTC ' + marketCash(give.k) + ' for ' + marketCash(get.k) + '. Ours ' + price(give.value) + ' for ' + price(get.value) +
-            '. Your lineup gains ' + usd(get.lineup) + ' over five years. With ' + name(get.o) + '.' +
+            'KTC ' + marketCash(give.k) + ' → ' + marketCash(get.k) + ' · Desk ' + price(give.value) + ' → ' + price(get.value) +
+            '. Five years +' + usd(get.lineup) + ' with ' + name(get.o) + '.' +
             (others.length ? ' Also ' + others.map(playerLink).join(', ') + '.' : '') +
             (give.p === 'QB' ? ' Check your QB cover first.' : '') +
             (sensitivity(priceCheck(data.assets, give)) ? ' The sell signal fades among players at the same position.' : '') +
-            '</p></article>',
+            '</p><div class="exit-compact">' + badge(get.sale) +
+            (get.sale.reason ? '' : ' · Sell in 2027 ' + edgeCash(get.sale.us) + ' · Them ' + edgeCash(get.sale.them)) +
+            '</div></article>',
         )
         .join('')
     : '';
@@ -114,9 +122,9 @@ export function card(doc) {
     hint('The back drafted in the first two NFL rounds did better on average. A few stars drove much of the difference.') +
     hint('He returned ' + usd(two.career[0]) + ' more, ahead in ' + span(two.career[1]) + ', regardless of our ranking. Check the player before selling. Our sell calls were right on ' + find('sell', 'RB').each + '% of those, but the misses were ' + missed.slice(0, 2).join(', ') + ' and ' + missed[2] + '.') + '</details>' +
     '<h3>WR for an early-round RB?</h3>' +
-    hint('We compared an early-round back we liked with a receiver' + (q ? ' or veteran QB' : '') + ' we’d sell. At a similar KTC price, about ' + usd(10 * Math.round(t.price / 10)) + ', the back returned ' + usd(t.career[0]) + ' more' +
-      (q ? ' than the receiver and ' + usd(q.career[0]) + ' more than the quarterback' : '') + ', ahead in ' + span(Math.min(t.career[1], q?.career[1] ?? 5)) +
-      '. After one season he was already ' + usd(t.season[0]) + (q ? ' and ' + usd(q.season[0]) : '') + ' ahead, counting prizes and his new KTC price.') +
+    hint('Near ' + usd(10 * Math.round(t.price / 10)) + ' on KTC, our early RB buys beat WR sells by ' + usd(t.career[0]) +
+      (q ? ' and QB sells by ' + usd(q.career[0]) : '') + ', ahead in ' + span(Math.min(t.career[1], q?.career[1] ?? 5)) +
+      '. One year including resale gave ' + usd(t.season[0]) + (q ? ' and ' + usd(q.season[0]) : '') + ' more.') +
     '<div class="swaps">' + today(swaps(doc)) + '</div>' +
     currentGaps() +
     '<details class="other-calls"><summary>Our other calls and how we checked</summary>' + chart(rest) +

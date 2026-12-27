@@ -1,0 +1,120 @@
+// Serve the hub at DESK_URL. Exercise the real league loader, signals,
+// calculator, counters and filters. Pin the clock to the release under test.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+
+async function test(browser, lg, width) {
+  const theme = width === 390 ? 'dark' : 'light';
+  const p = await browser.newPage({viewport:{width,height:844},isMobile:width === 390});
+  const errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  p.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
+  const { built, market } = require('../ktc-redux/insights-' + lg + '.json');
+  const now = Date.parse(built) + 43200000;
+  await p.clock.setFixedTime(new Date(now));
+  p.setDefaultTimeout(14000);
+  const base = (process.env.DESK_URL || 'http://127.0.0.1:8000/') + 'dynasty/?league=' + lg + '&theme=' + theme + '#';
+  async function audit(view) {
+    assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), view);
+    assert.doesNotMatch(await p.innerText('main'), /NaN|undefined|Infinity|Update unavailable/);
+    if (process.env.SHOTS)
+      await p.screenshot({path:process.env.SHOTS + '/' + lg + '-' + width + '-' + view + '.png'});
+  }
+  await p.goto(base + 'insights/signals');
+  await p.waitForSelector('.ts-board');
+  await audit('signals');
+  const cases = await p.evaluate(async () => {
+    const { check, evaluate, decision } = await import('./resale.mjs');
+    const before = JSON.stringify(data.assets);
+    const all = [...document.querySelectorAll('.ts-board [data-do^="offer:"]')];
+    const cases = all.map(node => {
+      const ids = node.dataset.do.split(':').slice(1).map(Number);
+      const [a,b,c,d] = ids.map(id => assets[id]), l = [a,c].filter(Boolean), r = [b,d].filter(Boolean);
+      const v = check(l,r);
+      if (!Number.isFinite(v.us) || Math.abs(v.play + v.theirs - v.us - v.them) > 1e-6 ||
+          Math.abs((v.received - v.sent) / 1.08 - v.resale) > 1e-6 ||
+          Math.abs(v.play + v.resale - v.us) > 1e-6) throw Error('Bad settlement ' + node.innerText);
+      return { ids, name:node.innerText, ...v };
+    });
+    if (JSON.stringify(data.assets) !== before) throw Error('Mutated the price board');
+    if (cases.length) {
+      const [i,j] = cases[0].ids;
+      for (const change of [{signalRelease:false},{comparable:false},{years:[2028]},{evidence:[]}])
+        if (!evaluate({...data,...change}, [assets[i]], [assets[j]], 10, 10).reason) throw Error('Stale estimate');
+      if (!evaluate(data,[assets[i],assets[i]],[assets[j]],10,10).reason) throw Error('Duplicate');
+    }
+    if (decision(20, 15, -3, 2).label !== 'Gain → loss' ||
+        decision(-3, -5, 25, 20).label !== 'Loss → gain' ||
+        decision(100, 32, 10, 78).label !== 'Gain → close call' ||
+        decision(100, 32, -.04, 78).label !== 'Gain → even') throw Error('Changed-call logic');
+    return cases;
+  });
+  if (built === '2026-12-27' && market === '2026-12-24') {
+    const row = text => cases.find(c => c.name.includes(text));
+    if (lg === '1qb') {
+      const x = row('3.07* → Brock Purdy');
+      assert(Math.abs(x.us - 9.9158) < .001 && x.own.close && x.error > 78 && x.picks > 9);
+      assert(Math.abs(row('McMillan + Luther').us + 20.15356) < .001);
+      assert.match(await p.innerText('.ts-plan'), /Concepcion Jr. → Brock Purdy/);
+      assert.match(await p.innerText('.ts-package'), /Gain → loss/);
+    } else {
+      assert(Math.abs(row('Rashee Rice → Kyren').us - 136.5146) < .001);
+      assert.match(await p.innerText('.ts-plan'), /Jared Goff[\s\S]*Gain → loss/);
+    }
+  }
+  for (const v of cases.filter(x => x.ids.length === 4).slice(0,2).concat(cases.filter(x => x.ids.length === 2).slice(0,1))) {
+    const deal = '[data-do="offer:' + v.ids.join(':') + '"]';
+    await p.locator(deal).first().evaluate(b => b.click());
+    await p.waitForSelector('.calc .exit-card');
+    assert.deepEqual(await p.evaluate(() => [...selected].sort()), v.ids.slice().sort());
+    assert.equal(await p.innerText('.calc .exit-math span:last-child strong'), await p.evaluate(n => edgeCash(n),v.us));
+    await audit('calc');
+    await p.click('[data-do=counter]');
+    await p.waitForSelector('.counter');
+    assert.match(await p.innerText('.counter'), /Sell after 2027/);
+    await p.click('[data-do=original]');
+    await p.goto(base + 'insights/signals');
+    await p.waitForSelector('.ts-board');
+  }
+  await p.goto(base + 'trades/finder');
+  await p.waitForSelector('#horizon');
+  assert.equal(await p.inputValue('#horizon'),'recommended');
+  await p.selectOption('#horizon','sale');
+  assert.match(await p.innerText('.finder-tools'),/Both gain after resale/);
+  await p.uncheck('#both');
+  await p.waitForSelector('.deal');
+  await audit('finder');
+  const sorted = await p.evaluate(async () => {
+    const {check} = await import('./resale.mjs');
+    let last = Infinity;
+    return [...document.querySelectorAll('.deal')].every(b => {
+      const r = data.finder[Number(b.dataset.do.split(':')[1])];
+      const send = assets.find(a => a.o === me && a.n === r.send);
+      const get = assets.find(a => data.teams[a.o] === r.partner && a.n === r.receive);
+      const v = check([send],[get]);
+      const ok = v.us <= last && b.innerText.includes(edgeCash(v.us));
+      last = v.us;
+      return ok;
+    });
+  });
+  assert(sorted);
+  await p.locator('.deal').first().click();
+  await p.waitForSelector('.calc .exit-card');
+  await p.goBack();
+  await p.waitForSelector('.deal');
+  assert.equal(await p.inputValue('#horizon'),'sale');
+  await p.clock.setFixedTime(new Date(now + 10*86400000));
+  await p.reload();
+  await p.waitForSelector('.deal');
+  assert.equal(await p.locator('#horizon option[value=sale]').count(),0);
+  assert.match(await p.innerText('.deals'),/Resale unavailable/);
+  assert.deepEqual(errors,[]);
+  await p.close();
+  console.log(lg,width,cases.length,'offers checked');
+}
+(async () => {
+  const browser = await chromium.launch({args:['--no-sandbox']});
+  try {
+    for (const lg of ['1qb','sf']) for (const width of [390,1280]) await test(browser,lg,width);
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e);process.exitCode=1; });

@@ -1,3 +1,4 @@
+import { check } from './resale.mjs';
 // Keep the release, owner and price guards even when the same assets move rows.
 const storage = () => 'desk.counter.' + key;
 const identity = (p) => [assetRef(p), p.o, p.value, p.k];
@@ -163,6 +164,8 @@ function summary(base, edit) {
       pieces(base[side], side, false),
       pieces(edit[side], side, true),
     ]);
+  const exits = [base, edit].map(c => full(c) ? check(c.left, c.right, c) : null);
+  const exitLine = (label, k) => row([label, ...exits.map(v => edgeCash(v?.[k]))]);
   const line = (t, f) => row([t, ...[base, edit].map((c) => (full(c) ? f(c) : '—'))]);
   const market = (t, f) => line(t, (c) => (c.ktc ? f(c.ktc) : '—'));
   const floor = (m) => Math.round(m.t2 * (1 - data.haircut));
@@ -192,6 +195,11 @@ function summary(base, edit) {
      line('You, 2027–31', (c) => lineCash(c.mine)),
      line('Partner in 2027', (c) => lineCash(c.otherSeasons[0])),
      line('Partner, 2027–31', (c) => lineCash(c.theirs)),
+     section('Sell after 2027 ($)'),
+     exitLine('Your play', 'play'),
+     exitLine('Your resale', 'resale'),
+     exitLine('Your net', 'us'),
+     exitLine('Partner net', 'them'),
      section('KTC points, with its star premium'),
      market('You send', (m) => ktcPoints(m.t2)),
      market('You receive', (m) => ktcPoints(m.t1)),
@@ -200,6 +208,7 @@ function summary(base, edit) {
    ],
  )}
  <div class="section">${action('Keep original', 'original', 'text')}${action('Use counter', 'accept', 'primary')}</div>
+ ${hint('The resale scenario replaces later scoring with one discounted sale. Rookie points are excluded. Later picks use today’s tier one year closer. A dash means no estimate.')}
  ${hint('Added amounts show the cost or gain to you. Package adjustments are recalculated for each offer. Lineup totals include four backups at 25%. Check roles and availability before acting.')}
  </div>`;
 }

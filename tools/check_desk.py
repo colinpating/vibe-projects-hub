@@ -363,6 +363,9 @@ assert len(latest["leagues"]) == len(redux["leagues"]) == 2
 shell = ["office/office.js", "office/office.css"] + ["dynasty/" + f for f in ("index.html", "app.js", "style.css")]
 shell += ["dynasty/charts.js","dynasty/vendor/d3.min.js","ktc-redux/lineup.js"]
 assert sum((ROOT / p).stat().st_size for p in shell) <= 185000
+play_module = (ROOT / "dynasty/resale-play-data.mjs").read_text()
+play_only = json.loads(play_module.split("export default ", 1)[1].strip().removesuffix(";"))
+assert set(play_only) == set(IDS)
 for key, lid in IDS.items():
     lg, = [x for x in latest["leagues"] if x["id"] == lid]
     model, = [x for x in redux["leagues"] if x["key"] == key]
@@ -519,6 +522,14 @@ for key, lid in IDS.items():
         assert part["built"] == redux["built"] and part["rosters"] == redux["asof"]
         assert part["discount"] == .08 and part["years"] == model["years"][:len(part["years"])] and 0 <= part["haircut"] < .1
     basis = chunk("ktc-redux/basis", key, 100000)
+    # After a price refresh, rebuild with tools/build_resale_play.py and
+    # stamp the lazy module graph. No stale player or unpublished fields.
+    assert f"export const season = {basis['years'][0]};" in play_module
+    priced = {p["p"] + " " + p["n"]: p for p in prices["assets"] if p["p"] != "PICK" and p.get("t")}
+    assert set(play_only[key]) == set(priced), "Rebuild annual play after the roster export"
+    for label, (path, play) in play_only[key].items():
+        assert path == [round(100 * n) for n in priced[label]["t"]], f"Rebuild annual play for {label}"
+        assert type(play) in (float, int) and math.isfinite(play) and play >= 0
     assert basis["review"] == review
     notes = {f["id"]:f["reason"] for f in flags if f["asset"] not in blocked}
     assert {i:x["context"] for i,x in basis["rows"].items() if "context" in x} == notes

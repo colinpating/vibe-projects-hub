@@ -34,26 +34,29 @@ const shortDate = (date) =>
 const marketBuild = new URL(document.currentScript.src).search;
 const sources = new Map();
 function read(path) {
-  if (!sources.has(path)) {
+  // An offer uses asset IDs. Keep a single roster snapshot across stamped
+  // Insights URLs and calculator URLs, even if a release lands in between.
+  const cacheKey = /^\.\.\/(ktc-redux\/|maxpf\/data\/desk-)/.test(path) ? path.split('?')[0] : path;
+  if (!sources.has(cacheKey)) {
     sources.set(
-      path,
+      cacheKey,
       fetch(path, { cache: 'no-cache' })
         .then((r) => {
           if (!r.ok) throw Error(path);
           return r.json();
         })
         .catch((e) => {
-          sources.delete(path);
+          sources.delete(cacheKey);
           throw e;
         }),
     );
   }
-  return sources.get(path);
+  return sources.get(cacheKey);
 }
 // How past disagreements with KTC turned out. Every page works without it.
 const versus = (k) => import('./versus.mjs').then((ui) => ui.versus(k)).catch(() => null);
 async function load(k, section, view) {
-  const stamp = (section === 'insights' && !view) || view === 'market' ? marketBuild : '';
+  const stamp = (section === 'insights' && !view) || ['market','examples'].includes(view) ? marketBuild : '';
   const tab = (dir, file) => read('../' + dir + '/' + file + '-' + k + '.json' + stamp);
   const market = (file) => tab('ktc-redux', file);
   if (section === 'insights' && view === 'positions') {
@@ -71,7 +74,7 @@ async function load(k, section, view) {
   }
   if (section === 'insights' && view === 'signals') {
     const [roster, ui] = await Promise.all([
-      load(k, 'desk', 'market').catch(() => ({ league: k })), import('./trade-signals.mjs'),
+      load(k, 'desk', 'examples').catch(() => ({ league: k })), import('./trade-signals.mjs'),
     ]);
     return { ...roster, ui, teamPage: true };
   }
@@ -138,8 +141,9 @@ async function load(k, section, view) {
     finder: deals?.comparisons,
     plan: deals?.built === c.built && deals?.market === c.market && deals?.rosters === c.rosters ? deals?.plan : null,
     signalRelease: basis?.league === k && basis.run === v.run && basis.review === v.review &&
-      basis.market === c.market && basis.built === c.built && basis.week === c.week && basis.scored != null,
-    evidence: ['examples', 'market'].includes(view) && basis?.league === k && basis.run === v.run && basis.review === v.review
+      basis.market === c.market && basis.built === c.built && basis.week === c.week && basis.scored != null &&
+      basis.years?.[0] === yrs[0] && c.years?.[0] === yrs[0],
+    evidence: basis?.league === k && basis.run === v.run && basis.review === v.review
       ? Object.values(basis.rows) : null,
     board: board?.board,
     rook: board?.rankings,
@@ -408,7 +412,7 @@ function tabs(arr, extra = '') {
     '</div>'
   );
 }
-const pageSize = { players: 50, trades: 12 };
+const pageSize = { players: 50, trades: 9 };
 function pager(count, bottom = false) {
   const n = pageSize[page];
   const start = state[page] * n + 1;
@@ -955,7 +959,9 @@ document.addEventListener('change', (e) => {
     return data.tools.changePartner(next);
   } else if (el.id === 'horizon') {
     state.near = el.value === '1';
-    state.byPoints = el.value !== 'life';
+    state.sale = el.value === 'sale';
+    state.recommended = el.value === 'recommended';
+    state.byPoints = !state.sale && el.value !== 'life';
     state.trades = 0;
   } else if (el.id === 'both') {
     state.both = el.checked;
@@ -1141,10 +1147,12 @@ document.addEventListener('click', (e) => {
       return document.getElementById('ts-' + v)?.scrollIntoView();
     case 'offer': {
       const incoming = Number(el.dataset.do.split(':')[2]);
-      const picks = el.dataset.do.split(':').slice(3).map(Number);
-      if (picks.length && (picks.length !== 2 || picks.some((i, side) =>
-        assets[i]?.p !== 'PICK' || assets[i].o !== (side ? assets[incoming].o : me)))) return;
-      selected = new Set([id, incoming, ...picks]);
+      const extra = el.dataset.do.split(':').slice(3).map(Number);
+      const ids = [id, incoming, ...extra], other = assets[incoming]?.o;
+      if (!data.teams[other] || other === me || new Set(ids).size !== ids.length ||
+          ![2, 4].includes(ids.length) || ids.some((i, side) => !assets[i] ||
+            assets[i].o !== (side % 2 ? other : me))) return;
+      selected = new Set(ids);
       partner = assets[incoming].o;
       return go('trades');
     }
