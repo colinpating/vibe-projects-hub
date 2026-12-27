@@ -1,3 +1,5 @@
+import { check } from './resale.mjs';
+import { summary } from './resale-view.mjs';
 // Us or KTC? How our disagreements turned out, December boards 2020–24. Numbers come from MaxPF's fit/versus_ktc.
 // Quarterbacks split at their fourth season, where our price stops using a job forecast. Backs split after the draft's second round.
 import { priceCheck, sensitivity, evidence, currentGaps } from './gap-check.mjs';
@@ -73,18 +75,22 @@ function swaps(doc) {
     .map((give) => {
       const fits = backs
         .filter((b) => b.k <= 1.05 * give.k && b.value - b.edge >= 0.85 * (give.value - give.edge))
-        .map((b) => ({ ...b, lineup: 37 * compare([give], [b], b.o).mine }))
-        .filter((b) => b.lineup >= 1);
+        .map(b => {
+          const swap = compare([give], [b], b.o);
+          return { ...b, lineup: 37 * swap.mine, sale: check([give], [b], swap) };
+        })
+        .filter(b => b.lineup >= 1)
+        .sort((a,b) => a.sale.rank - b.sale.rank);
       const get = fits.find((b) => !used.has(b.id));
       if (get) used.add(get.id);
-      return { give, get, others: fits.filter((b) => b !== get).slice(0, 3) };
+      return { give, get, others: fits.filter((b) => b !== get && b.sale.us >= 1).slice(0, 3) };
     })
     .filter((s) => s.get)
     .slice(0, 3);
 }
 const today = (list) =>
   list.length
-    ? '<h4>Even on KTC today</h4>' +
+    ? '<h4>Even on KTC today · ' + link('insights/signals', 'Resale flags') + '</h4>' +
       (data.deadline ? hint('Trading closed after Week ' + data.deadline + '. Recheck roles and prices when trading reopens.') : '') +
       list
         .map(
@@ -95,7 +101,7 @@ const today = (list) =>
             (others.length ? ' Also ' + others.map(playerLink).join(', ') + '.' : '') +
             (give.p === 'QB' ? ' Check your QB cover first.' : '') +
             (sensitivity(priceCheck(data.assets, give)) ? ' The sell signal fades among players at the same position.' : '') +
-            '</p></article>',
+            '</p>' + summary(get.sale) + '</article>',
         )
         .join('')
     : '';

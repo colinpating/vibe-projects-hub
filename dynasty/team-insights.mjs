@@ -1,3 +1,5 @@
+import { summary } from './resale-view.mjs';
+import { check } from './resale.mjs';
 // The Wednesday Desk export owns the shortlist. A mixed or stale release must
 // never turn an old array index into an instruction to trade another player.
 export { fit } from './insights.mjs';
@@ -265,7 +267,7 @@ function trades({ offers }) {
   return (
     head('Trade ideas', link('trades/finder', 'All finder matches')) +
     hint((data.deadline ? 'Give the player or pick on the left when trades reopen.' : 'Check the trade window. Consider each deal separately.') + shared) +
-    hint('Compare career prizes and five-year lineups with keeping your team. Your changes by year follow.') +
+    hint('Compare the five-year lineup with selling after 2027. ' + link('insights/signals', 'See changed calls')) +
     (offers.length
       ? offers
           .map((t) => {
@@ -285,6 +287,7 @@ function trades({ offers }) {
               '</b></span><span>Their lineup<b>' +
               change(t.partner) +
               '</b></span></div>' +
+              summary(check([a], [b])) +
               '<div class="runway">' +
               t.annual
                 .map((n, i) => '<div><small>' + yrs[i] + '</small><b>' + change(n) + '</b></div>')

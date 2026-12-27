@@ -138,8 +138,9 @@ async function load(k, section, view) {
     finder: deals?.comparisons,
     plan: deals?.built === c.built && deals?.market === c.market && deals?.rosters === c.rosters ? deals?.plan : null,
     signalRelease: basis?.league === k && basis.run === v.run && basis.review === v.review &&
-      basis.market === c.market && basis.built === c.built && basis.week === c.week && basis.scored != null,
-    evidence: ['examples', 'market'].includes(view) && basis?.league === k && basis.run === v.run && basis.review === v.review
+      basis.market === c.market && basis.built === c.built && basis.week === c.week && basis.scored != null &&
+      basis.years?.[0] === yrs[0] && c.years?.[0] === yrs[0],
+    evidence: basis?.league === k && basis.run === v.run && basis.review === v.review
       ? Object.values(basis.rows) : null,
     board: board?.board,
     rook: board?.rankings,
@@ -955,7 +956,8 @@ document.addEventListener('change', (e) => {
     return data.tools.changePartner(next);
   } else if (el.id === 'horizon') {
     state.near = el.value === '1';
-    state.byPoints = el.value !== 'life';
+    state.sale = el.value === 'sale';
+    state.byPoints = !state.sale && el.value !== 'life';
     state.trades = 0;
   } else if (el.id === 'both') {
     state.both = el.checked;
@@ -1141,10 +1143,12 @@ document.addEventListener('click', (e) => {
       return document.getElementById('ts-' + v)?.scrollIntoView();
     case 'offer': {
       const incoming = Number(el.dataset.do.split(':')[2]);
-      const picks = el.dataset.do.split(':').slice(3).map(Number);
-      if (picks.length && (picks.length !== 2 || picks.some((i, side) =>
-        assets[i]?.p !== 'PICK' || assets[i].o !== (side ? assets[incoming].o : me)))) return;
-      selected = new Set([id, incoming, ...picks]);
+      const extra = el.dataset.do.split(':').slice(3).map(Number);
+      const ids = [id, incoming, ...extra], other = assets[incoming]?.o;
+      if (!data.teams[other] || other === me || new Set(ids).size !== ids.length ||
+          ![2, 4].includes(ids.length) || ids.some((i, side) => !assets[i] ||
+            assets[i].o !== (side % 2 ? other : me))) return;
+      selected = new Set(ids);
       partner = assets[incoming].o;
       return go('trades');
     }

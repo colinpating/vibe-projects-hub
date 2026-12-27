@@ -1,0 +1,63 @@
+import { check } from './resale.mjs';
+
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = new URL('resale.css' + new URL(import.meta.url).search, import.meta.url);
+document.head.append(css);
+
+export function badge(v) {
+  if (v.reason) return '<span class="exit-tag">Resale unavailable</span>';
+  const style = v.own.changed ? ' change' : v.own.flip || v.own.close ? ' watch' : '';
+  const text = v.own.changed ? v.own.label : v.own.flip ? 'Resale flips play' :
+    v.own.close ? 'Close call' : v.otherHold >= 1 && v.them < 1 ? 'Partner loses the edge' :
+    v.later ? 'Pick scenario' : 'After resale';
+  return '<span class="exit-tag' + style + '">' + text + '</span>';
+}
+
+export function summary(v) {
+  if (v.reason) return '<div class="exit-summary">' + badge(v) + ' ' + v.reason + '</div>';
+  return '<div class="exit-summary">' + badge(v) + ' <b>' + edgeCash(v.us) +
+    '</b> after 2027 · Partner ' + edgeCash(v.them) +
+    (v.later ? ' · Illustrative pick price' : '') + '</div>';
+}
+
+function explanation(v) {
+  const flags = [];
+  if (v.own.flip) flags.push(v.us < 0 ? 'The resale loss outweighs your 2027 lineup gain.' :
+    'The expected sale covers your 2027 lineup loss.');
+  else if (v.hold >= 1 && v.us < 1) flags.push('The longer hold looks better. Keep your side if you plan to sell in a year.');
+  if (v.otherHold >= 1 && v.them < 1) flags.push('Your partner loses the benefit of the longer hold.');
+  if (v.swapPicks && v.picks > 0 && v.us >= 1 && v.us - v.picks < 1)
+    flags.push('Keep the pick upgrade. Without it you are at ' + edgeCash(v.us - v.picks) + '.');
+  if (v.own.close) flags.push('Close call. A ' + usd(Math.ceil(v.us * 1.08)) + ' shift in the December price difference erases your edge.');
+  if (v.cheap) flags.push('A player is below the $50 range tested.');
+  if (v.later) flags.push('Later pick prices are illustrative. We use today’s KTC price one draft closer in the same round and tier.');
+  if (v.rookie) flags.push('2027 picks use rookie resale by tier. Rookie points are excluded.');
+  return flags.join(' ');
+}
+
+export function card(v) {
+  if (v.reason) return summary(v);
+  const note = explanation(v);
+  const item = (label, n) => '<span>' + label + '<strong>' + edgeCash(n) + '</strong></span>';
+  return '<div class="exit-card" data-change="' + (v.own.changed ? 'yes' : 'no') + '">' +
+    '<div class="exit-top">' + badge(v) + '<span>Sell after 2027</span></div>' +
+    '<div class="exit-math">' + item('Lineup', v.play) + item('Resale', v.resale) + item('Your net', v.us) + '</div>' +
+    '<div class="exit-partner">Partner net ' + edgeCash(v.them) + ' · Your five-year lineup ' + edgeCash(v.hold) + '</div>' +
+    (note ? '<div class="exit-note">' + note + '</div>' : '') +
+    '<details><summary>How resale changes this offer</summary>' +
+    hint('Next December the assets you receive could trade for ' + usd(v.received) +
+      ' versus ' + usd(v.sent) + ' for those you give up. Discounting the difference by one year at 8% gives ' +
+      edgeCash(v.resale) + '.' + (v.picks ? ' Picks account for ' + edgeCash(v.picks) + ' of that difference.' : '')) +
+    hint('We count only 2027 lineup winnings before the sale. Your partner gets ' + edgeCash(v.theirs) +
+      ' from play and ' + edgeCash(-v.resale) + ' from resale. Both sides give up all later scoring. Totals use unrounded amounts.') +
+    (v.error ? hint('The average miss on the resale difference for similar player pairs was ' + usd(v.error) +
+      ' in 2022–24. A smaller gain is a close call. This excludes pick and lineup uncertainty.') : '') +
+    hint('A future KTC price is an estimate. The five-year view and player prices are unchanged.') +
+    '</details></div>';
+}
+
+// Both one-for-ones and multi-asset calculator packages use the same evaluation.
+export function offerCard(left, right, swap) {
+  return card(check(left, right, swap));
+}

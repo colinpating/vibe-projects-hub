@@ -30,3 +30,7 @@
 .trade-signals nav { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding:0 var(--s); }
 .trade-signals nav .text { font-size:13px; min-height:40px; }
 .trade-signals .ts-gain span:first-child { margin-left:0; }
+.trade-signals .ts-change { padding:10px var(--s); font-size:14px; border-top:1px solid var(--line); }
+.trade-signals .ts-change .text { display:block; text-align:left; padding:5px 0; line-height:1.4; font-size:14px; font-weight:600; }
+.trade-signals .ts-package > b { font-size:13px; color:var(--sub); }
+.trade-signals .ts-board .section a { color:var(--brand); }

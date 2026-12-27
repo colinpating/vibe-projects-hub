@@ -49,7 +49,7 @@ const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       if (review.built==='2026-12-27' && review.market==='2026-12-24') {
         assert.equal(test.actual.filter(v => v.kind==='both').length,lg==='sf'?1:6);
         assert.equal(test.actual.filter(v => v.picks.length).length,lg==='sf'?0:1);
-        assert.match(await p.locator('.ts-board').innerText(), lg==='sf'?/Rashee Rice → Kyren Williams/:/Luther Burden III \+ 2027 3.06 → Brock Purdy \+ 2027 2.10/);
+        assert.match(await p.locator('.ts-board').innerText(), lg==='sf'?/Rashee Rice → Kyren Williams/:/Luther Burden III \+ 2027 3\.07\* → Brock Purdy \+ 2027 2.10/);
       }
       for (const dest of ['proof','players','positions','swaps']) {
         await p.locator('[data-do="signalJump:'+dest+'"]').click();
@@ -60,7 +60,7 @@ const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (test.actual.length) {
         const first = test.actual[0];
-        await p.locator('.trade-signals [data-do^="offer:"]').first().click();
+        await p.locator('.trade-signals article [data-do^="offer:"]').first().click();
         await p.locator('.offerPart').first().waitFor();
         assert.deepEqual(await p.evaluate(() => [...selected].sort()), [first.i,first.j,...first.picks].sort());
         assert.equal(await p.locator('.offerPart').count(),2+first.picks.length);

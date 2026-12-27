@@ -1,0 +1,22 @@
+.exit-card, .exit-summary {
+  color:var(--text); line-height:1.45; font-size:13px; text-align:left;
+  background:var(--band); margin:10px 0; padding:11px 12px;
+  border-radius:9px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+.exit-card[data-change=yes] { box-shadow:inset 3px 0 var(--brand); }
+.exit-tag { color:var(--sub); font-weight:600; }
+.exit-tag.change,.exit-tag.watch { color:var(--brand); }
+.exit-top,.exit-math { display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; color:var(--sub); }
+.exit-top { justify-content:space-between; }
+.exit-math { margin:9px 0 7px; }
+.exit-math span { flex:1; min-width:58px; }
+.exit-math strong { display:block; color:var(--text); font-size:16px; font-weight:500; }
+.exit-math span:last-child strong { font-weight:700; }
+.exit-note { margin-top:6px; }
+.exit-partner { color:var(--sub); }
+.exit-card details { border:none; }
+.exit-card details summary,.trade-signals .exit-card details summary { cursor:pointer; font-weight:500; color:var(--brand); padding:8px 0 0; font-size:13px; }
+.exit-card details .hint { padding:7px 0 0; font-size:13px; }
+.calc .exit-card,.calc .exit-summary { margin:10px var(--s); }
+.us-ktc .exit-summary,.swap-card .exit-summary { margin:5px 0; padding:6px 8px; }
+.deals .exit-tag { display:block; margin-top:5px; font-size:12px; }

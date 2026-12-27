@@ -1,9 +1,12 @@
+import { badge, offerCard } from './resale-view.mjs';
+import { check, current } from './resale.mjs';
 import { offerView, controls } from './counter.mjs';
 export { restore, change } from './counter.mjs';
 export function calc() {
   const counter = offerView();
   if (counter) return counter;
-  const { left, right, g, r, mine: gain, theirs, ktc, ownSeasons, otherSeasons } = compare();
+  const swap = compare();
+  const { left, right, g, r, mine: gain, theirs, ktc, ownSeasons, otherSeasons } = swap;
   const valid = left.length && right.length,
     priced = [...left, ...right].every((p) => p.t),
     side = (labelSide, list, o, total) =>
@@ -95,7 +98,7 @@ export function calc() {
             row(['2027 alone', lineCash(ownSeasons[0]), lineCash(otherSeasons[0])]),
             row(['KTC points received', ktcPoints(ktc?.t1), ktcPoints(ktc?.t2)]),
           ],
-        ) + market
+        ) + offerCard(left, right, swap) + market
       : '') +
     '<div class="count">' +
     action('Load example', 'example', 'text') +
@@ -292,6 +295,7 @@ export function finder() {
     state.trades = 0;
   }
   const { tradePos, both, near, byPoints, trades } = state;
+  const sale = !!state.sale && current(data);
   const scores = (r) => (near ? r.first : [r.mine, r.other]);
   const eligible = data.finder.filter((r) => r.get >= r.floor && sides(r).length === 2 && sides(r).every(p => !p.check));
   const net = new Map(eligible.map((r) => {
@@ -300,22 +304,31 @@ export function finder() {
   }));
   const related = eligible.filter((r) => !target || sides(r).includes(target));
   const pool = related.filter((r) => tradePos === 'All' || r.pos === tradePos);
-  const improves = (r) => scores(r).every((x) => x > 0);
+  const cases = new Map();
+  function estimate(r) {
+    if (!cases.has(r)) {
+      const [a,b] = sides(r);
+      cases.set(r, check([a], [b]));
+    }
+    return cases.get(r);
+  }
+  const improves = r => sale ? estimate(r).us >= 1 && estimate(r).them >= 1 : scores(r).every(x => x > 0);
   const list = pool.filter((r) => !both || improves(r)).sort((a, b) =>
-    (byPoints ? 0 : net.get(b) - net.get(a)) || scores(b)[0] - scores(a)[0]);
+    sale ? (estimate(b).us ?? -Infinity) - (estimate(a).us ?? -Infinity) :
+      (byPoints ? 0 : net.get(b) - net.get(a)) || scores(b)[0] - scores(a)[0]);
   history.replaceState(
     {
       ...history.state,
       ...(location.hash.includes('/profile/') ? {} : { desk: null }),
-      finder: { key, run: data.run, filters: { target: state.target, tradePos, both, near, byPoints, trades } },
+      finder: { key, run: data.run, filters: { target: state.target, tradePos, both, near, byPoints, sale, trades } },
     },
     '',
   );
-  const period = near ? '2027' : '2027–31';
+  const period = sale ? 'Sell 2027' : near ? '2027' : '2027–31';
   const choice = target
     ? `<div class="finder-player"><span>${target.check ? 'Review' : target.o === me ? 'Send' : 'Receive'} ${playerLink(target)}</span>${action(target.p === 'PICK' ? 'Clear pick' : 'Clear player', 'unpin', 'text')}</div>`
     : '';
-  const info = `${list.length} of ${pool.length} matching swaps. ${pool.filter(improves).length} improve both lineups in ${period}.`;
+  const info = `${list.length} of ${pool.length} matching swaps. ${pool.filter(improves).length} ${sale ? "benefit both teams after resale" : "improve both lineups in " + period}.`;
   const expand =
     both && list.length < pool.length
       ? action('Show all ' + pool.length + ' matches', 'show-all', 'text')
@@ -329,18 +342,20 @@ export function finder() {
  ${choice}
  ${target?.check ? hint(modelCheck(target) + ' Suggestions paused. You can still compare manually.') : ''}
  <div class="recv">Receive position</div>${filters('tradePos')}
- <div class="finder-player"><label class="check"><input id="both" type="checkbox" ${both ? 'checked' : ''}>Both lineups gain</label>
+ <div class="finder-player"><label class="check"><input id="both" type="checkbox" ${both ? 'checked' : ''}>${sale ? 'Both gain after resale' : 'Both lineups gain'}</label>
  ${select(
    'horizon',
    'Sort trades by',
    [
      ['life', 'Lifetime gain ($)'],
+     ...(current(data) ? [['sale', '2027 + resale ($)']] : []),
      [0, '2027–31 lineup $'],
      [1, '2027 lineup $'],
    ],
-   byPoints ? Number(!!near) : 'life',
+   sale ? 'sale' : byPoints ? Number(!!near) : 'life',
  )}</div></div>` +
-    hint(info + ' Lifetime gain appears beside the return. The last columns show lineup changes. 2029 picks use a generic class.' + ' ' + expand) +
+    hint(info + (sale ? ' Top numbers include one season of play plus discounted resale. Five-year lineup gains are below.' :
+      ' The label compares your five-year lineup gain with selling after 2027. Lifetime gain appears beside the return.') + ' ' + expand) +
     pager(list.length) +
     table(
       ['Send / receive', 'Period', 'You ($)', 'Partner ($)'],
@@ -349,6 +364,7 @@ export function finder() {
         // before converting visible rows so a tap never changes the dollar figure.
         const [send, receive] = sides(r);
         const swap = compare([send], [receive], receive.o);
+        const exit = estimate(r);
         const first = [swap.ownSeasons[0], swap.otherSeasons[0]];
         const five = [swap.mine, swap.theirs];
         return row([
@@ -363,17 +379,19 @@ export function finder() {
               '<small>' +
               esc(r.partner) +
               '</small>' +
-              (Math.abs(scores(r)[0]) < 0.1 ? '<small>Near tie. Check the role.</small>' : ''),
+              '<small>' + badge(exit) + (exit.reason ? '' : ' ' + edgeCash(exit.us) + ' after 2027') + '</small>' +
+              (!sale && Math.abs(scores(r)[0]) < 0.1 ? '<small>Near tie. Check the role.</small>' : ''),
             'deal:' + data.finder.indexOf(r),
             'deal',
           ),
-          period + '<small>' + (near ? '2027–31' : '2027') + '</small>' +
+          period + '<small>' + (sale || near ? '2027–31' : '2027') + '</small>' +
             (send.p === 'PICK' || receive.p === 'PICK'
               ? action('Price', 'deal:' + data.finder.indexOf(r), 'text')
               : action('Compare', 'duel:' + [send.id, receive.id].join(':'), 'text')),
-          ...(near ? first : five).map(
+          ...(sale ? [exit.us, exit.them].map((v,i) =>
+            edgeCash(v) + '<small>' + lineCash(five[i]) + '</small>') : (near ? first : five).map(
             (v, i) => lineCash(v) + '<small>' + lineCash((near ? five : first)[i]) + '</small>',
-          ),
+          )),
         ]);
       }),
       'deals',
@@ -392,7 +410,7 @@ export function finder() {
               : 'No match improves both lineups over this period.',
         )) +
     hint(
-      `${eligible.length} saved swaps meet the 3% market limit. Sorted by your ${byPoints ? period + ' lineup gain in dollars' : 'lifetime dollar gain'}. Four backups count at 25%. ${statusNote()}`,
+      `${eligible.length} saved swaps meet the 3% market limit. Sorted by your ${sale ? '2027 gain including resale' : byPoints ? period + ' lineup gain in dollars' : 'lifetime dollar gain'}. Four backups count at 25%. ${statusNote()}`,
     )
   );
 }
