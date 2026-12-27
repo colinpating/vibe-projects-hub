@@ -2,7 +2,7 @@
 
 ## December 26 · us or KTC, waiting for Colin
 
-When we and KTC disagree on an NFL player by 20% or more, who has been right? [The study](https://github.com/colinpating/MaxPF/blob/claude/versus-ktc/fit/versus_ktc/RESULTS.md) covers December boards from 2020 to 2024. No price changes.
+When we and KTC disagree on an NFL player by 20% or more, who has been right? [The study](https://github.com/colinpating/MaxPF/blob/master/fit/versus_ktc/RESULTS.md) covers December boards from 2020 to 2024. No price changes.
 
 - **Insights / Market** opens with "Us or KTC?": the calls to trust, the trade that joins two of them, and today's version from Colin's roster. The other calls and the checks are folded underneath.
 - **Price gaps, player pages and Your team** show the same record beside a big gap. Quarterbacks split at their fourth season. Before that our price uses a job forecast and hasn't beaten KTC's.
