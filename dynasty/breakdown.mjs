@@ -93,6 +93,8 @@ export function nflParts(p, x) {
     ['job', 'Starting job', 'starts we expect'],
     ['role', 'Usage', 'how he’s used and runs'],
     ['draft', 'Draft estimate', 'counts ' + (100 * (x.weight ?? 0)).toFixed(0) + '%'],
+    // Once MaxPF has a list of next season's starters (fit/ktc/next_starters.py).
+    ['out', 'Won’t start in ' + yrs[0], 'per our starters list'],
   ])
     if (s[key] != null) {
       rows.push([label, small, at, s[key]]);

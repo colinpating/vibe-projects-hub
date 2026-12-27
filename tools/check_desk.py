@@ -534,8 +534,8 @@ for key, lid in IDS.items():
                 assert x["entry"] == x["cls"]
             if "steps" in x:
                 step = x["steps"]
-                assert set(step) <= {"s", "i", "u", "job", "role", "draft"} and [len(step[k]) for k in "siu"] == [6, 8, 3]
-                last = step.get("draft", step.get("role", step.get("job", step["s"][-1])))
+                assert set(step) <= {"s", "i", "u", "job", "role", "draft", "out"} and [len(step[k]) for k in "siu"] == [6, 8, 3]
+                last = next((step[k] for k in ("out", "draft", "role", "job") if k in step), step["s"][-1])
                 assert abs(last - 37 * sum(a["t"])) < 2 and min(step["s"]) >= 0, a["n"]
 
     assert cards["rbFlags"] == needs["rbFlags"] == trades["rbFlags"]
