@@ -51,16 +51,11 @@ function adjusted(r) {
     const v = outcome([...r.left, x], [...r.right, y]);
     if (v?.oursOK && v.theirsOK && v.us >= 1 && v.them >= 1) fits.push(v);
   }
-  // Prefer a workable deal for both managers over exploiting noisy pick
-  // tier estimates. Keep the earlier, fixed selection when terms are equal.
-  const weaker = r => Math.min(r.exit.us ?? 0, r.exit.them ?? 0);
-  return fits.sort((a, b) => priority(a) - priority(b) ||
-    b.fit.relief - a.fit.relief || weaker(b) - weaker(a) || Math.min(b.us, b.them) - Math.min(a.us, a.them) ||
+  return fits.sort((a, b) => b.us - a.us || b.them - a.them ||
     Number(!!a.left[1].fixed) - Number(!!b.left[1].fixed) || a.left[1].id - b.left[1].id)[0];
 }
 
-// Keep unavailable estimates visible and put a loss for either manager last.
-const priority = r => recommendation(r.exit, r.oursOK && r.theirsOK, r.us, r.them);
+const priority = r => recommendation(r.oursOK && r.theirsOK, r.us, r.them);
 
 function screen() {
   const tilts = {}, eligible = [], offers = [];
@@ -82,8 +77,7 @@ function screen() {
     offers.push({ a, b, kind, result, package: adjusted(result) });
   }
   const shared = x => mutual(fit(x));
-  offers.sort((x, y) => Number(shared(y)) - Number(shared(x)) ||
-    priority(fit(x)) - priority(fit(y)) || fit(y).fit.relief - fit(x).fit.relief || fit(y).us - fit(x).us);
+  offers.sort((x, y) => priority(fit(x)) - priority(fit(y)) || fit(y).us - fit(x).us);
   return { tilts, eligible, offers, balanced: offers.filter(shared) };
 }
 
@@ -149,7 +143,6 @@ function packageChanges(eligible) {
   for (let i = 0; i < data.teams.length; i++) {
     if (i === me) continue;
     for (const right of pairs(i)) for (const left of own) {
-      if (!data.lineup.SFLEX && left.some(p => p.p === 'QB') && !right.some(p => p.p === 'QB')) continue;
       const k = ktcCalc(right.map(p => p.k), left.map(p => p.k), data.top);
       if (Math.min(k.t1,k.t2) < Math.round((1 - data.haircut) * Math.max(k.t1,k.t2))) continue;
       const r = outcome(left, right);
@@ -213,10 +206,8 @@ function opportunities(s) {
   const when = data.deadline ? 'Closed after Week ' + data.deadline + ' ·' :
     data.deadline == null ? 'Check the trade window.' : 'Check prices before offering.';
   const fits = s.balanced.map(fit);
-  const strong = fits.filter(r => !r.exit.reason && r.exit.us >= 1 && !r.exit.own.close && r.exit.them >= 1 && !r.exit.other.close);
   const intro = !fits.length ? 'No signal swap works for both teams.' :
-    !strong.length ? 'No clear one-year trade.' :
-    strong.length === 1 ? 'One swap is worth a closer look.' : strong.length + ' swaps are worth a closer look.';
+    fits.length === 1 ? 'One swap improves both lineups.' : fits.length + ' swaps improve both lineups.';
   const both = s.offers.filter(x => x.kind === 'both');
   const joint = both.filter(x => mutual(x.result));
   const agreement = !both.length ? 'No player pair matches both signals.' :
@@ -233,7 +224,7 @@ function opportunities(s) {
     '<div class="ts-intro"><small>' + when + ' KTC ' + shortDate(data.market) + ' · Rosters ' + shortDate(data.rosters) +
     '</small><h2>' + intro + '</h2>' + hint(agreement) + '</div>' +
     (fits.length ? head('Fits both teams over five years') +
-      hint('Both sides pass KTC. A close call means the gain is smaller than the typical resale error.') +
+      hint('Both sides pass KTC. We rank by your discounted lineup gain. A close call means the resale gain is smaller than the typical forecast error.') +
       shown(s.balanced, x => deal(x, true), 2) : '') +
     (plan.length || pairs.length ? head('What resale changes', link('insights/team', 'Your team')) +
       hint('You send the left side. The second row counts 2027 scoring plus a December sale.') +

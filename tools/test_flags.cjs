@@ -18,6 +18,8 @@ async function exercise(browser, league, theme, width) {
   });
   p.setDefaultTimeout(9000);
   const audit = require("../ktc-redux/flags-" + league + ".json");
+  const release = require("../ktc-redux/insights-" + league + ".json");
+  await p.clock.setFixedTime(new Date(release.built + "T12:00Z"));
   const blocked = audit.flags.filter(
     (f) => f.type !== "plausible_market_disagreement",
   );
@@ -143,16 +145,21 @@ async function exercise(browser, league, theme, width) {
   const receiver = p.locator('[data-topic="depth"]');
   await receiver.locator("summary").click();
   assert((await receiver.innerText()).includes(grade));
-  await p.getByText("Where Desk may be wrong", {exact: false}).first().click();
-  assert.match(await p.innerText("main"), /Desk .*too (high|low).*Market .*too (high|low)/);
-  const review = await p.innerText("main");
-  assert.match(review, /market predicted prizes through 2025/);
+  const misses = p.locator(".market-insights > details.review").filter({ hasText: "Where the model missed" });
+  await misses.locator("summary").click();
+  const review = await misses.innerText();
+  assert.match(review, /The market came closer on these groups/);
+  assert.match(review, /Desk .*too (high|low).*Market .*too (high|low)/);
   assert.match(review, league === "sf" ? /Hurts, Allen and Burrow/ : /Derrick Henry and Davante Adams/);
   if (league === "1qb") assert.match(review, /Both deals came from one league/);
-  await p.getByText(/Where Desk may be wrong/).first().evaluate((el) => el.closest("details").scrollIntoView({block: "center", behavior: "instant"}));
+  await misses.evaluate((el) => el.scrollIntoView({block: "center", behavior: "instant"}));
   await check("investigation");
-  await p.getByText(/How confidence works/).first().click();
-  await p.locator("details.review details.review summary").first().click();
+  const grading = p.locator(".market-insights > details.review").filter({ hasText: "How we graded the historical results" });
+  await grading.locator(":scope > summary").click();
+  const example = grading.locator("details.review").first();
+  await example.locator("summary").click();
+  assert.match(await example.innerText(), /replayed prizes through 2025/);
+  assert.match(await example.innerText(), /Desk .*too (high|low).*Market .*too (high|low)/);
   await check("confidence");
   await p.locator('[data-do="lead:0"]').click();
   assert((await p.innerText("dialog")).includes(grade));

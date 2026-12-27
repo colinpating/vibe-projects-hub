@@ -1,4 +1,4 @@
-import { badge, offerCard } from './resale-view.mjs';
+import { badge, offerCard, prizeCheck, prizeReady } from './resale-view.mjs';
 import { check, current, recommendation } from './resale.mjs';
 import { offerView, controls } from './counter.mjs';
 export { restore, change } from './counter.mjs';
@@ -38,7 +38,7 @@ export function calc() {
       '</b></div></div>';
   const amount = Math.round(r - g),
     floor = ktc ? Math.round(ktc.t2 * (1 - data.haircut)) : 0;
-  const verdict = !valid
+  const assetsNote = !valid
     ? 'Choose both sides'
     : !priced
       ? 'One player has no model price'
@@ -83,9 +83,9 @@ export function calc() {
         : 'Prices include 2032 for 2028 picks. Charts and lineup stop in 2031.')
       : '') +
     '<div class="verdict ' +
-    (valid && priced ? (amount < 0 ? 'down' : amount > 0 ? 'up' : '') : '') +
+    (valid && priced ? (gain * 37 <= -1 ? 'down' : gain * 37 >= 1 ? 'up' : '') : '') +
     '">' +
-    verdict +
+    (valid && priced ? 'Your lineup ' + lineCash(gain) + ' in discounted winnings' : assetsNote) +
     '</div>' +
     (valid && priced
       ? table(
@@ -99,7 +99,8 @@ export function calc() {
             row(['2027 alone', lineCash(ownSeasons[0]), lineCash(otherSeasons[0])]),
             row(['KTC points received', ktcPoints(ktc?.t1), ktcPoints(ktc?.t2)]),
           ],
-        ) + (data.comparable ? hint(gapNote(fitForTrade(left, right)) + ' over five years. This is already reflected in the lineup comparison.') : '') +
+        ) + hint(assetsNote + ' at average roster prices. ' +
+          (data.comparable ? gapNote(fitForTrade(left, right)) + ' over five years.' : '')) +
           offerCard(left, right, swap) + market
       : '') +
     '<div class="count">' +
@@ -298,7 +299,6 @@ export function finder() {
   }
   const { tradePos, both, near, byPoints, trades } = state;
   const sale = !!state.sale && current(data);
-  const recommended = !sale && !byPoints && state.recommended !== false && current(data);
   const scores = (r) => (near ? r.first : [r.mine, r.other]);
   const eligible = data.finder.filter((r) => r.get >= r.floor && sides(r).length === 2 && sides(r).every(p => !p.check));
   const net = new Map(eligible.map((r) => {
@@ -307,44 +307,63 @@ export function finder() {
   }));
   const related = eligible.filter((r) => !target || sides(r).includes(target));
   const pool = related.filter((r) => tradePos === 'All' || r.pos === tradePos);
+  const swaps = new Map();
+  function calculation(r) {
+    if (!swaps.has(r)) {
+      const [a,b] = sides(r);
+      swaps.set(r, compare([a], [b], b.o));
+    }
+    return swaps.get(r);
+  }
+  const canSimulate = eligible.length && eligible.every(r => {
+    if (!prizeReady(r.prize)) return false;
+    const swap = calculation(r);
+    return swap.ktc?.t1 === r.get && swap.ktc.t2 === r.give &&
+      Math.abs(r.mine - swap.mine) <= .00501 && Math.abs(r.other - swap.theirs) <= .00501;
+  });
+  const simulated = !!state.simulated && !!canSimulate;
+  const recommended = !simulated && !sale && !byPoints && state.recommended !== false && current(data);
   const cases = new Map();
   function estimate(r) {
     if (!cases.has(r)) {
       const [a,b] = sides(r);
-      cases.set(r, check([a], [b]));
+      cases.set(r, check([a], [b], calculation(r)));
     }
     return cases.get(r);
   }
-  const improves = r => sale ? estimate(r).us >= 1 && estimate(r).them >= 1 : scores(r).every(x => x > 0);
+  const improves = r => simulated ? r.prize.us >= 1 && r.prize.them >= 1 : sale ? estimate(r).us >= 1 && estimate(r).them >= 1 :
+    recommended ? estimate(r).hold >= 1 && estimate(r).otherHold >= 1 : scores(r).every(x => x > 0);
   const rankings = new Map();
   function ranking(r) {
     if (!rankings.has(r)) {
       const [a, b] = sides(r), v = estimate(r);
       const priceOK = r.give >= Math.round(r.get * (1 - data.haircut));
       const paused = [a, b].some(p => p.s || p.flag || p.provisional);
-      const tier = paused ? 6 : recommendation(v, priceOK, v.hold, v.otherHold);
+      const tier = paused ? 4 : simulated ? recommendation(priceOK, r.prize.us, r.prize.them) :
+        recommendation(priceOK, v.hold, v.otherHold);
       rankings.set(r, { tier, priceOK, paused, ...fitForTrade([a], [b]) });
     }
     return rankings.get(r);
   }
   const order = (a, b) => ranking(a).tier - ranking(b).tier ||
-    ranking(b).relief - ranking(a).relief || estimate(b).hold - estimate(a).hold;
+    (simulated ? b.prize.us - a.prize.us : estimate(b).hold - estimate(a).hold);
   const list = pool.filter((r) => !both || improves(r)).sort((a, b) =>
     sale ? (estimate(b).us ?? -Infinity) - (estimate(a).us ?? -Infinity) :
-      (recommended ? order(a,b) : 0) || (byPoints ? 0 : net.get(b) - net.get(a)) || scores(b)[0] - scores(a)[0]);
+      (recommended || simulated ? order(a,b) : 0) || (byPoints ? 0 : net.get(b) - net.get(a)) || scores(b)[0] - scores(a)[0]);
   history.replaceState(
     {
       ...history.state,
       ...(location.hash.includes('/profile/') ? {} : { desk: null }),
-      finder: { key, run: data.run, filters: { target: state.target, tradePos, both, near, byPoints, sale, recommended, trades } },
+      finder: { key, run: data.run, filters: { target: state.target, tradePos, both, near, byPoints, sale, simulated, recommended, trades } },
     },
     '',
   );
-  const period = sale ? 'Sell 2027' : near ? '2027' : '2027–31';
+  const period = simulated ? 'Prize test' : sale ? 'Sell 2027' : near ? '2027' : '2027–31';
   const choice = target
     ? `<div class="finder-player"><span>${target.check ? 'Review' : target.o === me ? 'Send' : 'Receive'} ${playerLink(target)}</span>${action(target.p === 'PICK' ? 'Clear pick' : 'Clear player', 'unpin', 'text')}</div>`
     : '';
-  const info = `${list.length} of ${pool.length} matching swaps. ${pool.filter(improves).length} ${sale ? "benefit both teams after resale" : "improve both lineups in " + period}.`;
+  const mutual = pool.filter(improves).length;
+  const info = `${list.length} of ${pool.length} matching swaps. Both teams gain in ${mutual} ${mutual === 1 ? 'swap' : 'swaps'} ${simulated ? 'in the simulation' : sale ? 'after resale' : 'in ' + period}.`;
   const expand =
     both && list.length < pool.length
       ? action('Show all ' + pool.length + ' matches', 'show-all', 'text')
@@ -358,24 +377,32 @@ export function finder() {
  ${choice}
  ${target?.check ? hint(modelCheck(target) + ' Suggestions paused. You can still compare manually.') : ''}
  <div class="recv">Receive position</div>${filters('tradePos')}
- <div class="finder-player"><label class="check"><input id="both" type="checkbox" ${both ? 'checked' : ''}>${sale ? 'Both gain after resale' : 'Both lineups gain'}</label>
+ <div class="finder-player"><label class="check"><input id="both" type="checkbox" ${both ? 'checked' : ''}>${simulated ? 'Both gain in test' : sale ? 'Both gain after resale' : 'Both lineups gain'}</label>
  ${select(
    'horizon',
    'Sort trades by',
    [
-     ...(current(data) ? [['recommended', 'Check both horizons']] : []),
-     ['life', 'Lifetime gain ($)'],
+     ...(current(data) ? [['recommended', 'Projected winnings']] : []),
+     ...(canSimulate ? [['prize', 'Prize test ($)']] : []),
+     ['life', 'Asset gain ($)'],
      ...(current(data) ? [['sale', '2027 + resale ($)']] : []),
      [0, '2027–31 lineup $'],
      [1, '2027 lineup $'],
    ],
-   recommended ? 'recommended' : sale ? 'sale' : byPoints ? Number(!!near) : 'life',
+   recommended ? 'recommended' : simulated ? 'prize' : sale ? 'sale' : byPoints ? Number(!!near) : 'life',
  )}</div></div>` +
-    hint(info + (recommended ? ' First we check both price limits and both teams’ gains over both horizons. Then we rank by how much each trade closes your starter gaps.' +
-      (list.some(r => ranking(r).tier < 2) ? '' : ' No clear two-sided fit.') :
+    hint(info + (simulated ? ' Experimental. Top figures show discounted prize changes. The usual lineup estimates are below. Both KTC limits and $1 gains for each team come first.' +
+      (list.some(r => ranking(r).tier === 0) ? '' : ' No clear two-sided fit.') :
+      recommended ? ' We rank by your discounted lineup gain. First come trades meeting both KTC limits with a gain of at least $1 each. Resale is separate.' +
+      (list.some(r => ranking(r).tier === 0) ? '' : ' No clear two-sided fit.') :
       sale ? ' Top numbers include one season of play plus discounted resale. Five-year lineup gains are below.' :
       ' The label compares your five-year lineup gain with selling after 2027. Lifetime gain appears beside the return.') + ' ' + expand) +
     (recommended && data.plan?.packages?.length ? hint(link('insights/team', 'See your team’s trade plan')) : '') +
+    (canSimulate ? prizeCheck(batch(list).map(r => {
+      const [send, receive] = sides(r);
+      const title = p => label(p) + (p.p === 'PICK' ? ' from ' + name(p.frm) : '');
+      return { title: title(send) + ' → ' + title(receive) + ' · ' + esc(r.partner), prize: r.prize };
+    })) : '') +
     pager(list.length) +
     table(
       ['Send / receive', 'Period', 'You ($)', 'Partner ($)'],
@@ -383,7 +410,7 @@ export function finder() {
         // Finder snapshots round to hundredths of a unit. Reuse the calculator
         // before converting visible rows so a tap never changes the dollar figure.
         const [send, receive] = sides(r);
-        const swap = compare([send], [receive], receive.o);
+        const swap = calculation(r);
         const exit = estimate(r);
         const first = [swap.ownSeasons[0], swap.otherSeasons[0]];
         const five = [swap.mine, swap.theirs];
@@ -398,20 +425,20 @@ export function finder() {
               (r.status[1] ? ' (' + esc(r.status[1]) + ')' : '') +
               '<small>' +
               esc(r.partner) +
-              (recommended ? '</small><small>' + gapNote(ranking(r)) +
+              (recommended || simulated ? '</small><small>' + gapNote(ranking(r)) +
                 (ranking(r).paused ? ' · Check status' : !ranking(r).priceOK ? ' · Below their KTC limit' :
-                 ranking(r).tier >= 3 ? ' · No clear two-sided gain' : '') : '') +
+                 ranking(r).tier > 0 ? ' · No clear two-sided gain' : '') : '') +
               '</small>' +
               '<small>' + badge(exit) + (exit.reason ? '' : ' ' + edgeCash(exit.us) + ' after 2027') + '</small>' +
-              (!sale && Math.abs(scores(r)[0]) < 0.1 ? '<small>Near tie. Check the role.</small>' : ''),
+              (!sale && !simulated && Math.abs(scores(r)[0]) < 0.1 ? '<small>Near tie. Check the role.</small>' : ''),
             'deal:' + data.finder.indexOf(r),
             'deal',
           ),
-          period + '<small>' + (sale || near ? '2027–31' : '2027') + '</small>' +
+          period + '<small>' + (sale || simulated || near ? '2027–31' : '2027') + '</small>' +
             (send.p === 'PICK' || receive.p === 'PICK'
               ? action('Price', 'deal:' + data.finder.indexOf(r), 'text')
               : action('Compare', 'duel:' + [send.id, receive.id].join(':'), 'text')),
-          ...(sale ? [exit.us, exit.them].map((v,i) =>
+          ...(sale || simulated ? (simulated ? [r.prize.us, r.prize.them] : [exit.us, exit.them]).map((v,i) =>
             edgeCash(v) + '<small>' + lineCash(five[i]) + '</small>') : (near ? first : five).map(
             (v, i) => lineCash(v) + '<small>' + lineCash((near ? five : first)[i]) + '</small>',
           )),
@@ -433,7 +460,7 @@ export function finder() {
               : 'No match improves both sides over this period.',
         )) +
     hint(
-      `${eligible.length} saved swaps meet your 3% market limit. Sorted by ${recommended ? 'two-sided fit, then starter gaps closed' : sale ? '2027 gain including resale' : byPoints ? period + ' lineup gain in dollars' : 'lifetime dollar gain'}. Four backups count at 25%. ${statusNote()}`,
+      `${eligible.length} saved swaps meet your 3% market limit. Sorted by ${simulated ? 'two-sided fit, then your simulated winnings' : recommended ? 'two-sided fit, then your discounted lineup gain' : sale ? '2027 gain including resale' : byPoints ? period + ' lineup gain in dollars' : 'lifetime asset gain'}. Four backups count at 25%. The lineup estimate uses career weights through 2031 and omits later pick seasons. ${statusNote()}`,
     )
   );
 }

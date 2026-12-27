@@ -58,11 +58,11 @@ async function test(browser, lg, width) {
       const x = row('3.07* → Brock Purdy');
       assert(Math.abs(x.us - 9.9158) < .001 && x.own.close && x.error > 78 && x.picks > 9);
       assert(Math.abs(row('McMillan + Luther').us + 20.15356) < .001);
-      assert.match(await p.innerText('.ts-plan'), /Concepcion Jr. → Brock Purdy/);
+      assert.match(await p.innerText('.ts-plan'), /Partner gain disappears[\s\S]*Concepcion Jr. → 2028 1.03/);
       assert.match(await p.innerText('.ts-package'), /Gain → loss/);
     } else {
       assert(Math.abs(row('Rashee Rice → Kyren').us - 136.5146) < .001);
-      assert.match(await p.innerText('.ts-plan'), /Gain → loss[\s\S]*Jared Goff/);
+      assert.match(await p.innerText('.ts-plan'), /Partner gain disappears[\s\S]*Brenton Strange → 2028/);
     }
   }
   for (const v of cases.filter(x => x.ids.length === 4).slice(0,2).concat(cases.filter(x => x.ids.length === 2).slice(0,1))) {
@@ -82,6 +82,18 @@ async function test(browser, lg, width) {
   await p.goto(base + 'trades/finder');
   await p.waitForSelector('#horizon');
   assert.equal(await p.inputValue('#horizon'),'recommended');
+  if (built === '2026-12-27' && market === '2026-12-24') {
+    const prior = await p.evaluate(async () => {
+      const { check } = await import('./resale.mjs');
+      const offer = data.finder.find(r=>key==='sf' ? r.receive==='Jared Goff' && r.send.includes('whiteclawbrando') :
+        r.receive==='Brock Purdy' && r.send==='KC Concepcion Jr.');
+      const a = assets.find(p => p.o===me && p.n===offer.send);
+      const b = assets.find(p => data.teams[p.o]===offer.partner && p.n===offer.receive);
+      const v = check([a],[b]);
+      return [v.own.label,Math.round(v.hold),Math.round(v.us)];
+    });
+    assert.deepEqual(prior, lg==='sf' ? ['Gain → loss',89,-24] : ['Gain → close call',149,13]);
+  }
   await p.selectOption('#horizon','sale');
   assert.match(await p.innerText('.finder-tools'),/Both gain after resale/);
   await p.uncheck('#both');

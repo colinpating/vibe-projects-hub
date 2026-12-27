@@ -80,32 +80,35 @@ function swaps(doc) {
   };
   const backs = assets.filter(p => p.o !== me && data.teams[p.o] && p.p === 'RB' && ready(p, 'buy'))
     .sort((a, b) => b.value - a.value);
-  const priority = x => recommendation(x.sale, x.balanced, x.sale.hold, x.sale.otherHold);
-  const order = (a, b) => priority(a) - priority(b) || b.fit.relief - a.fit.relief || b.sale.hold - a.sale.hold;
+  const choices = [];
+  for (const give of mine().filter(p => ready(p, 'sell'))) for (const get of backs) {
+    if (get.k > 1.05 * give.k || get.value - get.edge < 0.85 * (give.value - give.edge)) continue;
+    const swap = compare([give], [get], get.o);
+    const sale = check([give], [get], swap);
+    if (sale.hold < 1 || !swap.ktc) continue;
+    const { t1, t2 } = swap.ktc;
+    const balanced = Math.min(t1, t2) >= Math.round(Math.max(t1, t2) * (1 - data.haircut));
+    const tier = recommendation(balanced, sale.hold, sale.otherHold);
+    choices.push({ give, get, sale, balanced, tier, fit: fitForTrade([give], [get]) });
+  }
+  // Deduplicate after sorting so a larger market premium cannot displace
+  // the swap that improves our lineup more for the same return.
+  choices.sort((a, b) => a.tier - b.tier || b.sale.hold - a.sale.hold);
   const used = new Set();
-  return mine().filter(p => ready(p, 'sell')).sort((a, b) => a.edge - b.edge)
-    .map(give => {
-      const fits = backs.filter(b => !used.has(b.id) && b.k <= 1.05 * give.k &&
-        b.value - b.edge >= 0.85 * (give.value - give.edge)).map(get => {
-          const swap = compare([give], [get], get.o);
-          const sale = check([give], [get], swap);
-          if (sale.reason || sale.hold < 1 || !swap.ktc) return;
-          const { t1, t2 } = swap.ktc;
-          const balanced = Math.min(t1, t2) >= Math.round(Math.max(t1, t2) * (1 - data.haircut));
-          const mutual = sale.otherHold >= 1 && sale.us >= 1 && sale.them >= 1;
-          return { give, get, sale, balanced, mutual, fit: fitForTrade([give], [get]) };
-        }).filter(Boolean);
-      const [choice] = fits.sort(order);
-      if (choice) used.add(choice.get.id);
-      return choice;
-    }).filter(Boolean).sort(order).slice(0, 3);
+  return choices.filter(({give, get}) => {
+    if (used.has(give) || used.has(get)) return false;
+    used.add(give).add(get);
+    return true;
+  }).slice(0, 3);
 }
 
 function today(list) {
   if (!list.length) return '';
-  const example = ({ give, get, sale, balanced, mutual, fit }) => {
-    const note = sale.otherHold <= -1 && sale.them <= -1 ? 'Partner loses in both cases.' :
-      !mutual ? 'At least one side loses its gain.' : sale.own.close || sale.other.close ? 'Small margin for error.' : 'Both sides gain.';
+  const example = ({ give, get, sale, balanced, fit }) => {
+    const note = sale.otherHold < 1 ? 'No clear lineup gain for the partner.' :
+      sale.reason ? 'Both lineups gain. Resale unavailable.' :
+      sale.us < 1 || sale.them < 1 ? 'Both lineups gain. A sale could erase the benefit.' :
+      sale.own.close || sale.other.close ? 'Small margin for error.' : 'Both sides gain.';
     return '<article><h5>' + action(label(give) + ' → ' + label(get), 'offer:' + give.id + ':' + get.id, 'text') + '</h5>' +
       '<p><b>' + note + '</b>' + (balanced ? '' : ' The adjusted KTC prices are too far apart.') + '</p>' +
       '<p>' + gapNote(fit) + '</p><p>Five years ' + edgeCash(sale.hold) + ' · Partner ' + edgeCash(sale.otherHold) +
