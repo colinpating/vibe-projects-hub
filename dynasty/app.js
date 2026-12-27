@@ -69,6 +69,12 @@ async function load(k, section, view) {
       Array.isArray(values.assets) && dates.built && dates.market;
     return { priceStudy: history, ui, curves: current ? { assets: values.assets, dates, record } : null };
   }
+  if (section === 'insights' && view === 'signals') {
+    const [roster, ui] = await Promise.all([
+      load(k, 'desk', 'market').catch(() => ({ league: k })), import('./trade-signals.mjs'),
+    ]);
+    return { ...roster, ui, teamPage: true };
+  }
   if (section === 'insights' && view === 'team') {
     const [roster, ui, record] = await Promise.all([
       load(k, 'desk', 'examples').catch(() => ({league:k})), import('./team-insights.mjs'), versus(k),
@@ -131,6 +137,8 @@ async function load(k, section, view) {
     top: Math.max(...v.assets.map((a) => a.k || 0)),
     finder: deals?.comparisons,
     plan: deals?.built === c.built && deals?.market === c.market && deals?.rosters === c.rosters ? deals?.plan : null,
+    signalRelease: basis?.league === k && basis.run === v.run && basis.review === v.review &&
+      basis.market === c.market && basis.built === c.built && basis.week === c.week && basis.scored != null,
     evidence: ['examples', 'market'].includes(view) && basis?.league === k && basis.run === v.run && basis.review === v.review
       ? Object.values(basis.rows) : null,
     board: board?.board,
@@ -780,7 +788,7 @@ const lifeCash = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(x).t
 const lifeRange = (xs) => xs.map(lifeCash).join(' to ');
 function insights() {
   if (data.priceStudy) return title('Position prices') + '<div id="prices"></div>';
-  return title('Insights') + tabs([['', 'Market'], ['team', 'Your team']]) + data.ui.insights();
+  return title('Insights') + tabs([['', 'Market'], ['team', 'Your team'], ['signals', 'Trade signals']]) + data.ui.insights();
 }
 function fullLink(dest, label) {
   return '<a href="' + office.link(dest) + '">' + label + '</a>';
@@ -846,7 +854,7 @@ async function route() {
   page = sections.includes(k) ? k : 'desk';
   sub = {
     players: ['compare'],
-    insights: ['positions', 'team'],
+    insights: ['positions', 'team', 'signals'],
     trades: ['finder', 'history'],
     draft: ['rookies', 'practice', 'classes', 'explorer', 'values'],
     league: ['odds', 'teams', 'window', 'standings', 'order', 'weeks', 'history', 'paths', 'about'],
@@ -1129,9 +1137,14 @@ document.addEventListener('click', (e) => {
       );
     case 'team':
       return data.seasonUI.team(id);
+    case 'signalJump':
+      return document.getElementById('ts-' + v)?.scrollIntoView();
     case 'offer': {
       const incoming = Number(el.dataset.do.split(':')[2]);
-      selected = new Set([id, incoming]);
+      const picks = el.dataset.do.split(':').slice(3).map(Number);
+      if (picks.length && (picks.length !== 2 || picks.some((i, side) =>
+        assets[i]?.p !== 'PICK' || assets[i].o !== (side ? assets[incoming].o : me)))) return;
+      selected = new Set([id, incoming, ...picks]);
       partner = assets[incoming].o;
       return go('trades');
     }
