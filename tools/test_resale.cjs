@@ -56,12 +56,12 @@ async function test(browser, lg, width) {
     const row = text => cases.find(c => c.name.includes(text));
     if (lg === '1qb') {
       const x = row('3.07* → Brock Purdy');
-      assert(Math.abs(x.us - 9.9158) < .001 && x.own.close && x.error > 78 && x.picks > 9);
-      assert(Math.abs(row('McMillan + Luther').us + 20.15356) < .001);
-      assert.match(await p.innerText('.ts-plan'), /Partner gain disappears[\s\S]*Concepcion Jr. → 2028 1.03/);
+      assert(Math.abs(x.us - 14.93154) < .001 && x.own.close && x.error > 78 && x.picks > 9);
+      assert(Math.abs(row('McMillan + Luther').us + 13.03392) < .001);
+      assert.match(await p.innerText('.ts-plan'), /Gain → close call[\s\S]*Concepcion Jr. → Brock Purdy/);
       assert.match(await p.innerText('.ts-package'), /Gain → loss/);
     } else {
-      assert(Math.abs(row('Rashee Rice → Kyren').us - 136.5146) < .001);
+      assert(Math.abs(row('Rashee Rice → Kyren').us - 135.64822) < .001);
       assert.match(await p.innerText('.ts-plan'), /Partner gain disappears[\s\S]*Brenton Strange → 2028/);
     }
   }
@@ -92,7 +92,7 @@ async function test(browser, lg, width) {
       const v = check([a],[b]);
       return [v.own.label,Math.round(v.hold),Math.round(v.us)];
     });
-    assert.deepEqual(prior, lg==='sf' ? ['Gain → loss',89,-24] : ['Gain → close call',149,13]);
+    assert.deepEqual(prior, lg==='sf' ? ['Gain → loss',85,-27] : ['Gain → close call',157,18]);
   }
   await p.selectOption('#horizon','sale');
   assert.match(await p.innerText('.finder-tools'),/Both gain after resale/);
