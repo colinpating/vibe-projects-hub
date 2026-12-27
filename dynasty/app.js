@@ -1137,6 +1137,8 @@ document.addEventListener('click', (e) => {
       );
     case 'team':
       return data.seasonUI.team(id);
+    case 'signalJump':
+      return document.getElementById('ts-' + v)?.scrollIntoView();
     case 'offer': {
       const incoming = Number(el.dataset.do.split(':')[2]);
       const picks = el.dataset.do.split(':').slice(3).map(Number);

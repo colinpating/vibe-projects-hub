@@ -52,7 +52,7 @@ function adjusted(r) {
     if (v?.oursOK && v.theirsOK && v.us >= 1 && v.them >= 1) fits.push(v);
   }
   return fits.sort((a, b) => Math.min(b.us, b.them) - Math.min(a.us, a.them) ||
-    Number(b.left[1].fixed) - Number(a.left[1].fixed) || a.left[1].id - b.left[1].id)[0];
+    Number(!!b.left[1].fixed) - Number(!!a.left[1].fixed) || a.left[1].id - b.left[1].id)[0];
 }
 
 function screen() {
@@ -94,16 +94,18 @@ function deal(x, usePicks = false) {
   const { a, b } = x, r = (usePicks && x.package) || x.result;
   const status = !r.oursOK ? 'Below your KTC floor' : !r.theirsOK ? 'Below their KTC floor' :
     r.them < 1 ? 'Costs them lineup value' : 'Both clear KTC';
-  const leg = z => z.p.p + ' ' + playerLink(z.p) + ' · ' + usd(z.c.ours) + ' vs ' + usd(z.c.pos);
+  const leg = z => z.p.p + ' ' + playerLink(z.p) + ' · ' + usd(z.c.ours) + ' vs ' + usd(z.c.pos) +
+    ' (' + (z.call || 'neutral') + ')';
   return '<article data-kind="' + x.kind + '"><h3>' + display(r) + '</h3>' +
     '<div class="ts-line">' + name(b.p.o) + ' · ' + status + '</div>' +
-    '<div class="ts-gain">You ' + signed(r.us) + ' <span>Partner ' + signed(r.them) + '</span></div>' +
+    '<div class="ts-gain"><span>You ' + signed(r.us) + '</span><span>Partner ' + signed(r.them) + '</span></div>' +
     (caution(x) ? '<div class="ts-warn">' + caution(x) + '</div>' : '') +
     fold('Price and lineup details', hint('Next season you ' + signed(r.first) + ' · partner ' + signed(r.other) + '.') +
       hint('Desk vs KTC within each position<br>' + leg(a) + '<br>' + leg(b)) +
+      hint('Relative position gap ' + pctGap((b.c.pos / b.c.nfl) / (a.c.pos / a.c.nfl)) + '. The position signal requires +20%.') +
       hint('KTC points before adjustments · ' + num(add(r.left, p => p.k)) + ' sent for ' + num(add(r.right, p => p.k)) +
         ' received. The calculator checks the full package.') +
-      (r.left.length > 1 ? hint('The pick marked * is projected. Sent from ' + name(r.left[1].frm) +
+      (r.left.length > 1 ? hint('An asterisk marks a projected slot. Sent from ' + name(r.left[1].frm) +
         ', received from ' + name(r.right[1].frm) + '. Picks are outside the backtest.') : '')) + '</article>';
 }
 
@@ -118,19 +120,19 @@ function opportunities(s) {
   const when = data.deadline ? 'Closed after Week ' + data.deadline + '. Recheck at reopening.' :
     data.deadline == null ? 'Check the trade window first.' : 'Review current prices before offering.';
   const shared = both.filter(x => x.result.them >= 1 && x.result.oursOK && x.result.theirsOK);
-  return '<section class="ts-board">' + hint('<b>' + when + '</b> KTC ' + shortDate(data.market) +
+  return '<section class="ts-board" id="ts-swaps">' + hint('<b>' + when + '</b> KTC ' + shortDate(data.market) +
     ' · Rosters ' + shortDate(data.rosters) + '.') +
     (s.balanced.length ? head('Fits both lineups') + hint('Both sides clear the adjusted KTC minimum. ' +
       'Five-year lineup changes below. Tap a deal to open the calculator.') + s.balanced.map(x =>
       '<div class="ts-tag">' + ({ position: 'Position only', player: 'Players only', both: 'Both signals' })[x.kind] +
       (x.package ? ' · Pick swap added' : '') + '</div>' + deal(x, true)).join('') : '') +
-    head('Both signals agree', '<span>' + both.length + ' matches</span>') +
-    hint('The position looks cheap and both player comparisons favor the swap. ' +
+    head('Both signals agree', '<span>' + both.length + (both.length === 1 ? ' match' : ' matches') + '</span>') +
+    hint('We favor the incoming position. We also rate the return as a buy and your player as a sell among their peers. ' +
       (both.length && !shared.length ? '<b>None clears both KTC floors and helps both lineups.</b> ' : '') +
       'Five-year changes use your actual rosters. Tap a swap to model it.') +
     proposals(both, 'No reviewed match at comparable prices.', 2) +
     fold('How trades qualify', hint('Each side must be worth at least $50 on the player-only KTC scale. The cheaper side must be worth at least 85% of the other. ' +
-      'Only reviewed players on another team and your own pass. We exclude unresolved checks, provisional values, high workload risk and injury designations beyond questionable.') +
+      'Both players must be on different rosters and have passed review. We exclude unresolved checks, provisional values, high workload risk and injury designations beyond questionable.') +
       hint('Your lineup must gain at least $1. The calculator checks a ' + num(100 * data.haircut) +
       '% limit on adjusted KTC points for each side. For mutual gains we also try swapping one pick each in rounds 2–4 of the next draft. ' +
       'These are alternatives. Repeated players can only be traded once.')) + '</section>';
@@ -144,7 +146,7 @@ function individual(s, e) {
     row([playerLink(x.p) + '<small>' + x.p.p + (x.p.o === me ? '' : ' · ' + name(x.p.o)) + '</small>',
       usd(x.c.ours), usd(x.c.pos), x.call === 'buy' ? (x.p.o === me ? 'Keep' : 'Buy') : 'Sell']))) : hint('No reviewed players qualify.');
   const singles = s.offers.filter(x => x.kind === 'player');
-  return '<section>' + head('Within each position') +
+  return '<section id="ts-players">' + head('Within each position') +
     hint('Give KTC the same total dollars as the model at each position. A lean requires one price to be at least 20% higher. These are your reviewed players above the threshold.') +
     players(onTeam) + fold('Top targets by position', players(targets)) +
     hint('A player-only swap needs a sell and a buy without the position signal. Strictly same-position swaps returned ' +
@@ -154,7 +156,7 @@ function individual(s, e) {
 
 function positions(s) {
   const sorted = Object.entries(s.tilts).sort((a, b) => b[1] - a[1]);
-  return '<section>' + head('Positional value', link('insights/positions', 'Price gaps')) +
+  return '<section id="ts-positions">' + head('Positional value', link('insights/positions', 'Price gaps')) +
     hint('How much the model assigns to each position versus KTC. A positive gap means the model favors that position. A gap alone can reflect model error.') +
     '<div class="ts-scales">' + sorted.map(([p, t]) =>
       '<div><b style="color:var(--' + p.toLowerCase() + ')">' + p + '</b><span><i style="width:' + Math.min(50, Math.abs(t - 1) * 100) +
@@ -167,7 +169,7 @@ function positions(s) {
 function study(e) {
   const d = e.positionDelta, p = e.playerDelta, r = e.positions['WR-RB'], t = e.timing, a = e.actual;
   const roles = [['Both', e.both], ['Position only', e.position], ['Players only', e.player]];
-  return '<section class="ts-history">' + head('Does agreement help?') +
+  return '<section class="ts-history" id="ts-proof">' + head('Does agreement help?') +
     hint('Both signals had the best average. Against similar position-only trades the advantage shrank to <b>' +
       edgeCash(d.net) + '</b>. The range includes losses. Use agreement to narrow the list. Avoid paying extra for it.') +
     table(['Signal', 'Swaps', 'Won', 'Play', 'Net'], roles.map(([label, x]) =>
@@ -192,23 +194,34 @@ function study(e) {
       return row([k.replace('-', ' → '), x.n, edgeCash(x.first), edgeCash(x.last), signed(x.net)]);
     })) +
     hint('These swaps ignore player opinions and match ages within two years. All six player-resampling ranges include zero. Each row uses different matches.') +
+    fold('Production, age and a longer hold', hint('RBs gained more replay prizes in all ' + e.raw.annual_wins +
+      ' seasons and scored ' + e.raw.points + ' more half-PPR points on average. They already scored about 1.6 more points per game at entry.') +
+      hint('Also matching prior scoring within 2 points per game and appearances within 3 games left ' +
+        e.production.n + ' pairs and ' + edgeCash(e.production.net) + ' net. Across four boards with two years of results, the two-year edge moved from ' +
+        edgeCash(e.baseTwo) + ' to ' + edgeCash(e.production.net2) + ' after that extra matching. Look for an immediate starter.')) +
     fold('Repeatability and accepted deals', hint('Using only completed prior seasons to choose the better side predicted WR versus RB correctly in ' +
       r.forward + ' of 3 later years. Restricting RBs to the first 64 NFL picks got ' + e.positions['WR-RB1-2'].forward +
       ' of 3. Three years give limited evidence.') +
       hint('Across positions in 2022–24, updating the position rule every year earned ' + edgeCash(t.net) +
         ' versus ' + edgeCash(t.first_rule_net) + ' keeping 2020 preferences. Little evidence of useful timing.') +
+      hint('In ' + e.past.n_2015_20 + ' earlier ' + (key === 'sf' ? 'superflex startup' : 'one-QB mock draft') +
+        ' pairs from 2015–20, backs earned ' + edgeCash(e.past.cash) + ' more in replay prizes. On 2015–19 boards they lost about ' +
+        Math.abs(e.past.rank_gain) + ' draft slots relative to receivers by the next summer.') +
       hint('In ' + a.trades + ' accepted RB-for-WR packages, RBs gained ' + edgeCash(a.replay_cash) + ' in replay prizes. Including August 2026 DynastyProcess resale left ' +
         edgeCash(a.total_DP_close) + '. Weighting deals equally left ' + edgeCash(a.deal_weighted_total_DP_close) +
         '. These unequal packages span different holding periods and lack the original signals.')) +
     fold('Method and limits', hint('KTC points raised to 1.9 share the quoted player budget. Each year we take closest prices first, using each player once per strategy. Win rates count swaps. Dollar averages weight seasons equally, with next December’s resale divided by 1.08. Some gaps in KTC history use estimates.') +
       hint('For the separate position table we maximize the number of similar-age matches, then minimize price gaps. All comparisons use the 85% price rule and $50 floor. Matched alternatives can share a player and must match each age within two years.') +
-      hint('Ranges cover 95% of 5,000 player resamples. Five reused seasons, shared across formats, leave more uncertainty. The historical screens omit live review flags, roster constraints and acceptance. These results do not change player prices.')) + '</section>';
+      hint('Ranges cover 95% of 5,000 player resamples. Both formats reuse the same five NFL seasons. Some reconstructed draft estimates draw on later classes. The historical screens omit live review flags, roster constraints and acceptance. These results do not change player prices.')) + '</section>';
 }
 
 export function insights() {
   const e = evidence[key];
   const s = live() && screen();
-  return '<div class="trade-signals">' +
+  const nav = '<nav aria-label="Trade signal sections">' +
+    [['swaps','Swaps'], ['positions','Positions'], ['players','Players'], ['proof','Backtest']]
+      .map(([dest, text]) => action(text, 'signalJump:' + dest, 'text')).join('') + '</nav>';
+  return '<div class="trade-signals">' + (s ? nav : '') +
     (s ? opportunities(s) : hint('Roster signals paused. Prices, reviews and rosters must be current and from matching releases. Historical results remain available.')) +
-    study(e) + (s ? positions(s) + individual(s, e) : '') + '</div>';
+    (s ? positions(s) + individual(s, e) : '') + study(e) + '</div>';
 }

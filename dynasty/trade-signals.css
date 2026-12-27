@@ -27,3 +27,6 @@
   .trade-signals :is(td,th):last-child { padding-right:10px; }
   .trade-signals th .text { font-size:13px; }
 }
+.trade-signals nav { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding:0 var(--s); }
+.trade-signals nav .text { font-size:13px; min-height:40px; }
+.trade-signals .ts-gain span:first-child { margin-left:0; }

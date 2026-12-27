@@ -262,6 +262,22 @@ export default {
         "win": 53
       }
     },
+    "production": {
+      "n": 135,
+      "net": 15,
+      "net2": -15
+    },
+    "baseTwo": 40,
+    "past": {
+      "n_2015_20": 190,
+      "cash": 31,
+      "rank_gain": -9
+    },
+    "raw": {
+      "annual_wins": 5,
+      "points": 14,
+      "common_bar10": 13
+    },
     "neutral": {
       "net": -1,
       "n": 65
@@ -538,6 +554,22 @@ export default {
         "forward": 2,
         "win": 54
       }
+    },
+    "production": {
+      "n": 130,
+      "net": 34,
+      "net2": -9
+    },
+    "baseTwo": 51,
+    "past": {
+      "n_2015_20": 177,
+      "cash": 28,
+      "rank_gain": -8
+    },
+    "raw": {
+      "annual_wins": 5,
+      "points": 17,
+      "common_bar10": 15
     },
     "neutral": {
       "net": -1,
