@@ -122,6 +122,51 @@ for key in IDS:
     assert board["snapshot"] in html
     print(key, "public consensus rows", len(mocks))
 # Reconcile every public profile with the standalone source, not just a sample.
+def check_rb_scout(chart, plot, rows, index, reference):
+    """Verify both weighted production and the scouting inputs against public season logs."""
+    model = {r["key"]: r["value"] for r in tables["rb_model"]}
+    assert chart["rushWeight"] == model["scout_rush_weight"] == .5
+    assert chart["shrinkage"] == model["shrinkage_plays"]
+    assert all(set(chart[k]) == set(rows) for k in ("series", "weighted", "career"))
+    a, b, c = chart["ageFit"]
+    assert all(math.isfinite(v) for v in (a, b, c))
+    samples = {"r1": [], "hit": []}
+    for pid, item in rows.items():
+        src = reference[index["index"][pid][0]]
+        assert chart["career"][pid] == src["scout_score"]
+        numerator, plays = 0, chart["shrinkage"]
+        for s, score, rate in zip(item["college"], chart["series"][pid], chart["weighted"][pid], strict=True):
+            if not s.get("team_plays_gp") or s.get("fpp_gp_adj") is None:
+                assert score is None and rate is None and not s["counted"]
+                continue
+            rush = 100 * (.1 * s["rush_yds"] * s["rush_scale"] + 6 * s["rush_td"]) / s["team_plays_gp"]
+            assert abs(rate - (s["fpp_gp_adj"] - .5 * rush)) < .000006
+            if not s["counted"]:
+                assert score is None
+                continue
+            age = s["age_sep1"]
+            x = max(17.5, min(24.5, age)) - 20
+            assert abs(score - (s["season_score"] - .5 * (rush - (a*x*x + b*x + c)))) < .000006
+            numerator += score * s["career_weight"]
+            plays += s["career_weight"]
+            if src["group"] == "r1":
+                samples["r1"].append((age, score, rate))
+            if src.get("nfl_hit") == 1:
+                samples["hit"].append((age, score, rate))
+        assert abs(numerator / plays - chart["career"][pid]) < .00101
+    for col, key in enumerate(("bands", "weightedBands"), 1):
+        assert chart[key].keys() == samples.keys()
+        for group, pool in samples.items():
+            assert [r[:2] for r in chart[key][group]] == [r[:2] for r in plot["bands"][group]]
+            for age, count, q25, q50, q75, q90 in chart[key][group]:
+                values = sorted(row[col] for row in pool if abs(row[0] - age) <= .5)
+                assert len(values) == count >= 8
+                for q, displayed in zip((.25, .5, .75, .9), (q25, q50, q75, q90)):
+                    i = (count - 1) * q
+                    lo, hi = values[int(i)], values[math.ceil(i)]
+                    assert abs(displayed - (lo + (hi - lo) * (i % 1))) <= .05000001
+
+
 def check_profiles():
     folder = ROOT / "nfl-prospect-model/profiles"
     index = read(folder / "index.json")
@@ -190,6 +235,10 @@ def check_profiles():
                     for other, score, ids in c[mode]:
                         assert other in rows and 0 <= score <= 100 and len(ids) == len(c["ages"])
                         assert all(i is None or rows[other]["college"][i]["counted"] for i in ids)
+        if pos == "rb":
+            chart = load_chunk("rb-scout", ["ageFit", "rushWeight", "shrinkage", "series", "weighted",
+                                            "career", "bands", "weightedBands"])
+            check_rb_scout(chart, plot, rows, index, reference)
         print(tag, len(rows), "profiles, NFL and college seasons and series verified")
     assert seen == index["index"].keys()
     assert {f.name for f in folder.iterdir()} == expected_files

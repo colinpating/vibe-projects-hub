@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 27 · college production by age
+
+Draft → Classes → Age charts compares the leading six prospects on a shared scale. Choose 12 or all players, change the order or edit individual names. College → Compare class carries the selected player into that comparison. Running backs start on Excluding draft capital when the matching `profiles/rb-scout.json` is available. Other positions retain their existing production measures. Run `tools/test_class_chart.cjs` against the served hub with Playwright. Keep the matching profile exporter in the prospect project for future releases.
+
 ## December 26 · draft prices and grades excluding draft capital
 
 Draft → Board opens on Prices. Quarterback prices drop college passing, back prices drop draft age, and tight ends and receivers already in the NFL mix in the current draft price. Kenyon Sadiq moves $325 → $301 in Super Dynasty and $208 → $188 in Die Nasty. On the 2027 Super Dynasty board, Peter Clarke moves $53 → $24, CJ Carr $258 → $247 and Reed Harris $160 → $168.

@@ -460,3 +460,33 @@
   height: 1px;
   background: var(--control);
 }
+.ageCompare {
+  --track-lightness: 72%; --track0: #76e1bd; --track1: #88b8ff; --track2: #ffbf73;
+  --track3: #e8a7ff; --track4: #ff8e9c; --track5: #cbe778;
+  font-variant-numeric: tabular-nums;
+  border-block: 1px solid var(--line);
+}
+[data-theme=light] .ageCompare {
+  --track-lightness: 34%; --track0: #007360; --track1: #195bb4; --track2: #a04a00;
+  --track3: #883ea9; --track4: #bb2449; --track5: #576c00;
+}
+.trackHeading, .trackLayout { padding: 10px var(--s) 0; }
+.trackHeading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px; align-items: baseline; }
+.trackHeading small, .trackNote { font-size: 13px; color: var(--sub); }
+.trackCanvas svg { display:block; width:100%; fill:var(--sub); font:12px system-ui,sans-serif; cursor:crosshair; }
+.trackCanvas text:not([text-anchor]) {text-anchor:middle}
+.trackNote { line-height:1.5; padding:8px 10px; background:var(--sheet); border-radius:6px; min-height:61px; }
+.trackNote b {color:var(--text); font-size:15px}
+.trackKeys { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr)); gap:6px; margin-top:10px; }
+.trackKey { display:flex; align-items:stretch; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+.trackKey button {display:flex;align-items:center;justify-content:center; padding:4px 6px; min-height:38px; border:none; border-radius:0; background:var(--sheet); color:var(--sub); font-size:13px; white-space:normal; }
+.trackKey [data-track] {flex:1; justify-content:flex-start; gap:6px; text-align:left; overflow-wrap:anywhere; min-width:0; color:var(--text)}
+.trackKey [data-remove-track] {min-width:32px; font-size:17px;}
+.trackKey i {display:block; background:var(--ink); width:9px; height:9px; border-radius:50%; flex:none}
+.trackKey:has([aria-pressed=true]) {border-color:var(--ink)}
+.trackKey [aria-pressed=true] {color:var(--ink);font-weight:bold}
+.trackKey button:focus-visible {outline-offset:-3px}
+@media(min-width:830px) {
+ .trackLayout {display:grid; grid-template-columns:minmax(0,1fr) minmax(215px,33%); gap:18px; align-items:start}
+ .trackKeys {margin:0;max-height:390px;overflow:auto}
+}
