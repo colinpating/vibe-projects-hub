@@ -65,14 +65,26 @@ function lineupRoster(L, roster, team) {
     for (const t of L.future[j][team].slice(1)) pool.push(player(j+2, t));
   return pool;
 }
-function teamValue(L, roster, h, parts = null, team = null) {
+function teamValue(L, roster, h, parts = null, team = null, starters = null) {
   if (h >= 2) roster = lineupRoster(L, roster, team);
   const lu = L.lineup, v = p => (p.t ? p.t[h] : 0);
   const pool = roster.slice().sort((a, b) => v(b) - v(a)), used = new Set();
   let start = 0;
-  const fill = (ok, n) => { for (const p of pool) { if (n <= 0) return; if (!used.has(p) && ok(p)) { used.add(p); start += v(p); if (parts) parts[p.p] += v(p); n--; } } };
-  fill(p => p.p === 'QB', lu.QB); fill(p => p.p === 'RB', lu.RB); fill(p => p.p === 'WR', lu.WR); fill(p => p.p === 'TE', lu.TE);
-  fill(p => p.p === 'RB' || p.p === 'WR' || p.p === 'TE' || p.p === 'PICK', lu.FLEX);
+  // Trace the exact same assignments for the needs report. Unfilled slots
+  // remain at replacement. The two superflex passes share one slot counter.
+  const fill = (ok, n, role = 'SF') => {
+    for (const p of pool) {
+      if (n <= 0) return;
+      if (used.has(p) || !ok(p)) continue;
+      used.add(p);
+      start += v(p);
+      if (parts) parts[p.p] += v(p);
+      if (starters) starters[role].push(v(p));
+      n--;
+    }
+  };
+  for (const pos of ['QB', 'RB', 'WR', 'TE']) fill(p => p.p === pos, lu[pos], pos);
+  fill(p => p.p === 'RB' || p.p === 'WR' || p.p === 'TE' || p.p === 'PICK', lu.FLEX, 'FLEX');
   fillSuper(fill, used, v, lu.SFLEX);
   let bench = 0, k = 0;
   for (const p of pool) { if (used.has(p)) continue; if (k++ >= BENCH_N) break; bench += v(p); if (parts) parts[p.p] += BENCH_SHARE * v(p); }
@@ -90,4 +102,66 @@ function windowValue(L, roster, h, parts = null, team = null) {
     for (let i = 0; i < n; i++) pool.push({p});
   }
   return teamValue(L, pool, h, parts, team);
+}
+// A group is worth its occupied starting slots, once. A superflex fallback
+// belongs to the QB/SF group even when the starter isn't a quarterback.
+// Benchmark whole groups, not a sum of independent slot medians.
+function starterReport(L, rosters, me, horizon, start = 0) {
+  const groups = ['QB', 'RB', 'WR', 'TE', 'FLEX'].map(pos => {
+    const slots = Array.from({length: L.lineup[pos]}, (_, i) => pos + (i + 1));
+    if (pos === 'QB') {
+      for (let i = 1; i <= L.lineup.SFLEX; i++) slots.push('SF' + i);
+    }
+    return {pos, slots};
+  }).filter(g => g.slots.length);
+  function totals(roster, owner) {
+    const result = {};
+    for (let h = start; h < start + horizon; h++) {
+      const slots = {QB: [], RB: [], WR: [], TE: [], FLEX: [], SF: []};
+      teamValue(L, roster, h, null, owner, slots);
+      for (const [role, list] of Object.entries(slots)) {
+        const group = role === 'SF' ? 'QB' : role;
+        list.forEach((v, i) => {
+          const slot = role + (i + 1);
+          result[slot] = (result[slot] || 0) + v;
+          result[group] = (result[group] || 0) + v;
+          if (h === start) result['first' + group] = (result['first' + group] || 0) + v;
+        });
+      }
+    }
+    return result;
+  }
+  const teams = rosters.map(totals);
+  const dollars = v => Math.round(v * 3700) / 100;
+  const stats = key => {
+    const values = teams.map(t => t[key] || 0).sort((a, b) => a - b);
+    const own = teams[me][key] || 0, i = values.length >> 1;
+    const median = (values[i] + values[(values.length - 1) >> 1]) / 2;
+    return {median, gap: median - own, rank: 1 + values.filter(x => x > own + 1e-9).length};
+  };
+  const baseline = groups.map(g => ({...g, ...stats(g.pos)})).sort((a,b) => b.gap - a.gap);
+  const needs = baseline.map(({pos, slots, gap, rank}) => ({
+    pos, count: slots.length, rank, cost: dollars(teams[me][pos] || 0),
+    gap: dollars(gap), first: dollars(stats('first' + pos).gap),
+    slots: slots.map(role => {
+      const s = stats(role);
+      return {role, rank: s.rank, gap: dollars(s.gap)};
+    }),
+  }));
+  // Freeze the pre-trade league. Count new holes as losses and cap credit
+  // at each shortfall. This is an ordering criterion, never added to value.
+  function fit(out, incoming) {
+    const after = totals(rosters[me].filter(p => !out.includes(p)).concat(incoming), me);
+    let net = 0, focus = null, best = 0;
+    const changes = {};
+    for (const {pos, median, gap} of baseline) {
+      const delta = Math.max(0, gap) - Math.max(0, median - (after[pos] || 0));
+      net += delta;
+      changes[pos] = dollars(delta);
+      if (changes[pos] > best) { focus = pos; best = changes[pos]; }
+    }
+    return {focus, relief: dollars(net), changes};
+  }
+  const roles = baseline.map(({pos, gap}) => [pos, Math.round(gap * 10000) / 10000]);
+  return {needs, roles, fit};
 }

@@ -185,19 +185,16 @@ function windowPlot(owner, inline = false) {
     ] };
   });
   const year = 2;
-  const [best, , weak, last] = ss[year].positionRanks;
-  const unit = (p, first = false) => p.pos + (first ? 's rank ' : 's ') + p.rank + (['', 'st', 'nd', 'rd'][p.rank] || 'th');
   let context = '';
   if (inline) {
     const diff = ss[0].me - ss[0].cut;
-    context = '<strong>' + yrs[0] + ' lineup: ' + (Math.round(Math.abs(diff) * 37) === 0 ? 'level with' :
+    const teams = data.teams.map((_, o) => assets.filter(p => p.o === o));
+    const groups = starterReport(data, teams, owner, 1, year).needs;
+    const gap = groups[0], strength = groups[groups.length - 1];
+    context = '<strong>' + yrs[0] + ' lineup ' + (Math.round(Math.abs(diff) * 37) === 0 ? 'level with' :
       usd(Math.abs(diff) * 37) + ' ' + (diff > 0 ? 'above' : 'below')) +
-      ' the sixth-best rival.</strong> In <strong>' + yrs[year] + '</strong>, ';
-    if (ss[year].rank < ss[0].rank && best.rank === 1)
-      context += 'your ' + best.pos + 's lead the league. ';
-    else if (best.rank <= 6 && weak.rank > 6)
-      context += unit(best, true) + ', ' + unit(weak) + ' and ' + unit(last) + '. ';
-    else context += unit(best, true) + ' and ' + unit(last) + '. ';
+      ' the sixth-best rival.</strong> ' + yrs[year] + ' starters · ' +
+      starterLabel(strength.pos) + ' #' + strength.rank + ' · ' + starterLabel(gap.pos) + ' #' + gap.rank + '. ';
   }
   return frame(
     inline ? 'window' : 'teamWindow', 'Contend window',

@@ -270,13 +270,36 @@ const pct = (x) => {
     rows.join('') +
     '</tbody></table>',
   pill = (k, t, sel) => '<button data-do="' + k + '" aria-pressed="' + !!sel + '">' + t + '</button>',
-  playerLink = (p) => action(label(p), 'player:' + p.id, 'text'),
-  roles = { QB1: 'Starting QB', QB2: 'Second QB', TE1: 'Starting TE', WR2: 'Second WR', RB2: 'Second RB' };
+  playerLink = (p) => action(label(p), 'player:' + p.id, 'text');
 const sections = office.sections;
-function median(a) {
-  a.sort((x, y) => x - y);
-  return (a[5] + a[6]) / 2;
+// The weekly rows are sorted by shortfall, in lineup units. A surplus is never a need.
+function starterLead(model, horizon = 5) {
+  if (!model.comparable) return;
+  return model.roles?.[horizon]?.find(([pos, gap]) =>
+    ['QB', 'RB', 'WR', 'TE', 'FLEX'].includes(pos) && Number.isFinite(gap) && Math.round(gap * 3700) > 0);
 }
+// Keep the benchmark tied to this release and manager. Picks and starters
+// on both screens go through the exact same allocator as the weekly plan.
+const starterBoards = new WeakMap();
+function starterBoard() {
+  if (!starterBoards.has(data)) {
+    const teams = data.teams.map((_, o) => assets.filter(p => p.o === o));
+    starterBoards.set(data, starterReport(data, teams, me, yrs.length));
+  }
+  return starterBoards.get(data);
+}
+function starterProfile() {
+  return starterBoard().needs;
+}
+function fitForTrade(out, incoming) {
+  return starterBoard().fit(out, incoming);
+}
+function gapNote({focus, relief}) {
+  const amount = Math.abs(relief) < 1 ? '&lt;$1' : usd(Math.abs(relief));
+  return (focus ? starterLabel(focus) + ' · ' : '') +
+    (relief ? 'Starter gaps ' + (relief > 0 ? 'shrink ' : 'grow ') + amount : 'Starter gaps unchanged');
+}
+const starterLabel = pos => pos === 'QB' && data.lineup.SFLEX ? 'QB/SF' : pos;
 // Numeric IDs belong to the currently rendered array. The public roster
 // joins players by owner, position and name. A pick follows its original team.
 function assetRef(p) {
@@ -323,11 +346,9 @@ function init(k, model) {
   });
   assets.forEach((p) => (p.edge = edgeOf(p.value, p.k)));
   ranked.filter((p) => p.k > 0).sort((a, b) => b.k - a.k).forEach((p, i) => (p.ktcRank = i + 1));
-  const contributions = data.teams.map(() =>
-    yrs.map(() => ({ QB: 0, RB: 0, WR: 0, TE: 0, PICK: 0 })));
   const scores = data.teams.map((_, o) => {
     const roster = assets.filter(p => p.o === o);
-    return yrs.map((_, i) => windowValue(data, roster, i, contributions[o][i], o));
+    return yrs.map((_, i) => windowValue(data, roster, i, null, o));
   });
   windows = scores.map((s, o) =>
     s.map((v, h) => {
@@ -335,16 +356,9 @@ function init(k, model) {
         .filter((_, i) => i !== o)
         .map((a) => a[h])
         .sort((a, b) => b - a);
-      const positionRanks = ['QB', 'RB', 'WR', 'TE'].map(pos => ({
-        pos, rank: 1 + contributions.filter(t => t[h][pos] > contributions[o][h][pos] + 1e-9).length,
-      })).sort((a, b) => a.rank - b.rank);
-      return { me: v, rank: 1 + rivals.filter((x) => x > v + 1e-9).length, cut: rivals[5], positionRanks };
+      return { me: v, rank: 1 + rivals.filter((x) => x > v + 1e-9).length, cut: rivals[5] };
     }),
   );
-  data.positions = Object.keys(contributions[me][0]).map((pos) => {
-    const totals = contributions.map(team => add(team, season => season[pos]));
-    return { pos, me: totals[me], median: median(totals) };
-  });
   if (selected) return;
   state = {
     pos: 'All',
@@ -413,7 +427,7 @@ function tabs(arr, extra = '') {
     '</div>'
   );
 }
-const pageSize = { players: 50, trades: 9 };
+const pageSize = { players: 50, trades: 7 };
 function pager(count, bottom = false) {
   const n = pageSize[page];
   const start = state[page] * n + 1;
@@ -465,25 +479,6 @@ function rosterImpact(p) {
     after = p.o === me ? before.filter((x) => x !== p) : [...before, p];
   return add(yrs, (_, i) => teamValue(data, after, i, null, me) - teamValue(data, before, i, null, me));
 }
-function fitNote(p) {
-  if (!p.t) return '';
-  const owned = p.o === me;
-  const caution =
-    !p.check && owned && p.p === data.roles[5][0][0].slice(0, 2)
-      ? ' This is your top five-year need. Check the replacement before selling.'
-      : '';
-  return hint(
-    (owned ? 'Removing this asset' : 'Adding this asset') +
-      ' changes your roster’s discounted 2027–31 lineup value by ' +
-      lineCash(rosterImpact(p)) +
-      ' before the return.' +
-      (owned && p.p === 'QB' && data.lineup.QB && office.league === 'sf'
-        ? ' Keep two starters and check bye weeks. Removing him alone changes 2027 by ' +
-          lineCash(teamValue(data, mine().filter(x => x !== p), 0) - teamValue(data, mine(), 0)) + '.' : '') +
-      caution,
-  );
-}
-// MaxPF publishes first. Keep live rights distinct from last week's prices.
 function pendingPicks() {
   const picks = data.season?.picks;
   if (!picks) return hint('Pick ownership unavailable. ' + fullLink('season', 'Check MaxPF'));
@@ -525,18 +520,26 @@ async function previousOdds(node, model) {
   node.innerHTML = 'Playoffs ' + sign(delta) + ' percentage points since ' + since + '.<br>' +
     'Then ' + pct(chance(old)) + '. ' + note;
 }
+function watchlist() {
+  if (!data.comparable) return {};
+  const pool = ranked.filter(p => p.reviewed && !p.check && !p.flag && !p.provisional &&
+    p.edge != null && (!p.s || p.s === 'Questionable') && p.value >= 37);
+  const buys = pool.filter(p => p.o !== me && p.edge > 0 && rosterImpact(p) >= 1)
+    .map(p => ({ p, relief: fitForTrade([], [p])?.relief ?? 0 }))
+    .sort((a, b) => b.relief - a.relief || b.p.edge - a.p.edge);
+  const sell = pool.filter(p => p.o === me && p.edge < 0)
+    .sort((a, b) => a.edge - b.edge)
+    .find(p => fitForTrade([p], [])?.relief >= 0);
+  return { buy: buys[0]?.p, sell };
+}
 function desk() {
   const current = data.matched ? data.season.now : null,
     season = data.matched && data.season.next,
     year = data.season?.season ?? yrs[0] - 1,
-    need = data.roles['5'][0],
+    need = starterLead(data),
+    first = starterLead(data, 1),
     flags = mine().filter((p) => p.flag),
-    pool = ranked.filter((p) => p.reviewed && !p.check && p.edge != null && (!p.s || p.s === 'Questionable') && p.value >= 37),
-    buy = pool
-      .filter((p) => p.o !== me && p.edge > 0)
-      .sort((a, b) => b.edge - a.edge)
-      .find((p) => rosterImpact(p) >= 1),
-    sell = pool.filter((p) => p.o === me && p.edge < 0).sort((a, b) => a.edge - b.edge)[0];
+    { buy, sell } = watchlist();
   const anytime = (t, p) =>
     !p
       ? hint('No reviewed ' + (t === 'Review' ? 'sale' : 'target') + ' qualifies.')
@@ -593,17 +596,16 @@ function desk() {
       ? head('Offseason watchlist') +
         hint('Waiting for matching prices. ' + link('players', 'Browse dated values'))
       : head('Offseason watchlist', link('trades/finder', 'Trade finder')) +
-        '<button class="move" data-do="needs"><b>Need</b><span>2027 ' +
-        data.roles[1][0][0].slice(0, 2) + ' / 2027–31 ' + need[0].slice(0,2) +
-        '</span><span>' + lineCash(need[1]) + '<small>2027–31</small></span></button>' +
+        '<button class="move" data-do="needs"><b>Need</b><span>' +
+        (need ? starterLabel(need[0]) : 'No shortfall') + ' · 2027–31<small>2027 · ' +
+        (first ? starterLabel(first[0]) : 'No shortfall') +
+        '</small></span><span>' + (need ? lineCash(-need[1]) : '—') + '<small>vs median</small></span></button>' +
         anytime('Check', buy) +
         anytime('Review', sell) +
         hint(
-          (sell?.p === 'QB' && need[0].startsWith('QB')
-            ? 'Check QB cover before discussing a move. '
-            : 'Scaled KTC quotes. Check the forecast and both lineups. ') +
+          'Check both lineups before trading. ' +
             action('How it works', 'method', 'text') +
-            '<span class="desk-extra">Top need shows the discounted lineup value a league median starter would add over five seasons, before trade costs.</span>',
+            '<span class="desk-extra">Need shows your largest starter shortfall. Check favors discounted players who fill gaps. Review skips sales that widen them.</span>',
         )) +
     '</div><div class="pickline">' +
     head('My 2027 picks', '<span>* Projected</span>' + link('draft', 'Draft board')) +
@@ -633,80 +635,15 @@ function desk() {
     '</div></div>'
   );
 }
-function playerSheet(p, back) {
-  const pick = p.p === 'PICK',
-    flag = p.flag,
-    low = flag === 'low',
-    sf = key === 'sf';
-  const study = 'https://github.com/colinpating/MaxPF/blob/ca41e5889898aacb2b92e93885afd8014dc7fb24/fit/';
-  const jeanty = p.n === 'Ashton Jeanty' && p.p === 'RB' && p.value != null &&
-    ranked.filter(a => a.p === 'RB' && a.value > p.value).length === 1;
-  const caution = flag
-    ? '<div class="warning"><b>' +
-      flagText(p) +
-      '.</b> ' +
-      (low
-        ? 'In years two and three, backs drafted in rounds 1–3 earned about ' +
-          (sf ? '$87' : '$85') +
-          ' more than projected on average. That’s forecast error, not a comparison with KTC.'
-        : 'Late or undrafted backs with strong rookie years earned ' +
-          (sf
-            ? '$64 less on average. Only 11 backs qualified and the range includes zero.'
-            : '$149 less on average. Only seven backs qualified.')) +
-      ' Prices don’t include this 2016–23 finding.<details><summary>Study and limits</summary><p>We compared rookie Week 14 prices with payouts in years two and three. The 95% range for price minus payouts was ' +
-      (low
-        ? (sf ? '−$160 to −$12' : '−$166 to −$5') + ' across 55 backs.'
-        : (sf ? '−$57 to +$182.' : '+$17 to +$290.') +
-          ' A strong rookie had at least eight games with stats and positive total points above replacement by Week 14.') +
-      ' We hide the early-round note when the usual KTC quote for our model value is at least 20% above the actual market quote. Less certain entering year three. This flag says nothing about market demand.</p><a href="' +
-      study +
-      'rb_retention/RESULTS4.md#what-is-mispriced">Price study</a> / <a href="' +
-      study +
-      'market/rb_capital/RESULTS.md">Draft history</a></details></div>'
-    : '';
-  const context = pick
-    ? (p.o === p.frm ? 'Original pick of ' + name(p.frm) : 'Owned by ' + name(p.o) + '. Originally ' + name(p.frm)) + '. ' +
-      (p.generic
-        ? 'Generic-class estimate. All 12 slots in the round are equally likely. No team order forecast. KTC uses the Mid quote where available.'
-        : p.fixed ? ''
-        : 'Projected slot ' + p.x + ' with a central 80% range of ' + p.lo + ' to ' + p.hi + '.')
-    : blurb(p) + '<br>Rostered by ' + name(p.o);
-  openSheet(
-    pos(p.p) + label(p),
-    '<div class="facts"><span>' +
-      context +
-      '</span>' +
-      action('Start trade', 'start:' + p.id, 'primary') +
-      '</div>' +
-      (p.check ? hint(modelCheck(p)) : '') +
-      (p.provisional ? hint('Provisional QB starts forecast. Sustained starts can soften later declines. Recheck in January 2027.') : '') +
-      (jeanty ? '<div class="warning">Already priced as our RB2. His receiving workload supports that price, but there\'s limited evidence for another increase.</div>' : '') +
-      caution +
-      table(['Our price', 'KTC $', 'Gap'], [row([price(p.value), marketCash(p.k), edgeCash(p.edge)])]) +
-      hint(
-        (p.edge == null ? 'No KTC price to compare.' :
-          (p.t && p.ktcRank ? 'We rank him #' + p.rank + ' and KTC has him #' + p.ktcRank + '. ' : '') +
-          'KTC $ includes the star premium from KTC’s trade calculator.') +
-          (p.check ? ' Verify the forecast before using this gap.' : ''),
-      ) +
-      (pick ? '' : '<div class="built"></div>') +
-      (p.extra != null ? hint('Price includes $' + num(p.extra * 37) + ' for ' + (p.generic ? '2032–33' : '2032') + '. The lineup and chart stop in 2031.') : '') +
-      (p.generic ? hint('Price uses the whole round. For lineups, the original team’s expected slot is ' + data.future[0][p.frm][0].toFixed(1) + ' out of 12.') : '') +
-      (pick && !p.generic && p.o === me ? '<div id="pick-odds">Checking slot odds…</div>' : '') +
-      fitNote(p) +
-      (pick ? career(p) : '<div class="annual"></div>' + (p.t ? '' : hint('Too little playing time to price this player.'))) +
-      (pick ? '' : '<div class="history-placeholder"></div>') +
-      '<div class="section">' +
-      action('How prices work', 'method', 'text') +
-      action('Find trades for this ' + (pick ? 'pick' : 'player'), 'pin:' + p.id, 'text') +
-      '</div>',
-  );
-  const slot = $('#pick-odds');
-  if (slot) {
-    const model = data;
-    import('./season.mjs').then(ui => ui.pickOdds(slot, model, p, back)).catch(() => {
-      slot.innerHTML = hint('Slot odds unavailable.');
-    });
+async function playerSheet(p, back) {
+  const release = data;
+  openSheet(label(p), hint('Loading…'));
+  const heading = $('#sheet-title');
+  try {
+    const ui = await import('./player-sheet.mjs');
+    if (heading.isConnected && sheet.open && data === release) ui.playerSheet(p, back);
+  } catch {
+    if (heading.isConnected) heading.after('Pick details unavailable. Try reloading.');
   }
 }
 const search = (id, t, v = '') =>

@@ -125,9 +125,46 @@ async function run() {
             }
           }
           if (view === 'desk') {
-            await tap('.move');
+            // The lightweight Desk and the full trade plan must agree even
+            // though the Desk does not fetch the trade report.
+            const { plan } = read('ktc-redux/trades-' + key + '.json');
+            assert.equal(plan.method, 'starters-v1');
+            const label = pos => pos === 'QB' && key === 'sf' ? 'QB/SF' : pos;
+            const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + '$' + Math.abs(n).toFixed(Math.abs(n) < 1 ? 2 : 0);
+            const lead = plan.needs.find(n => n.gap > 0);
+            const need = p.locator('.move[data-do="needs"]');
+            assert((await need.innerText()).includes(lead ? label(lead.pos) : 'No shortfall'));
+            assert.deepEqual(await p.evaluate(() => starterProfile()), plan.needs);
+            assert.deepEqual(await p.evaluate(() => {
+              const lead = rows => starterLead({ comparable: true, roles: {5: rows} })?.[0] ?? null;
+              return [lead([['RB', 0], ['TE', -1]]), lead([['FLEX', 1], ['QB', .5]])];
+            }), [null, 'FLEX']);
+            const moves = await p.evaluate(() => {
+              const eligible = ranked.filter(a => a.reviewed && !a.check && !a.flag && !a.provisional &&
+                (!a.s || a.s === 'Questionable') && a.value >= 37);
+              const buys = eligible.filter(a => a.o !== me && a.edge > 0 && rosterImpact(a) >= 1);
+              const relief = a => fitForTrade([], [a]).relief;
+              const best = Math.max(...buys.map(relief));
+              const buy = buys.filter(a => relief(a) === best).sort((a,b) => b.edge - a.edge)[0];
+              const sell = eligible.filter(a => a.o === me && a.edge < 0 && fitForTrade([a], []).relief >= 0)
+                .sort((a,b) => a.edge - b.edge)[0];
+              return {
+                shown: [...document.querySelectorAll('.move[data-do^="player:"]')].map(el => el.dataset.do),
+                expected: [buy, sell].filter(Boolean).map(a => 'player:' + a.id),
+              };
+            });
+            assert.deepEqual(moves.shown, moves.expected);
+            await tap('.move[data-do="needs"]');
             await p.waitForSelector('dialog #positions');
-            assert((await p.innerText('dialog')).includes('+$' + Math.round(37*prices.roles[5][0][1])));
+            const rows = cls => p.locator('dialog .' + cls + ' tbody tr').evaluateAll(nodes =>
+              nodes.map(tr => [...tr.cells].map(c => c.textContent)));
+            assert.deepEqual(await rows('starter-gaps'), plan.needs.map(n => [label(n.pos), ...[1,3,5].map(h =>
+              signed(Math.round(-3700 * Object.fromEntries(prices.roles[h])[n.pos]) / 100))]));
+            assert.deepEqual(await rows('starter-slots'), plan.needs.flatMap(n => n.slots.map(s =>
+              [s.role === 'SF1' ? 'Superflex' : s.role, '#' + s.rank, signed(-s.gap)])));
+            const browse = lead && lead.pos !== 'FLEX' ? lead.pos : 'All';
+            assert.equal(await p.getAttribute('dialog [data-do^="browse:"]', 'data-do'), 'browse:' + browse);
+            assert(await p.locator('dialog').evaluate(d => d.scrollWidth <= d.clientWidth + 1));
             await p.keyboard.press('Escape');
             await tap('.strip button');
             assert(
@@ -299,7 +336,8 @@ async function run() {
               await audit(team + ' roster ' + group);
               await p.keyboard.press('Escape');
             }
-            const offers = p.locator('[data-do^="offer:"]');
+            // Two-for-two packages have separate ownership, resale and fit checks in test_starter_fit.
+            const offers = p.locator('.swap-card [data-do^="offer:"]');
             assert.equal(await offers.count(), plan.offers.length);
             for (const offer of await offers.all()) {
               const [,a,b] = (await offer.getAttribute('data-do')).split(':');

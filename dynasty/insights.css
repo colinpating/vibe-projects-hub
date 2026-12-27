@@ -51,8 +51,9 @@
 .returns b {display:block;color:var(--ink);font-size:14px}
 .swap-card .runway b {font-size:12px;line-height:1.2;display:block}
 .swap-card .runway > div {display:grid;align-content:start;gap:3px}
-.team-needs :is(td,th):first-child {padding-left:var(--s)}
-.team-needs :is(td,th):last-child {padding-right:var(--s)}
+.team-needs :is(td,th):first-child {width:22%;padding-left:0}
+.team-needs :is(td,th):nth-child(2) {width:15%}
+.team-needs :is(td,th):last-child {padding-right:0}
 .action-plan .hint { padding-block: 5px; }
 .action-plan .swap-card { padding-block: 7px 2px; }
 .action-plan .swap-card .runway { margin: 6px 0 3px; }
@@ -132,3 +133,8 @@
 .market-insights .us-ktc { padding-bottom:0; }
 .action-plan .plan-more .player-call { padding-inline:0; }
 .action-plan .fit-links button { min-height:44px; }
+
+.package-idea { border-top:1px solid var(--line); padding:6px 0; }
+.package-idea h3 { margin:4px 0; }
+.package-idea h3 button { font-size:16px; font-weight:700; }
+.package-idea small { color:var(--sub); }

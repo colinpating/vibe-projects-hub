@@ -1,5 +1,5 @@
 // Price screens always run on the original board. Resale evaluates the resulting offer.
-import { check, current } from './resale.mjs';
+import { check, current, recommendation } from './resale.mjs';
 import { badge, scenarios } from './resale-view.mjs';
 import { priceCheck } from './gap-check.mjs';
 import evidence from './trade-evidence.mjs';
@@ -35,7 +35,7 @@ function outcome(left, right) {
   if (!ktc || ![mine, theirs, ktc.t1, ktc.t2].every(Number.isFinite)) return;
   const ok = (x, y) => x >= Math.round(y * (1 - data.haircut));
   return {
-    left, right, exit: check(left, right, { mine, theirs }), us: mine * 37, them: theirs * 37,
+    left, right, fit: fitForTrade(left, right), exit: check(left, right, { mine, theirs }), us: mine * 37, them: theirs * 37,
     oursOK: ok(ktc.t1, ktc.t2), theirsOK: ok(ktc.t2, ktc.t1),
   };
 }
@@ -55,12 +55,12 @@ function adjusted(r) {
   // tier estimates. Keep the earlier, fixed selection when terms are equal.
   const weaker = r => Math.min(r.exit.us ?? 0, r.exit.them ?? 0);
   return fits.sort((a, b) => priority(a) - priority(b) ||
-    weaker(b) - weaker(a) || Math.min(b.us, b.them) - Math.min(a.us, a.them) ||
+    b.fit.relief - a.fit.relief || weaker(b) - weaker(a) || Math.min(b.us, b.them) - Math.min(a.us, a.them) ||
     Number(!!a.left[1].fixed) - Number(!!b.left[1].fixed) || a.left[1].id - b.left[1].id)[0];
 }
 
 // Keep unavailable estimates visible and put a loss for either manager last.
-const priority = r => r.exit.reason ? 2 : r.exit.them < 1 || r.exit.us < 1 ? 3 : Math.max(r.exit.rank, r.exit.other.rank);
+const priority = r => recommendation(r.exit, r.oursOK && r.theirsOK, r.us, r.them);
 
 function screen() {
   const tilts = {}, eligible = [], offers = [];
@@ -83,7 +83,7 @@ function screen() {
   }
   const shared = x => mutual(fit(x));
   offers.sort((x, y) => Number(shared(y)) - Number(shared(x)) ||
-    priority(fit(x)) - priority(fit(y)) || fit(x).exit.rank - fit(y).exit.rank || y.result.us - x.result.us);
+    priority(fit(x)) - priority(fit(y)) || fit(y).fit.relief - fit(x).fit.relief || fit(y).us - fit(x).us);
   return { tilts, eligible, offers, balanced: offers.filter(shared) };
 }
 
@@ -122,7 +122,7 @@ function deal(x, usePicks = false) {
     '<div class="ts-line">' + signalName[x.kind] + (r.left.length > 1 ? ' · Picks added' : '') + ' · ' +
       (mutual(r) ? badge(r.exit) : limits(r)) + '</div>' +
     '<h3>' + display(r) + '</h3>' +
-    '<div class="ts-line">' + name(b.p.o) + '</div>' + comparison(r) +
+    '<div class="ts-line">' + name(b.p.o) + ' · ' + gapNote(r.fit) + '</div>' + comparison(r) +
     (note ? '<div class="ts-warn">' + note + '</div>' : '') +
     (r.exit.rookie ? '<div class="ts-line">* Projected slot · Rookie scoring excluded from resale scenario.</div>' : '') +
     (caution(x) ? '<div class="ts-line">' + caution(x) + '</div>' : '') +

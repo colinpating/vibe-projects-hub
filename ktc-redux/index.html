@@ -853,7 +853,7 @@ body :is(table, svg text, input, button, select, .mast, .mp-entry) {
       <h3 class="rt-h">Trade finder <span>2027–31 lineup gains within your 3% market limit</span></h3>
       <div class="tf-ctl">
         <label class="sr" for="tfTeam">Trade with</label><select id="tfTeam"></select>
-        <label class="sr" for="tfPos">Receive</label><select id="tfPos"><option value="all">Getting any position</option><option value="QB">Getting a QB</option><option value="RB">Getting an RB</option><option value="WR">Getting a WR</option><option value="TE">Getting a TE</option><option value="PICK">Getting a pick</option></select>
+        <label class="sr" for="tfPos">Receive</label><select id="tfPos"><option value="all">Getting any position</option><option value="FLEX">Helping flex</option><option value="QB">Getting a QB</option><option value="RB">Getting an RB</option><option value="WR">Getting a WR</option><option value="TE">Getting a TE</option><option value="PICK">Getting a pick</option></select>
         <div class="seg" id="tfShape" role="group" aria-label="Shape"><button type="button" data-sh="all" aria-pressed="true">Any</button><button type="button" data-sh="11" aria-pressed="false">1 for 1</button><button type="button" data-sh="21" aria-pressed="false">2 for 1</button><button type="button" data-sh="12" aria-pressed="false">1 for 2</button></div>
         <button type="button" class="tf-chk" id="tfBoth" aria-pressed="true">Only if it helps their lineup too</button>
       </div>
@@ -963,7 +963,7 @@ body :is(table, svg text, input, button, select, .mast, .mp-entry) {
       <p>We fill the starting slots each season, prioritizing a second starting quarterback in superflex, then count a quarter of each of the four best reserves. Picks can fill flex slots. A two-for-one trade may promote a reserve, so the lineup change can differ from the sum of the pieces. KTC’s calculator adjusts packages separately.</p>
       <h3>Trade finder</h3>
       <p>A gap can reflect a bad forecast. Check role and health first. The finder and surplus list skip players under model review. You can still price them manually. We compare your team with each other roster. We test one player or pick for one, two for one and one for two. All pieces need KTC prices. In pairs, the smaller piece must be worth at least 15% of the larger one.</p>
-      <p>We keep KTC-close trades returning at least 97% of what you send after adjustment. We rank them by your lineup gain. By default, the other lineup must improve too. Turn that filter off to include offers that appeal on price alone. Check both lineups before you offer.</p>
+      <p>We keep KTC-close trades returning at least 97% of what you send after adjustment. We favor gains at a fair price for both teams, then the reduction in your starter shortfall and your lineup gain. By default, the other lineup must improve too. Turn that filter off to include offers that appeal on price alone. Check both lineups before you offer.</p>
       <h3>Contenders</h3>
       <p>The top four by projected strength form a comparison group. In historical replays scoring gains tended to matter more for stronger teams. The trade box shows a separate sensitivity check using the team's 2027 rank. A small gap around fourth place is weak evidence for an all-in move.</p>
       <h3>Draft picks</h3>
@@ -1102,14 +1102,26 @@ function lineupRoster(L, roster, team) {
     for (const t of L.future[j][team].slice(1)) pool.push(player(j+2, t));
   return pool;
 }
-function teamValue(L, roster, h, parts = null, team = null) {
+function teamValue(L, roster, h, parts = null, team = null, starters = null) {
   if (h >= 2) roster = lineupRoster(L, roster, team);
   const lu = L.lineup, v = p => (p.t ? p.t[h] : 0);
   const pool = roster.slice().sort((a, b) => v(b) - v(a)), used = new Set();
   let start = 0;
-  const fill = (ok, n) => { for (const p of pool) { if (n <= 0) return; if (!used.has(p) && ok(p)) { used.add(p); start += v(p); if (parts) parts[p.p] += v(p); n--; } } };
-  fill(p => p.p === 'QB', lu.QB); fill(p => p.p === 'RB', lu.RB); fill(p => p.p === 'WR', lu.WR); fill(p => p.p === 'TE', lu.TE);
-  fill(p => p.p === 'RB' || p.p === 'WR' || p.p === 'TE' || p.p === 'PICK', lu.FLEX);
+  // Trace the exact same assignments for the needs report. Unfilled slots
+  // remain at replacement. The two superflex passes share one slot counter.
+  const fill = (ok, n, role = 'SF') => {
+    for (const p of pool) {
+      if (n <= 0) return;
+      if (used.has(p) || !ok(p)) continue;
+      used.add(p);
+      start += v(p);
+      if (parts) parts[p.p] += v(p);
+      if (starters) starters[role].push(v(p));
+      n--;
+    }
+  };
+  for (const pos of ['QB', 'RB', 'WR', 'TE']) fill(p => p.p === pos, lu[pos], pos);
+  fill(p => p.p === 'RB' || p.p === 'WR' || p.p === 'TE' || p.p === 'PICK', lu.FLEX, 'FLEX');
   fillSuper(fill, used, v, lu.SFLEX);
   let bench = 0, k = 0;
   for (const p of pool) { if (used.has(p)) continue; if (k++ >= BENCH_N) break; bench += v(p); if (parts) parts[p.p] += BENCH_SHARE * v(p); }
@@ -1128,32 +1140,67 @@ function windowValue(L, roster, h, parts = null, team = null) {
   }
   return teamValue(L, pool, h, parts, team);
 }
-function upgradeRoles(L,rosters,me,years) {
-  const roles = [
-    ['QB', 1],
-    ['RB', 2],
-    ['WR', 2],
-    ['TE', 1],
-  ];
-  if (L.lineup.SFLEX) roles.push(['QB', 2]);
-  return roles.map(([pos, depth]) => {
-    const t = years.map((_, j) => {
-      const points = rosters
-        .map(
-          (r) =>
-            r
-              .filter((p) => p.p === pos)
-              .map((p) => p.t?.[j] || 0)
-              .sort((a, b) => b - a)[depth - 1] || 0,
-        )
-        .sort((a, b) => a - b);
-      return (points[5] + points[6]) / 2;
-    });
-    const current = rosters[me];
-    const extended = current.concat([{p:pos,t}]);
-    const delta = years.map((_,j) => teamValue(L,extended,j,null,me) - teamValue(L,current,j,null,me));
-    return {role:pos+depth,pos,delta};
-  });
+// A group is worth its occupied starting slots, once. A superflex fallback
+// belongs to the QB/SF group even when the starter isn't a quarterback.
+// Benchmark whole groups, not a sum of independent slot medians.
+function starterReport(L, rosters, me, horizon, start = 0) {
+  const groups = ['QB', 'RB', 'WR', 'TE', 'FLEX'].map(pos => {
+    const slots = Array.from({length: L.lineup[pos]}, (_, i) => pos + (i + 1));
+    if (pos === 'QB') {
+      for (let i = 1; i <= L.lineup.SFLEX; i++) slots.push('SF' + i);
+    }
+    return {pos, slots};
+  }).filter(g => g.slots.length);
+  function totals(roster, owner) {
+    const result = {};
+    for (let h = start; h < start + horizon; h++) {
+      const slots = {QB: [], RB: [], WR: [], TE: [], FLEX: [], SF: []};
+      teamValue(L, roster, h, null, owner, slots);
+      for (const [role, list] of Object.entries(slots)) {
+        const group = role === 'SF' ? 'QB' : role;
+        list.forEach((v, i) => {
+          const slot = role + (i + 1);
+          result[slot] = (result[slot] || 0) + v;
+          result[group] = (result[group] || 0) + v;
+          if (h === start) result['first' + group] = (result['first' + group] || 0) + v;
+        });
+      }
+    }
+    return result;
+  }
+  const teams = rosters.map(totals);
+  const dollars = v => Math.round(v * 3700) / 100;
+  const stats = key => {
+    const values = teams.map(t => t[key] || 0).sort((a, b) => a - b);
+    const own = teams[me][key] || 0, i = values.length >> 1;
+    const median = (values[i] + values[(values.length - 1) >> 1]) / 2;
+    return {median, gap: median - own, rank: 1 + values.filter(x => x > own + 1e-9).length};
+  };
+  const baseline = groups.map(g => ({...g, ...stats(g.pos)})).sort((a,b) => b.gap - a.gap);
+  const needs = baseline.map(({pos, slots, gap, rank}) => ({
+    pos, count: slots.length, rank, cost: dollars(teams[me][pos] || 0),
+    gap: dollars(gap), first: dollars(stats('first' + pos).gap),
+    slots: slots.map(role => {
+      const s = stats(role);
+      return {role, rank: s.rank, gap: dollars(s.gap)};
+    }),
+  }));
+  // Freeze the pre-trade league. Count new holes as losses and cap credit
+  // at each shortfall. This is an ordering criterion, never added to value.
+  function fit(out, incoming) {
+    const after = totals(rosters[me].filter(p => !out.includes(p)).concat(incoming), me);
+    let net = 0, focus = null, best = 0;
+    const changes = {};
+    for (const {pos, median, gap} of baseline) {
+      const delta = Math.max(0, gap) - Math.max(0, median - (after[pos] || 0));
+      net += delta;
+      changes[pos] = dollars(delta);
+      if (changes[pos] > best) { focus = pos; best = changes[pos]; }
+    }
+    return {focus, relief: dollars(net), changes};
+  }
+  const roles = baseline.map(({pos, gap}) => [pos, Math.round(gap * 10000) / 10000]);
+  return {needs, roles, fit};
 }
 
 const HOLDS = {"sf":[8,10,11,19,30,32,60,63,67,68,94,105,111,112,116,117,129,140,162,168,180,183,194,198,209,239,250,254,257,258,259,262,269,270,280,282,284,290,293,295,332,336,339,342,349,350,352,354,356,360,361,362,363,370,376,380,381,382,400,404,405,406,408,411,412,419,421,422,423,424,426,428,434,435,436,437,438,441,442,449,451,452,453,456,459,461,464,466,467,468,473,476,477,479,481,482,483,484,485,486,487,490,492],"1qb":[4,6,12,19,24,48,54,63,76,88,89,98,105,113,131,132,146,158,167,168,175,176,211,214,245,253,254,265,267,280,281,291,295,297,298,299,301,303,324,330,332,334,340,341,346,352,354,357,360,362,363,385,386,387,389,392,396,400,402,405,412,413,415,418,419,421,423,424,428,434,435,436,437,442,444,445,446,447,449,451,452,453,455,456,458,461,462,463,465,466,467,469,471,472]};
@@ -1627,24 +1674,22 @@ async function importResult(e) {
   }
 }
 
-// Shared with the Desk. Rank remains position-wide, while upgrades are by role.
+// The same slot assignments and fixed league comparison as the Desk.
 function renderNeeds(L) {
   const t = S.as[L.key], H = L.years.length, T = L.teams.length;
   const R = L.teams.map((_, i) => L.players.filter(p => p.o === i));
-  const v = (p, h) => (p.t ? p.t[h] || 0 : 0);
-  const fmt = n => '$' + (Math.round(n * 3700) / 100).toFixed(2);
   const base = L.years.map((_, h) => teamValue(L, R[t], h, null, t));
-  const parts = R.map((r,i) => L.years.map((_, h) => teamParts(L, lineupRoster(L,r,i), p => v(p, h))));
-  const rows = upgradeRoles(L,R,t,L.years).map(({role,pos,delta:add}) => {
-    const rank = L.years.map((_, h) => 1 + parts.filter((P, i) => i !== t && P[h][pos] > parts[t][h][pos]).length);
-    return {role,pos,add,add5:add.reduce((a,b)=>a+b,0),rank};
-  }).sort((a,b)=>b.add5-a.add5);
-  $('needS').textContent = `${L.teams[t]}${t === L.me ? ' (you)' : ''} / ${L.name} / by position`;
+  const rows = starterReport(L, R, t, H).needs;
+  const annual = L.years.map((_, h) => starterReport(L, R, t, 1, h).needs);
+  const removalCost = units => '$' + (Math.round(units * 3700) / 100).toFixed(2);
+  const gapText = n => n === 0 ? 'At median' : '$' + Math.abs(n).toFixed(2) + (n > 0 ? ' below' : ' above');
+  const label = pos => pos === 'QB' && L.lineup.SFLEX ? 'QB/SF' : pos;
+  $('needS').textContent = `${L.teams[t]}${t === L.me ? ' (you)' : ''} / ${L.name} / starting slots`;
   const need = rows[0];
-  $('needV').innerHTML = `<b>Biggest upgrade / ${need.role}</b> adds ${fmt(need.add[0])} in lineup value in ${L.years[0]} and ${fmt(need.add5)} over ${H} years before trade costs.`;
-  $('needT').innerHTML = `<thead><tr><th class="pl">Role</th>${L.years.map(y => `<th>Rank ${y}</th>`).join('')}<th>A typical starter adds, ${L.years[0]}</th><th>${L.years[0]}–${String(L.years[H - 1]).slice(2)}</th><th></th></tr></thead><tbody>`
-    + rows.map((r, i) => `<tr class="${i === 0 ? 'me' : ''}"><td class="pl">${r.role}</td>${r.rank.map((k, h) => `<td>${ordn(k)}<small>${money(parts[t][h][r.pos])}</small></td>`).join('')}<td>${fmt(r.add[0])}</td><td><b>${fmt(r.add5)}</b></td>`
-      + `<td>${L.curve ? `<button type="button" data-need="${r.pos}">Find ${r.pos} deals</button>` : ''}</td></tr>`).join('') + '</tbody>';
+  $('needV').textContent = need?.gap > 0 ? `Largest shortfall · ${label(need.pos)} · ${gapText(need.gap)} the league median over ${H} years` : 'No starting group below the league median.';
+  $('needT').innerHTML = `<thead><tr><th class="pl">Starters</th>${L.years.map(y => `<th>Rank ${y}</th>`).join('')}<th>${L.years[0]}</th><th>${H} years vs median</th><th></th></tr></thead><tbody>`
+    + rows.map((r, i) => `<tr class="${i === 0 && r.gap > 0 ? 'me' : ''}"><td class="pl">${label(r.pos)}<small>#${r.rank}</small></td>${annual.map(a => `<td>${ordn(a.find(n => n.pos === r.pos).rank)}</td>`).join('')}<td>${gapText(r.first)}</td><td><b>${gapText(r.gap)}</b></td>`
+      + `<td>${L.curve ? `<button type="button" data-need="${r.pos}">Find ${label(r.pos)} deals</button>` : ''}</td></tr>`).join('') + '</tbody>';
   // depth: what the lineup loses without each player, against his own value points
   const sur = R[t].filter(p => HOLDS[L.key] && !L.held.has(p) && p.p !== 'PICK' && p.t && p.k > 0 && p.t.reduce((a,b)=>a+b,0) >= 1).map(p => {
     const without = R[t].filter(q => q !== p);
@@ -1653,9 +1698,10 @@ function renderNeeds(L) {
   }).filter(z => z.loss <= 0.6 * z.value).sort((a,b)=>b.value-a.value).slice(0, 5);
   const kc = !!L.curve;
   $('surT').innerHTML = sur.length ? `<thead><tr><th class="pl">Player</th><th>Pos</th><th>Lifetime $</th><th>Your lineup loses</th>${kc ? `<th>${esc(L.ktc)}</th><th>Gap</th>` : ''}</tr></thead><tbody>`
-    + sur.map(z => `<tr data-id="${esc(z.p.id)}"><td class="pl"><b>${esc(z.p.n)}</b></td><td>${esc(z.p.p)}</td><td>${dollars(lifetime(z.p))}</td><td>${fmt(z.loss)}</td>${kc ? `<td>${kf(z.p.k)}</td><td>${ks(edge(L, z.p))}</td>` : ''}</tr>`).join('') + '</tbody>'
+    + sur.map(z => `<tr data-id="${esc(z.p.id)}"><td class="pl"><b>${esc(z.p.n)}</b></td><td>${esc(z.p.p)}</td><td>${dollars(lifetime(z.p))}</td><td>${removalCost(z.loss)}</td>${kc ? `<td>${kf(z.p.k)}</td><td>${ks(edge(L, z.p))}</td>` : ''}</tr>`).join('') + '</tbody>'
     : '<tbody><tr><td class="pl dim">No screened surplus to show.</td></tr></tbody>';
-  $('needN').textContent = `Ranks compare discounted lineup dollars at each position across ${T} teams. Include flex starters and count reserves at 25%. Upgrades use the league median for each roster spot. WR2 means each team’s second-best receiver. Removing one listed player costs at most 60% of his price in lineup dollars. Moving two can cost more. Find deals opens the trade finder on deals that bring back that position.`;
+  $('needN').textContent = `Each group combines all its starting slots across ${T} teams. Flex stands alone. Superflex counts with QB even when another player fills it. Trade gains include four reserves at 25%. The gap never adds to a trade’s value. Removing one listed reserve costs at most 60% of his price in lineup dollars. Moving two can cost more.`;
+
 }
 
 // Compare adjacent drafts using tier averages for both sides.
@@ -1744,6 +1790,7 @@ function tfStart(L, key) {
   TF_RUN[key] = true;
   const me = S.as[L.key], top = L.ktop, H = L.years.length;
   const R = L.teams.map((_, t) => L.players.filter(p => p.o === t));
+  const report = starterReport(L, R, me, H);
   const ok = p => !L.held.has(p) && p.k != null && p.k > 0 && p.t5 != null;
   const base = R.map((r,i) => L.years.map((_, h) => teamValue(L, r, h, null, i)));
   const gain = (t, out, inn) => {
@@ -1761,7 +1808,9 @@ function tfStart(L, key) {
     if (!ktcNear(KC.t1, KC.t2) || KC.t1 < Math.round(KC.t2 * (1 - HAIRCUT))) return;
     const g = gain(me, give, get);
     if (g < 0.05) return;
-    out.push({t, give, get, g, them: gain(t, get, give), kn: Math.round(KC.t2 - KC.t1), even: ktcNear(KC.t1, KC.t2),
+    const {focus, relief} = report.fit(give, get);
+    const priceOK = KC.t2 >= Math.round(KC.t1 * (1 - HAIRCUT));
+    out.push({t, give, get, g, focus, relief, priceOK, them: gain(t, get, give), kn: Math.round(KC.t2 - KC.t1), even: ktcNear(KC.t1, KC.t2),
               sh: give.length === 1 && get.length === 1 ? '11' : give.length === 2 ? '21' : '12'});
   };
   let t = 0;
@@ -1779,7 +1828,8 @@ function tfStart(L, key) {
       if (tfKey(LG[S.lg]) === key) $('tfS').textContent = `Searching every 1-for-1, 2-for-1 and 1-for-2… ${Math.round(t / L.teams.length * 100)}%`;
       setTimeout(step, 0); return;
     }
-    out.sort((x, y) => y.g - x.g);
+    const mutual = d => d.priceOK && d.them > .05;
+    out.sort((x, y) => Number(mutual(y)) - Number(mutual(x)) || y.relief - x.relief || y.g - x.g);
     TF[key] = out; delete TF_RUN[key];
     if (tfKey(LG[S.lg]) === key) renderFinder(LG[S.lg]);
   };
@@ -1805,7 +1855,7 @@ function renderFinder(L) {
   const seen = new Map(), used = new Map(), per = new Map(), big = a => a.reduce((x, p) => (p.k > x.k ? p : x)).id;
   $('tfPos').value = S.tfPos;
   const rows = TF[key].filter(d => (S.tfTeam === 'all' || d.t === +S.tfTeam) && (S.tfShape === 'all' || d.sh === S.tfShape) && (!S.tfBoth || d.them > 0.05)
-      && (S.tfPos === 'all' || tfBrings(d, S.tfPos)))
+      && (S.tfPos === 'all' || (S.tfPos === 'FLEX' ? d.focus === 'FLEX' && d.relief > 0 : tfBrings(d, S.tfPos))))
     .filter(d => {                       // variety: at most two deals for the same piece you'd get, three for the same piece you'd give,
       const k = big(d.get), g = big(d.give), n = seen.get(k) || 0, m = used.get(g) || 0, q = per.get(d.t) || 0;
       if (n >= 2 || m >= 3 || (S.tfTeam === 'all' && q >= 3)) return false;      // and three with each team when it's any team
@@ -1814,13 +1864,14 @@ function renderFinder(L) {
   const n = Math.min(rows.length, S.tfN);
   const nm = p => esc(p.n) + (p.s ? ' (' + esc(p.s) + ')' : '') + ` <span>${dollars(lifetime(p))}</span>`;
   $('tfS').textContent = rows.length
-    ? `${rows.length} deal${rows.length === 1 ? '' : 's'} for ${L.teams[me]}, ranked by your lineup gain. Check lifetime dollars before offering.`
+    ? `${rows.length} deal${rows.length === 1 ? '' : 's'} for ${L.teams[me]}, ranked by mutual fit, starter gaps closed and lineup gain. Check lifetime dollars before offering.`
     : `No deal within the minimum adds to ${L.teams[me]}'s lineup${S.tfBoth ? ' and theirs' : ''}${S.tfPos !== 'all' ? ` bringing back ${S.tfPos === 'PICK' ? 'a pick' : 'a ' + S.tfPos}` : ''} with these settings.`;
   $('tfList').innerHTML = rows.slice(0, n).map((d, i) => {
     const net = sumPrice(d.get) - sumPrice(d.give);
     const kt = d.kn > 0 ? `You concede ${kp(d.kn)} KTC points` : d.kn < 0 ? `You gain ${kp(-d.kn)} KTC points` : 'Even KTC';
     return `<button type="button" class="rtb" data-tf="${TF[key].indexOf(d)}"><span class="d">${{'11': '1 for 1', '21': '2 for 1', '12': '1 for 2'}[d.sh]} with ${esc(L.teams[d.t])}</span>`
       + `Send ${d.give.map(p => `<b>${nm(p)}</b>`).join(', ')}<br>Receive ${d.get.map(p => `<b>${nm(p)}</b>`).join(', ')}`
+      + `<br>${d.focus ? d.focus + ' · ' : ''}Total starter gap ${d.relief > 0 ? 'shrinks' : d.relief < 0 ? 'grows' : 'unchanged'}${d.relief ? ' $' + Math.abs(d.relief).toFixed(2) : ''}${d.priceOK ? '' : ' · Below their KTC limit'}`
       + `<span class="g"><span>Lifetime ${signedMoney(net / 37)}</span><span>${kt}</span><span>Your lineup <span class="up">${signedMoney(d.g)}</span></span><span>Theirs <b>${signedMoney(d.them)}</b></span></span></button>`;
   }).join('');
   $('tfMore').hidden = rows.length <= n;

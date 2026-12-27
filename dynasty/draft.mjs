@@ -120,10 +120,11 @@ async function practice(k, model) {
         '.'
       : '';
     const first = choices[0];
-    const need = model.roles?.[5]?.[0]?.[0]?.slice(0, 2);
+    const need = starterLead(model)?.[0];
     const w = windows[me];
+    const eligible = r => need === 'FLEX' ? ['RB', 'WR', 'TE'].includes(r.p) : r.p === need;
     const fit = remaining(
-      board.filter((r) => r.p === need),
+      board.filter(eligible),
       taken,
     )[0];
     const missing = model.rook.filter((t) => t.cons == null).sort((a, b) => b.value - a.value)[0];
@@ -140,10 +141,10 @@ async function practice(k, model) {
     const gap = fit && first ? usd((first.points - fit.points) * 37) : '';
     const fitNote = !fit
       ? ''
-      : first.p === need
-        ? 'Your top price also fits your biggest five-year need at ' + need + '.'
+      : eligible(first)
+        ? 'Your top price also fits your biggest five-year need at ' + starterLabel(need) + '.'
         : 'Your biggest five-year need is ' +
-          need +
+          starterLabel(need) +
           '. ' +
           player(fit) +
           ' leads there at ' +
