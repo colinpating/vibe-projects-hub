@@ -69,6 +69,7 @@ async function load(k, section, view) {
     ]);
     if (history.format !== k || !history.settlement || !history.audit) throw Error('Position study format mismatch');
     const current = values?.league === k && dates?.league === k && values.run && values.run === dates.run &&
+      values.review && values.review === dates.review &&
       Array.isArray(values.assets) && dates.built && dates.market;
     return { priceStudy: history, ui, curves: current ? { assets: values.assets, dates, record } : null };
   }
@@ -791,8 +792,9 @@ function league() {
 const lifeCash = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(Math.abs(x) < 1 ? 2 : 0);
 const lifeRange = (xs) => xs.map(lifeCash).join(' to ');
 function insights() {
-  if (data.priceStudy) return title('Position prices') + '<div id="prices"></div>';
-  return title('Insights') + tabs([['', 'Market'], ['team', 'Your team'], ['signals', 'Trade signals']]) + data.ui.insights();
+  const views = [['', 'Market'], ['team', 'Your team'], ['signals', 'Trade signals'], ['positions', 'Positions']];
+  return title('Insights') + tabs(views, ' insight-tabs') +
+    (data.priceStudy ? '<div id="prices"></div>' : data.ui.insights());
 }
 function fullLink(dest, label) {
   return '<a href="' + office.link(dest) + '">' + label + '</a>';
@@ -881,9 +883,9 @@ async function route() {
     }
     if (page === 'trades' && sub === 'finder') model.tools.restoreFinder();
     if (page === 'draft' && !model.room) state[page] = 0;
-    date = model.priceStudy ? shortDate(model.curves?.dates.built || model.priceStudy.asOf) : model.study
+    date = model.priceStudy ? shortDate(model.curves?.dates.market || model.priceStudy.asOf) : model.study
       ? shortDate(model.study.asOf)
-      : model.teamPage ? (model.market ? shortDate(model.market) : 'Unavailable')
+      : model.teamPage || (model.research && model.market) ? (model.market ? shortDate(model.market) : 'Unavailable')
       : model.research?.asof ||
         (page === 'league'
           ? (model.snapshot?.updated ? shortDate(model.snapshot.updated) : 'Unavailable')
@@ -1143,8 +1145,6 @@ document.addEventListener('click', (e) => {
       );
     case 'team':
       return data.seasonUI.team(id);
-    case 'signalJump':
-      return document.getElementById('ts-' + v)?.scrollIntoView();
     case 'offer': {
       const incoming = Number(el.dataset.do.split(':')[2]);
       const extra = el.dataset.do.split(':').slice(3).map(Number);

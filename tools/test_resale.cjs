@@ -34,7 +34,10 @@ async function test(browser, lg, width) {
       if (!Number.isFinite(v.us) || Math.abs(v.play + v.theirs - v.us - v.them) > 1e-6 ||
           Math.abs((v.received - v.sent) / 1.08 - v.resale) > 1e-6 ||
           Math.abs(v.play + v.resale - v.us) > 1e-6) throw Error('Bad settlement ' + node.innerText);
-      return { ids, name:node.innerText, ...v };
+      const rows = node.closest('article, .ts-change').querySelectorAll('.plan-scenarios td');
+      if ([v.hold,v.otherHold,v.us,v.them].some((amt,i) => edgeCash(amt) !== rows[i]?.textContent))
+        throw Error('Displayed amount differs from trade calculator for ' + node.textContent);
+      return { ids, name:node.textContent, ...v };
     });
     if (JSON.stringify(data.assets) !== before) throw Error('Mutated the price board');
     if (cases.length) {
@@ -59,7 +62,7 @@ async function test(browser, lg, width) {
       assert.match(await p.innerText('.ts-package'), /Gain → loss/);
     } else {
       assert(Math.abs(row('Rashee Rice → Kyren').us - 136.5146) < .001);
-      assert.match(await p.innerText('.ts-plan'), /Jared Goff[\s\S]*Gain → loss/);
+      assert.match(await p.innerText('.ts-plan'), /Gain → loss[\s\S]*Jared Goff/);
     }
   }
   for (const v of cases.filter(x => x.ids.length === 4).slice(0,2).concat(cases.filter(x => x.ids.length === 2).slice(0,1))) {

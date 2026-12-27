@@ -18,4 +18,23 @@
 :is(#curves,.us-ktc) .key b { margin-right:3px }
 :is(#curves,.us-ktc) .key b.ours { margin-left:8px }
 :is(#curves,.us-ktc) .scale { display:flex; justify-content:space-between; font-weight:400 }
-#curves [data-all] { min-height:44px }
+#curves [data-all] { min-height:40px; font-size:14px }
+#curves [data-all][hidden] { display:none }
+#prices #curves { padding-block:4px 0 }
+#prices #curves .choices { margin-top:4px }
+#prices #curves .choices button { min-height:40px }
+#prices .curve-tiers details, #prices #history figure, #prices #history .tools, #prices #history details { padding-inline:0 }
+#prices .curve-tiers .group { margin-bottom:12px; font-size:14px }
+#prices .curve-tiers .group small { display:block; margin-top:4px; font-size:13px; color:var(--sub); line-height:1.5 }
+#prices .curve-tiers > .take { padding-bottom:12px }
+#prices #history .tools { padding-block:0 12px; justify-content:start }
+#prices #history .hint { padding-inline:0 }
+#prices #history figure .take { padding-bottom:0 }
+#prices #history .settlement { padding-bottom:0 }
+@media(max-width:450px) {
+  #prices #curves .gaps th:nth-child(2) { width:32% }
+  #prices #curves .gaps .key { font-size:11px; white-space:nowrap }
+  #prices #curves .gaps .key b.ours { margin-left:3px }
+  #prices #curves .gaps small { line-height:1.4 }
+  #prices #curves .gaps thead th { padding-bottom:4px }
+}

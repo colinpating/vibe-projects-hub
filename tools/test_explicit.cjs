@@ -6,8 +6,8 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   try {
-    for (const league of ['sf', '1qb']) for (const width of [390,1280]) {
-      const p = await browser.newPage({viewport: {width, height: 844}, isMobile: width===390, hasTouch: width===390});
+    for (const league of ['sf', '1qb']) for (const width of [320,390,1280]) {
+      const p = await browser.newPage({viewport: {width, height: 844}, isMobile: width<600, hasTouch: width<600});
       p.setDefaultTimeout(7000);
       const errors = [];
       p.on('popup', () => errors.push('new tab'));
@@ -17,8 +17,9 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       const {plan, comparisons} = require('../ktc-redux/trades-'+league+'.json');
       const raw = require('../dynasty/mature-'+league+'.json');
       const {leads} = require('../dynasty/research-'+league+'.json');
+      await p.clock.setFixedTime(new Date(require('../ktc-redux/insights-'+league+'.json').built + 'T12:00Z'));
       const screen = async (layer) => {
-        assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),layer);
         assert.equal(await p.getAttribute('html','data-theme'),'dark');
         if (process.env.EXPLICIT_SHOTS)
           await p.screenshot({fullPage:true,path:path.join(process.env.EXPLICIT_SHOTS,league+'-'+layer+'-'+width+'.png')});
@@ -30,7 +31,7 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       await p.locator('.watch').waitFor();
       await screen('market');
       const clean = async sel => assert.doesNotMatch(await p.locator(sel).innerText(),
-        /[−+]\$|\b(lifetime|close|residual|decision guard|dated forecast|paid over)\b/i);
+        /NaN|undefined|Infinity|\b(residual|decision guard|dated forecast|paid over)\b/i);
       await clean('main');
       const version = requests.find(r => r.pathname.endsWith('/app.js')).search;
       assert.match(version, /^\?v=[0-9a-f]{16}$/);
@@ -62,6 +63,13 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       }
       await p.locator('.quotes summary').click();
       assert.match(await p.locator('.quotes').innerText(), /2029/);
+      await screen('prices-by-rank');
+      const rankGap = await p.evaluate(() => {
+        const wr = assets.filter(a => a.p==='WR' && a.k>0).sort((a,b) => b.k - a.k)
+          .slice(12,24).filter(a => a.edge != null);
+        return edgeCash(add(wr,a => a.edge) / wr.length);
+      });
+      assert.equal(await p.locator('.quotes tbody').first().locator('tr').nth(2).locator('td').nth(1).innerText(),rankGap);
       for (const lead of leads) {
         const c = p.locator('[data-topic="'+lead.id+'"]');
         assert.equal(await c.locator('summary').innerText(),'Evidence');
@@ -88,7 +96,14 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       await screen('team');
       await clean('.action-plan');
       for (const [i,t] of plan.offers.entries()) {
-        const article = p.locator('.swap-card').nth(i);
+        const article = p.locator('.swap-card').filter({ has:p.locator('[data-do="offer:'+t.out+':'+t.into+'"]') });
+        const amounts = await article.locator('.plan-scenarios td').allTextContents();
+        const expected = await p.evaluate(async ([out,into]) => {
+          const {check} = await import('./resale.mjs');
+          const v = check([assets[out]],[assets[into]]);
+          return [v.hold,v.otherHold,v.us,v.them].map(edgeCash);
+        }, [t.out,t.into]);
+        assert.deepEqual(amounts,expected);
         const n = a=>Math.abs(a)<.5?'Even':'$'+Math.round(Math.abs(a))+(a>0?' more':' less');
         assert.deepEqual(await article.locator('.returns b').allTextContents(),[t.net,t.gain,t.partner].map(n));
         assert.deepEqual(await article.locator('.runway').first().locator('b').allTextContents(),t.annual.map(n));
@@ -110,7 +125,7 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
         assert.equal(await p.evaluate(() => partner),values.assets[t.into].o);
       }
       // A mismatched release must leave research readable and the plan closed.
-      await p.route('**/trades-'+league+'.json', r => r.fulfill({json:{league,run:'old'}}));
+      await p.route('**/trades-'+league+'.json*', r => r.fulfill({json:{league,run:'old'}}));
       await p.goto(url);
       await p.reload();
       await p.locator('.watch').waitFor();
@@ -118,10 +133,10 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       await p.getByText(/Your team is paused/).waitFor();
       assert.equal(await p.locator('[data-do^="offer:"]').count(),0);
       // A late medical or model hold overrides even an otherwise matching offer.
-      await p.unroute('**/trades-'+league+'.json');
+      await p.unroute('**/trades-'+league+'.json*');
       const report = require('../ktc-redux/insights-'+league+'.json');
       const checks = {...report.checks, [plan.offers[0].into]: 'Review starting role'};
-      await p.route('**/insights-'+league+'.json', r => r.fulfill({json:{...report, checks}}));
+      await p.route('**/insights-'+league+'.json*', r => r.fulfill({json:{...report, checks}}));
       await p.reload();
       await p.getByText(/Your team is paused/).waitFor();
       assert.equal(await p.locator('.swap-card, .player-call').count(),0);

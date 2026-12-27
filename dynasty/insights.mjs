@@ -1,3 +1,4 @@
+import studies from './trade-evidence.mjs';
 import { categories } from './history.mjs';
 import { priceTiers, tierTable, positionPrices } from './curves.mjs';
 import { card as versusCard, past } from './versus.mjs';
@@ -16,7 +17,7 @@ const titles = {
   TE: 'Tight ends',
   G: 'April firsts',
   QB: 'Quarterbacks in 1QB',
-  swap: 'Backs for receivers',
+  swap: 'WR to RB',
 };
 
 const advice = {
@@ -94,26 +95,23 @@ export function fit(code) {
 
 // Past results come with the KTC record, December boards from 2020 to 2024.
 function starCard() {
-  // Past studies stay readable when this week's prices can't load.
-  if (!data.assets) return '';
   const tiers = priceTiers('All', data.assets), h = data.record?.stars;
   if (tiers.length < 4) return '';
-  const sf = key === 'sf';
   const cents = (v) => '$' + v.toFixed(2);
-  return '<section class="stars-depth">' + head('Stars or depth?', link('insights/positions', 'Price gaps')) +
-    '<h3>' + (sf
-      ? 'Top-12 stars are no bargain at KTC’s full price. Ranks 13–36 have been. Sell your deepest bench.'
-      : 'Buy stars with depth, even at KTC’s calculator price.') + '</h3>' +
+  const side = h && h.star > h.pair ? 'the star' : 'the pair';
+  return '<details class="stars-depth"><summary>Stars or depth?</summary>' +
+    (h ? hint('In historical two-for-one swaps at similar KTC prices, <b>' + side + '</b> had the higher average career return. Check which players would actually start for you.') : '') +
+    hint('Current prices by player rank · ' + shortDate(data.market)) +
     tierTable(tiers) +
     (h ? hint('Past boards, 2020–24. Each $1 paid for KTC’s top 12 returned ' + cents(h.tiers[0]) + ', ranks 13–36 ' + cents(h.tiers[1]) +
-      ', ranks 37–150 ' + cents(h.tiers[2]) + ' and ranks 151–300 ' + cents(h.tiers[3]) + '. In a fair 2-for-1, a top-12 star returned ' + usd(h.star) +
+      ', ranks 37–150 ' + cents(h.tiers[2]) + ' and ranks 151–300 ' + cents(h.tiers[3]) + '. On average, a top-12 star returned ' + usd(h.star) +
       ' and the two players ' + usd(h.pair) + '. The star side came out ahead in ' + (h.ahead === 5 ? 'all' : h.ahead || 'none') + ' of the five years.') : '') +
-    '</section>';
+    hint('These career estimates include a blend of Desk and market value for remaining seasons. They do not measure a sale after one year.') + '</details>';
 }
 
 // Live totals at KTC's calculator prices. The position history uses raw scores.
 function priceChart() {
-  if (!data.assets) return '';
+  if (!data.comparable || !data.assets) return '';
   const pool = data.assets.filter((p) => p.edge != null), date = data.market;
   if (!pool.length) return '';
   const gaps = positionPrices(data.assets);
@@ -126,7 +124,7 @@ function priceChart() {
       txt(w - 1, y + 4, ourGap(amount), 'end', 'strong');
     return { x, y, info: [name, ourGap(amount) + ' KTC per team'] };
   });
-  return frame('price-gaps', 'Position prices', link('insights/positions', 'Player gaps'),
+  return frame('price-gaps', 'Position prices', link('insights/team', 'Your team'),
     'Our price vs KTC $, per team', shortDate(date), w, 116, svg, marks,
     'Above means we value the position more than KTC does. Includes KTC’s star premium and picks from ' + yrs[0] + '–' + String(yrs[2]).slice(2) + '.', true);
 }
@@ -174,11 +172,11 @@ function assessment(a) {
 }
 
 function questions({ review, audit, reviewNotes = {} }) {
-  return '<details class="review"><summary>Where Desk may be wrong (' + Object.keys(review).length + ')</summary>' +
-    hint('Here the market predicted prizes through 2025 better than Desk. We checked the misses and kept current prices.') +
+  return '<details class="review"><summary>Where the model missed (' + Object.keys(review).length + ')</summary>' +
+    hint('The market came closer on these groups. Other factors could explain the difference. Player prices are unchanged.') +
     Object.entries(review).map(([k, [ours, theirs, n]]) => hint('<b>' + groupNames[k] + '</b> · ' + n +
       (k === 'younger' ? ' trades. ' : ' purchases. ') + errors({ours,theirs}) + ' ' + esc(reviewNotes[k] || ''))).join('') +
-    '</details><details class="review"><summary>How confidence works · All groups</summary>' +
+    '</details><details class="review"><summary>How we graded the historical results</summary>' +
     hint('High means Desk was more accurate about prizes, the difference survived checks for model mistakes, and there’s a football reason buyers might get it wrong. Medium means two checks passed. Low means one or none. Provisional means too few seasons have finished.') +
     hint('We allow $10 of error per $100 paid. We check injuries, changing roles, limited playing time, young QB jobs and draft status. A group grade never guarantees a trade.') +
     Object.entries(audit).map(([k, a]) => '<details class="review"><summary>' + esc(groupNames[k]) + ' · ' +
@@ -198,16 +196,14 @@ function earlier({close, audit}, weight) {
     ])), 'buyer-table summary-deals') + '</details>';
 }
 
-export function summaries({ positions, deals }) {
-  return '<div class="leads">' + priceChart() +
-    '<div>' + head('Trades that happened', link('trades/history', 'All deals')) +
-    '<details class="review"><summary>Compare three common deals</summary>' +
-    hint('How the buyer of the first side did against the other side. Career adds future prizes estimated by Desk or by the market.') +
+function summaries({ deals }) {
+  return '<div class="leads"><details class="review"><summary>What happened in actual trades?</summary>' +
+    hint('Each row shows the first side’s advantage. Career adds future prizes estimated by Desk or the market. These deals differ from the simulated swaps above. ' + link('trades/history', 'All deals')) +
     table(['Buyer got', 'Prizes so far', 'Career with Desk', 'Career with market'], deals.map(({type, n, margin, rawMargin, cash, market, grade}) => {
       const [a, b] = categories[type];
       return row([a + ' <small>vs ' + b + ' · ' + num(n) + ' deals · ' + esc(grade) + '</small>', result(cash), result(margin) +
         (rawMargin * margin < 0 ? '<small>Equal weight per trade ' + result(rawMargin) + '</small>' : ''), result(market)]);
-    }), 'summary-deals buyer-table') + '</details></div></div>';
+    }), 'summary-deals buyer-table') + '</details></div>';
 }
 
 function lifeSample(x) {
@@ -221,7 +217,7 @@ function marketTable() {
   if (!data.comparable || !data.quote) return '';
   const mean = pool => {
     const priced = pool.filter(p => p.edge != null);
-    return priced.length ? ourGap(add(priced,p => p.edge)/priced.length) : '—';
+    return priced.length ? edgeCash(add(priced,p => p.edge)/priced.length) : '—';
   };
   const players = ['QB','RB','WR','TE'].map(pos => {
     const group = assets.filter(p => p.p === pos && p.k > 0).sort((a,b) => b.k - a.k);
@@ -230,10 +226,10 @@ function marketTable() {
   const qb = data.record?.calls.find((c) => c.side === 'sell' && c.pos === 'QB');
   const picks = yrs.slice(0,3).map(y => row([y,...[1,2,3,4].map(rd =>
     mean(assets.filter(p => p.p === 'PICK' && p.season === y && p.rd === rd)))]));
-  return '<details class="breakdown quotes"><summary>What KTC pays today · Players and picks</summary>' +
-    hint(shortDate(data.market) + ' · Our average price against KTC $. Below means KTC charges more than we would. Includes players under review. No fifth-round quote.') +
-    table(['KTC rank','1–12','13–24','25–48','49+'],players,'wr-tiers') +
-    table(['Draft','R1','R2','R3','R4'],picks,'wr-tiers') +
+  return '<details class="breakdown quotes"><summary>KTC prices by player rank and draft round</summary>' +
+    hint(shortDate(data.market) + ' · Average Desk price minus KTC, rounded to dollars. A negative gap means KTC values that group more. Includes players under review. Round 5 has no quote.') +
+    table(['KTC rank','1–12','13–24','25–48','49+'],players,'wr-tiers buyer-table') +
+    table(['Draft','R1','R2','R3','R4'],picks,'wr-tiers buyer-table') +
     hint('Future picks tie up a roster’s buying power. The April study covered picks in that year’s draft only.') +
     hint(key === 'sf' ? (qb ? past(qb) + ' ' : '') + 'Check the QB forecast and your own cover before selling one.' :
       'Check routes before buying a discounted TE. A player can log blocking snaps without earning targets.') + '</details>';
@@ -241,8 +237,15 @@ function marketTable() {
 
 // The WR price today and the historical comparisons have different baselines.
 // Use the same tier slice in the headline and the evidence table.
+function freshPrices() {
+  return data.comparable && [data.market, data.rosters, data.built].every(d => {
+    const age = Date.now() - Date.parse(d);
+    return age >= -86400000 && age <= 8 * 86400000;
+  });
+}
+
 function receiverGap(from, to) {
-  if (!data.comparable || !data.quote) return null;
+  if (!freshPrices() || !data.quote) return null;
   const ranked = assets.filter(p => p.p === 'WR' && p.k > 0)
     .sort((a, b) => b.k - a.k).slice(from - 1, to).filter(p => Number.isFinite(p.edge));
   if (!ranked.length || (to && ranked.length !== to - from + 1)) return null;
@@ -282,13 +285,13 @@ function direction(code) {
     TE: 'taking the TE', D: 'passing on the older QB',
   }[code];
   return 'When Desk favored ' + side + ' and the market disagreed, that choice won ' +
-    h.winPct + '% of ' + num(h.directcalls) + ' comparisons. Buyers averaged ' + result(h.directdollars) +
-    ' per choice. Removing cases with injuries, uncertain roles or other forecast risks left ' +
+    h.winPct + '% of ' + num(h.directcalls) + ' simulated comparisons. The difference in career winnings averaged ' + result(h.directdollars) +
+    ' per choice before trade cost. Removing cases with injuries, uncertain roles or other forecast risks left ' +
     num(h.directcleanN) + ' pairs at ' + result(h.directscreen) + '.';
 }
 const takes = {
   G: 'Ask for a weekly starter around draft time and keep the first if you’re offered depth.',
-  swap: 'Offer a spare receiver for a back with goal-line work, but pass if he splits those carries.',
+  swap: 'Look for a back who improves your starting lineup. Once we matched recent production, a two-year sale showed no clear edge.',
   QB: 'Pay for an upgrade at starter, but pass on a pricey backup in a one-QB league.',
   D: 'Check job security before paying for a second starter and pass if the price assumes years of starts.',
   TE: 'Look for steady targets and pass if blocking snaps explain the playing time.',
@@ -317,15 +320,15 @@ function card({x, i, audit}) {
   const sf = key === 'sf', tier = mature.wr.WR13;
   const years = mature.first === mature.last ? mature.first : mature.first + '–' + String(mature.last).slice(2);
   const take = wr ? (sf
-    ? 'Before paying the extra for a WR13–24, ask for a starting back or a pick instead. Keep a receiver earning steady targets.'
-    : 'Offer a spare veteran for a starting back, but keep receivers earning steady targets.') : takes[x.id];
+    ? 'The past WR13–24 result was near even. Check targets and resale before moving a receiver.'
+    : 'After excluding risky projections, trading away a veteran WR no longer helped. Check who would replace him.') : takes[x.id];
   const fact = wr && sf && receiverGap(13,24) != null
     ? years + ' · ' + tier.n + ' buys · WR13–24 did ' + result(tier.halfedge) + ' than peers'
     : years + ' · ' + h.n + ' buys · ' + result(h.trim) + ' without 3 standouts';
   const topic = wr ? 'Wide receivers' : titles[x.id];
   const label = subjects[x.id];
   return '<article class="signal" data-topic="' + x.id + '"><div><b>' + esc(topic) +
-    '</b><small>' + esc(audit.grade) + ' confidence</small></div><h2>' + headline(x.id) + '</h2>' +
+    '</b><small>' + esc(audit.grade) + ' confidence in group</small></div><h2>' + headline(x.id) + '</h2>' +
     '<p>' + take + '</p><p class="study-count">' + fact + '</p>' +
     '<details class="breakdown"><summary>Evidence</summary>' +
     '<p><b>' + label + '</b> · ' + x.month + ' ' + years + ' · ' + h.n + ' purchases</p>' +
@@ -343,7 +346,7 @@ function card({x, i, audit}) {
     (wr ? receiverTiers() : '') +
     '<p><b>' + grade(audit) + '.</b> ' + esc(x.caution) + '</p>' +
     '<p><b>Contending</b> · ' + advice[x.id][0] + '</p><p><b>Rebuilding</b> · ' + advice[x.id][1] + '</p>' +
-    '<p><b>Trade confidence · Low</b> · ' + direction(x.id) + '</p>' +
+    '<p><b>Individual trades · Low confidence</b> · ' + direction(x.id) + '</p>' +
     '<div class="study-links">' + action('Full study', 'lead:' + i, 'text') +
     link('insights/team', 'Your team') + '</div>' +
     '<p class="study-date">Recheck Jan 31, 2027. No 2026 games enter this comparison.</p></details></article>';
@@ -357,18 +360,30 @@ export function insights() {
   const main = topics.filter(({audit:a}) => weight[a.grade] >= 2 && a.verdict !== 'unresolved');
   const watch = topics.filter(t => !main.includes(t));
   const cards = list => list.length ? '<div class="signals">' + list.map(card).join('') + '</div>' : '';
-  return (data.record ? versusCard(data.record) : '') + starCard() + cards(main) +
-    (watch.length ? '<details class="watch"><summary>Other patterns we’re watching (' + watch.length +
-      ')<small>' + (watch.every(t => t.audit.grade === 'Low') ? 'Low confidence. ' : '') + watch.map(t => esc(t.x.id === 'depth' ? 'Wide receivers' : titles[t.x.id])).join(', ') + '</small></summary>' +
+  const fresh = freshPrices();
+  return '<div class="market-insights">' + (data.record ? versusCard(data.record) : '') +
+    (fresh ? priceChart() + marketTable() + reviews(true) :
+      hint('Current roster comparisons are unavailable. Historical studies remain below.')) +
+    head('Earlier studies', link('trades/history', 'Trade history')) +
+    cards(main) + (fresh ? starCard() : '') +
+    (watch.length ? '<details class="watch"><summary>Uncertain patterns (' + watch.length + ')</summary>' +
       cards(watch) + earlier(data.research, weight) + '</details>' : '') +
-    (data.comparable ? reviews(true) : '') +
-    marketTable() + questions(data.research) + data.ui.summaries(data.research);
+    summaries(data.research) + questions(data.research) + '</div>';
 }
 export function leadSheet(x) {
   const years = 2026 - x.start;
   const h = data.research.mature.groups[x.id];
   const prefix = x.id === 'G' ? 'pick' : 'player';
-  const evidence = x.context.map((s) => '<p>' + esc(s) + '</p>').join('');
+  const a = studies[key].actual;
+  const position = { depth: 'WR', D: 'QB', QB: 'QB', TE: 'TE', G: 'PICK', swap: 'RB' }[x.id];
+  const quote = freshPrices() && positionPrices(data.assets).find(g => g.pos === position);
+  const snapshot = quote ? '<p>' + shortDate(data.market) + ' · ' + quote.name + ' · Desk minus KTC per team ' +
+    edgeCash(quote.gap) + ', including picks in the price scale.</p>' : '';
+  const evidence = snapshot + x.context.filter(s => !s.startsWith('Dec 18 position prices') && !s.startsWith('Today’s position gap'))
+    .map(s => '<p>' + esc(s) + '</p>').join('') +
+    (['depth','swap'].includes(x.id) ? '<p>Valuing the same ' + a.trades + ' deals at August 2026 DynastyProcess prices instead left ' +
+      edgeCash(a.total_DP_close) + ' for the RB side. Weighting every deal equally gave ' + edgeCash(a.deal_weighted_total_DP_close) +
+      '. These deals include packages and different holding periods.</p>' : '');
   const cost = (n) => '$' + n.toFixed(2);
   openSheet(
     'Career winnings at similar prices',
@@ -395,7 +410,7 @@ export function leadSheet(x) {
       hint('After injury, role and model-risk exclusions, ' + h.cleanN + ' purchases remained at ' +
         result(h.cleanhalfedge) + ' vs alternatives. This cannot rule out individual forecast errors.') +
       hint('Choosing by the model instead of by market rank changed ' + num(h.flips) + ' of ' + num(h.calls) +
-        ' comparisons. Buyers averaged ' + result(h.dollars) + ' per decision. Group averages can hide individual misses.') +
+        ' simulated comparisons. The difference in career winnings averaged ' + result(h.dollars) + ' per decision. Group averages can hide individual misses.') +
       head('Earlier study · Desk estimates future prizes') +
       hint(
         lifeSample(x) +

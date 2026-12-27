@@ -9,7 +9,7 @@ document.head.append(css);
 await ready;
 const tabs = ['All', 'QB', 'RB', 'WR', 'TE', 'PICK'];
 const tab = (p) => (p === 'All' ? 'Players' : p === 'PICK' ? 'Picks' : p);
-const FEW = 8;
+const FEW = 3;
 
 // Same players on both sides: KTC's own tiers, at its price and at ours.
 // This page can open before the Desk itself loads, so price the assets it's given.
@@ -26,7 +26,7 @@ export function priceTiers(pos, all) {
       if (!group.length) return;
       const ktc = add(group, (p) => quote(p.k)) / group.length,
         ours = add(group, modelDollars) / group.length;
-      return { name: from + 1 + (cuts[i + 1] ? '–' + cuts[i + 1] : '+'), ktc, ours, ratio: ours / ktc };
+      return { name: from + 1 + (cuts[i + 1] ? '–' + Math.min(pool.length, cuts[i + 1]) : '+'), ktc, ours };
     })
     .filter(Boolean);
 }
@@ -42,24 +42,13 @@ export function positionPrices(all) {
     return { pos, name: pos === 'PICK' ? 'Picks' : pos, ours: ours / total, ktc: ktc / total, gap: (ours - ktc) / 12 };
   });
 }
-// Within 15% counts as fair. Past years moved about that much either way.
-export const verdict = (r) => (r > 1.15 ? 'cheap' : r < 0.85 ? 'expensive' : 'fairly priced');
+// A difference between two estimates isn't evidence that either side is right.
 export const tierTable = (tiers) =>
   table(
-    ['KTC rank', 'KTC $', 'Our price', 'KTC is'],
-    tiers.map((t) => row([t.name, usd(t.ktc), usd(t.ours), verdict(t.ratio)])),
+    ['KTC rank', 'KTC $', 'Ours', 'Gap'],
+    tiers.map((t) => row([t.name, usd(t.ktc), usd(t.ours), edgeCash(t.ours - t.ktc)])),
     'price-tiers',
   );
-
-function takeaway(pos, tiers) {
-  const first = tiers[0],
-    last = tiers.at(-1),
-    kind = pos === 'All' ? 'players' : pos + 's';
-  if (tiers.length < 2) return 'Not enough prices to compare.';
-  return verdict(first.ratio) === verdict(last.ratio)
-    ? `KTC’s top 12 ${kind} and its depth are both ${verdict(first.ratio)}.`
-    : `KTC’s top 12 ${kind} are ${verdict(first.ratio)}. Those ranked ${last.name} are ${verdict(last.ratio)}.`;
-}
 
 // One row per player, on one dollar scale: KTC's price, ours and the difference.
 export function playerGaps(source, pos) {
@@ -67,12 +56,13 @@ export function playerGaps(source, pos) {
     quote = ktcPricer(quoted, modelDollars);
   // KTC prices picks by tier, the same rows as Draft's pick values.
   if (pos === 'PICK')
-    return source.dates.tiers
+    return (source.dates.tiers || [])
+      .filter((t) => t.k > 0 && Number.isFinite(t.t5))
       .map((t) => ({ p: { n: t.n, p: 'PICK' }, ours: 37 * t.t5, ktc: quote(t.k) }))
       .map((r) => ({ ...r, gap: r.ours - r.ktc }))
       .sort((a, b) => b.gap - a.gap);
   return source.assets
-    .map((p, i) => ({ p, check: source.dates.checks?.[i] }))
+    .map((p, i) => ({ p, check: source.dates.checks?.[i], provisional: source.dates.provisional?.includes(i) }))
     .filter(({ p }) => p.t && p.k > 0 && p.p !== 'PICK' && (pos === 'All' || p.p === pos))
     .map((x) => {
       const ours = modelDollars(x.p),
@@ -84,8 +74,9 @@ export function playerGaps(source, pos) {
 
 // The review's short form: why he is out, or what to check.
 function caution(note) {
-  const [first, second] = note.replace(/\.$/, '').split('. ');
-  return /^(On reserve|Reported out)/.test(first) || !second ? first : second;
+  if (note.startsWith('Drafted early despite')) return 'Limited college receiving. Model may run high.';
+  if (note.startsWith('Started ')) return 'Check job security';
+  return note.split('. ')[0];
 }
 
 export function mountCurve(box, source) {
@@ -95,12 +86,13 @@ export function mountCurve(box, source) {
     return;
   }
   const requested = location.hash.split('/')[2];
-  box.innerHTML = `<figcaption><h2>Price gaps</h2><span>KTC ${shortDate(source.dates.market)}</span></figcaption>
+  const stale = Date.now() - Date.parse(source.dates.market) > 8 * 86400000;
+  box.innerHTML = `<figcaption><h2>Price gaps</h2>
+      <button type="button" class="text" data-all aria-controls="gap-list"></button></figcaption>
     <div class="choices" role="group" aria-label="Position">${tabs.map((p) => `<button type="button" data-curve="${p}">${tab(p)}</button>`).join('')}</div>
-    <div class="gap-list"></div>
-    <button type="button" class="text" data-all></button>
-    <p class="take">Gap is our price minus KTC $. <span data-caution></span> KTC $ includes the star premium from KTC’s trade calculator. We scale it so all players and picks together match our total.</p>
-    <p class="take"><strong></strong></p>
+    <p class="take">Our lifetime price minus KTC $. ${stale ? '<strong>KTC quotes are over a week old.</strong>' :
+      'Check <a href="#insights/signals">trade signals</a> for lineup fit and resale.'}</p>
+    <div class="gap-list" id="gap-list"></div>
     <div class="curve-tiers"></div>`;
   const buttons = box.querySelectorAll('[data-curve]'),
     more = box.querySelector('[data-all]');
@@ -112,45 +104,52 @@ export function mountCurve(box, source) {
       max = [100, 200, 400, 600, 800, 1000, 1500, 2000].find((v) => v >= top) || top,
       x = (v) => ((100 * v) / max).toFixed(2) + '%';
     const line = (r) => {
-      const note = sensitivity(priceCheck(source.assets, r.p));
+      const note = sensitivity(priceCheck(source.assets, r.p)), flag = source.dates.rbFlags?.[r.p.n];
+      const risk = r.provisional ? 'Provisional QB starts' : flag === 'high' ? 'Model may run high' :
+        flag === 'low' ? 'Model may run low' : '';
       const [a, b] = [Math.min(r.ours, r.ktc), Math.max(r.ours, r.ktc)];
-      return `<tr><th scope="row">${esc(r.p.n)}<small>${selected === 'All' ? r.p.p + ' · ' : ''}KTC ${usd(r.ktc)} · Ours ${usd(r.ours)}</small>${note ? `<small class="why">${note}</small>` : ''}${r.check ? `<small class="why">${esc(caution(r.check))}</small>` : ''}</th>
+      const review = r.check ? `<small class="why">${esc(caution(r.check))}</small>` :
+        r.p.s ? `<small>${esc(r.p.s === 'Sus' ? 'Suspended' : r.p.s)}</small>` : '';
+      const context = [risk, note].filter(Boolean).join(' · ');
+      return `<tr><th scope="row">${esc(r.p.n)}<small>${selected === 'All' ? r.p.p + ' · ' : ''}KTC ${usd(r.ktc)} · Ours ${usd(r.ours)}</small>${review}${context ? `<small>${context}</small>` : ''}</th>
         <td><span class="span" aria-hidden="true"><i style="left:${x(a)};width:${x(b - a)}"></i><b class="ktc" style="left:${x(r.ktc)}"></b><b class="ours" style="left:${x(r.ours)}"></b></span></td>
         <td class="${r.gap > 0 ? 'up' : 'down'}">${edgeCash(r.gap)}</td></tr>`;
     };
-    const group = (name, list, side) => {
-      const past = source.record && ['QB', 'RB', 'WR', 'TE'].includes(selected) ? pastCalls(source.record, side, selected) : '';
-      return list.length
-        ? `<tbody><tr class="group"><th scope="colgroup" colspan="3">${name}${past ? `<small>${past}</small>` : ''}</th></tr>${list.map(line).join('')}</tbody>`
-        : '';
-    };
+    const group = (name, list) => list.length
+      ? `<tbody><tr class="group"><th scope="rowgroup" colspan="3">${name}</th></tr>${list.map(line).join('')}</tbody>`
+      : '';
     const above = rows.filter((r) => r.gap >= 0.5),
       below = rows.filter((r) => r.gap <= -0.5).reverse(),
       cut = (list) => (all ? list : list.slice(0, FEW));
-    box.querySelector('.gap-list').innerHTML = `<table class="gaps"><thead><tr><th scope="col">${selected === 'PICK' ? 'Pick' : 'Player'}</th>
-      <th scope="col"><span class="key"><b class="ktc"></b>KTC <b class="ours"></b>Ours</span><span class="scale"><span>$0</span><span>${usd(max)}</span></span></th>
-      <th scope="col">Gap</th></tr></thead>${group('We value more', cut(above), 'buy')}${group('KTC charges more', cut(below), 'sell')}</table>`;
     const total = above.length + below.length;
+    box.querySelector('.gap-list').innerHTML = total ? `<table class="gaps"><thead><tr><th scope="col">${selected === 'PICK' ? 'Pick' : 'Player'}</th>
+      <th scope="col"><span class="key"><b class="ktc"></b>KTC <b class="ours"></b>Ours</span><span class="scale"><span>$0</span><span>${usd(max)}</span></span></th>
+      <th scope="col">Gap</th></tr></thead>${group('We value more', cut(above))}${group('KTC values more', cut(below))}</table>` :
+      hint(rows.length ? 'All prices agree within a dollar.' : 'No matching prices for this group.');
     more.hidden = Math.max(above.length, below.length) <= FEW;
-    more.textContent = all ? 'Show the biggest gaps' : `Show all ${total} ${selected === 'PICK' ? 'pick tiers' : 'players'}`;
+    more.setAttribute('aria-expanded', String(all));
+    more.textContent = all ? 'Show fewer' : `Show all ${total} gaps`;
   }
   function select(pos) {
     selected = pos;
     all = false;
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.curve === pos));
-    const tiers = priceTiers(pos, source.assets);
-    const picks = pos === 'PICK';
-    box.querySelector('.take strong').textContent = picks ? '' : takeaway(pos, tiers);
-    box.querySelector('[data-caution]').innerHTML = picks
-      ? 'We price 2028 and 2029 from an average of past classes. <a href="#draft/values">See how past picks did</a>.'
-      : 'A big gap can mean our forecast is wrong, so check his role and health first.' + (source.record ? ' <a href="#insights">See which gaps to trust</a>.' : '');
-    box.querySelector('.curve-tiers').innerHTML = picks ? '' : tierTable(tiers);
+    const hasRecord = source.record && !['All', 'PICK'].includes(pos);
+    box.querySelector('.curve-tiers').innerHTML = pos === 'PICK'
+      ? '<p class="take">Each tier covers four slots. We use past classes for 2028 and 2029. <a href="#draft/values">Pick values</a></p>'
+      : `<details><summary>Average ${pos === 'All' ? 'price' : pos + ' price'} by KTC rank</summary>
+        ${tierTable(priceTiers(pos, source.assets))}
+        <p class="take">We compare the same players in each group. KTC $ includes its star premium and matches our total for all quoted players and picks.</p></details>` +
+        (hasRecord ? `<details><summary>How past ${pos} gaps turned out</summary>
+        <p class="take">December 2020–24, players only. The study required a gap of at least 20% and a price of $50 or more on either side. Today’s list allows smaller gaps and counts picks in the total.</p>
+        ${['buy', 'sell'].map((side) => `<div class="group"><b>${side === 'buy' ? 'We valued more' : 'KTC valued more'}</b>
+          <small>${pastCalls(source.record, side, pos)}</small></div>`).join('')}
+        <p class="take">Our call held when the group’s return landed on our side of KTC’s price. Returns include replayed prizes and an estimate of remaining value. <a href="#insights">Market research</a></p></details>` : '');
     draw();
   }
   more.onclick = () => {
     all = !all;
     draw();
-    if (!all) box.scrollIntoView();
   };
   for (const b of buttons) {
     b.onclick = () => {

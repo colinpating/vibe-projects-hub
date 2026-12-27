@@ -265,7 +265,8 @@ export default {
     "production": {
       "n": 135,
       "net": 15,
-      "net2": -15
+      "net2": -15,
+      "twoYear": { "n": 109, "low": -146, "high": 104 }
     },
     "baseTwo": 40,
     "past": {
@@ -558,7 +559,8 @@ export default {
     "production": {
       "n": 130,
       "net": 34,
-      "net2": -9
+      "net2": -9,
+      "twoYear": { "n": 103, "low": -129, "high": 109 }
     },
     "baseTwo": 51,
     "past": {

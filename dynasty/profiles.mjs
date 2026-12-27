@@ -971,7 +971,7 @@ function pageView(id) {
           b.deadline ? 'Week ' + b.deadline + (b.scored >= b.deadline ? ' reached' : '') : 'Unknown',
         ],
       );
-    const studyDate = data.priceStudy ? shortDate(data.priceStudy.asOf) : date;
+    const studyDate = data.priceStudy ? shortDate(data.priceStudy.asOf) : data.research?.asof || date;
     openSheet(
       'Data dates',
       stack(list) +
@@ -979,7 +979,7 @@ function pageView(id) {
           'Check recent moves and injury news. Model prices and KTC comparisons are estimates. The calculator cannot confirm trade eligibility.',
         ) +
         (data.study || data.research || data.priceStudy
-          ? hint('Research through ' + esc(studyDate) + '. See each study for its sample.')
+          ? hint((data.research ? 'Career study dated ' : 'Study dated ') + esc(studyDate) + '. Each study lists its own seasons.')
           : sourceNote()),
     );
   } else if (id === 'directory') {

@@ -47,26 +47,26 @@ export function evidence(league) {
     return '<tr><th scope="row">' + pos + '</th><td>' + dollars(x.play) + '</td><td><b>' + dollars(x.total) +
       '</b></td><td>' + dollars(x.low) + ' to ' + dollars(x.high) + '</td></tr>';
   };
-  return '<section class="gap-proof"><h3>How much of a $100 gap held up?</h3>' +
-    hint('For RBs at similar ages and KTC prices, each extra $100 predicted <b>' +
-      dollars(r.positions.RB.total) + '</b> more in a year, including ' + dollars(r.positions.RB.play) + ' from play. WR gains mostly came from resale. QB and TE were inconclusive.') +
-    '<details class="gap-table"><summary>Play and resale by position</summary>' +
+  return '<section class="gap-proof">' +
+    '<details class="gap-table"><summary>What did a $100 gap mean within a position?</summary>' +
+    hint('Among similarly priced RBs of similar age, a $100 higher Desk estimate relative to KTC went with <b>' +
+      dollars(r.positions.RB.total) + '</b> more over one season, including ' + dollars(r.positions.RB.play) +
+      ' from play. Most of the WR difference came from resale. QB and TE were inconclusive.') +
     '<table aria-label="One-year value per $100 of extra model premium"><thead><tr><th scope="col">Pos</th><th scope="col">Play</th>' +
-    '<th scope="col">Total</th><th scope="col">Total range</th></tr></thead><tbody>' +
+    '<th scope="col">Total</th><th scope="col">95% range</th></tr></thead><tbody>' +
     ['RB','WR','QB','TE'].map(row).join('') + '</tbody></table>' +
-    hint('Play measures replayed prizes. Total adds the change in discounted KTC value. Parentheses show losses. The ranges cover 95% of player resamples.') +
-    hint('Before adjusting for age and KTC price, the RB estimate was ' + dollars(r.positions.RB.raw) +
-      ' and WR was ' + dollars(r.positions.WR.raw) + '. After adjustment the RB estimate stayed positive in ' +
-      r.positions.RB.years + ' of 5 years. Adding draft history and recent production left more uncertainty.') +
-    hint('We compared ' + add(Object.values(r.positions), a => a.n) + ' player-seasons at KTC prices of $50 or more. We adjusted for opening price and age separately within each position and year. We counted next season’s prizes plus next December’s KTC price discounted at 8%, less the opening price. We estimated missing quotes from weekly ranks. These years also informed the model.') +
+    hint('Total counts replayed prizes plus next December’s KTC price discounted at 8%, less the opening price. Parentheses show losses. The range resamples players.') +
+    hint('Before accounting for opening price and age, RB was ' + dollars(r.positions.RB.raw) +
+      ' and WR was ' + dollars(r.positions.WR.raw) + '. Adjusted RB results were positive in ' + r.positions.RB.years +
+      ' of 5 years. Adding draft history, experience and recent production left room for a loss at both positions.') +
+    hint('We compared ' + add(Object.values(r.positions), a => a.n) + ' player-seasons at $50 or more in KTC dollars. We adjusted within each position and year, then averaged the five December boards from 2020–24. Some quotes came from weekly ranks. These years also informed the model.') +
     '</details>' +
-    '<details><summary>Did we pick better players?</summary>' +
-    hint('We tested ' + r.count + ' trades of a WR for a back drafted in the top 64. Each had another choice. Our trades beat similarly priced swaps by ' +
-      dollars(r.price) + ' on average. Requiring similar ages too left ' + dollars(r.age) + ', ahead in ' + r.ahead +
-      ' of 5 years. Across player resamples, the 95% range ran from a ' + usd(-r.low) + ' loss to a ' + usd(r.high) + ' gain.') +
-    hint('In 2023–24 the selections trailed those alternatives by ' + usd(-r.recent) +
-      ' per swap. Start with the position trade, then check role and health before choosing a name.') +
-    hint('Each December from 2020 to 2024 counts equally. For both players, the lower KTC price had to be at least 85% of the higher. We then required ages within two years. We excluded the exact trade. An alternative could keep one player.') +
+    '<details><summary>Did Desk pick better WR and RB pairs?</summary>' +
+    hint('The extra gain was uncertain. In ' + r.count + ' trades of a WR for a back taken in the first 64 NFL picks, Desk’s choices beat other similarly priced swaps by ' +
+      dollars(r.price) + ' on average. Matching ages too left ' + dollars(r.age) + ', ahead in ' + r.ahead +
+      ' of 5 years. The 95% range ran from a ' + usd(-r.low) + ' loss to a ' + usd(r.high) + ' gain when we varied player weights.') +
+    hint('In 2023–24 Desk’s choices trailed those alternatives by ' + usd(-r.recent) + ' per swap. Check each player’s health and role before acting on a price gap.') +
+    hint('These simulated trades used one season of prizes plus discounted KTC resale less the opening price difference. Each December from 2020–24 counts equally. We matched WR to WR and RB to RB within 15% of price and two years of age. At least one player had to change.') +
     '</details></section>';
 }
 
@@ -77,12 +77,12 @@ export function currentGaps() {
   if (!sells.length) return '';
   const removed = sells.filter(r => r.c.players !== 'sell');
   const newBuys = rows.filter(r => !r.c.live && r.c.players === 'buy');
-  const examples = rows.filter(r => r.p.o === me && r.c.live && !r.p.s && !r.p.check && r.p.reviewed)
+  const examples = rows.filter(r => r.p.o === me && r.c.live && !r.p.s && !r.p.check && r.p.reviewed && !r.p.provisional && r.p.flag !== 'high')
     .sort((a,b) => b.c.all - a.c.all);
   const selected = [examples.find(r => r.c.live !== r.c.players),
     examples.find(r => r.c.live === r.c.players && r.c.live !== r.c.peers),
     examples.find(r => !sensitivity(r.c))].filter(Boolean);
-  return '<details class="gap-scale"><summary>How do picks affect the signals?</summary>' +
+  return '<details class="gap-scale"><summary>How do draft picks affect the price gaps?</summary>' +
     hint('Excluding picks removes <b>' + removed.length + ' of ' + sells.length + '</b> sell signals and adds ' +
       newBuys.length + ' buys before injury and role checks. The player forecasts stay fixed.') +
     (selected.length ? '<h4>On your roster</h4>' + selected.map(({p}) =>

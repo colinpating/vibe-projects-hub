@@ -8,11 +8,8 @@
 .trade-signals article h3 .text { font-size: 15px; text-align:left; font-weight:600; line-height:1.4; padding:4px 0; }
 .trade-signals article details { border:0; }
 .trade-signals article summary, .trade-signals article .hint { padding: 8px 0; font-size:13px; }
-.trade-signals .ts-tag { padding: 6px var(--s); background: var(--band); font-weight:600; font-size:13px; }
 .trade-signals .ts-line, .trade-signals .ts-warn, .trade-signals small { display:block; font-size:13px; line-height:1.45; color:var(--sub); }
-.trade-signals .ts-warn { color:var(--text); margin-top:4px; }
-.trade-signals .ts-gain { display:flex; gap:5px; align-items:baseline; margin-top:5px; font-size:14px; }
-.trade-signals .ts-gain span { margin-left:16px; }
+.trade-signals .ts-warn { color:var(--text); margin:4px 0; font-weight:600; }
 .trade-signals .ts-history tbody tr:first-child { background:var(--sheet); }
 .trade-signals .ts-scales { padding:0 var(--s); font-size:14px; font-variant-numeric:tabular-nums; }
 .trade-signals .ts-scales div { display:grid; align-items:center; grid-template-columns: 36px 1fr 65px; min-height:29px; text-align:right; }
@@ -27,10 +24,18 @@
   .trade-signals :is(td,th):last-child { padding-right:10px; }
   .trade-signals th .text { font-size:13px; }
 }
-.trade-signals nav { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding:0 var(--s); }
-.trade-signals nav .text { font-size:13px; min-height:40px; }
-.trade-signals .ts-gain span:first-child { margin-left:0; }
 .trade-signals .ts-change { padding:10px var(--s); font-size:14px; border-top:1px solid var(--line); }
 .trade-signals .ts-change .text { display:block; text-align:left; padding:5px 0; line-height:1.4; font-size:14px; font-weight:600; }
-.trade-signals .ts-package > b { font-size:13px; color:var(--sub); }
 .trade-signals .ts-board .section a { color:var(--brand); }
+.trade-signals .ts-intro { background:var(--sheet); padding:14px var(--s); border-bottom:1px solid var(--line); }
+.trade-signals .ts-intro h2 { font-size:19px; line-height:1.25; margin:7px 0 4px; }
+.trade-signals .ts-intro .hint { padding:0; margin:0; font-size:14px; }
+.trade-signals .ts-intro small { font-size:12px; }
+.trade-signals .ts-change, .trade-signals article { padding:14px var(--s); }
+.trade-signals summary { line-height:1.4; min-height:44px; }
+.trade-signals .ts-board details details { margin-inline:var(--s); }
+.trade-signals .ts-board details details :is(summary,article) { padding-inline:0; }
+.trade-signals .ts-board article details { margin:0; }
+.trade-signals .ts-change .text, .trade-signals article h3 .text { font-size:16px; line-height:1.32; }
+.trade-signals .ts-change .exit-tag { display:block; color:var(--brand); }
+.trade-signals .ts-history .hint { line-height:1.5; }

@@ -21,3 +21,7 @@
 .swap-card .exit-summary { margin:5px 0; padding:6px 8px; }
 .deals .exit-tag { display:block; margin-top:5px; font-size:12px; }
 .us-ktc .exit-compact { margin-top:4px; color:var(--text); font-size:13px; line-height:1.4; }
+
+/* Same scale, spacing and order for the team plan and signal comparisons. */
+:is(.action-plan,.trade-signals) .plan-scenarios { margin-block:8px; }
+:is(.action-plan,.trade-signals) .plan-scenarios :is(th,td) { font-size:14px; padding:6px 8px; }

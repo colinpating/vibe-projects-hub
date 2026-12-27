@@ -115,7 +115,7 @@ async function main() {
         await p.selectOption('#league', lg === 'sf' ? '1qb' : 'sf');
         if (lg === 'sf') await p.waitForSelector('#scoring', { state: 'detached' });
         else await p.waitForSelector('#scoring', { state: 'attached' });
-        await p.click('#prices a[href="#insights"]');
+        await p.click('.insight-tabs a[href="#insights"]');
         await p.waitForSelector('.watch');
         await p.close();
       }

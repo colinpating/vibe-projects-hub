@@ -87,6 +87,7 @@ async function run() {
           rookies = read('nfl-prospect-model/board-' + key + '.json').rankings;
         const loads = [];
         p.on('request', (r) => loads.push(r.url()));
+        await p.clock.setFixedTime(new Date(read('ktc-redux/insights-' + key + '.json').built + 'T12:00Z'));
         await p.goto(base + 'dynasty/?league=' + key + '&theme=' + theme + '#desk');
         await p.waitForSelector('.home');
         if (process.env.AXE_PATH) await p.addScriptTag({ path: process.env.AXE_PATH });
@@ -277,11 +278,11 @@ async function run() {
             const { leads } = read('dynasty/research-' + key + '.json');
             const { plan } = read('ktc-redux/trades-' + key + '.json');
             assert.deepEqual(plan.ranks, deskRanks);
-            assert.deepEqual(await p.locator('.outlook + .section + .runway b').allTextContents(),
+            assert.deepEqual(await p.locator('.plan-ranks b').allTextContents(),
               deskRanks.map(n => '#' + n));
 
             assert.equal(await p.locator('[data-do^="fit:"]').count(), leads.length);
-            if (small) assert(await p.evaluate(() => document.body.scrollHeight >= 2 * innerHeight));
+            if (small) assert(await p.evaluate(() => document.body.scrollHeight < 2 * innerHeight));
             for (const [group, matches] of Object.entries(prices.comparisons)) {
               await tap('[data-do="fit:' + group + '"]');
               const dialog = p.locator('dialog');
@@ -324,7 +325,7 @@ async function run() {
             for (const [i, lead] of leads.entries()) {
               const card = p.locator('[data-topic="' + lead.id + '"]');
               const summary = await card.innerText();
-              assert.equal(await card.locator('small').first().innerText(), checks[lead.id].grade + ' confidence');
+              assert.equal(await card.locator('small').first().innerText(), checks[lead.id].grade + ' confidence in group');
               const h = mature.groups[lead.id];
               assert.doesNotMatch(summary, /[−+]\$|\b(close|residual|lifetime|forecast|earned)\b/i);
               await card.locator('.breakdown summary').click();
@@ -356,7 +357,10 @@ async function run() {
               assert.match(detail, /95% range by player/);
               assert(detail.includes(diff(lead.marketNet)));
               assert.match(detail, /Return per \$100 paid/);
-              assert(detail.includes(lead.grade) && detail.includes(lead.context[0]));
+              assert(detail.includes(lead.grade) && detail.includes('Desk minus KTC per team'));
+              assert.doesNotMatch(detail, /Dec 18 position prices|Today’s position gap/);
+              for (const c of lead.context.filter(x => !/^(Dec 18|Today)/.test(x))) assert(detail.includes(c));
+              if (['depth','swap'].includes(lead.id)) assert(detail.includes('August 2026 DynastyProcess prices'));
               assert(await p.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
               if (small) await audit(key + ' evidence ' + lead.id);
               await p.keyboard.press('Escape');
