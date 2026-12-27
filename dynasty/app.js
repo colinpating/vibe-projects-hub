@@ -524,12 +524,12 @@ function watchlist() {
   if (!data.comparable) return {};
   const pool = ranked.filter(p => p.reviewed && !p.check && !p.flag && !p.provisional &&
     p.edge != null && (!p.s || p.s === 'Questionable') && p.value >= 37);
-  const buys = pool.filter(p => p.o !== me && p.edge > 0 && rosterImpact(p) >= 1)
-    .map(p => ({ p, relief: fitForTrade([], [p])?.relief ?? 0 }))
-    .sort((a, b) => b.relief - a.relief || b.p.edge - a.p.edge);
+  const buys = pool.filter(p => p.o !== me && p.edge > 0)
+    .map(p => ({ p, gain: rosterImpact(p) }))
+    .filter(x => x.gain >= 1)
+    .sort((a, b) => b.gain - a.gain || b.p.edge - a.p.edge);
   const sell = pool.filter(p => p.o === me && p.edge < 0)
-    .sort((a, b) => a.edge - b.edge)
-    .find(p => fitForTrade([p], [])?.relief >= 0);
+    .sort((a, b) => a.edge - b.edge)[0];
   return { buy: buys[0]?.p, sell };
 }
 function desk() {
@@ -605,7 +605,7 @@ function desk() {
         hint(
           'Check both lineups before trading. ' +
             action('How it works', 'method', 'text') +
-            '<span class="desk-extra">Need shows your largest starter shortfall. Check favors discounted players who fill gaps. Review skips sales that widen them.</span>',
+            '<span class="desk-extra">Need shows the largest starter gap. Check shows the biggest lineup gain before cost among discounts. Review flags a market premium.</span>',
         )) +
     '</div><div class="pickline">' +
     head('My 2027 picks', '<span>* Projected</span>' + link('draft', 'Draft board')) +
@@ -899,8 +899,9 @@ document.addEventListener('change', (e) => {
   } else if (el.id === 'horizon') {
     state.near = el.value === '1';
     state.sale = el.value === 'sale';
+    state.simulated = el.value === 'prize';
     state.recommended = el.value === 'recommended';
-    state.byPoints = !state.sale && el.value !== 'life';
+    state.byPoints = state.near || el.value === '0';
     state.trades = 0;
   } else if (el.id === 'both') {
     state.both = el.checked;

@@ -1,4 +1,4 @@
-import { badge, scenarios } from './resale-view.mjs';
+import { badge, scenarios, prizeCheck, prizeReady } from './resale-view.mjs';
 import { check, current as currentResale, recommendation } from './resale.mjs';
 // The Wednesday Desk export owns the shortlist. A mixed or stale release must
 // never turn an old array index into an instruction to trade another player.
@@ -85,14 +85,19 @@ const amount = x => Math.abs(x) < 1 ? '&lt;$1' : usd(Math.abs(x));
 const vsMedian = x => !x ? 'Even' : amount(x) + (x > 0 ? ' below' : ' above');
 const group = pos => esc(starterLabel(pos));
 
-function outlook({ ranks, peak, needs }) {
-  const [first, next] = needs.filter(n => n.gap > 0);
+function outlook({ ranks, peak, needs }, best) {
+  const first = needs.find(n => n.gap > 0);
+  const prize = best?.r?.prize ?? best?.t?.prize;
+  const warning = best && !best.v.reason && (best.v.us < 1 || best.v.them < 1) ?
+    '<p>2027 resale · You ' + edgeCash(best.v.us) + ' · Partner ' + edgeCash(best.v.them) + '</p>' : '';
   return '<section class="outlook"><small>' + name(me) + ' · ' +
     (key === 'sf' ? 'Super Dynasty' : 'Die Nasty') + '</small><h2>' +
-    (first ? 'Prioritize ' + group(first.pos) : 'No clear position to prioritize') +
-    '</h2><p>' + (first ? 'Your starters rank #' + first.rank + ' at ' + group(first.pos) + ', ' + vsMedian(first.gap) +
-      ' the league median over five years.' + (next ? ' Next is ' + group(next.pos) + ' (#' + next.rank + ', ' + vsMedian(next.gap) + ').' : '') :
-      'Every starting group projects at or above the league median over five years.') +
+    (best ? 'Top lineup gain · ' + edgeCash(best.v.hold) : currentResale(data) ? 'No clear two-sided trade' : 'Archived lineup') +
+    '</h2>' + (best ? '<p>' + best.title + '</p>' : '') +
+    (prizeReady(prize) ? '<p>Prize test · You ' + edgeCash(prize.us) + ' · Partner ' + edgeCash(prize.them) + '</p>' : '') +
+    warning +
+    '<p>' + (first ? 'Largest starter gap · ' + group(first.pos) + ' (#' + first.rank + ', ' + vsMedian(first.gap) +
+      ' median)' : 'Every starter group projects at or above the five-year median.') +
     '</p><p>' + yrs[0] + ' lineup projects #' + ranks[0] + ' of ' + data.teams.length +
     ' · Best stretch ' + yrs[peak] + '–' + String(yrs[peak + 2]).slice(2) + '</p></section>' +
     fold('Starting lineup by position',
@@ -101,7 +106,8 @@ function outlook({ ranks, peak, needs }) {
       hint('We compare projected winnings for the same starting slots against the league median. Rank uses the five-year total. ' +
         'FLEX counts separately. Bench players are excluded.' +
         (data.lineup.SFLEX ? ' QB/SF includes superflex, even when another position fills it.' : '')) +
-      hint('A trade can fix one gap and open another. We show the net change across all positions. It adds no extra dollars to the trade.') +
+      hint('We rank by your change in discounted lineup winnings. Five annual forecasts include career weights and exclude pick seasons after ' + yrs.at(-1) +
+        '. We count the first year in full and discount each later year at 8%. Starter gaps add no bonus. Resale replaces future play in a separate scenario.') +
       action('See roles', 'needs', 'text'));
 }
 
@@ -158,9 +164,8 @@ function assess(t) {
   const a = assets[t.out], b = assets[t.into], r = data.finder[t.index];
   const v = check([a], [b]);
   const priceOK = r.give >= Math.round(r.get * (1 - data.haircut));
-  const gains = t.gain >= 1 && t.partner >= 1 && v.us >= 1 && v.them >= 1;
-  const priority = recommendation(v, priceOK, t.gain, t.partner);
-  return { a, b, r, t, v, priceOK, gains, priority };
+  const priority = recommendation(priceOK, v.hold, v.otherHold);
+  return { a, b, r, t, v, priceOK, priority, title: label(a) + ' → ' + label(b) };
 }
 
 function starterFit(focus, relief) {
@@ -168,19 +173,19 @@ function starterFit(focus, relief) {
     'Total starter gap ' + (relief > 0 ? 'shrinks by ' : 'grows by ') + amount(relief) : 'No net change to starter gaps');
 }
 
-function trade({ a, b, r, t, v, priceOK }) {
+function trade({ a, b, r, t, v, priceOK, title }) {
   const routine = [a, b].filter(p => p.p !== 'PICK' && !p.reviewed).map(label);
   const note = [
-    t.partner < 1 ? 'No five-year gain for them.' : '',
+    v.otherHold < 1 ? 'No clear lineup gain for them.' : '',
     !priceOK ? 'Partner gives up ' + ktcPoints(r.get - r.give) + ' extra KTC points.' : '',
     v.reason || (v.rookie ? 'Sale excludes rookie scoring.' : v.later ? 'Illustrative pick price.' :
       v.own.close ? 'Typical resale error ' + usd(v.error) + '.' : ''),
   ].filter(Boolean).join(' ');
   return '<article class="swap-card"><h3>' +
-    action(label(a) + ' → ' + label(b), 'offer:' + a.id + ':' + b.id, 'text') + '</h3>' +
+    action(title, 'offer:' + a.id + ':' + b.id, 'text') + '</h3>' +
     '<small>With ' + name(b.o) + ([a, b].some(p => p.p === 'PICK' && !p.fixed && !p.generic) ? ' · * Projected pick' : '') + '</small>' +
     '<p>' + starterFit(t.focus, t.relief) + '</p>' +
-    scenarios(v, t.gain, t.partner) +
+    scenarios(v, v.hold, v.otherHold) +
     '<div class="exit-summary">' + badge(v) + (note ? ' · ' + note : '') + '</div>' +
     '<details><summary>Prices and annual lineup changes</summary>' +
     hint('You send ' + price(a.value) + ' for ' + price(b.value) +
@@ -193,14 +198,12 @@ function trade({ a, b, r, t, v, priceOK }) {
     hint('Their lineup · Five-year hold') + timeline(t.theirAnnual, change) +
     (v.reason ? '' : hint('Selling after ' + yrs[0] + ' gives you ' + edgeCash(v.play) +
       ' from play and ' + edgeCash(v.resale) + ' from resale, discounted one year at 8%. This replaces all later scoring.')) +
-    '</details></article>';
+    '</details>' + prizeCheck([r]) + '</article>';
 }
 
-// The exporter screens player-only pairs for needs and both lineups.
-// Recheck actual owners, all four players, adjusted prices and both sale
-// outcomes on this exact release, independently of the historical signals.
-function packageIdeas(plan) {
-  if (!currentResale(data) || !Array.isArray(plan.packages)) return '';
+// Independently recheck the exporter’s two-sided price and lineup tests.
+function packages(plan) {
+  if (!currentResale(data) || !Array.isArray(plan.packages)) return [];
   const eligible = p => safe(p) && p.p !== 'PICK' && p.k > 0 &&
     data.evidence.some(e => e.n === p.n && e.o === p.o && e.p === p.p);
   const results = [];
@@ -210,43 +213,49 @@ function packageIdeas(plan) {
     if (![...left, ...right].every(eligible) || !left.every(p => p.o === me) ||
         !right.every(p => p.o === right[0].o && p.o !== me && data.teams[p.o])) continue;
     const swap = compare(left, right, right[0].o);
-    if (!swap.ktc || swap.r + .001 < swap.g) continue;
+    if (!swap.ktc) continue;
     const {t1, t2} = swap.ktc;
     const priceOK = Math.min(t1,t2) >= Math.round(Math.max(t1,t2) * (1 - data.haircut));
     const v = check(left, right, swap);
-    if (recommendation(v, priceOK, v.hold, v.otherHold) > 1 || t.relief <= 0 ||
+    if (recommendation(priceOK, v.hold, v.otherHold) !== 0 ||
         !matchesFit(t, left, right)) continue;
     const ids = [t.out[0], t.into[0], t.out[1], t.into[1]];
     const title = left.map(label).join(' + ') + ' → ' + right.map(label).join(' + ');
     const basic = [...left, ...right].filter(p => !p.reviewed).map(label);
     results.push({t, v, basic, title, ids, partner: right[0].o});
   }
-  if (!results.length) return '';
-  results.sort((a,b) => b.t.relief - a.t.relief || b.v.hold - a.v.hold);
+  results.sort((a,b) => b.v.hold - a.v.hold);
+  const best = results.filter(({t}) => prizeReady(t.prize) && t.prize.us >= 1 && t.prize.them >= 1)
+    .sort((a,b) => b.t.prize.us - a.t.prize.us)[0];
   const displayed = results.slice(0, 3);
-  const focuses = [...new Set(displayed.map(x => group(x.t.focus)))];
-  return fold('Two-for-two ideas (' + displayed.length + ') · ' + focuses.join(' / '),
-    hint('Both price limits clear. Both teams gain over five years and after resale. You send the left side. Small margins can disappear. These packages have no separate backtest.') +
-    displayed.map(({t, v, basic, title, ids, partner}) =>
-      '<article class="package-idea"><h3>' + action(title, 'offer:' + ids.join(':'), 'text') + '</h3>' +
+  if (best) {
+    best.leads = true;
+    if (!displayed.includes(best)) displayed.push(best);
+  }
+  return displayed;
+}
+
+function packageIdeas(displayed) {
+  if (!displayed.length) return '';
+  const lead = displayed.findIndex(x => x.leads);
+  return fold('Two-for-two ideas (' + displayed.length + ')' +
+    (lead >= 0 ? ' · Prize test favors #' + (lead + 1) : ''),
+    hint('Both lineups gain and both KTC limits clear. You send the left side. Resale can change the result. These packages have no separate backtest.') +
+    displayed.map(({t, v, basic, title, ids, partner, leads}, i) =>
+      '<article class="package-idea"><h3>' + (i + 1) + '. ' + action(title, 'offer:' + ids.join(':'), 'text') + '</h3>' +
       '<small>' + name(partner) + '</small><p>' + starterFit(t.focus, t.relief) + '</p>' +
       scenarios(v, v.hold, v.otherHold) +
-      (basic.length ? hint('Routine screen only for ' + basic.join(', ') + '.') : '') + '</article>').join(''),
+      '<div class="exit-summary">' + badge(v) + ' after ' + yrs[0] + ' resale</div>' +
+      (leads ? hint('Highest simulated gain for you among packages where both teams gain at least $1 in the simulation.') : '') +
+      prizeCheck([t]) +
+      (basic.length ? hint('Routine screen only for ' + basic.join(', ').replace(/\.$/, '') + '.') : '') + '</article>').join(''),
     'package-ideas');
 }
 
-function trades({ offers }) {
-  const list = offers.map(assess).sort((a, b) =>
-    a.priority - b.priority || b.t.relief - a.t.relief || b.t.gain - a.t.gain);
-  const first = list[0];
-  const note = !first ? 'No one-for-one met the weekly filters.' :
-    !list.some(x => x.priceOK && x.gains) && !first.v.reason ? 'No clear one-for-one. Each misses a price limit or leaves one side without a gain.' :
-    first.gains && (first.v.own.close || first.v.other.close) ? 'Both teams project a gain, but a small resale miss could erase it.' :
-    first.gains && first.t.relief <= 0 ? 'Both teams project a gain, but this leaves your total starter gap ' +
-      (first.t.relief < 0 ? 'larger.' : 'unchanged.') :
-    first.gains ? 'Both sides project a gain for ' + label(first.b) + '. Check the players’ roles before acting.' :
-    first.v.reason ? 'Hold for now. Some resale estimates are unavailable.' :
-    'Check both managers’ gains before making an offer.';
+function trades(list) {
+  const note = !list.length ? 'No one-for-one met the weekly filters.' :
+    list[0].priority ? 'These examples miss a price limit or leave one side without a clear gain.' :
+      'Both sides clear KTC and gain at least $1 in discounted lineup value. Resale is a separate scenario.';
   return head('One-for-one trades', link('trades/finder', 'All matches')) +
     hint(note) +
     (list.length ? hint((data.deadline ? 'Week ' + data.deadline + ' deadline passed.' : 'Check the deadline.') +
@@ -258,9 +267,13 @@ export function insights() {
   if (!current(data.plan))
     return hint('Your team is paused until prices, rosters, the finder and the player review match. ' +
       link('insights', 'Market history is still available.'));
-  return '<div class="action-plan">' + outlook(data.plan) +
-    (currentResale(data) ? '' : hint('Archived comparison. Refresh prices and rosters before acting.')) +
-    packageIdeas(data.plan) + trades(data.plan) + roster(data.plan) + watchlist(data.plan) +
+  const fresh = currentResale(data);
+  const doubles = packages(data.plan);
+  const singles = data.plan.offers.map(assess).sort((a,b) => a.priority - b.priority || b.v.hold - a.v.hold);
+  const best = fresh && [...doubles, ...singles.filter(x => !x.priority)].sort((a,b) => b.v.hold - a.v.hold)[0];
+  return '<div class="action-plan">' + outlook(data.plan, best) +
+    (fresh ? '' : hint('Archived comparison. Refresh prices and rosters before acting.')) +
+    packageIdeas(doubles) + trades(singles) + roster(data.plan) + watchlist(data.plan) +
     head('Compare similar players and picks') +
     '<div class="fit-links">' + Object.keys(data.comparisons)
       .map(k => action({ depth: 'WR13+', D: 'Older QBs', TE: 'Tight ends', swap: 'RB or WR',

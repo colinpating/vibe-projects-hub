@@ -143,10 +143,8 @@ async function run() {
               const eligible = ranked.filter(a => a.reviewed && !a.check && !a.flag && !a.provisional &&
                 (!a.s || a.s === 'Questionable') && a.value >= 37);
               const buys = eligible.filter(a => a.o !== me && a.edge > 0 && rosterImpact(a) >= 1);
-              const relief = a => fitForTrade([], [a]).relief;
-              const best = Math.max(...buys.map(relief));
-              const buy = buys.filter(a => relief(a) === best).sort((a,b) => b.edge - a.edge)[0];
-              const sell = eligible.filter(a => a.o === me && a.edge < 0 && fitForTrade([a], []).relief >= 0)
+              const buy = buys.sort((a,b) => rosterImpact(b) - rosterImpact(a) || b.edge - a.edge)[0];
+              const sell = eligible.filter(a => a.o === me && a.edge < 0)
                 .sort((a,b) => a.edge - b.edge)[0];
               return {
                 shown: [...document.querySelectorAll('.move[data-do^="player:"]')].map(el => el.dataset.do),
@@ -178,6 +176,7 @@ async function run() {
           if (view === 'players') {
             await p.fill('#find', 'Jeanty');
             await tap('.identity');
+            await p.waitForSelector('dialog #career .graph');
             const a = prices.assets.find((x) => x.n === 'Ashton Jeanty');
             assert((await p.innerText('dialog')).includes('$' + Math.round(a.t.reduce((a, b) => a + b) * 37)));
             const note = await p.innerText('dialog');

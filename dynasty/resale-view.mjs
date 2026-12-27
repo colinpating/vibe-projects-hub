@@ -1,4 +1,4 @@
-import { check } from './resale.mjs';
+import { check, current } from './resale.mjs';
 
 const css = document.createElement('link');
 css.rel = 'stylesheet';
@@ -69,4 +69,33 @@ export function card(v) {
 // Both one-for-ones and multi-asset calculator packages use the same evaluation.
 export function offerCard(left, right, swap) {
   return card(check(left, right, swap));
+}
+
+// Keep the payout replay separate from the lineup estimate and one-year
+// sale. Only show results attached to a matching, current release.
+export function prizeReady(p) {
+  const c = data.plan?.prizes;
+  return current(data) && data.plan?.method === 'starters-v1' && data.plan.owner === me && c?.method === 'paired-v1' &&
+    c.primary === 'lineup' && c.rate === .08 && c.years === 5 && Number.isInteger(c.paths) && c.paths > 1 &&
+    p && [p.us,p.them,p.se,p.otherSe,p.finish,p.weekly,p.tail].every(Number.isFinite) &&
+    p.se >= 0 && p.otherSe >= 0 && Math.abs(p.us - p.finish - p.weekly - p.tail) <= .021;
+}
+
+export function prizeCheck(rows) {
+  if (!rows.length || !rows.every(({prize}) => prizeReady(prize))) return '';
+  const config = data.plan.prizes;
+  const single = rows.length === 1 && !rows[0].title;
+  const p = rows[0].prize;
+  const heading = single ? 'Prize test · You ' + edgeCash(p.us) + ' · Partner ' + edgeCash(p.them) : 'Prize simulations for these swaps';
+  const item = ({title, prize:p}) => hint((title ? '<b>' + title + '</b><br>' : '') +
+    'You <b>' + edgeCash(p.us) + '</b> · Partner <b>' + edgeCash(p.them) + '</b><br>' +
+    'Your finishes ' + edgeCash(p.finish) + ' · Weekly highs ' + edgeCash(p.weekly) +
+    ' · Later value ' + edgeCash(p.tail) + '<br>' +
+    'Simulation error (1 SE) · You ' + cash(p.se) + ' · Partner ' + cash(p.otherSe));
+  return '<details class="prize-check' + (single ? '' : ' review') + '"><summary>' + heading + '</summary>' +
+    hint('Experimental. We compare the same ' + num(config.paths) +
+      ' scenarios with and without each trade. Draft slots adjust to results. We count five seasons of prizes and remaining value once, discounted 8% per year after ' + yrs[0] + '.') +
+    rows.map(item).join('') +
+    hint('Standard errors measure simulation noise only. Forecasts can miss by more. The default ranking uses lineup gains. Resale is separate.') +
+    '</details>';
 }

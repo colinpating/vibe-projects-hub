@@ -14,7 +14,10 @@ parser.add_argument("--prospects-only", action="store_true",
                     help="Validate public prospect files during the Tuesday to Wednesday gap")
 options = parser.parse_args()
 ROOT = Path(__file__).resolve().parents[1]
-IDS = {"sf": "1312929287795400704", "1qb": "1312235232723730432"}
+# Use the existing league configuration. Keep an independent allowlist
+# check so adding a league to a data file cannot silently authorize it.
+IDS = dict(zip(("sf", "1qb"), json.loads((ROOT / "maxpf/desk.json").read_text())["leagues"], strict=True))
+assert hashlib.sha256(json.dumps(IDS, separators=(",", ":")).encode()).hexdigest() == "c62b39c7bc58dc75ad4520f5646798a61d133101387a7ed3c152d3a8ef66a893"
 if not __debug__:
     raise RuntimeError("Turn on assertions")
 
@@ -55,8 +58,10 @@ def check_starters(prices, plan):
 
     def score(owner, out=None, incoming=None):
         paths = []
+        removed = out if isinstance(out, list) else [out]
+        added = incoming if isinstance(incoming, list) else [incoming]
         for i, a in enumerate(assets):
-            if (a["o"] != owner or i == out) and i != incoming:
+            if (a["o"] != owner or i in removed) and i not in added:
                 continue
             # Traded rights retain the original team's distribution.
             path = [0, 0] + future[0][a["frm"]][a["rd"]] if a.get("generic") else a.get("t")
@@ -149,6 +154,18 @@ def check_starters(prices, plan):
         check_money(t["gain"], sum(delta))
         check_money(t["first"], delta[0])
         check_money(t["window"], sum(delta[plan["peak"]:plan["peak"] + 3]))
+    previous = math.inf
+    for t in plan["packages"]:
+        after = score(me, t["out"], t["into"])
+        impact(after, t)
+        def gain(owner, new):
+            return 37 * sum(x["total"] - y["total"] for x, y in zip(new, base[owner]))
+        ours = gain(me, after)
+        partner = assets[t["into"][0]]["o"]
+        theirs = gain(partner, score(partner, t["into"], t["out"]))
+        assert min(ours, theirs) >= 1 - 1e-8 and abs(ours - t["gain"]) <= .005001
+        assert previous >= ours - 1e-8
+        previous = ours
     for t in plan["offers"]:
         a, b = t["out"], t["into"]
         after = score(me, a, b)
@@ -718,6 +735,12 @@ for key, lid in IDS.items():
     assert abs(portfolio["total"][0] - sum(map(dollars, own))) < .01
     assert abs(portfolio["total"][0] - sum(portfolio[k][0] for k in ("starters","bench","picks"))) < .01
     assert abs(portfolio["picks"][0] - sum(dollars(a) for a in own if a["p"] == "PICK")) < .01
+    assert plan["prizes"] == dict(years=5, paths=32768, method="paired-v1", rate=.08, primary="lineup")
+    for row in trades["comparisons"] + plan["packages"]:
+        check = row["prize"]
+        assert set(check) == {"us", "them", "se", "otherSe", "finish", "weekly", "tail"}
+        assert all(math.isfinite(x) for x in check.values()) and min(check["se"], check["otherSe"]) >= 0
+        assert abs(check["us"] - sum(check[k] for k in ("finish", "weekly", "tail"))) <= .020001
     check_starters(prices, plan)
     assert plan["peak"] == min(range(3), key=lambda j: sum(plan["ranks"][j:j+3]))
     for i in plan["sell"] + plan["monitor"]:
@@ -729,14 +752,14 @@ for key, lid in IDS.items():
         a = assets[t["id"]]
         assert t["id"] not in held and a["o"] != me and premium[t["id"]] <= 0
         assert a["p"] in (("RB", "WR", "TE") if t["pos"] == "FLEX" else (t["pos"],))
-        assert t["window"] > 0 and t["gain"] > 0
+        assert t["gain"] > 0
     for idea in plan["packages"]:
         indices = idea["out"] + idea["into"]
         assert len(idea["out"]) == len(idea["into"]) == 2 and len(set(indices)) == 4
         assert not held.intersection(indices) and all(assets[i]["p"] != "PICK" for i in indices)
         assert all(assets[i]["o"] == me for i in idea["out"])
         assert len({assets[i]["o"] for i in idea["into"]}) == 1 and assets[idea["into"][0]]["o"] != me
-        assert idea["relief"] > 0 and any(n["pos"] == idea["focus"] and n["gap"] > 0 for n in plan["needs"])
+        assert idea["focus"] is None or any(n["pos"] == idea["focus"] and n["gap"] > 0 for n in plan["needs"])
     assert len(plan["offers"]) <= 3
     for t in plan["offers"]:
         a,b = assets[t["out"]],assets[t["into"]]
@@ -744,13 +767,12 @@ for key, lid in IDS.items():
         offer = trades["comparisons"][t["index"]]
         assert (offer["send"],offer["receive"],offer["partner"]) == (a["n"],b["n"],names[b["o"]])
         assert t["priceOK"] == (offer["give"] >= math.floor(.5 + offer["get"] * (1 - trades["haircut"])))
-        assert t["both"] or t["relief"] >= 0
-        assert abs(dollars(b) - dollars(a) - t["net"]) < .01 and t["net"] >= 0
+        assert abs(dollars(b) - dollars(a) - t["net"]) < .01
         for annual, total, ref in (("annual","gain","mine"),("theirAnnual","partner","other")):
             assert len(t[annual]) == 5 and abs(sum(t[annual])-t[total]) <= .031
             assert abs(37*offer[ref]-t[total]) <= .20
         assert t["gain"] >= 1 and t["both"] == (t["partner"] >= 1)
-        assert t["both"] or sum(t["annual"][plan["peak"]:plan["peak"]+3]) > 0
+        assert t["both"] or (t["priceOK"] and max(t["theirAnnual"]) >= 1)
     for horizon in {1, 3, len(cards["years"])}:
         sub = needs["needs"][str(horizon)]
         assert all(x["team"] in names and x["gain"] > x["loss"] for x in sub["incoming"] + sub["outgoing"])

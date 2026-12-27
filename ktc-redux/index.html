@@ -1186,7 +1186,7 @@ function starterReport(L, rosters, me, horizon, start = 0) {
     }),
   }));
   // Freeze the pre-trade league. Count new holes as losses and cap credit
-  // at each shortfall. This is an ordering criterion, never added to value.
+  // at each shortfall. Explain the change without ranking by it or adding it to value.
   function fit(out, incoming) {
     const after = totals(rosters[me].filter(p => !out.includes(p)).concat(incoming), me);
     let net = 0, focus = null, best = 0;
@@ -1807,7 +1807,7 @@ function tfStart(L, key) {
     const KC = ktcCalc(get.map(p => p.k), give.map(p => p.k), top);  // t1: what you get, t2: what you give, adjusted
     if (!ktcNear(KC.t1, KC.t2) || KC.t1 < Math.round(KC.t2 * (1 - HAIRCUT))) return;
     const g = gain(me, give, get);
-    if (g < 0.05) return;
+    if (37 * g < 1) return;
     const {focus, relief} = report.fit(give, get);
     const priceOK = KC.t2 >= Math.round(KC.t1 * (1 - HAIRCUT));
     out.push({t, give, get, g, focus, relief, priceOK, them: gain(t, get, give), kn: Math.round(KC.t2 - KC.t1), even: ktcNear(KC.t1, KC.t2),
@@ -1828,8 +1828,8 @@ function tfStart(L, key) {
       if (tfKey(LG[S.lg]) === key) $('tfS').textContent = `Searching every 1-for-1, 2-for-1 and 1-for-2… ${Math.round(t / L.teams.length * 100)}%`;
       setTimeout(step, 0); return;
     }
-    const mutual = d => d.priceOK && d.them > .05;
-    out.sort((x, y) => Number(mutual(y)) - Number(mutual(x)) || y.relief - x.relief || y.g - x.g);
+    const mutual = d => d.priceOK && 37 * d.them >= 1;
+    out.sort((x, y) => Number(mutual(y)) - Number(mutual(x)) || y.g - x.g);
     TF[key] = out; delete TF_RUN[key];
     if (tfKey(LG[S.lg]) === key) renderFinder(LG[S.lg]);
   };
@@ -1854,7 +1854,7 @@ function renderFinder(L) {
   }
   const seen = new Map(), used = new Map(), per = new Map(), big = a => a.reduce((x, p) => (p.k > x.k ? p : x)).id;
   $('tfPos').value = S.tfPos;
-  const rows = TF[key].filter(d => (S.tfTeam === 'all' || d.t === +S.tfTeam) && (S.tfShape === 'all' || d.sh === S.tfShape) && (!S.tfBoth || d.them > 0.05)
+  const rows = TF[key].filter(d => (S.tfTeam === 'all' || d.t === +S.tfTeam) && (S.tfShape === 'all' || d.sh === S.tfShape) && (!S.tfBoth || 37 * d.them >= 1)
       && (S.tfPos === 'all' || (S.tfPos === 'FLEX' ? d.focus === 'FLEX' && d.relief > 0 : tfBrings(d, S.tfPos))))
     .filter(d => {                       // variety: at most two deals for the same piece you'd get, three for the same piece you'd give,
       const k = big(d.get), g = big(d.give), n = seen.get(k) || 0, m = used.get(g) || 0, q = per.get(d.t) || 0;
@@ -1864,7 +1864,7 @@ function renderFinder(L) {
   const n = Math.min(rows.length, S.tfN);
   const nm = p => esc(p.n) + (p.s ? ' (' + esc(p.s) + ')' : '') + ` <span>${dollars(lifetime(p))}</span>`;
   $('tfS').textContent = rows.length
-    ? `${rows.length} deal${rows.length === 1 ? '' : 's'} for ${L.teams[me]}, ranked by mutual fit, starter gaps closed and lineup gain. Check lifetime dollars before offering.`
+    ? `${rows.length} deal${rows.length === 1 ? '' : 's'} for ${L.teams[me]}, ranked by discounted lineup gain, with mutually beneficial offers inside both price limits first.`
     : `No deal within the minimum adds to ${L.teams[me]}'s lineup${S.tfBoth ? ' and theirs' : ''}${S.tfPos !== 'all' ? ` bringing back ${S.tfPos === 'PICK' ? 'a pick' : 'a ' + S.tfPos}` : ''} with these settings.`;
   $('tfList').innerHTML = rows.slice(0, n).map((d, i) => {
     const net = sumPrice(d.get) - sumPrice(d.give);

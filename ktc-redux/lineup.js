@@ -149,7 +149,7 @@ function starterReport(L, rosters, me, horizon, start = 0) {
     }),
   }));
   // Freeze the pre-trade league. Count new holes as losses and cap credit
-  // at each shortfall. This is an ordering criterion, never added to value.
+  // at each shortfall. Explain the change without ranking by it or adding it to value.
   function fit(out, incoming) {
     const after = totals(rosters[me].filter(p => !out.includes(p)).concat(incoming), me);
     let net = 0, focus = null, best = 0;

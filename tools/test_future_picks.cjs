@@ -45,6 +45,7 @@ async function check(browser, key, theme, width) {
   await inspect('mine');
   const pick = mine[0];
   await p.click('.picks [data-do="player:' + assets.indexOf(pick) + '"]');
+  await p.waitForSelector('dialog[open] #career');
   assert((await p.innerText('dialog')).includes(quote(pick)));
   assert.match(await p.innerText('dialog'), /2032–33/);
   assert.equal(await p.locator('#pick-odds').count(), 0);
@@ -64,6 +65,7 @@ async function check(browser, key, theme, width) {
   await inspect('players');
   const id = assets.indexOf(traded);
   await p.click('.identity[data-do="player:' + id + '"]');
+  await p.waitForSelector('dialog[open] #career');
   const detail = await p.innerText('dialog');
   assert(detail.includes(teams[traded.o]) && detail.includes(teams[traded.frm]) && detail.includes(quote(traded)));
   await p.click('dialog [data-do="start:' + id + '"]');
