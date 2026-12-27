@@ -50,36 +50,39 @@ function read(path) {
   }
   return sources.get(path);
 }
+// How past disagreements with KTC turned out. Every page works without it.
+const versus = (k) => import('./versus.mjs').then((ui) => ui.versus(k)).catch(() => null);
 async function load(k, section, view) {
   const stamp = (section === 'insights' && !view) || view === 'market' ? marketBuild : '';
   const tab = (dir, file) => read('../' + dir + '/' + file + '-' + k + '.json' + stamp);
   const market = (file) => tab('ktc-redux', file);
   if (section === 'insights' && view === 'positions') {
-    const [history, ui, values, dates] = await Promise.all([
+    const [history, ui, values, dates, record] = await Promise.all([
       tab('dynasty', 'positional'),
       import('./positions.mjs'),
       market('values').catch(() => null),
       market('insights').catch(() => null),
+      versus(k),
     ]);
     if (history.format !== k || !history.settlement || !history.audit) throw Error('Position study format mismatch');
     const current = values?.league === k && dates?.league === k && values.run && values.run === dates.run &&
       Array.isArray(values.assets) && dates.built && dates.market;
-    return { priceStudy: history, ui, curves: current ? { assets: values.assets, dates } : null };
+    return { priceStudy: history, ui, curves: current ? { assets: values.assets, dates, record } : null };
   }
   if (section === 'insights' && view === 'team') {
-    const [roster, ui] = await Promise.all([
-      load(k, 'desk', 'examples').catch(() => ({league:k})), import('./team-insights.mjs'),
+    const [roster, ui, record] = await Promise.all([
+      load(k, 'desk', 'examples').catch(() => ({league:k})), import('./team-insights.mjs'), versus(k),
     ]);
-    return { ...roster, ui, teamPage: true };
+    return { ...roster, ui, record, teamPage: true };
   }
   if (section === 'insights') {
-    const [report, mature, ui, roster] = await Promise.all([
+    const [report, mature, ui, roster, record] = await Promise.all([
       tab('dynasty', 'research'), tab('dynasty', 'mature'), import('./insights.mjs'),
-      load(k, 'desk', 'market').catch(() => ({})),
+      load(k, 'desk', 'market').catch(() => ({})), versus(k),
     ]);
     const research = { ...report, mature };
     if (mature.league !== k || mature.asof !== report.asof || research.league !== k || research.residual !== 'model' || !research.audit || research.mature?.settlement !== 'half-model-half-market') throw Error('Research format mismatch');
-    return { ...roster, research, ui };
+    return { ...roster, research, ui, record };
   }
   if (section === 'trades' && view === 'history') {
     const study = await tab('dynasty', 'trades');
@@ -102,7 +105,7 @@ async function load(k, section, view) {
     tab('maxpf/data', 'desk').catch(() => null),
     section === 'draft' ? tab('nfl-prospect-model', 'board') : null,
     view === 'finder' ? market('trades') : view === 'examples' ? market('trades').catch(() => null) : null,
-    section === 'trades' || view === 'examples' ? market('basis').catch(() => null) : null,
+    section === 'trades' || ['examples', 'market'].includes(view) ? market('basis').catch(() => null) : null,
     section === 'trades' ? import('./trades.mjs') : section === 'players'
       ? (view === 'compare' ? import('./compare.mjs') : import('./players.mjs')) : null,
   ]);
@@ -127,7 +130,7 @@ async function load(k, section, view) {
     top: Math.max(...v.assets.map((a) => a.k || 0)),
     finder: deals?.comparisons,
     plan: deals?.built === c.built && deals?.market === c.market && deals?.rosters === c.rosters ? deals?.plan : null,
-    evidence: view === 'examples' && basis?.league === k && basis.run === v.run && basis.review === v.review
+    evidence: ['examples', 'market'].includes(view) && basis?.league === k && basis.run === v.run && basis.review === v.review
       ? Object.values(basis.rows) : null,
     board: board?.board,
     rook: board?.rankings,

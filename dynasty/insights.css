@@ -95,3 +95,15 @@
 .summary-deals :is(td,th):last-child { padding-right: var(--s); }
 .stars-depth { padding-block:4px 16px; }
 .stars-depth h3 { margin:0; padding:0 var(--pad,14px) 10px; font-size:16px; line-height:1.4; }
+/* Us or KTC? */
+.us-ktc { padding:4px var(--pad,14px) 8px; border-bottom:1px solid var(--line); }
+.us-ktc .section { padding-inline:0; }
+.us-ktc h3 { margin:0 0 6px; font-size:16px; line-height:1.4; }
+.us-ktc h3 ~ h3 { margin-top:12px; }
+.us-ktc h4 { margin:12px 0 4px; font-size:14px; }
+.us-ktc h5 { margin:0; }
+.us-ktc h5 button { font-size:16px; font-weight:700; text-align:left; }
+.us-ktc article { padding:6px 0; border-top:1px solid var(--line); }
+.us-ktc article p { margin:2px 0 0; font-size:14px; line-height:1.4; color:var(--sub); }
+.us-ktc .hint { padding-inline:0; }
+.us-ktc summary { padding-block:12px; font-size:14px; font-weight:600; cursor:pointer; }
