@@ -7,6 +7,7 @@ const { DESK_URL = 'http://127.0.0.1:8000/' } = process.env;
   for (const league of ['sf', '1qb'])
     for (const blocked of [true, false]) {
       const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+      await p.clock.setFixedTime(new Date(require('../ktc-redux/insights-'+league+'.json').built + 'T12:00Z'));
       if (blocked) await p.route('**/ktc-redux/values-*.json*', (r) => r.abort());
       await p.goto(`${DESK_URL}dynasty/?league=${league}#insights`);
       await p.waitForSelector('.leads');

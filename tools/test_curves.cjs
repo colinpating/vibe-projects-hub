@@ -105,7 +105,7 @@ async function run(b, league, theme, width) {
         [...g.querySelectorAll('tr:not(.group)')].map((r) => ({ text: r.innerText, note: !!r.querySelector('.why') })),
       ),
     );
-    const want = list.map((g) => (all ? g : g.slice(0, 8))).filter((g) => g.length);
+    const want = list.map((g) => (all ? g : g.slice(0, 3))).filter((g) => g.length);
     assert.deepEqual(got.map((g) => g.length), want.map((g) => g.length));
     want.forEach((g, i) =>
       g.forEach((x, j) => {
@@ -123,6 +123,7 @@ async function run(b, league, theme, width) {
   await p.click('#results a');
   await p.waitForSelector('#curves .gaps');
   await shown(rows.All);
+  await p.click('.curve-tiers details:first-child > summary');
   assert((await p.innerText('.curve-tiers tbody tr:first-child')).includes('$' + Math.round(top)));
   assert.equal(await p.locator('#position-shares tbody tr').count(), 5);
   assert.equal(await p.locator('#history').getAttribute('open'), null);
@@ -133,7 +134,7 @@ async function run(b, league, theme, width) {
   for (const [pos, list] of Object.entries(rows)) {
     await p.click(`[data-curve="${pos}"]`);
     await shown(list);
-    if (Math.max(...list.map((g) => g.length)) <= 8) continue;
+    if (Math.max(...list.map((g) => g.length)) <= 3) continue;
     await p.click('#curves [data-all]');
     await shown(list, true);
     await p.click('#curves [data-all]');
@@ -158,14 +159,15 @@ async function run(b, league, theme, width) {
   await p.uncheck('#both');
   // The last page can be partial after removing players under review.
   const dealCount = require('../ktc-redux/trades-' + league + '.json').comparisons.length;
-  assert.equal(await p.locator('.deals tbody tr').count(), Math.min(12, dealCount));
+  const size = await p.evaluate(() => pageSize.trades);
+  assert.equal(await p.locator('.deals tbody tr').count(), Math.min(size, dealCount));
   await check('finder');
   await p.evaluate(() => scrollTo(0, 570));
   await sticky('.deals');
-  if (dealCount > 12) {
+  if (dealCount > size) {
     await p.selectOption('#jump-end', '1');
     assert.equal(await p.inputValue('#jump'), '1');
-    assert.equal(await p.locator('.deals tbody tr').count(), Math.min(dealCount - 12, 12));
+    assert.equal(await p.locator('.deals tbody tr').count(), Math.min(dealCount - size, size));
   } else assert.equal(await p.locator('#jump').count(), 0);
   await p.check('#both');
   assert.equal(await p.locator('#jump').count(), 0);

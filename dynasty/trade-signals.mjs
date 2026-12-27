@@ -1,6 +1,6 @@
 // Price screens always run on the original board. Resale evaluates the resulting offer.
-import { check } from './resale.mjs';
-import { card, badge } from './resale-view.mjs';
+import { check, current } from './resale.mjs';
+import { badge, scenarios } from './resale-view.mjs';
 import { priceCheck } from './gap-check.mjs';
 import evidence from './trade-evidence.mjs';
 
@@ -17,9 +17,7 @@ const spread = r => edgeCash(r.low) + ' to ' + edgeCash(r.high);
 const pctGap = x => sign(100 * (x - 1), 1) + '%';
 const ready = p => p.reviewed && !p.check && !p.provisional && p.flag !== 'high' && (!p.s || p.s === 'Questionable');
 const owns = p => Number.isInteger(p.o) && p.o >= 0 && !!data.teams[p.o];
-const live = () => data.comparable && data.signalRelease && data.evidence?.length && data.quote &&
-  Number.isFinite(data.haircut) && [data.market, data.rosters, data.built].every(d =>
-    Number.isFinite(Date.parse(d)) && Date.now() - Date.parse(d) <= 8 * 86400000);
+const live = () => current(data) && data.quote && Number.isFinite(data.haircut);
 
 // The 20% within-position test uses a common player-only price floor on both sides.
 // The profile's $50 display floor can hide an individual quote below that level.
@@ -33,11 +31,11 @@ export function classify(a, b) {
 }
 
 function outcome(left, right) {
-  const { mine, theirs, ktc, ownSeasons, otherSeasons } = compare(left, right, right[0].o);
+  const { mine, theirs, ktc } = compare(left, right, right[0].o);
   if (!ktc || ![mine, theirs, ktc.t1, ktc.t2].every(Number.isFinite)) return;
   const ok = (x, y) => x >= Math.round(y * (1 - data.haircut));
   return {
-    left, right, exit: check(left, right, { mine, theirs }), us: mine * 37, them: theirs * 37, first: ownSeasons[0] * 37, other: otherSeasons[0] * 37,
+    left, right, exit: check(left, right, { mine, theirs }), us: mine * 37, them: theirs * 37,
     oursOK: ok(ktc.t1, ktc.t2), theirsOK: ok(ktc.t2, ktc.t1),
   };
 }
@@ -62,7 +60,7 @@ function adjusted(r) {
 }
 
 // Keep unavailable estimates visible and put a loss for either manager last.
-const priority = r => r.exit.reason ? 2 : r.exit.them < 1 || r.exit.us < 1 ? 3 : r.exit.rank;
+const priority = r => r.exit.reason ? 2 : r.exit.them < 1 || r.exit.us < 1 ? 3 : Math.max(r.exit.rank, r.exit.other.rank);
 
 function screen() {
   const tilts = {}, eligible = [], offers = [];
@@ -83,11 +81,10 @@ function screen() {
     if (!result || result.us < 1) continue;
     offers.push({ a, b, kind, result, package: adjusted(result) });
   }
-  const fit = x => x.package || x.result;
-  const mutual = x => fit(x).them >= 1 && fit(x).oursOK && fit(x).theirsOK;
-  offers.sort((x, y) => Number(mutual(y)) - Number(mutual(x)) ||
+  const shared = x => mutual(fit(x));
+  offers.sort((x, y) => Number(shared(y)) - Number(shared(x)) ||
     priority(fit(x)) - priority(fit(y)) || fit(x).exit.rank - fit(y).exit.rank || y.result.us - x.result.us);
-  return { tilts, eligible, offers, balanced: offers.filter(mutual) };
+  return { tilts, eligible, offers, balanced: offers.filter(shared) };
 }
 
 const display = r => action(r.left.map(label).join(' + ') + ' → ' + r.right.map(label).join(' + '),
@@ -100,30 +97,44 @@ const caution = ({ a, b }) => [
   a.p.flag || b.p.flag ? 'Review workload risk.' : '',
 ].filter(Boolean).join(' ');
 
+const signalName = { both: 'Both signals', position: 'Position only', player: 'Players only' };
+const identity = r => r.left.map(p => p.id).join(',') + '/' + r.right.map(p => p.id).join(',');
+const fit = x => x.package || x.result;
+const mutual = r => r.oursOK && r.theirsOK && r.us >= 1 && r.them >= 1;
+function limits(r) {
+  return [!r.oursOK && 'Below your KTC floor', !r.theirsOK && 'Below their KTC floor',
+    r.them < 1 && 'No five-year gain for them'].filter(Boolean).join(' · ');
+}
+
+// Compare like-for-like outcomes for each manager. Detailed projections stay in
+// the calculator. An unbalanced example never becomes a recommendation.
+function comparison(r) {
+  return scenarios(r.exit, r.us, r.them) + (r.exit.reason ? hint(r.exit.reason) : '');
+}
+
 function deal(x, usePicks = false) {
-  const { a, b } = x, r = (usePicks && x.package) || x.result;
-  const status = !r.oursOK ? 'Below your KTC floor' : !r.theirsOK ? 'Below their KTC floor' :
-    r.them < 1 ? 'Costs them lineup value' : 'Both clear KTC';
+  const { a, b } = x, r = usePicks ? fit(x) : x.result;
   const leg = z => z.p.p + ' ' + playerLink(z.p) + ' · ' + usd(z.c.ours) + ' vs ' + usd(z.c.pos) +
     ' (' + (z.call || 'neutral') + ')';
-  return '<article data-kind="' + x.kind + '"><h3>' + display(r) + '</h3>' +
-    '<div class="ts-line">' + name(b.p.o) + ' · ' + status + '</div>' +
-    '<div class="ts-gain"><span>5 yr · You ' + signed(r.us) + '</span><span>Partner ' + signed(r.them) + '</span></div>' +
-    card(r.exit) +
-    (caution(x) ? '<div class="ts-warn">' + caution(x) + '</div>' : '') +
-    fold('Price and lineup details', hint('Next season you ' + signed(r.first) + ' · partner ' + signed(r.other) + '.') +
+  const note = r.exit.swapPicks && r.exit.us >= 1 && r.exit.us - r.exit.picks < 1 ?
+    'Keep the pick upgrade. Without it your one-year net is ' + edgeCash(r.exit.us - r.exit.picks) + '.' : '';
+  return '<article data-kind="' + x.kind + '">' +
+    '<div class="ts-line">' + signalName[x.kind] + (r.left.length > 1 ? ' · Picks added' : '') + ' · ' +
+      (mutual(r) ? badge(r.exit) : limits(r)) + '</div>' +
+    '<h3>' + display(r) + '</h3>' +
+    '<div class="ts-line">' + name(b.p.o) + '</div>' + comparison(r) +
+    (note ? '<div class="ts-warn">' + note + '</div>' : '') +
+    (r.exit.rookie ? '<div class="ts-line">* Projected slot · Rookie scoring excluded from resale scenario.</div>' : '') +
+    (caution(x) ? '<div class="ts-line">' + caution(x) + '</div>' : '') +
+    fold('How the offer adds up', (!r.exit.reason ? hint('Your 2027 lineup ' + signed(r.exit.play) +
+      ' plus discounted resale ' + signed(r.exit.resale) + '. ' + (r.exit.error ? 'Typical resale error for similar player swaps was ' +
+      usd(r.exit.error) + ', before pick and lineup uncertainty.' : '') ) : '') +
       hint('Desk vs KTC within each position<br>' + leg(a) + '<br>' + leg(b)) +
       hint('Relative position gap ' + pctGap((b.c.pos / b.c.nfl) / (a.c.pos / a.c.nfl)) + '. The position signal requires +20%.') +
       hint('KTC points before adjustments · ' + num(add(r.left, p => p.k)) + ' sent for ' + num(add(r.right, p => p.k)) +
         ' received. The calculator checks the full package.') +
-      (r.left.length > 1 ? hint('An asterisk marks a projected slot. Sent from ' + name(r.left[1].frm) +
-        ', received from ' + name(r.right[1].frm) + '. Picks are outside the backtest.') : '')) + '</article>';
-}
-
-function proposals(list, empty, count = 1) {
-  if (!list.length) return hint(empty);
-  return list.slice(0, count).map(x => deal(x)).join('') +
-    (list.length > count ? fold('See ' + (list.length - count) + ' more', list.slice(count).map(x => deal(x)).join('')) : '');
+      (r.left.length > 1 ? hint('Send the pick from ' + name(r.left[1].frm) + ', receive the one from ' +
+        name(r.right[1].frm) + '. Pick swaps are outside the backtest.') : '')) + '</article>';
 }
 
 // A two-player package can reverse even when neither individual swap qualifies.
@@ -153,7 +164,7 @@ function packageChanges(eligible) {
 // signal screen. Only show the downgrade as a caution. Revalidate by identity,
 // owner, position, price floor and current flags before using a saved index.
 function savedChanges() {
-  if (!data.plan || data.plan.owner !== me || !data.finder) return '';
+  if (!data.plan || data.plan.owner !== me || !data.finder) return { onPlan: [], finder: [] };
   const onPlan = [], finder = [];
   const available = p => p.t && p.k > 0 && !p.s && !p.check && !p.provisional && !p.flag;
   for (const [index, row] of data.finder.entries()) {
@@ -169,68 +180,76 @@ function savedChanges() {
     if (!r?.oursOK || r.us < 1 || r.exit.reason || !(r.exit.own.changed || (r.them >= 1 && r.exit.them < 1))) continue;
     (planned ? onPlan : finder).push(r);
   }
-  const item = r => '<div class="ts-change">' + display(r) +
-    '<div>' + badge(r.exit) + ' · ' + edgeCash(r.us) + ' → ' + edgeCash(r.exit.us) + '</div>' +
-    '<small>' + name(r.right[0].o) + ' ' + edgeCash(r.them) + ' → ' + edgeCash(r.exit.them) +
-    (r.left[0].p === 'PICK' ? ' · Send pick from ' + name(r.left[0].frm) : '') +
-    (r.exit.later ? ' · Illustrative pick price' : r.exit.rookie ? ' · Rookie points excluded' : '') +
-    (!r.theirsOK ? ' · Below their KTC floor' : '') + '</small></div>';
-  return (onPlan.length ? '<div class="ts-plan"><div class="ts-tag">Your team · Five years → sell after 2027</div>' +
-    onPlan.sort((a,b) => b.exit.rank - a.exit.rank).map(item).join('') + '</div>' : '') +
-    (finder.length ? fold('Finder changes (' + finder.length + ')',
-      hint('Five-year lineup → sell after 2027. These are cautions on saved comparisons, independent of the signal test.') +
-      finder.sort((a,b) => a.exit.us - b.exit.us).map(item).join('')) : '');
+  return { onPlan, finder };
 }
 
-function changes(s) {
-  const pairs = packageChanges(s.eligible);
-  const other = s.offers.filter(x => !s.balanced.includes(x) || x.package).map(x => x.result);
-  const changed = other.filter(r => r.exit.own?.changed || (r.them >= 1 && r.exit.them < 1))
-    .sort((a,b) => b.exit.rank - a.exit.rank || a.exit.us - b.exit.us);
-  const rows = changed.map(r => '<div class="ts-change">' + display(r) + '<div>' + badge(r.exit) +
-    ' · ' + edgeCash(r.us) + ' → ' + edgeCash(r.exit.us) + '</div>' +
-    '<small>' + (!r.oursOK ? 'Below your KTC floor' : !r.theirsOK ? 'Below their KTC floor' :
-      r.them < 1 ? 'Costs them lineup value' : 'Both clear KTC') +
-    ' · Partner after sale ' + edgeCash(r.exit.them) + '</small></div>').join('');
-  const fits = s.balanced.map(x => x.package || x.result);
-  const unavailable = [...fits,...other].filter(r => r.exit.reason).length;
-  return head('What resale changes', link('trades/finder','Finder')) +
-    hint('Compare five years of lineup gains with one season plus resale. A close call means the gain falls within the typical resale error.') +
-    (unavailable ? hint('Resale unavailable on ' + unavailable + ' comparisons. Check that player and roster data match.') : '') +
-    (fits.length ? hint('These offers pass both KTC limits and help both five-year lineups. Tap to check the full deal.') +
-      s.balanced.map(x => '<div class="ts-tag">' +
-        ({ position: 'Position only', player: 'Players only', both: 'Both signals' })[x.kind] +
-        (x.package ? ' · Pick swap added' : '') + '</div>' + deal(x, true)).join('') :
-      hint('No signal trade clears both KTC limits and helps both five-year lineups.')) +
-    pairs.map(r => '<div class="ts-change ts-package"><b>Two-player offer · ' + name(r.right[0].o) + '</b>' +
-      display(r) + '<small>Both clear KTC · Five years ' + edgeCash(r.us) + ' for you and ' +
-      edgeCash(r.them) + ' for them</small>' + card(r.exit) + '</div>').join('') +
-    savedChanges() +
-    (rows ? fold('Other changed calls (' + changed.length + ')',
-      hint('Five-year lineup → one season plus resale. Keep price and partner limits in mind.') + rows) : '') +
-    fold('How to use the resale check', hint('A sale replaces all scoring after 2027. We count that season’s lineup gain without lifetime adjustments, then discount the estimated December KTC difference by 8%. No fee applies.') +
-      hint('The estimate uses today’s price, age, position and Desk projections. We trained on December 2020–24, with outcomes through 2025. Smaller forecast errors did not reliably improve trading returns. Use this as a check on a short hold.') +
-      hint('Picks use 2021–25 rookie price tiers and exclude rookie points. We test two-player packages separately when both teams gain over five years and either loses that gain on resale. None enters the historical signals.'));
+function changedOffer(r, source) {
+  const v = r.exit, o = r.right[0].o;
+  const pick = r.left[0].p === 'PICK' ? r.left[0] : r.right[0].p === 'PICK' ? r.right[0] : null;
+  return '<div class="ts-change ' + source + '">' + badge(v) + display(r) +
+    '<div class="ts-line">' + name(o) + (limits(r) ? ' · ' + limits(r) : '') + '</div>' +
+    comparison(r) +
+    (pick ? '<small>Pick from ' + name(pick.frm) + (pick.fixed ? '' : ' · * Projected slot') +
+      (v.later ? ' · Illustrative pick price' : ' · Rookie scoring excluded from resale scenario') + '</small>' : '') +
+    (source === 'ts-package' ? '<small>Your lineup ' + edgeCash(v.play) + ' plus discounted resale ' +
+      edgeCash(v.resale) + '. Both sides pass KTC. This package is outside the signal test.</small>' : '') + '</div>';
 }
 
+// One place per exact set of terms. Keep the unadjusted player comparison
+// when an exchange of picks is what brings an offer inside both price limits.
 function opportunities(s) {
+  const pairs = packageChanges(s.eligible);
+  const { onPlan, finder } = savedChanges();
+  const listed = new Set(s.balanced.map(x => identity(fit(x))));
+  const unseen = r => {
+    const id = identity(r);
+    if (listed.has(id)) return false;
+    listed.add(id);
+    return true;
+  };
+  const plan = onPlan.filter(unseen).sort((a,b) => b.exit.rank - a.exit.rank);
+  const blocked = s.offers.filter(x => unseen(x.result));
+  const extra = finder.filter(unseen).sort((a,b) => a.exit.us - b.exit.us);
+  const when = data.deadline ? 'Closed after Week ' + data.deadline + ' ·' :
+    data.deadline == null ? 'Check the trade window.' : 'Check prices before offering.';
+  const fits = s.balanced.map(fit);
+  const strong = fits.filter(r => !r.exit.reason && r.exit.us >= 1 && !r.exit.own.close && r.exit.them >= 1 && !r.exit.other.close);
+  const intro = !fits.length ? 'No signal swap works for both teams.' :
+    !strong.length ? 'No clear one-year trade.' :
+    strong.length === 1 ? 'One swap is worth a closer look.' : strong.length + ' swaps are worth a closer look.';
   const both = s.offers.filter(x => x.kind === 'both');
-  const when = data.deadline ? 'Closed after Week ' + data.deadline + '. Recheck at reopening.' :
-    data.deadline == null ? 'Check the trade window first.' : 'Review current prices before offering.';
-  const shared = both.filter(x => x.result.them >= 1 && x.result.oursOK && x.result.theirsOK);
-  return '<section class="ts-board" id="ts-swaps">' + hint('<b>' + when + '</b> KTC ' + shortDate(data.market) +
-    ' · Rosters ' + shortDate(data.rosters) + '.') +
-    changes(s) +
-    head('Both signals agree', '<span>' + both.length + (both.length === 1 ? ' match' : ' matches') + '</span>') +
-    hint('We favor the incoming position. We also rate the return as a buy and your player as a sell among their peers. ' +
-      (both.length && !shared.length ? '<b>None clears both KTC floors and helps both lineups.</b> ' : '') +
-      'Five-year changes use your actual rosters. Tap a swap to model it.') +
-    proposals(both, 'No reviewed match at comparable prices.', 2) +
-    fold('How trades qualify', hint('Each side must be worth at least $50 on the player-only KTC scale. The cheaper side must be worth at least 85% of the other. ' +
-      'Both players must be on different rosters and have passed review. We exclude unresolved checks, provisional values, high workload risk and injury designations beyond questionable.') +
-      hint('Your lineup must gain at least $1. The calculator checks a ' + num(100 * data.haircut) +
-      '% limit on adjusted KTC points for each side. For mutual gains we also try swapping one pick each in rounds 2–4 of the next draft. ' +
-      'These are alternatives. Repeated players can only be traded once.')) + '</section>';
+  const joint = both.filter(x => mutual(x.result));
+  const agreement = !both.length ? 'No player pair matches both signals.' :
+    'The position and player signals agree on ' + both.length + (both.length === 1 ? ' pair. ' : ' pairs. ') +
+    (joint.length ? joint.length + (joint.length === 1 ? ' works' : ' work') + ' before picks.' :
+      both.length === 1 ? limits(both[0].result) + '.' : 'None clears both KTC limits and improves both lineups.');
+  const shown = (rows, f, n) => rows.slice(0,n).map(f).join('') +
+    (rows.length > n ? fold('Show ' + (rows.length - n) + ' more', rows.slice(n).map(f).join('')) : '');
+  const byKind = ['both', 'position', 'player'].map(kind => {
+    const group = blocked.filter(x => x.kind === kind);
+    return group.length ? fold(signalName[kind] + ' (' + group.length + ')', group.map(x => deal(x)).join('')) : '';
+  }).join('');
+  return '<section class="ts-board" id="ts-swaps">' +
+    '<div class="ts-intro"><small>' + when + ' KTC ' + shortDate(data.market) + ' · Rosters ' + shortDate(data.rosters) +
+    '</small><h2>' + intro + '</h2>' + hint(agreement) + '</div>' +
+    (fits.length ? head('Fits both teams over five years') +
+      hint('Both sides pass KTC. A close call means the gain is smaller than the typical resale error.') +
+      shown(s.balanced, x => deal(x, true), 2) : '') +
+    (plan.length || pairs.length ? head('What resale changes', link('insights/team', 'Your team')) +
+      hint('You send the left side. The second row counts 2027 scoring plus a December sale.') +
+      shown([...pairs, ...plan], r => changedOffer(r, pairs.includes(r) ? 'ts-package' : 'ts-plan'), 2) : '') +
+    (extra.length ? fold('More changes in Finder (' + extra.length + ')',
+      hint('Other saved comparisons from ' + link('trades/finder', 'Trade Finder') + '. Check both sides before negotiating.') +
+      extra.map(r => changedOffer(r, 'ts-finder')).join('')) : '') +
+    (blocked.length ? fold('Why other swaps fall short (' + blocked.length + ')',
+      hint('These swaps miss a KTC limit or leave the other team without a five-year lineup gain. They show which signals agreed before adding picks.') + byKind) : '') +
+    fold('How trades and resale are checked',
+      hint('The cheaper player must be worth at least 85% of the other and both at least $50 on the player-only KTC scale. Both must pass review. We exclude open questions, provisional prices, high workload risk and injury statuses beyond questionable.') +
+      hint('Your lineup must gain at least $1. For a mutual match, the other lineup must also gain $1 and each side must clear the ' +
+        num(100 * data.haircut) + '% limit on adjusted KTC points. We also try swapping picks in rounds 2–4. Repeated players are alternatives.') +
+      hint('For a sale, we use only 2027 lineup winnings without the career adjustment, plus the projected December price difference divided by 1.08. The trade itself exchanges the assets, with no additional purchase cost. Rookie picks use historical resale tiers and exclude rookie play. Later picks use a comparable pick one draft closer.') +
+      hint('The resale forecast uses price, age, position and Desk projections. Training covers December 2020–24 with results through 2025. Better price forecasts didn’t reliably improve trade selection. A close call uses the average resale error on comparable player pairs, excluding lineup and pick risk.')) +
+    '</section>';
 }
 
 function individual(s, e) {
@@ -240,33 +259,30 @@ function individual(s, e) {
   const players = list => list.length ? table(['Player', 'Desk', 'Peer KTC', 'Lean'], list.map(x =>
     row([playerLink(x.p) + '<small>' + x.p.p + (x.p.o === me ? '' : ' · ' + name(x.p.o)) + '</small>',
       usd(x.c.ours), usd(x.c.pos), x.call === 'buy' ? (x.p.o === me ? 'Keep' : 'Buy') : 'Sell']))) : hint('No reviewed players qualify.');
-  const singles = s.offers.filter(x => x.kind === 'player');
-  return '<section id="ts-players">' + head('Within each position') +
-    hint('Give KTC the same total dollars as the model at each position. A lean requires one price to be at least 20% higher. These are your reviewed players above the threshold.') +
+  return '<section id="ts-players">' + head('Within a position') +
+    hint('Here each position has the same total price on both boards. A lean requires a 20% gap. These are player comparisons before trade cost.') +
     players(onTeam) + fold('Top targets by position', players(targets)) +
-    hint('A player-only swap needs a sell and a buy without the position signal. Strictly same-position swaps returned ' +
-      edgeCash(e.same.net) + ' in ' + e.same.n + ' historical matches.') +
-    proposals(singles, 'No player-only trade passes the price, review and lineup checks.') + '</section>';
+    hint('The player signal needs a sell and a buy relative to peers. They can play different positions. Strictly same-position swaps averaged ' +
+      edgeCash(e.same.net) + ' in ' + e.same.n + ' historical matches.') + '</section>';
 }
 
 function positions(s) {
   const sorted = Object.entries(s.tilts).sort((a, b) => b[1] - a[1]);
-  return '<section id="ts-positions">' + head('Positional value', link('insights/positions', 'Price gaps')) +
-    hint('How much the model assigns to each position versus KTC. A positive gap means the model favors that position. A gap alone can reflect model error.') +
+  return '<section id="ts-positions">' + head('Across positions', link('insights/positions', 'Price gaps')) +
+    hint('These gaps compare the model with player-only KTC prices. The Positions tab includes picks, which changes the scale. A gap can reflect model error.') +
     '<div class="ts-scales">' + sorted.map(([p, t]) =>
       '<div><b style="color:var(--' + p.toLowerCase() + ')">' + p + '</b><span><i style="width:' + Math.min(50, Math.abs(t - 1) * 100) +
       '%;' + (t > 1 ? 'left' : 'right') + ':50%;background:var(--' + p.toLowerCase() + ')"></i></span>' + pctGap(t) + '</div>').join('') + '</div>' +
-    hint('The incoming position’s model-to-market ratio must be at least 1.2 times the outgoing one. These deals lack the full player signal.') +
-    fold('Position-only swaps (' + s.offers.filter(x => x.kind === 'position').length + ')',
-      proposals(s.offers.filter(x => x.kind === 'position'), 'No qualifying swaps.', 3)) + '</section>';
+    hint('The incoming position’s model-to-market ratio must be at least 1.2 times the outgoing ratio.') + '</section>';
 }
 
 function study(e) {
   const d = e.positionDelta, p = e.playerDelta, r = e.positions['WR-RB'], t = e.timing, a = e.actual;
+  const matched = e.production.twoYear;
   const roles = [['Both', e.both], ['Position only', e.position], ['Players only', e.player]];
-  return '<section class="ts-history" id="ts-proof">' + head('Does agreement help?') +
+  return '<section class="ts-history" id="ts-proof">' + head('One season plus resale') +
     hint('Both signals had the best average. Against similar position-only trades the advantage shrank to <b>' +
-      edgeCash(d.net) + '</b>. The range includes losses. Use agreement to narrow the list. Avoid paying extra for it.') +
+      edgeCash(d.net) + '</b> (' + spread(d) + '). Agreement can narrow the list. There’s little evidence to pay extra for it.') +
     table(['Signal', 'Swaps', 'Won', 'Play', 'Net'], roles.map(([label, x]) =>
       row([label, x.n, x.win + '%', edgeCash(x.cash), signed(x.net)]))) +
     hint('Hypothetical one-for-one swaps, December 2020–24. Net counts one season of replayed prizes plus discounted KTC resale, after covering the initial price difference.') +
@@ -280,20 +296,25 @@ function study(e) {
       e.both.annual.map((_, i) => row([2020 + i, ...roles.map(([, x]) => edgeCash(x.annual[i]))]))) +
       hint('After removing the three players who helped agreement most, it returned ' + edgeCash(e.trimmed) +
       '. With direct opening quotes only, it returned ' + edgeCash(e.direct[0]) + ' versus ' + edgeCash(e.direct[1]) + ' for position alone.')) +
-    head('Will the position edge last?') +
-    hint('<b>RBs helped lineups more than resale.</b> At similar prices and ages, swapping WR for RB gained ' +
-      edgeCash(r.cash) + ' from play and ' + edgeCash(r.resale) + ' from resale after cost. The net was ' + edgeCash(r.net) +
-      ' (' + spread(r) + '). Just ' + r.win + '% of swaps won.') +
+    head('Is a running back worth a receiver?') +
+    hint('Look for an immediate scoring upgrade. At similar ages and prices the back gained ' + edgeCash(r.cash) +
+      ' from play and ' + edgeCash(r.resale) + ' from resale after cost. Only ' + r.win + '% of pairs won over one year.') +
+    table(['Match on', 'One year', 'Two years'], [
+      row(['Price and age', signed(r.net), signed(e.baseTwo)]),
+      row(['Also scoring and games', signed(e.production.net), signed(e.production.net2)]),
+    ]) +
+    hint('The two-year comparison used four December boards through 2023. After matching recent production, ' +
+      matched.n + ' pairs remained. The 95% range was ' + spread(matched) + '. Neither side had a reliable advantage.') +
+    fold('All six position comparisons · One year',
     table(['Send → get', 'Swaps', '2020–22', '2023–24', 'Net'], ['WR-RB','WR-QB','WR-TE','QB-RB','TE-RB','QB-TE'].map(k => {
       const x = e.positions[k];
       return row([k.replace('-', ' → '), x.n, edgeCash(x.first), edgeCash(x.last), signed(x.net)]);
     })) +
-    hint('These swaps ignore player opinions and match ages within two years. All six player-resampling ranges include zero. Each row uses different matches.') +
+    hint('These swaps ignore player opinions and match ages within two years. All six player-resampling ranges include zero. Each row uses different matches.')) +
     fold('Production, age and a longer hold', hint('RBs gained more replay prizes in all ' + e.raw.annual_wins +
       ' seasons and scored ' + e.raw.points + ' more half-PPR points on average. They already scored about 1.6 more points per game at entry.') +
-      hint('Also matching prior scoring within 2 points per game and appearances within 3 games left ' +
-        e.production.n + ' pairs and ' + edgeCash(e.production.net) + ' net. Across four boards with two years of results, the two-year edge moved from ' +
-        edgeCash(e.baseTwo) + ' to ' + edgeCash(e.production.net2) + ' after that extra matching. Look for an immediate starter.')) +
+      hint('We matched prior scoring within two points per game and appearances within three games. That left ' +
+        e.production.n + ' pairs for one year and ' + matched.n + ' for two. Different filters select different players. The two-year windows overlap.')) +
     fold('Repeatability and accepted deals', hint('Using only completed prior seasons to choose the better side predicted WR versus RB correctly in ' +
       r.forward + ' of 3 later years. Restricting RBs to the first 64 NFL picks got ' + e.positions['WR-RB1-2'].forward +
       ' of 3. Three years give limited evidence.') +
@@ -307,16 +328,14 @@ function study(e) {
         '. These unequal packages span different holding periods and lack the original signals.')) +
     fold('Method and limits', hint('KTC points raised to 1.9 share the quoted player budget. Each year we take closest prices first, using each player once per strategy. Win rates count swaps. Dollar averages weight seasons equally, with next December’s resale divided by 1.08. Some gaps in KTC history use estimates.') +
       hint('For the separate position table we maximize the number of similar-age matches, then minimize price gaps. All comparisons use the 85% price rule and $50 floor. Matched alternatives can share a player and must match each age within two years.') +
-      hint('Ranges cover 95% of 5,000 player resamples. Both formats reuse the same five NFL seasons. Some reconstructed draft estimates draw on later classes. The historical screens omit live review flags, roster constraints and acceptance. These results do not change player prices.')) + '</section>';
+      hint('Ranges resample players 5,000 times for one year and 3,000 times for two years. Both formats reuse the same five NFL seasons. Some reconstructed draft estimates draw on later classes. The historical screens omit live review flags, roster constraints and acceptance. These results do not change player prices.')) + '</section>';
 }
 
 export function insights() {
   const e = evidence[key];
   const s = live() && screen();
-  const nav = '<nav aria-label="Trade signal sections">' +
-    [['swaps','Swaps'], ['positions','Positions'], ['players','Players'], ['proof','Backtest']]
-      .map(([dest, text]) => action(text, 'signalJump:' + dest, 'text')).join('') + '</nav>';
-  return '<div class="trade-signals">' + (s ? nav : '') +
-    (s ? opportunities(s) : hint('Roster signals paused. Prices, reviews and rosters must be current and from matching releases. Historical results remain available.')) +
-    (s ? positions(s) + individual(s, e) : '') + study(e) + '</div>';
+  return '<div class="trade-signals">' +
+    (s ? opportunities(s) + fold('Position and player signals', positions(s) + individual(s, e)) :
+      hint('Roster signals paused. Prices, reviews and rosters must be current and from matching releases. Historical results remain available.')) +
+    (s ? fold('Backtest · Does agreement help?', study(e)) : study(e)) + '</div>';
 }

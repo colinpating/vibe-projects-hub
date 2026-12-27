@@ -14,6 +14,15 @@ export function badge(v) {
   return '<span class="exit-tag' + style + '">' + text + '</span>';
 }
 
+// One definition of the two horizons for both Insights views.
+export function scenarios(v, hold, partner) {
+  const cash = n => '<b class="' + (n > 0 ? 'up' : n < 0 ? 'down' : '') + '">' + edgeCash(n) + '</b>';
+  return table(['Scenario', 'You', 'Partner'], [
+    row(['Hold five years', cash(hold), cash(partner)]),
+    row([yrs[0] + ' + resale', v.reason ? '—' : cash(v.us), v.reason ? '—' : cash(v.them)]),
+  ], 'plan-scenarios');
+}
+
 export function summary(v) {
   if (v.reason) return '<div class="exit-summary">' + badge(v) + ' ' + v.reason + '</div>';
   return '<div class="exit-summary">' + badge(v) + ' <b>' + edgeCash(v.us) +
