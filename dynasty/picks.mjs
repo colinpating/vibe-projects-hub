@@ -94,9 +94,10 @@ function gaps() {
     head('Where we differ from the rankings') +
     (higher
       ? hint(
-          'Since ' + past.first + ', the four rookies a year we liked most above their ranking returned $' + higher.returned +
-            ' each on picks worth $' + higher.pick + '. The four we liked least returned $' + lower.returned + ' on picks worth $' +
-            lower.pick + '. Those classes had real NFL picks. These are projections.',
+          'Archived study (' + past.first + '–' + past.last + ') used actual NFL picks and earlier tight end inputs. ' +
+            'Each year the four rookies we liked most above their rankings returned $' + higher.returned +
+            ' each on picks worth $' + higher.pick + '. The four we liked least returned $' + lower.returned +
+            ' on picks worth $' + lower.pick + '. The 2027 prices below use projected NFL picks and updated tight end inputs.',
         )
       : '') +
     table(

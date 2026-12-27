@@ -130,6 +130,8 @@ async function journey(browser, k, width) {
     assert((await page.innerText('#takenList')).includes('Jeremiah Smith'));
     await page.click('a[href="#draft/rookies"]');
     await page.waitForSelector('.draftRank');
+    assert.equal(await page.innerText('[data-field=detail][aria-pressed=true]'), 'Prices');
+    assert.equal(await page.innerText('[data-field=unit][aria-pressed=true]'), 'Dollars');
     await audit('board');
     await page.click('[data-field="round"][data-val="1"]');
     await page.click('[data-index="3"]');
@@ -224,6 +226,11 @@ async function journey(browser, k, width) {
     await audit('ages');
     await mode('history');
     await page.waitForSelector('#rankIndex');
+    for (const field of ['measure', 'by']) {
+      const grade = page.locator('[data-field=' + field + '][data-val=college]');
+      assert.equal(await grade.innerText(), 'Excluding draft capital');
+      assert.equal(await grade.getAttribute('aria-pressed'), 'true');
+    }
     await page.selectOption('#pos', 'WR');
     await page.click('[data-field=by][data-val=full]');
     await page.click('[data-field=sum][data-val="1"]');
