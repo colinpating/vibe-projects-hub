@@ -1,3 +1,4 @@
+import { priceCheck, sensitivity } from './gap-check.mjs';
 import { verdict as pastCalls } from './versus.mjs';
 // Live prices. KTC $ includes the star premium from its trade calculator.
 const css = document.createElement('link');
@@ -111,8 +112,9 @@ export function mountCurve(box, source) {
       max = [100, 200, 400, 600, 800, 1000, 1500, 2000].find((v) => v >= top) || top,
       x = (v) => ((100 * v) / max).toFixed(2) + '%';
     const line = (r) => {
+      const note = sensitivity(priceCheck(source.assets, r.p));
       const [a, b] = [Math.min(r.ours, r.ktc), Math.max(r.ours, r.ktc)];
-      return `<tr><th scope="row">${esc(r.p.n)}<small>${selected === 'All' ? r.p.p + ' · ' : ''}KTC ${usd(r.ktc)} · Ours ${usd(r.ours)}</small>${r.check ? `<small class="why">${esc(caution(r.check))}</small>` : ''}</th>
+      return `<tr><th scope="row">${esc(r.p.n)}<small>${selected === 'All' ? r.p.p + ' · ' : ''}KTC ${usd(r.ktc)} · Ours ${usd(r.ours)}</small>${note ? `<small class="why">${note}</small>` : ''}${r.check ? `<small class="why">${esc(caution(r.check))}</small>` : ''}</th>
         <td><span class="span" aria-hidden="true"><i style="left:${x(a)};width:${x(b - a)}"></i><b class="ktc" style="left:${x(r.ktc)}"></b><b class="ours" style="left:${x(r.ours)}"></b></span></td>
         <td class="${r.gap > 0 ? 'up' : 'down'}">${edgeCash(r.gap)}</td></tr>`;
     };
