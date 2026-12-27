@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 27 · a quarterback who won't start
+
+MaxPF can mark down quarterbacks who won't start next season once someone fills in [its list](https://github.com/colinpating/MaxPF/blob/master/fit/ktc/README.md#a-quarterbacks-own-job). His "What builds the $…" chart then gets one more line, "Won’t start in 2027", so it still ends at his price. Nothing shows until a list is in. `tools/check_desk.py` checks that the last step matches the price. The "Us or KTC?" record on a player's page comes from prices without the list, so check how it reads for these players then.
+
 ## December 27 · college production by age
 
 Draft → Classes → Age charts defaults to the first six players by projected NFL pick for 2027 and actual NFL pick in prior drafts. Players without a pick follow those with picks. When the whole group has no picks, the default is production. A direct player link keeps the selected player visible beside the leading six. The chart measure and sort are independent. Choose 12 or all players, change the order or edit individual names. College → Compare class carries the selected player into that comparison. Running backs start on Excluding draft capital when the matching `profiles/rb-scout.json` is available. Other positions retain their existing production measures. Run `tools/test_class_chart.cjs` against the served hub with Playwright. Keep the matching profile exporter in the prospect project for future releases.

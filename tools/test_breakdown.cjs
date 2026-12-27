@@ -115,6 +115,17 @@ const dollars = (t) => Number(t.replace('−', '-').replace(/[$+,]/g, ''));
       }
       assert.equal(at, price, name);
     }
+    // A quarterback who won't start next season gets one more step, down to his new price.
+    const benched = await p.evaluate(async () => {
+      const { nflParts } = await import('./breakdown.mjs');
+      const basis = await read('../ktc-redux/basis-' + key + '.json');
+      const x = Object.values(basis.rows).find((r) => r.p === 'QB' && r.steps),
+        a = assets.find((b) => b.n === x.n && b.p === 'QB');
+      const cut = Math.round(a.value / 2);
+      return { cut, full: Math.round(a.value), rows: nflParts({ ...a, value: cut }, { ...x, steps: { ...x.steps, out: cut } }).rows };
+    });
+    const [label, , from, to] = benched.rows.at(-1);
+    assert(/Won’t start in 20\d\d/.test(label) && Math.abs(from - benched.full) <= 2 && to === benched.cut, JSON.stringify(benched));
     const hubbard = 'dynasty/?league=' + league + '&theme=' + theme + '#players/profile/d2021-126/overview';
     await p.goto(base + hubbard);
     await p.waitForSelector('dialog .built .builds');
