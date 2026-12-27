@@ -1,17 +1,19 @@
 # Projects hub handoff
 
-## December 26 · three small price fixes, waiting for Colin
+## December 26 · draft prices and grades excluding draft capital
 
-Quarterback prices drop college passing, back prices drop draft age, and tight ends and receivers already in the NFL mix in the current draft price. Kenyon Sadiq moves $325 → $299 in Super Dynasty and $208 → $186 in Die Nasty. Everyone else on a roster moves $14 or less, 2027 rookies $11 or less and picks $2 or less. The evidence is in the prospect model and MaxPF branches of the same name. Land those two first and rebuild from the newest NFL week.
+Draft → Board opens on Prices. Quarterback prices drop college passing, back prices drop draft age, and tight ends and receivers already in the NFL mix in the current draft price. Kenyon Sadiq moves $325 → $301 in Super Dynasty and $208 → $188 in Die Nasty. On the 2027 Super Dynasty board, Peter Clarke moves $53 → $24, CJ Carr $258 → $247 and Reed Harris $160 → $168.
 
-## December 26 · what builds each price, waiting for Colin
+Draft → Classes → Class strength opens on **Excluding draft capital**. Both the class average and the position ranks leave out the player’s own actual or projected NFL pick. Backs get half weight on rushing, full weight on receiving and full teammate credit. Both production measures account for age. In Super Dynasty, Isaac Brown moves from RB6 to RB2 by this grade behind Ahmad Hardy. His $150 price ranks fourth among backs. The grade does not set prices.
+
+## December 26 · what builds each price
 
 - **NFL players.** "What builds the $543" on the Overview starts from a typical player at his position who scores what he does, then adds his own age, draft pick, catches, games, this season against last, and the starting job, usage and draft estimate where they apply. KTC $ is the last line. MaxPF's `fit/ktc/price_steps.py` writes the steps in the weekly refresh and `tools/copy_redux.py` puts them in `ktc-redux/basis-*.json`. A player with fewer than four games, or a build without the file, has no chart.
 - **Rookies and draft prices.** The same chart from a typical player at his pick, on a rookie's Overview and on everyone's Price tab. The steps come from the prospect model with the profiles. Both are drawn by `dynasty/breakdown.mjs`.
-- **My picks.** "Where we differ from the rankings" lists the four 2027 rookies our price likes most and least against the pick each is ranked at, with the main reason. The record above it is `dynasty/differs.json`, copied by hand from MaxPF's `fit/ktc/rookie_classes/differs.py`.
+- **My picks.** "Where we differ from the rankings" lists the four 2027 rookies our price likes most and least against the pick each is ranked at, with the main reason. The record above it is the archived 2010–2025 study in `dynasty/differs.json`. It uses actual NFL picks and earlier tight end inputs. The 2027 prices below use projected picks and updated inputs. Keep the archive label until the full historical inputs for MaxPF’s `fit/ktc/rookie_classes/differs.py` are available for a new run.
 - **Board.** Each 2027 rookie shows his ranking.
 
-No price changes. Land the prospect model first, then MaxPF, then this. `node tools/test_breakdown.cjs` checks that every player's steps add up to his price. `test_season.cjs` and `test_usability.cjs` were out of date and now match the page.
+`node tools/test_breakdown.cjs` checks that every player's steps add up to his price. `test_season.cjs` and `test_usability.cjs` were out of date and now match the page.
 
 ## December 26 · tight ends priced on college production, published
 
