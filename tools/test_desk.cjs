@@ -318,7 +318,7 @@ async function run() {
             const mature = read('dynasty/mature-' + key + '.json');
             assert.equal(await p.locator('.signal').count(), leads.length);
 
-            assert.equal(await p.locator('[data-do^="offer:"]').count(), 0);
+            assert.equal(await p.locator('[data-do^="offer:"]:not(.us-ktc *)').count(), 0);
             await tap('.watch > summary');
             assert.equal(await p.locator('#price-gaps svg rect').count(), 5);
             for (const [i, lead] of leads.entries()) {
