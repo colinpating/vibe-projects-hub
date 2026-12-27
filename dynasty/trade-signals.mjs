@@ -149,6 +149,39 @@ function packageChanges(eligible) {
   return changes.sort((a,b) => a.exit.us - b.exit.us);
 }
 
+// A saved one-for-one can come from the weekly plan without meeting the
+// signal screen. Only show the downgrade as a caution. Revalidate by identity,
+// owner, position, price floor and current flags before using a saved index.
+function savedChanges() {
+  if (!data.plan || data.plan.owner !== me || !data.finder) return '';
+  const onPlan = [], finder = [];
+  const available = p => p.t && p.k > 0 && !p.s && !p.check && !p.provisional && !p.flag;
+  for (const [index, row] of data.finder.entries()) {
+    const left = assets.filter(p => p.o === me && p.n === row.send);
+    const right = assets.filter(p => p.o !== me && p.n === row.receive && p.p === row.pos && data.teams[p.o] === row.partner);
+    if (left.length !== 1 || right.length !== 1 || ![...left,...right].every(available)) continue;
+    const [a] = left, [b] = right;
+    const planned = data.plan.offers.some(t => t.index === index && t.out === a.id && t.into === b.id);
+    if (!planned && ![a,b].every(p => p.p === 'PICK' || p.reviewed)) continue;
+    const k = ktcCalc([b.k],[a.k],data.top);
+    if (k.t1 !== row.get || k.t2 !== row.give || row.get < row.floor) continue;
+    const r = outcome(left, right);
+    if (!r?.oursOK || r.us < 1 || r.exit.reason || !(r.exit.own.changed || (r.them >= 1 && r.exit.them < 1))) continue;
+    (planned ? onPlan : finder).push(r);
+  }
+  const item = r => '<div class="ts-change">' + display(r) +
+    '<div>' + badge(r.exit) + ' · ' + edgeCash(r.us) + ' → ' + edgeCash(r.exit.us) + '</div>' +
+    '<small>' + name(r.right[0].o) + ' ' + edgeCash(r.them) + ' → ' + edgeCash(r.exit.them) +
+    (r.left[0].p === 'PICK' ? ' · Send pick from ' + name(r.left[0].frm) : '') +
+    (r.exit.later ? ' · Illustrative pick price' : r.exit.rookie ? ' · Rookie points excluded' : '') +
+    (!r.theirsOK ? ' · Below their KTC floor' : '') + '</small></div>';
+  return (onPlan.length ? '<div class="ts-plan"><div class="ts-tag">Your team · Five years → sell after 2027</div>' +
+    onPlan.sort((a,b) => b.exit.rank - a.exit.rank).map(item).join('') + '</div>' : '') +
+    (finder.length ? fold('Finder changes (' + finder.length + ')',
+      hint('Five-year lineup → sell after 2027. These are cautions on saved comparisons, independent of the signal test.') +
+      finder.sort((a,b) => a.exit.us - b.exit.us).map(item).join('')) : '');
+}
+
 function changes(s) {
   const pairs = packageChanges(s.eligible);
   const other = s.offers.filter(x => !s.balanced.includes(x) || x.package).map(x => x.result);
@@ -162,7 +195,7 @@ function changes(s) {
   const fits = s.balanced.map(x => x.package || x.result);
   const unavailable = [...fits,...other].filter(r => r.exit.reason).length;
   return head('What resale changes', link('trades/finder','Finder')) +
-    hint('Compare keeping each side for five seasons with selling after 2027. A close call means your gain is smaller than the typical resale error for that player pairing.') +
+    hint('Compare five years of lineup gains with one season plus resale. A close call means the gain falls within the typical resale error.') +
     (unavailable ? hint('Resale unavailable on ' + unavailable + ' comparisons. Check that player and roster data match.') : '') +
     (fits.length ? hint('These offers pass both KTC limits and help both five-year lineups. Tap to check the full deal.') +
       s.balanced.map(x => '<div class="ts-tag">' +
@@ -172,6 +205,7 @@ function changes(s) {
     pairs.map(r => '<div class="ts-change ts-package"><b>Two-player offer · ' + name(r.right[0].o) + '</b>' +
       display(r) + '<small>Both clear KTC · Five years ' + edgeCash(r.us) + ' for you and ' +
       edgeCash(r.them) + ' for them</small>' + card(r.exit) + '</div>').join('') +
+    savedChanges() +
     (rows ? fold('Other changed calls (' + changed.length + ')',
       hint('Five-year lineup → one season plus resale. Keep price and partner limits in mind.') + rows) : '') +
     fold('How to use the resale check', hint('A sale replaces all scoring after 2027. We count that season’s lineup gain without lifetime adjustments, then discount the estimated December KTC difference by 8%. No fee applies.') +

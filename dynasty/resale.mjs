@@ -89,7 +89,7 @@ export function evaluate(L, left, right, hold, otherHold) {
     ? spreadError(L.league, a[0].p, b[0].p) : null;
   const own = decision(hold, play, us, error), other = decision(otherHold, theirs, them, error);
   return { play, theirs, resale, picks, us, them, hold, otherHold, own, other, error, cheap,
-    rank: own.rank, swapPicks: a.length && b.length && give.length > a.length && get.length > b.length, later: rows.some(a => a.later), rookie: rows.some(a => a.rookie),
+    rank: own.rank, swapPicks: !!a.length && !!b.length && give.length > a.length && get.length > b.length, later: rows.some(a => a.later), rookie: rows.some(a => a.rookie),
     sent: sum(give, a => a.exit), received: sum(get, a => a.exit) };
 }
 

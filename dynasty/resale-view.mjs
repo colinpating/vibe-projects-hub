@@ -8,9 +8,9 @@ document.head.append(css);
 export function badge(v) {
   if (v.reason) return '<span class="exit-tag">Resale unavailable</span>';
   const style = v.own.changed ? ' change' : v.own.flip || v.own.close ? ' watch' : '';
-  const text = v.own.changed ? v.own.label : v.own.flip ? 'Resale flips play' :
-    v.own.close ? 'Close call' : v.otherHold >= 1 && v.them < 1 ? 'Partner loses the edge' :
-    v.later ? 'Pick scenario' : 'After resale';
+  const text = v.own.changed ? v.own.label : v.otherHold >= 1 && v.them < 1 ? 'Partner gain disappears' :
+    v.own.close ? 'Close call' : v.own.flip ? (v.us < 0 ? 'Resale wipes out points' : 'Resale covers the loss') :
+    v.later ? 'Pick scenario' : v.own.label;
   return '<span class="exit-tag' + style + '">' + text + '</span>';
 }
 
@@ -29,7 +29,7 @@ function explanation(v) {
   if (v.otherHold >= 1 && v.them < 1) flags.push('Your partner loses the benefit of the longer hold.');
   if (v.swapPicks && v.picks > 0 && v.us >= 1 && v.us - v.picks < 1)
     flags.push('Keep the pick upgrade. Without it you are at ' + edgeCash(v.us - v.picks) + '.');
-  if (v.own.close) flags.push('Close call. A ' + usd(Math.ceil(v.us * 1.08)) + ' shift in the December price difference erases your edge.');
+  if (v.own.close) flags.push('A ' + usd(Math.ceil(v.us * 1.08)) + ' shift in the December price difference erases your edge.');
   if (v.cheap) flags.push('A player is below the $50 range tested.');
   if (v.later) flags.push('Later pick prices are illustrative. We use today’s KTC price one draft closer in the same round and tier.');
   if (v.rookie) flags.push('2027 picks use rookie resale by tier. Rookie points are excluded.');
@@ -41,7 +41,7 @@ export function card(v) {
   const note = explanation(v);
   const item = (label, n) => '<span>' + label + '<strong>' + edgeCash(n) + '</strong></span>';
   return '<div class="exit-card" data-change="' + (v.own.changed ? 'yes' : 'no') + '">' +
-    '<div class="exit-top">' + badge(v) + '<span>Sell after 2027</span></div>' +
+    '<div class="exit-top">' + badge(v) + '<span>If sold after 2027</span></div>' +
     '<div class="exit-math">' + item('Lineup', v.play) + item('Resale', v.resale) + item('Your net', v.us) + '</div>' +
     '<div class="exit-partner">Partner net ' + edgeCash(v.them) + ' · Your five-year lineup ' + edgeCash(v.hold) + '</div>' +
     (note ? '<div class="exit-note">' + note + '</div>' : '') +

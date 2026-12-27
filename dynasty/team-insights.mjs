@@ -262,11 +262,14 @@ function motive(t, a, b) {
 }
 
 function trades({ offers }) {
+  const exits = new Map(offers.map(t => [t, check([assets[t.out]], [assets[t.into]])]));
+  const rank = v => v.reason ? 2 : v.us < 1 || v.them < 1 ? 3 : v.rank;
+  offers = offers.slice().sort((a,b) => rank(exits.get(a)) - rank(exits.get(b)));
   const repeat = offers.find((t, i) => offers.slice(0, i).some((o) => o.out === t.out));
-  const shared = repeat ? ' Choose one ' + label(assets[repeat.out]) + ' deal.' : '';
+  const shared = repeat ? ' Compare each ' + label(assets[repeat.out]) + ' deal.' : '';
   return (
     head('Trade ideas', link('trades/finder', 'All finder matches')) +
-    hint((data.deadline ? 'Give the player or pick on the left when trades reopen.' : 'Check the trade window. Consider each deal separately.') + shared) +
+    hint((data.deadline ? 'You send the left side. Recheck prices when trading opens.' : 'Check the trade window. Consider each deal separately.') + shared) +
     hint('Compare the five-year lineup with selling after 2027. ' + link('insights/signals', 'See changed calls')) +
     (offers.length
       ? offers
@@ -287,7 +290,7 @@ function trades({ offers }) {
               '</b></span><span>Their lineup<b>' +
               change(t.partner) +
               '</b></span></div>' +
-              summary(check([a], [b])) +
+              summary(exits.get(t)) +
               '<div class="runway">' +
               t.annual
                 .map((n, i) => '<div><small>' + yrs[i] + '</small><b>' + change(n) + '</b></div>')

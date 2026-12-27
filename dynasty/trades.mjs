@@ -296,6 +296,7 @@ export function finder() {
   }
   const { tradePos, both, near, byPoints, trades } = state;
   const sale = !!state.sale && current(data);
+  const recommended = !sale && !byPoints && state.recommended !== false && current(data);
   const scores = (r) => (near ? r.first : [r.mine, r.other]);
   const eligible = data.finder.filter((r) => r.get >= r.floor && sides(r).length === 2 && sides(r).every(p => !p.check));
   const net = new Map(eligible.map((r) => {
@@ -313,14 +314,21 @@ export function finder() {
     return cases.get(r);
   }
   const improves = r => sale ? estimate(r).us >= 1 && estimate(r).them >= 1 : scores(r).every(x => x > 0);
+  const tier = r => {
+    const v = estimate(r);
+    if (v.reason) return 2;
+    if (v.us < 1 || v.them < 1 || v.hold < 1 || v.otherHold < 1) return 3;
+    if (v.later || v.cheap) return 2;
+    return v.own.close || v.other.close ? 1 : 0;
+  };
   const list = pool.filter((r) => !both || improves(r)).sort((a, b) =>
     sale ? (estimate(b).us ?? -Infinity) - (estimate(a).us ?? -Infinity) :
-      (byPoints ? 0 : net.get(b) - net.get(a)) || scores(b)[0] - scores(a)[0]);
+      (recommended ? tier(a) - tier(b) : 0) || (byPoints ? 0 : net.get(b) - net.get(a)) || scores(b)[0] - scores(a)[0]);
   history.replaceState(
     {
       ...history.state,
       ...(location.hash.includes('/profile/') ? {} : { desk: null }),
-      finder: { key, run: data.run, filters: { target: state.target, tradePos, both, near, byPoints, sale, trades } },
+      finder: { key, run: data.run, filters: { target: state.target, tradePos, both, near, byPoints, sale, recommended, trades } },
     },
     '',
   );
@@ -347,14 +355,17 @@ export function finder() {
    'horizon',
    'Sort trades by',
    [
+     ...(current(data) ? [['recommended', 'Check both horizons']] : []),
      ['life', 'Lifetime gain ($)'],
      ...(current(data) ? [['sale', '2027 + resale ($)']] : []),
      [0, '2027–31 lineup $'],
      [1, '2027 lineup $'],
    ],
-   sale ? 'sale' : byPoints ? Number(!!near) : 'life',
+   recommended ? 'recommended' : sale ? 'sale' : byPoints ? Number(!!near) : 'life',
  )}</div></div>` +
-    hint(info + (sale ? ' Top numbers include one season of play plus discounted resale. Five-year lineup gains are below.' :
+    hint(info + (recommended ? ' We put gains for both teams over both horizons first, then sort by lifetime value.' +
+      (list.some(r => tier(r) < 2) ? '' : ' No clear two-sided fit.') :
+      sale ? ' Top numbers include one season of play plus discounted resale. Five-year lineup gains are below.' :
       ' The label compares your five-year lineup gain with selling after 2027. Lifetime gain appears beside the return.') + ' ' + expand) +
     pager(list.length) +
     table(
@@ -407,10 +418,10 @@ export function finder() {
                 : 'No saved swap at this price. Try a manual offer.'
             : !pool.length
               ? 'Try another receive position.'
-              : 'No match improves both lineups over this period.',
+              : 'No match improves both sides over this period.',
         )) +
     hint(
-      `${eligible.length} saved swaps meet the 3% market limit. Sorted by your ${sale ? '2027 gain including resale' : byPoints ? period + ' lineup gain in dollars' : 'lifetime dollar gain'}. Four backups count at 25%. ${statusNote()}`,
+      `${eligible.length} saved swaps meet the 3% market limit. Sorted by ${recommended ? 'two-sided fit, then lifetime gain' : sale ? '2027 gain including resale' : byPoints ? period + ' lineup gain in dollars' : 'lifetime dollar gain'}. Four backups count at 25%. ${statusNote()}`,
     )
   );
 }

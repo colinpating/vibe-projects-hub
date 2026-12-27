@@ -34,26 +34,29 @@ const shortDate = (date) =>
 const marketBuild = new URL(document.currentScript.src).search;
 const sources = new Map();
 function read(path) {
-  if (!sources.has(path)) {
+  // An offer uses asset IDs. Keep a single roster snapshot across stamped
+  // Insights URLs and calculator URLs, even if a release lands in between.
+  const cacheKey = /^\.\.\/(ktc-redux\/|maxpf\/data\/desk-)/.test(path) ? path.split('?')[0] : path;
+  if (!sources.has(cacheKey)) {
     sources.set(
-      path,
+      cacheKey,
       fetch(path, { cache: 'no-cache' })
         .then((r) => {
           if (!r.ok) throw Error(path);
           return r.json();
         })
         .catch((e) => {
-          sources.delete(path);
+          sources.delete(cacheKey);
           throw e;
         }),
     );
   }
-  return sources.get(path);
+  return sources.get(cacheKey);
 }
 // How past disagreements with KTC turned out. Every page works without it.
 const versus = (k) => import('./versus.mjs').then((ui) => ui.versus(k)).catch(() => null);
 async function load(k, section, view) {
-  const stamp = (section === 'insights' && !view) || view === 'market' ? marketBuild : '';
+  const stamp = (section === 'insights' && !view) || ['market','examples'].includes(view) ? marketBuild : '';
   const tab = (dir, file) => read('../' + dir + '/' + file + '-' + k + '.json' + stamp);
   const market = (file) => tab('ktc-redux', file);
   if (section === 'insights' && view === 'positions') {
@@ -71,7 +74,7 @@ async function load(k, section, view) {
   }
   if (section === 'insights' && view === 'signals') {
     const [roster, ui] = await Promise.all([
-      load(k, 'desk', 'market').catch(() => ({ league: k })), import('./trade-signals.mjs'),
+      load(k, 'desk', 'examples').catch(() => ({ league: k })), import('./trade-signals.mjs'),
     ]);
     return { ...roster, ui, teamPage: true };
   }
@@ -409,7 +412,7 @@ function tabs(arr, extra = '') {
     '</div>'
   );
 }
-const pageSize = { players: 50, trades: 12 };
+const pageSize = { players: 50, trades: 9 };
 function pager(count, bottom = false) {
   const n = pageSize[page];
   const start = state[page] * n + 1;
@@ -957,6 +960,7 @@ document.addEventListener('change', (e) => {
   } else if (el.id === 'horizon') {
     state.near = el.value === '1';
     state.sale = el.value === 'sale';
+    state.recommended = el.value === 'recommended';
     state.byPoints = !state.sale && el.value !== 'life';
     state.trades = 0;
   } else if (el.id === 'both') {
