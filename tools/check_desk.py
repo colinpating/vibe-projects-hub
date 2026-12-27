@@ -650,6 +650,9 @@ for key, lid in IDS.items():
     assert cards["checks"] == {str(i):v for i,v in blocked.items()}
     holds = json.loads((ROOT / "ktc-redux/index.html").read_text().split("const HOLDS = ")[1].split(";")[0])
     assert holds[key] == sorted(blocked)
+    cautions = json.loads((ROOT / "ktc-redux/index.html").read_text().split("const CAUTIONS = ")[1].split(";")[0])
+    assert cautions[key] == dict(rb=[i for i,a in enumerate(prices["assets"]) if a["n"] in cards["rbFlags"]],
+                                 provisional=cards["provisional"])
     assert cards["cleared"] == [f["asset"] for f in flags if f["asset"] not in blocked]
     assert cards["provisional"] == [f["asset"] for f in flags if audit["jobs"].get(f["id"],{}).get("provisional")]
     needs = chunk("ktc-redux/needs", key, 30000)
@@ -761,6 +764,13 @@ for key, lid in IDS.items():
         assert all(assets[i]["o"] == me for i in idea["out"])
         assert len({assets[i]["o"] for i in idea["into"]}) == 1 and assets[idea["into"][0]]["o"] != me
         assert idea["focus"] is None or any(n["pos"] == idea["focus"] and n["gap"] > 0 for n in plan["needs"])
+    assert len(set(map(tuple, plan["signalPackages"]))) == len(plan["signalPackages"])
+    for indices in plan["signalPackages"]:
+        assert len(indices) == len(set(indices)) == 4
+        assert all(i in cards["cleared"] and i not in cards["provisional"] and not assets[i].get("s")
+                   and cards["rbFlags"].get(assets[i]["n"]) != "high" for i in indices)
+        a,b,c,d = (assets[i] for i in indices)
+        assert a["o"] == b["o"] == me != c["o"] == d["o"]
     assert len(plan["offers"]) <= 3
     for t in plan["offers"]:
         a,b = assets[t["out"]],assets[t["into"]]

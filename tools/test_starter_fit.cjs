@@ -127,6 +127,16 @@ async function run(browser, league, width) {
       if (a.check || b.check || r.get < r.floor) return;
       const tier = [a,b].some(p => p.s || p.flag || p.provisional) ? 4 : v.mine*37 < 1 ? 3 :
         Number(r.give < Math.round(r.get*(1-data.haircut))) + Number(v.theirs*37 < 1);
+      const reasons = [
+        (a.s || b.s) && 'Check status',
+        (a.provisional || b.provisional) && 'Provisional projection',
+        (a.flag || b.flag) && 'Review RB flag',
+        r.give < Math.round(r.get*(1-data.haircut)) && 'Below their KTC limit',
+        v.mine*37 < 1 && 'You gain less than $1',
+        v.theirs*37 < 1 && 'Partner gains less than $1',
+      ].filter(Boolean);
+      const card = document.querySelector('.deal[data-do="deal:' + index + '"]');
+      if (card && reasons.some(text => !card.textContent.includes(text))) throw Error('Missing caution for ' + r.send);
       return {index,tier,hold:v.mine,asset:Math.round(100*(b.value-a.value)),mine:r.mine};
     }).filter(Boolean);
     const expected = scores.sort((a,b)=>a.tier-b.tier || b.hold-a.hold || b.asset-a.asset || b.mine-a.mine);

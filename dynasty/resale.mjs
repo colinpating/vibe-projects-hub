@@ -103,6 +103,5 @@ export function check(left, right, swap = compare(left, right, right[0].o)) {
 // compare the full precision change in our estimated discounted winnings.
 // Selling next year and closing starter gaps are separate diagnostics.
 export function recommendation(priceOK, gain, partner) {
-  if (![gain, partner].every(Number.isFinite) || gain < 1) return 3;
-  return Number(!priceOK) + Number(partner < 1);
+  return finderTier(priceOK, gain, partner);
 }
