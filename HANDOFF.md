@@ -1,6 +1,6 @@
 # Projects hub handoff
 
-## December 27 · us or KTC, waiting for Colin
+## December 27 · us or KTC
 
 When we and KTC disagree on an NFL player by 20% or more, who has been right? [The study](https://github.com/colinpating/MaxPF/blob/master/fit/versus_ktc/RESULTS.md) covers December boards from 2020 to 2024. No price changes.
 
@@ -9,8 +9,6 @@ When we and KTC disagree on an NFL player by 20% or more, who has been right? [T
 - **Stars or depth?** uses corrected numbers. The old study left out players who later washed out, so `tools/ktc_star_study.py` is gone.
 - The numbers are `dynasty/versus-*.json`, copied by hand from MaxPF's `fit/versus_ktc/site-*.json`. Nothing weekly rebuilds them. The wording in `dynasty/versus.mjs` assumes the calls in `tools/check_desk.py`, which fails if they change.
 - `node tools/test_versus.cjs` checks every number against the file and each suggested trade against the live prices.
-
-Land MaxPF's study first, then this.
 
 ## December 26 · draft prices and grades excluding draft capital
 
