@@ -6,9 +6,13 @@ const { DESK_URL = 'http://127.0.0.1:8000/', AXE_PATH, SHOTS } = process.env;
 const usd = (x) => '$' + Math.round(x).toLocaleString('en-US');
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const flat = (s) => s.trim().replace(/\s+/g, ' ');
-// Quarterbacks split at their fourth season.
-const drafted = (league) => new Map(Object.values(require(`../ktc-redux/basis-${league}.json`).rows).map((r) => [[r.n, r.p, r.o].join(), r.cls]));
-const group = (list, x, next) => (x.p === 'QB' && list.get([x.n, x.p, x.o].join()) > next - 4 ? 'young QB' : x.p);
+// Quarterbacks split at their fourth season, backs after the NFL draft's second round.
+const drafted = (league) => new Map(Object.values(require(`../ktc-redux/basis-${league}.json`).rows).map((r) => [[r.n, r.p, r.o].join(), r]));
+const group = (list, x, next) => {
+  const r = list.get([x.n, x.p, x.o].join());
+  return x.p === 'QB' && r.cls > next - 4 ? 'young QB' : x.p === 'RB' && !(r.pick <= 64) ? 'late RB' : x.p;
+};
+const label = { QB: 'veteran QBs', RB: 'early-round RBs', 'late RB': 'later-round RBs' };
 
 function record(league) {
   const doc = require(`../dynasty/versus-${league}.json`);
@@ -41,7 +45,7 @@ async function run(b, league, theme, width) {
   const same = (got, want, top) => {
     assert.equal(got.length, want.length, tag);
     for (const c of want) {
-      const text = `${c.side === 'buy' ? 'Buy' : 'Sell'} ${c.pos === 'QB' ? 'veteran QB' : c.pos}s KTC ${usd(c.ktc)} · Returned ${usd(c.returned)} ${c.right} of 5`;
+      const text = `${c.side === 'buy' ? 'Buy' : 'Sell'} ${label[c.pos] || c.pos + 's'} KTC ${usd(c.ktc)} · Returned ${usd(c.returned)} ${c.right} of 5`;
       const row = got.find((r) => r.text === text);
       assert(row, tag + ' ' + text + ' | ' + got.map((r) => r.text).join(' | '));
       assert(Math.abs(row.dots[0] - (100 * c.ktc) / top) < 0.1 && Math.abs(row.dots[1] - (100 * c.returned) / top) < 0.1, tag + ' dots ' + text);
@@ -54,6 +58,10 @@ async function run(b, league, theme, width) {
   same(await rows(1), calls.filter((c) => c.status !== 'trust'), await scale(1));
   const text = flat(await p.innerText('.us-ktc'));
   for (const [pos, t] of Object.entries(doc.trade)) for (const n of [t.career[0], t.season[0]]) assert(text.includes(usd(n)), `${tag} ${pos} ${n}`);
+  const back = calls.find((c) => c.side === 'sell' && c.pos === 'RB');
+  assert(text.includes(`He returned ${usd(doc.rounds.career[0])} more, ahead in all five years`) && doc.rounds.career[1] === 5 && back.returned > back.ktc, tag + ' two backs');
+  for (const n of doc.rounds.missed) assert(text.includes(n), tag + ' ' + n);
+  for (const n of [doc.trade.WR.any[0], doc.trade.WR.late[0], doc.rounds.rest]) assert(text.includes(usd(n)), tag + ' check ' + n);
   for (const c of trusted.filter((c) => c.side === 'sell')) assert((await p.innerText('.us-ktc h3 >> nth=0')).includes({ WR: 'receivers', QB: 'quarterbacks' }[c.pos]));
 
   // Today's trades: his own sell, a back we'd buy, both reviewed, even on KTC and good for his lineup.
@@ -61,14 +69,14 @@ async function run(b, league, theme, width) {
     const [, i, j] = a.querySelector('h5 button').dataset.do.split(':').map(Number), [give, get] = [assets[i], assets[j]];
     const others = [...a.querySelectorAll('p button')].map((x) => assets[+x.dataset.do.split(':')[1]]);
     return { text: a.innerText.replace(/\s+/g, ' '), mine: give.o === me, pos: give.p, next: yrs[0], lineup: 37 * compare([give], [get], get.o).mine, give: { value: give.value, ktc: give.value - give.edge, k: give.k, n: give.n, p: give.p, o: give.o },
-      gets: [get, ...others].map((x) => ({ n: x.n, theirs: x.o !== me, pos: x.p, value: x.value, ktc: x.value - x.edge, k: x.k, ok: x.reviewed && !x.check && !x.provisional && x.flag !== 'high' })), ok: give.reviewed && !give.check && !give.provisional };
+      gets: [get, ...others].map((x) => ({ n: x.n, o: x.o, theirs: x.o !== me, pos: x.p, value: x.value, ktc: x.value - x.edge, k: x.k, ok: x.reviewed && !x.check && !x.provisional && x.flag !== 'high' })), ok: give.reviewed && !give.check && !give.provisional };
   }));
   assert(deals.length, tag + ' no trades today. Fine if nobody qualifies, so check the feed by hand.');
   assert.equal(new Set(deals.map((d) => d.gets[0].n)).size, deals.length);
   for (const d of deals) {
     assert(d.mine && d.ok && d.lineup >= 1 && d.give.ktc >= 1.2 * d.give.value && d.give.ktc >= 50, tag + d.text);
     assert(trusted.some((c) => c.side === 'sell' && c.pos === d.pos) && group(classes, d.give, d.next) === d.pos, tag + d.text);
-    for (const g of d.gets) assert(g.theirs && g.ok && g.pos === 'RB' && g.value >= 1.2 * g.ktc && g.k <= 1.05 * d.give.k && g.ktc >= 0.85 * d.give.ktc, tag + d.text + g.n);
+    for (const g of d.gets) assert(g.theirs && g.ok && group(classes, { n: g.n, p: g.pos, o: g.o }, d.next) === 'RB' && g.value >= 1.2 * g.ktc && g.k <= 1.05 * d.give.k && g.ktc >= 0.85 * d.give.ktc, tag + d.text + g.n);
     for (const n of [d.give.ktc, d.give.value, d.gets[0].ktc, d.gets[0].value, d.lineup]) assert(d.text.includes(usd(n)), tag + d.text + n);
   }
   const week = require(`../ktc-redux/basis-${league}.json`), closed = text.match(/Trading closed after Week (\d+)\. Offer these when it reopens\./);
@@ -101,11 +109,12 @@ async function run(b, league, theme, width) {
   const picks = await p.evaluate(() => {
     const list = assets.filter((x) => x.p !== 'PICK' && x.edge != null && x.t).map((x) => ({ id: x.id, n: x.n, p: x.p, o: x.o, ours: x.value, ktc: x.value - x.edge }));
     const big = (side) => list.filter((x) => Math.max(x.ours, x.ktc) >= 60 && (side === 'buy' ? x.ours >= 1.25 * x.ktc : x.ktc >= 1.25 * x.ours));
-    return { buy: [big('buy').find((x) => x.p !== 'QB')], sell: [big('sell').find((x) => x.p !== 'QB'), ...big('sell').filter((x) => x.p === 'QB').slice(0, 6)],
+    const backs = (side) => big(side).filter((x) => x.p === 'RB').slice(0, 5);
+    return { buy: [big('buy').find((x) => x.p !== 'QB'), ...backs('buy')], sell: [big('sell').find((x) => x.p !== 'QB'), ...backs('sell'), ...big('sell').filter((x) => x.p === 'QB').slice(0, 6)],
       none: [list.find((x) => x.ours > 100 && Math.abs(x.ours / x.ktc - 1) < 0.1)] };
   });
   const next = await p.evaluate(() => yrs[0]);
-  assert(picks.sell.some((x) => group(classes, x, next) === 'young QB'), tag + ' no young quarterback to check');
+  for (const g of ['young QB', 'RB', 'late RB']) assert([...picks.buy, ...picks.sell].some((x) => group(classes, x, next) === g), tag + ' nobody to check: ' + g);
   for (const [side, x] of Object.entries(picks).flatMap(([s, list]) => list.map((x) => [s, x]))) {
     await p.evaluate((id) => inspect(assets[id]), x.id);
     await p.waitForSelector('dialog .profileNav');

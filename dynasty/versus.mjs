@@ -1,6 +1,8 @@
 // Us or KTC? How our disagreements turned out, December boards 2020–24. Numbers come from MaxPF's fit/versus_ktc.
-// Quarterbacks split at their fourth season, where our price stops using a job forecast.
-const plural = { QB: 'Veteran quarterbacks', 'young QB': 'Quarterbacks in years one to three', RB: 'Backs', WR: 'Receivers', TE: 'Tight ends' };
+// Quarterbacks split at their fourth season, where our price stops using a job forecast. Backs split after the draft's second round.
+const plural = { QB: 'Veteran quarterbacks', 'young QB': 'Quarterbacks in years one to three', RB: 'Early-round backs', 'late RB': 'Backs drafted after round two', WR: 'Receivers', TE: 'Tight ends' };
+const short = { QB: 'veteran QBs', RB: 'early-round RBs', 'late RB': 'later-round RBs' };
+const halves = { QB: 'Year four on: ', 'young QB': 'Years one to three: ', RB: 'Rounds one and two: ', 'late RB': 'Later rounds: ' };
 const verdicts = {
   trust: 'We’ve been right on these',
   ktc: 'KTC has done better on these',
@@ -18,19 +20,19 @@ export async function versus(league) {
   return { ...doc, calls };
 }
 
-// The study's own line: 20% apart, with $50 or more at stake. Only a quarterback needs his draft year.
-export function callOf(doc, p, drafted) {
-  if (!doc || p.p === 'PICK' || p.edge == null || (p.p === 'QB' && !drafted)) return;
-  const pos = p.p === 'QB' && drafted > yrs[0] - 4 ? 'young QB' : p.p;
+// The study's own line: 20% apart, with $50 or more at stake. who is his basis row: a quarterback's draft year, a back's pick.
+export function callOf(doc, p, who) {
+  if (!doc || p.p === 'PICK' || p.edge == null || (p.p === 'QB' && !who?.cls) || (p.p === 'RB' && !who)) return;
+  const pos = p.p === 'QB' && who.cls > yrs[0] - 4 ? 'young QB' : p.p === 'RB' && !(who.pick <= 64) ? 'late RB' : p.p;
   const ktc = p.value - p.edge;
   if (Math.max(p.value, ktc) < 50) return;
   const side = p.value >= doc.line * ktc ? 'buy' : ktc >= doc.line * p.value ? 'sell' : '';
   return doc.calls.find((c) => c.side === side && c.pos === pos);
 }
 const span = (n) => (n === 5 ? 'all five years' : n ? ['one', 'two', 'three', 'four'][n - 1] + ' of five years' : 'none of the five years');
-// For a heading over one position's gaps. Quarterbacks get a line for each age group.
+// For a heading over one position's gaps. Quarterbacks and backs get a line for each group.
 export const verdict = (doc, side, pos) => doc.calls.filter((c) => c.side === side && c.pos.endsWith(pos))
-  .map((c) => (pos === 'QB' ? (c.pos === 'QB' ? 'Year four on: ' : 'Years one to three: ') : '') + verdicts[c.status] + ' · We won ' + c.right + ' of 5 years').join('<br>');
+  .map((c) => (halves[c.pos] || '') + verdicts[c.status] + ' · We won ' + c.right + ' of 5 years').join('<br>');
 export const tag = (c) => verdicts[c.status] + (c.status === 'trust' ? ', ' + c.right + ' of 5 years.' : '.');
 export const past = (c) =>
   '<b>' + verdicts[c.status] + '.</b> ' + plural[c.pos] +
@@ -43,7 +45,7 @@ function chart(groups) {
     max = [200, 300, 400, 500, 600, 800, 1000].find((v) => v >= top) || top,
     x = (v) => ((100 * v) / max).toFixed(1) + '%';
   const line = (c) =>
-    `<tr><th scope="row">${c.side === 'buy' ? 'Buy' : 'Sell'} ${c.pos === 'QB' ? 'veteran ' : ''}${c.pos}s<small>KTC ${usd(c.ktc)} · Returned ${usd(c.returned)}</small></th>
+    `<tr><th scope="row">${c.side === 'buy' ? 'Buy' : 'Sell'} ${short[c.pos] || c.pos + 's'}<small>KTC ${usd(c.ktc)} · Returned ${usd(c.returned)}</small></th>
     <td><span class="span" aria-hidden="true"><i style="left:${x(Math.min(c.ktc, c.returned))};width:${x(Math.abs(c.ktc - c.returned))}"></i><b class="ktc" style="left:${x(c.ktc)}"></b><b class="ours" style="left:${x(c.returned)}"></b></span></td>
     <td>${c.right} of 5</td></tr>`;
   return `<table class="gaps"><thead><tr><th scope="col">Our call</th>
@@ -53,13 +55,13 @@ function chart(groups) {
       .join('')}</table>`;
 }
 
-// Today's version of the trade: his own sell for a back we like. The other manager gives up at most 5% more on KTC,
+// Today's version of the trade: his own sell for an early-round back we like. The other manager gives up at most 5% more on KTC,
 // and Colin's lineup has to gain.
 function swaps(doc) {
   if (!data.comparable) return [];
-  const drafted = (p) => data.evidence?.find((r) => r.n === p.n && r.p === p.p && r.o === p.o)?.cls;
+  const who = (p) => data.evidence?.find((r) => r.n === p.n && r.p === p.p && r.o === p.o);
   const ready = (p, side) => {
-    const c = p.reviewed && !p.check && p.flag !== 'high' && !p.provisional && (!p.s || p.s === 'Questionable') && callOf(doc, p, drafted(p));
+    const c = p.reviewed && !p.check && p.flag !== 'high' && !p.provisional && (!p.s || p.s === 'Questionable') && callOf(doc, p, who(p));
     return c && c.side === side && c.status === 'trust';
   };
   const backs = assets.filter((p) => p.o !== me && p.p === 'RB' && ready(p, 'buy')).sort((a, b) => b.value - a.value);
@@ -97,28 +99,31 @@ const today = (list) =>
     : '';
 
 export function card(doc) {
-  const of = (status) => doc.calls.filter((c) => c.status === status).sort((a, b) => b.right - a.right || b.n - a.n);
+  const size = (c) => Math.abs(Math.log(c.returned / c.ktc)), of = (status) => doc.calls.filter((c) => c.status === status).sort((a, b) => size(b) - size(a));
   const sells = of('trust').filter((c) => c.side === 'sell').map((c) => plural[c.pos].toLowerCase());
-  const t = doc.trade.WR, q = doc.trade.QB, buy = doc.calls.find((c) => c.side === 'buy' && c.pos === 'RB'), sell = doc.calls.find((c) => c.side === 'sell' && c.pos === 'WR');
+  const t = doc.trade.WR, q = doc.trade.QB, two = doc.rounds, find = (side, pos) => doc.calls.find((c) => c.side === side && c.pos === pos), buy = find('buy', 'RB'), sell = find('sell', 'WR'), missed = two.missed.map(esc);
   const rest = [['KTC has done better', 'ktc'], ['Promising, not proven', 'mixed'], ['No clear edge', 'even'], ['Too few to judge', 'few']]
     .map(([title, status]) => [title, of(status)]).filter(([, calls]) => calls.length);
   return '<section class="us-ktc">' + head('Us or KTC?', link('insights/positions', 'Price gaps')) +
-    '<h3>Trust us on backs to buy and on ' + sells.join(' and ') + ' to sell.</h3>' +
+    '<h3>Trust us on early-round backs to buy and on ' + sells.join(' and ') + ' to sell.</h3>' +
     chart([['', of('trust')]]) +
-    hint('Players we priced 20% or more away from KTC, every December from 2020 to 2024. Returned is what they’ve won since plus what they’re worth today.' + (q ? ' Veteran means year four or later.' : '')) +
-    '<h3>Send a receiver ' + (q ? 'or veteran quarterback ' : '') + 'we’d sell for a back we’d buy at the same KTC price.</h3>' +
-    hint('On about ' + usd(10 * Math.round(t.price / 10)) + ', the back returned ' + usd(t.career[0]) + ' more' +
+    hint('Players we had 20% or more away from KTC each December, 2020–24. Returned is what they’ve won since plus what they’re worth today. Early-round means the first two rounds of the NFL draft.' + (q ? ' Veteran means year four on.' : '')) +
+    '<h3>Two backs, same KTC price? Take the one the NFL drafted in the first two rounds.</h3>' +
+    hint('He returned ' + usd(two.career[0]) + ' more, ahead in ' + span(two.career[1]) + ', whatever we thought of either one. And don’t sell one just because we’re lower than KTC. We were right on ' + find('sell', 'RB').each + '% of those, but the misses were ' + missed.slice(0, 2).join(', ') + ' and ' + missed[2] + '.') +
+    '<h3>Send a receiver ' + (q ? 'or veteran quarterback ' : '') + 'we’d sell for an early-round back we’d buy.</h3>' +
+    hint('At the same KTC price, about ' + usd(10 * Math.round(t.price / 10)) + ', the back returned ' + usd(t.career[0]) + ' more' +
       (q ? ' than the receiver and ' + usd(q.career[0]) + ' more than the quarterback' : '') + ', ahead in ' + span(Math.min(t.career[1], q?.career[1] ?? 5)) +
       '. After one season he was already ' + usd(t.season[0]) + (q ? ' and ' + usd(q.season[0]) : '') + ' ahead, counting prizes and his new KTC price.') +
     '<div class="swaps">' + today(swaps(doc)) + '</div>' +
     '<details><summary>Our other calls and how we checked</summary>' + chart(rest) +
-    hint('<b>Is it just our numbers?</b> Above, what a player is worth today is half our price and half KTC’s. So we also bought at KTC’s price, kept him one season and sold at KTC’s price. Backs did ' +
-      buy.season[0] + '% better than the average player and receivers ' + -sell.season[0] + '% worse, both in ' + span(Math.min(buy.season[1], sell.season[1])) +
+    hint('<b>Is it just our numbers?</b> Above, what a player is worth today is half our price and half KTC’s. So we also bought at KTC’s price, kept him one season and sold at KTC’s price. Early-round backs we’d buy did ' +
+      buy.season[0] + '% better than the average player and receivers we’d sell ' + -sell.season[0] + '% worse, both in ' + span(Math.min(buy.season[1], sell.season[1])) +
       '. With plain fantasy points in place of our prize money, it was ' + buy.season[2] + '% and ' + -sell.season[2] + '%.') +
     hint('<b>Don’t bank on one.</b> Only ' + buy.each + '% of those backs beat their KTC price. A few big ones carry the average.') +
-    hint('<b>It’s mostly the position.</b> Any back returned ' + usd(t.any[0]) + ' more than any receiver at the same KTC price. Picking with our prices added the rest.') +
+    hint('<b>It’s mostly the kind of player.</b> Any early-round back returned ' + usd(t.any[0]) + ' more than any receiver at the same KTC price. Backs drafted later returned ' + usd(t.late[0]) + ' more.') +
+    hint('<b>Stars carry it.</b> Without the three best backs, the early-round edge between two backs falls to ' + usd(two.rest) + '. The same test found nothing for receivers or tight ends.') +
     hint('<b>Don’t wait.</b> KTC tends to come our way. By late August the same trade cost ' + doc.waiting['August 28'][0] + '% more on average, and more in ' + span(doc.waiting['August 28'][1]) +
       '. Trades made in August still returned ' + usd(t.august[0]) + ' more.') +
-    hint('<b>The catch.</b> We settled on these calls after seeing the results. 2026 will be the first fresh test.') +
+    hint('<b>The catch.</b> We settled on these calls after seeing the results, and from 2012 to 2015 draft round made no difference at our prices. 2026 will be the first fresh test.') +
     '</details></section>';
 }

@@ -1,11 +1,11 @@
 # Projects hub handoff
 
-## December 26 · us or KTC, waiting for Colin
+## December 27 · us or KTC, waiting for Colin
 
 When we and KTC disagree on an NFL player by 20% or more, who has been right? [The study](https://github.com/colinpating/MaxPF/blob/master/fit/versus_ktc/RESULTS.md) covers December boards from 2020 to 2024. No price changes.
 
-- **Insights / Market** opens with "Us or KTC?": the calls to trust, the trade that joins two of them, and today's version from Colin's roster. The other calls and the checks are folded underneath.
-- **Price gaps, player pages and Your team** show the same record beside a big gap. Quarterbacks split at their fourth season. Before that our price uses a job forecast and hasn't beaten KTC's.
+- **Insights / Market** opens with "Us or KTC?": the calls to trust, which of two backs to take at the same KTC price, the trade that joins two calls, and today's version from Colin's roster. The other calls and the checks are folded underneath.
+- **Price gaps, player pages and Your team** show the same record beside a big gap. Quarterbacks split at their fourth season. Before that our price uses a job forecast and hasn't beaten KTC's. Backs split after the NFL draft's second round (`pick` in `ktc-redux/basis-*.json`), because only the early ones have proven out.
 - **Stars or depth?** uses corrected numbers. The old study left out players who later washed out, so `tools/ktc_star_study.py` is gone.
 - The numbers are `dynasty/versus-*.json`, copied by hand from MaxPF's `fit/versus_ktc/site-*.json`. Nothing weekly rebuilds them. The wording in `dynasty/versus.mjs` assumes the calls in `tools/check_desk.py`, which fails if they change.
 - `node tools/test_versus.cjs` checks every number against the file and each suggested trade against the live prices.

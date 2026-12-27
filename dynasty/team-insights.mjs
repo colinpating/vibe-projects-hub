@@ -8,7 +8,7 @@ const change = (n) => Math.abs(n) < 0.5 ? 'Even' : usd(Math.abs(n)) + (n > 0 ? '
 const prices = (p) =>
   'Desk ' + price(p.value) + ' · KTC ' + marketCash(p.k);
 const history = (p) => {
-  const call = callOf(data.record, p, data.evidence.find((r) => r.n === p.n && r.p === p.p && r.o === p.o)?.cls);
+  const call = callOf(data.record, p, data.evidence.find((r) => r.n === p.n && r.p === p.p && r.o === p.o));
   return call ? ' ' + tag(call) : '';
 };
 const rank = (p) => data.comparisons.depth.find((r) => r.asset === p.id)?.rank;

@@ -677,7 +677,7 @@ for key, lid in IDS.items():
     # Us or KTC. The card's headline and the stars headline are written for these results.
     versus = chunk("dynasty/versus", key, 1600)
     calls = {f"{c[0]} {c[1]}": c for c in versus["calls"]}
-    assert set(calls) == {f"{side} {pos}" for side in ("buy", "sell") for pos in ("QB", "young QB", "RB", "WR", "TE")}
+    assert set(calls) == {f"{side} {pos}" for side in ("buy", "sell") for pos in ("QB", "young QB", "RB", "late RB", "WR", "TE")}
     assert versus["seasons"] == [2020, 2024] and versus["line"] == 1.2
     assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR"} | ({"sell QB"} if key == "sf" else set())
     for side, pos, n, ktc, returned, years, each, held, status in calls.values():
@@ -687,7 +687,10 @@ for key, lid in IDS.items():
             assert (returned > ktc) == (side == "buy") and sum(years) >= 3 and (held[0] > 0) == (side == "buy") == (held[2] > 0)
     assert set(versus["trade"]) == ({"WR", "QB"} if key == "sf" else {"WR"})
     for t in versus["trade"].values():
-        assert all(t[k][0] > 0 and t[k][1] >= 3 for k in ("career", "season", "august", "any"))
+        assert all(t[k][0] > 0 and t[k][1] >= 3 for k in ("career", "season", "august", "any", "late"))
+    # What the card says about two backs at one price, and about the early-round backs KTC likes more than we do.
+    assert versus["rounds"]["rest"] > 0 and all(versus["rounds"][k][0] > 0 and versus["rounds"][k][1] == 5 for k in ("career", "august"))
+    assert calls["sell RB"][8] == "ktc" and calls["sell RB"][4] > calls["sell RB"][3] and calls["sell RB"][6] > 50 and len(versus["rounds"]["missed"]) == 3
     assert versus["waiting"]["August 28"][0] > 0 and versus["waiting"]["August 28"][1] >= 3
     top, middle, _, bench = versus["stars"]["tiers"]
     assert max(top, bench) < 1 < middle if key == "sf" else top > 1 and versus["stars"]["ahead"] >= 4
