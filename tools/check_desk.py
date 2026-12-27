@@ -44,6 +44,10 @@ def chunk(prefix, key, budget, schema=1):
     return doc
 
 
+sys.path.insert(0, str(ROOT / "tools"))
+sys.dont_write_bytecode = True
+from draft_sync import check as check_draft_sync
+
 # Scan whole shipped files, including inlined HTML, JS, CSS and all JSON.
 suspect = re.compile(rb'github_pat_|gh[pousr]_[\w]{20}|AKIA[0-9A-Z]{16}|Bearer [\w.-]{12}|'
                      rb'-----BEGIN [^\n]*PRIVATE KEY|claude\.ai/(?:artifact|chat)|'
@@ -111,14 +115,15 @@ for key in IDS:
             if r["draft_class"]==2027 and r.get(field) is not None and r.get("par_"+fmt) is not None:
                 expected[r["player"],pos] = (round(r[field]*3700,5), r["par_"+fmt],r["college"],
                                                 r["draft_age"],r.get("birth_date_estimated"),
-                                                rank.get((r["player"],pos)))
+                                                rank.get((r["player"],pos)),r.get("mdd_rank") or r.get("consensus_rank"))
     assert len(expected) == len(board["rankings"])
     for p in board["rankings"]:
         assert set(p)=={"n","p","school","age","est","value","par","cons","nfl","steps"}
         check_steps(p["p"], p["steps"], p["age"])
         # Past the 24th-ranked rookie the price leans toward the rankings, after the last step.
         assert (p["cons"] or 99) > 24 or abs(p["steps"][key][-1]-p["value"]) < .06, p["n"]
-        assert (p["value"],p["par"],p["school"],p["age"],p["est"],p["cons"])==expected.pop((p["n"],p["p"]))
+        assert (p["value"],p["par"],p["school"],p["age"],p["est"],p["cons"],p["nfl"])==expected.pop((p["n"],p["p"]))
+    check_draft_sync(board, chunk("ktc-redux/values", key, 100000))
     assert board["snapshot"] in html
     print(key, "public consensus rows", len(mocks))
 # Reconcile every public profile with the standalone source, not just a sample.
@@ -340,8 +345,6 @@ check_classes()
 if options.prospects_only:
     raise SystemExit(0)
 
-sys.path.insert(0,str(ROOT/"tools"))
-sys.dont_write_bytecode=True
 from trade_study import sync
 from research_study import sync as check_leads
 from position_study import sync as check_positions

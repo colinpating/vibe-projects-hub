@@ -117,6 +117,7 @@ async function load(k, section, view) {
     (board && board.league !== k)
   )
     throw Error('Different releases');
+  if (board) await (await import('./draft-sync.mjs')).verifyDraft(board, v);
   const model = {
     ...v,
     tools,
