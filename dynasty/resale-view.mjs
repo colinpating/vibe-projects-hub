@@ -39,7 +39,7 @@ function explanation(v) {
   if (v.swapPicks && v.picks > 0 && v.us >= 1 && v.us - v.picks < 1)
     flags.push('Keep the pick upgrade. Without it you are at ' + edgeCash(v.us - v.picks) + '.');
   if (v.own.close) flags.push('A ' + usd(Math.ceil(v.us * 1.08)) + ' shift in the December price difference erases your edge.');
-  if (v.cheap) flags.push('A player is below the $50 range tested.');
+  if (v.cheap) flags.push('Under $50, resale blends the current KTC price with evidence from lower-priced players. Pair error is unavailable.');
   if (v.later) flags.push('Later pick prices are illustrative. We use today’s KTC price one draft closer in the same round and tier.');
   if (v.rookie) flags.push('2027 picks use rookie resale by tier. Rookie points are excluded.');
   return flags.join(' ');

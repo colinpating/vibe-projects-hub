@@ -742,7 +742,8 @@ function drafted(m) {
 function value(m) {
   const a = m.active,
     x = m.x,
-    b = context.b;
+    b = context.b,
+    trial = scheduleTrial(x?.schedule);
   return (
     pricePair(m) +
     drafted(m) +
@@ -768,7 +769,11 @@ function value(m) {
                 : 'Based on NFL production. ') +
             'Volume can change with opportunity or health. Future roles and injury recovery are unknown. No study bonus is added.',
         ) +
-        '<div class="annual"></div>' + priceHistory(a)
+        '<div class="annual"></div>' +
+        (trial ? '<section class="schedule-profile">' + head('Schedule test') +
+          stack([[b.years[0] + ' games', trial.games], ['Discounted career change', trial.change]]) +
+          hint(scheduleNote) + '</section>' : '') +
+        priceHistory(a)
       : '') +
     guide() +
     (m.year ? linkModel(m) : '')

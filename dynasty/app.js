@@ -271,6 +271,19 @@ const pct = (x) => {
     '</tbody></table>',
   pill = (k, t, sel) => '<button data-do="' + k + '" aria-pressed="' + !!sel + '">' + t + '</button>',
   playerLink = (p) => action(label(p), 'player:' + p.id, 'text');
+// Only the matched comparison can supply these fields. Keep them out of asset pricing.
+function scheduleTrial(values) {
+  if (!Array.isArray(values) || values.length !== 3 || !values.every(Number.isFinite)) return null;
+  const [live, trial, delta] = values;
+  if (Math.min(live, trial) < 0 || Math.max(live, trial) > 17) return null;
+  return {
+    games: live.toFixed(2) + ' → ' + trial.toFixed(2),
+    change: (delta > 0 ? '+' : delta < 0 ? '−' : '') + '$' + Math.abs(delta).toFixed(2),
+    size: Math.abs(delta),
+  };
+}
+const scheduleNote = 'Current → test shows expected games with stats. The test adjusts for shorter past schedules. ' +
+  'It holds the league’s total value fixed, so a player can gain games and lose value. Rankings and trades still use current prices.';
 const sections = office.sections;
 // The weekly rows are sorted by shortfall, in lineup units. A surplus is never a need.
 function starterLead(model, horizon = 5) {

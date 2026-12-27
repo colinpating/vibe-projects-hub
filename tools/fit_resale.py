@@ -1,7 +1,8 @@
 """Fit the trade-only player resale check. Requires NumPy, pandas and SciPy.
 
 Run python3 tools/fit_resale.py /path/to/research/panel.csv.gz from the hub.
-Use --write to replace the aggregate block. Keep the input outside the repository.
+Use --lower to validate just the low-price fit and its rolling tests. Add --write
+to replace the selected aggregate block. Keep the input outside the repository.
 The reviewed panel comes from WR-Resale-Tests.zip, December 27, 2026.
 """
 import argparse
@@ -17,7 +18,7 @@ MODULE = Path(__file__).resolve().parents[1] / "dynasty/resale-forecast.mjs"
 POSITIONS = ("QB", "RB", "TE", "WR")
 
 
-def prices(path):
+def prices(path, *, lower=False):
     p = pd.read_csv(path, usecols=["lg", "gid", "t", "pos", "score", "in_model", "age", "O", "y1"])
     assert set(p.t) == set(range(2020, 2026)) and set(p.lg) == {"sf", "1qb"}
     assert not p.duplicated(["lg", "t", "gid"]).any()
@@ -30,8 +31,12 @@ def prices(path):
     p["market"] = weights * pool(p.O) / pool(weights)
     # A player leaving the model may still have a closing quote.
     future = p.set_index(["lg", "t", "gid"]).market
-    q = p[priced & (p.market >= 50) & (p.t <= 2024)].copy()
+    band = (p.market < 50) if lower else (p.market >= 50)
+    q = p[priced & band & (p.t <= 2024)].copy()
     q["end"] = future.reindex(pd.MultiIndex.from_arrays([q.lg, q.t + 1, q.gid])).to_numpy()
+    if lower:
+        # An unquoted exit has no observable trade value. Keep the opening.
+        q["end"] = q.end.fillna(0)
     assert not q.isna().any().any() and set(q.pos) == set(POSITIONS)
     return q
 
@@ -101,17 +106,86 @@ def export(league, q):
     return "\n".join(lines)
 
 
+def low_anchor(q):
+    # Only the $25 anchor depends on the lower fit. Export its four intercepts
+    # and age slopes, plus the common full-price and first-year loadings.
+    c, b = fit(q)
+    k = 25 / 200
+    rows = {p: [c + b[3+i] + k * (b[0] + b[7+i]), b[1] + b[11+i] + k * b[2]]
+            for i, p in enumerate(POSITIONS)}
+    return {"shared": [b[15] / 200, b[16] / 70], **rows}
+
+
+def low_export(league, q):
+    out = [f"  '{league}': {{ // {len(q)} player-seasons"]
+    for name, values in low_anchor(q).items():
+        row = json.dumps([round(float(v), 9) for v in values], allow_nan=False)
+        out.append(f"    {name}: {row},")
+    return "\n".join([*out, "  },"])
+
+
+def low_prediction(regular, lower, test):
+    # Independent vectorized counterpart to the browser calculation. Each
+    # training board has both the opening quote and a completed exit.
+    c, b = fit(regular)
+    a, d = fit(lower)
+    x50 = features(test.assign(market=50.))
+    cap = np.maximum(0, c + x50 @ b)
+    slope = np.maximum(0, (features(test.assign(market=51.)) - x50) @ b)
+    carry = (25 + np.maximum(0, a + features(test.assign(market=25.)) @ d)) / 2
+    ceiling = cap * .95
+    lo, hi = np.minimum(carry, ceiling), np.maximum(carry, ceiling)
+    anchor = lo / (1 + (lo / hi)**4)**.25
+    central = 2 * anchor / 25 * (1 - anchor / np.maximum(cap, 1.e-12))
+    price = test.market.to_numpy()
+
+    def segment(u, height, first, last):
+        t = np.clip(u, 0, 1)
+        s = height / 25
+        mix = t * (1 - t)
+        base = s * (t**2 + (1 - t)**2) + (first + last) * mix
+        return height * (s * t**2 + first * mix) / np.maximum(base, 1.e-12)
+
+    old = np.maximum(0, c + features(test) @ b)
+    new = segment(price / 25, anchor, 1, central) + segment(price / 25 - 1, cap - anchor, central, slope)
+    assert np.all((new >= 0) & (new <= cap + 1.e-9))
+    return old, new
+
+
+def validate_lower(standard, data):
+    for league, group in data.groupby("lg"):
+        scores = []
+        for t in (2022, 2023, 2024):
+            test = group[group.t == t]
+            old, new = low_prediction(standard[(standard.lg == league) & (standard.t <= t - 2)],
+                                      group[group.t <= t - 2], test)
+            miss = np.column_stack([old, new, test.market]) - test.end.to_numpy()[:, None]
+            scores.append((np.mean(miss**2, axis=0)**.5, np.mean(abs(miss), axis=0)))
+        report = np.mean(scores, axis=0)
+        print(f"{league} rolling tests, old / smooth / carry, RMSE {report[0].round(2)}, MAE {report[1].round(2)}")
+        assert all(rmse[1] < rmse[0] for rmse, _ in scores), "Review low-price validation before publishing"
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("panel", type=Path)
     cli.add_argument("--write", action="store_true")
+    cli.add_argument("--lower", action="store_true", help="Update low-price anchors only. Leave the standard fit and error bands frozen.")
     args = cli.parse_args()
     data = prices(args.panel)
-    results = [export(league, q) for league, q in data.groupby("lg")]
+    if args.lower:
+        lower = prices(args.panel, lower=True)
+        validate_lower(data, lower)
+        results = [low_export(league, q) for league, q in lower.groupby("lg")]
+        name = "lowAnchors"
+    else:
+        results = [export(league, q) for league, q in data.groupby("lg")]
+        name = "fits"
     original = MODULE.read_text()
-    before, rest = original.split("// BEGIN fit_resale.py\n")
-    _, after = rest.split("// END fit_resale.py\n")
-    block = "\n".join(["// BEGIN fit_resale.py", "const fits = {", *results, "};", "// END fit_resale.py", ""])
+    source = "fit_resale.py --lower" if args.lower else "fit_resale.py"
+    before, rest = original.split(f"// BEGIN {source}\n")
+    _, after = rest.split(f"// END {source}\n")
+    block = "\n".join([f"// BEGIN {source}", f"const {name} = {{", *results, "};", f"// END {source}", ""])
     updated = before + block + after
     if args.write:
         MODULE.write_text(updated)
