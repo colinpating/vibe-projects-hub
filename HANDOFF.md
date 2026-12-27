@@ -2,7 +2,7 @@
 
 ## December 27 · a quarterback who won't start
 
-MaxPF can mark down quarterbacks who won't start next season once someone fills in [its list](https://github.com/colinpating/MaxPF/blob/master/fit/ktc/README.md#a-quarterbacks-own-job). His "What builds the $…" chart then gets one more line, "Won’t start in 2027", so it still ends at his price. Nothing shows until a list is in. Merge this before the first list, because the older `tools/check_desk.py` stops on the extra step. The "Us or KTC?" record on a player's page comes from prices without the list, so check how it reads for these players then.
+MaxPF can mark down quarterbacks who won't start next season once someone fills in [its list](https://github.com/colinpating/MaxPF/blob/master/fit/ktc/README.md#a-quarterbacks-own-job). His "What builds the $…" chart then gets one more line, "Won’t start in 2027", so it still ends at his price. Nothing shows until a list is in. `tools/check_desk.py` checks that the last step matches the price. The "Us or KTC?" record on a player's page comes from prices without the list, so check how it reads for these players then.
 
 ## December 27 · college production by age
 
