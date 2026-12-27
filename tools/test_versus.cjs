@@ -71,6 +71,8 @@ async function run(b, league, theme, width) {
     for (const g of d.gets) assert(g.theirs && g.ok && g.pos === 'RB' && g.value >= 1.2 * g.ktc && g.k <= 1.05 * d.give.k && g.ktc >= 0.85 * d.give.ktc, tag + d.text + g.n);
     for (const n of [d.give.ktc, d.give.value, d.gets[0].ktc, d.gets[0].value, d.lineup]) assert(d.text.includes(usd(n)), tag + d.text + n);
   }
+  const week = require(`../ktc-redux/basis-${league}.json`), closed = text.match(/Trading closed after Week (\d+)\. Offer these when it reopens\./);
+  assert.equal(closed ? +closed[1] : 0, week.scored >= week.deadline ? week.deadline : 0, tag + ' deadline');
   await check('.us-ktc', 'card');
   // Past stars or depth numbers come from the same file.
   const stars = flat(await p.innerText('.stars-depth'));

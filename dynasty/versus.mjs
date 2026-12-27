@@ -82,6 +82,7 @@ function swaps(doc) {
 const today = (list) =>
   list.length
     ? '<h4>Even on KTC today</h4>' +
+      (data.deadline ? hint('Trading closed after Week ' + data.deadline + '. Offer these when it reopens. The same trade has usually cost more by August.') : '') +
       list
         .map(
           ({ give, get, others }) =>
