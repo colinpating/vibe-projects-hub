@@ -1681,13 +1681,14 @@ function renderNeeds(L) {
   const base = L.years.map((_, h) => teamValue(L, R[t], h, null, t));
   const rows = starterReport(L, R, t, H).needs;
   const annual = L.years.map((_, h) => starterReport(L, R, t, 1, h).needs);
-  const fmt = n => n === 0 ? 'At median' : '$' + Math.abs(n).toFixed(2) + (n > 0 ? ' below' : ' above');
+  const removalCost = units => '$' + (Math.round(units * 3700) / 100).toFixed(2);
+  const gapText = n => n === 0 ? 'At median' : '$' + Math.abs(n).toFixed(2) + (n > 0 ? ' below' : ' above');
   const label = pos => pos === 'QB' && L.lineup.SFLEX ? 'QB/SF' : pos;
   $('needS').textContent = `${L.teams[t]}${t === L.me ? ' (you)' : ''} / ${L.name} / starting slots`;
   const need = rows[0];
-  $('needV').textContent = need?.gap > 0 ? `Largest shortfall · ${label(need.pos)} · ${fmt(need.gap)} the league median over ${H} years` : 'No starting group below the league median.';
+  $('needV').textContent = need?.gap > 0 ? `Largest shortfall · ${label(need.pos)} · ${gapText(need.gap)} the league median over ${H} years` : 'No starting group below the league median.';
   $('needT').innerHTML = `<thead><tr><th class="pl">Starters</th>${L.years.map(y => `<th>Rank ${y}</th>`).join('')}<th>${L.years[0]}</th><th>${H} years vs median</th><th></th></tr></thead><tbody>`
-    + rows.map((r, i) => `<tr class="${i === 0 && r.gap > 0 ? 'me' : ''}"><td class="pl">${label(r.pos)}<small>#${r.rank}</small></td>${annual.map(a => `<td>${ordn(a.find(n => n.pos === r.pos).rank)}</td>`).join('')}<td>${fmt(r.first)}</td><td><b>${fmt(r.gap)}</b></td>`
+    + rows.map((r, i) => `<tr class="${i === 0 && r.gap > 0 ? 'me' : ''}"><td class="pl">${label(r.pos)}<small>#${r.rank}</small></td>${annual.map(a => `<td>${ordn(a.find(n => n.pos === r.pos).rank)}</td>`).join('')}<td>${gapText(r.first)}</td><td><b>${gapText(r.gap)}</b></td>`
       + `<td>${L.curve ? `<button type="button" data-need="${r.pos}">Find ${label(r.pos)} deals</button>` : ''}</td></tr>`).join('') + '</tbody>';
   // depth: what the lineup loses without each player, against his own value points
   const sur = R[t].filter(p => HOLDS[L.key] && !L.held.has(p) && p.p !== 'PICK' && p.t && p.k > 0 && p.t.reduce((a,b)=>a+b,0) >= 1).map(p => {
@@ -1697,7 +1698,7 @@ function renderNeeds(L) {
   }).filter(z => z.loss <= 0.6 * z.value).sort((a,b)=>b.value-a.value).slice(0, 5);
   const kc = !!L.curve;
   $('surT').innerHTML = sur.length ? `<thead><tr><th class="pl">Player</th><th>Pos</th><th>Lifetime $</th><th>Your lineup loses</th>${kc ? `<th>${esc(L.ktc)}</th><th>Gap</th>` : ''}</tr></thead><tbody>`
-    + sur.map(z => `<tr data-id="${esc(z.p.id)}"><td class="pl"><b>${esc(z.p.n)}</b></td><td>${esc(z.p.p)}</td><td>${dollars(lifetime(z.p))}</td><td>${fmt(z.loss)}</td>${kc ? `<td>${kf(z.p.k)}</td><td>${ks(edge(L, z.p))}</td>` : ''}</tr>`).join('') + '</tbody>'
+    + sur.map(z => `<tr data-id="${esc(z.p.id)}"><td class="pl"><b>${esc(z.p.n)}</b></td><td>${esc(z.p.p)}</td><td>${dollars(lifetime(z.p))}</td><td>${removalCost(z.loss)}</td>${kc ? `<td>${kf(z.p.k)}</td><td>${ks(edge(L, z.p))}</td>` : ''}</tr>`).join('') + '</tbody>'
     : '<tbody><tr><td class="pl dim">No screened surplus to show.</td></tr></tbody>';
   $('needN').textContent = `Each group combines all its starting slots across ${T} teams. Flex stands alone. Superflex counts with QB even when another player fills it. Trade gains include four reserves at 25%. The gap never adds to a trade’s value. Removing one listed reserve costs at most 60% of his price in lineup dollars. Moving two can cost more.`;
 

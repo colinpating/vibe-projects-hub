@@ -154,6 +154,18 @@ async function run(browser) {
   await p.uncheck('[data-taken="3"]');
   const board = rookies.board.slice();
   [board[0], board[1]] = [board[1], board[0]];
+  // This fixture simulates a complete new release, not a stale board.
+  // test_draft_sync.cjs separately verifies that a mixed pair is rejected.
+  const players = rookies.rankings.map(r => [r.n, r.p, Math.round(r.nfl * 1000), Math.round(r.value * 10000)]);
+  const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
+  players.sort((a,b) => cmp(a[0], b[0]) || cmp(a[1], b[1]));
+  const digest = rows => require('node:crypto').createHash('sha256').update(JSON.stringify([
+    rookies.season, players, rows.map(r => r.slice(0,2)), values.slots.map(v => Math.round(v * 100)),
+  ])).digest('hex');
+  assert.equal(digest(rookies.board), values.draftSync);
+  await p.route('**/values-sf.json', r => r.fulfill({ json: {
+    ...values, assets: old ? before : values.assets, draftSync: digest(board),
+  } }));
   await p.route('**/board-sf.json', r => r.fulfill({ json: { ...rookies, board } }));
   await reload();
   assert.equal(await p.isChecked('[data-taken="1"]'), true);
