@@ -27,7 +27,7 @@ def stamp_market(reviewed, copy):
                "resale.mjs", "resale-forecast.mjs", "resale-picks.mjs", "resale-play.mjs",
                "resale-play-data.mjs", "resale-view.mjs")
     digest = hashlib.sha256()
-    for name in ("app.js", "charts.js", "../ktc-redux/lineup.js", *modules, "trade-signals.css", "resale.css", "insights.css", "curves.css", "returns.css", "versus-sf.json", "versus-1qb.json"):
+    for name in ("app.js", "charts.js", "../ktc-redux/lineup.js", "../ktc-redux/finder.js", *modules, "trade-signals.css", "resale.css", "insights.css", "curves.css", "returns.css", "versus-sf.json", "versus-1qb.json"):
         digest.update(hashlib.sha256((DEST / name).read_bytes()).digest())
     for content in reviewed.values():
         digest.update(hashlib.sha256(content).digest())
@@ -42,6 +42,7 @@ def stamp_market(reviewed, copy):
     block = (
         f'\n    <script type="importmap">{json.dumps({"imports": imports})}</script>'
         f'\n    <script defer src="../ktc-redux/lineup.js{suffix}"></script>'
+        f'\n    <script defer src="../ktc-redux/finder.js{suffix}"></script>'
         f'\n    <script defer src="charts.js{suffix}"></script>'
         f'\n    <script defer src="app.js{suffix}"></script>\n    '
     )

@@ -17,6 +17,50 @@ const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       const url = root + 'dynasty/?league=' + lg + '&theme=' + (width===390?'dark':'light') + '#insights/signals';
       await p.goto(url);
       await p.locator('.ts-board').waitFor();
+      // Exhaustively reproduce the former on-device search as a parity
+      // test. The page itself should only evaluate the saved short list.
+      const packages = await p.evaluate(async () => {
+        const {priceCheck} = await import('./gap-check.mjs');
+        const {check} = await import('./resale.mjs');
+        const eligible = assets.filter(p => p.p !== 'PICK' && p.reviewed && !p.check && !p.provisional &&
+          p.flag !== 'high' && !p.s && priceCheck(assets,p)?.nfl >= 50 &&
+          data.evidence.some(e => e.n === p.n && e.p === p.p && e.o === p.o));
+        const pairs = o => {
+          const pool = eligible.filter(p => p.o === o);
+          return pool.flatMap((a,i) => pool.slice(i+1).map(b => [a,b]));
+        };
+        const mine = pairs(me), expected = [], changed = [];
+        for (const o of data.teams.keys()) if (o !== me) for (const right of pairs(o)) for (const left of mine) {
+          const {t1,t2} = ktcCalc(right.map(p => p.k), left.map(p => p.k), data.top);
+          if (Math.min(t1,t2) < Math.round(Math.max(t1,t2) * (1-data.haircut))) continue;
+          const q = compare(left,right,o);
+          if (37 * Math.min(q.mine,q.theirs) < 1) continue;
+          const [a,b,c,d] = left.concat(right).map(p => p.id);
+          expected.push([a,b,c,d].join(':'));
+          const exit = check(left,right,q);
+          if (exit.us < 1 || exit.them < 1) changed.push('offer:' + [a,c,b,d].join(':'));
+        }
+        const shown = [...document.querySelectorAll('.ts-package [data-do^="offer:"]')].map(x => x.dataset.do);
+        const {reviewedPackages} = await import('./trade-signals.mjs');
+        const actual = () => reviewedPackages(eligible.map(p => ({p})))
+          .map(t => t.left.concat(t.right).map(p => p.id).join(':')).sort();
+        const fromPlan = actual();
+        const {packages,signalExtras} = data.plan;
+        // A candidate held only for a low RB warning may arrive separately.
+        // It must be checked exactly once even if it is in both lists.
+        const ids = expected.map(k => k.split(':').map(Number));
+        data.plan.signalExtras = ids.concat(ids.map(([a,b,c,d]) => [b,a,d,c]));
+        const union = actual();
+        data.plan.packages = [];
+        const extrasOnly = actual();
+        Object.assign(data.plan, {packages,signalExtras});
+        return {expected:expected.sort(), actual:fromPlan, union, extrasOnly,
+          changed:changed.sort(), shown:shown.sort()};
+      });
+      assert.deepEqual(packages.actual,packages.expected);
+      assert.deepEqual(packages.union,packages.expected);
+      assert.deepEqual(packages.extrasOnly,packages.expected);
+      assert.deepEqual(packages.shown,packages.changed);
       const actions = await p.locator('.ts-board [data-do^="offer:"]').evaluateAll(xs => xs.map(x => x.dataset.do));
       assert.equal(new Set(actions).size, actions.length, 'duplicate trade terms');
       assert(await p.evaluate(() => document.body.scrollHeight < innerHeight * 2.4));
@@ -76,6 +120,13 @@ const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
         await p.evaluate(i => {assets[i].check = 'Review';render();}, first.i);
         assert.equal(await p.locator('.trade-signals [data-do^="offer:'+first.i+':"]').count(),0);
       }
+      await p.evaluate(() => {
+        const rows = data.plan.packages.map(t => t.out.concat(t.into));
+        data.plan.packages = [];
+        data.plan.signalExtras = [null, [], [-1,1,2,3], [1,1,2,3], ...rows.map(([a,b,c,d])=>[a,c,b,d])];
+        render();
+      });
+      assert.equal(await p.locator('.ts-package').count(),0);
       await p.goto(url.split('#')[0]+'#insights');
       await p.locator('a[href="#insights/signals"]').first().click();
       await p.locator('.ts-board').waitFor();

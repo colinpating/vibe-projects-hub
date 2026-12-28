@@ -1,5 +1,5 @@
 import { badge, offerCard, prizeCheck, prizeReady } from './resale-view.mjs';
-import { check, current, recommendation } from './resale.mjs';
+import { check, current } from './resale.mjs';
 import { offerView, controls } from './counter.mjs';
 export { restore, change } from './counter.mjs';
 export function calc() {
@@ -300,7 +300,15 @@ export function finder() {
   const { tradePos, both, near, byPoints, trades } = state;
   const sale = !!state.sale && current(data);
   const scores = (r) => (near ? r.first : [r.mine, r.other]);
-  const eligible = data.finder.filter((r) => r.get >= r.floor && sides(r).length === 2 && sides(r).every(p => !p.check));
+  const prices = new Map();
+  const eligible = data.finder.filter(r => {
+    const [a,b] = sides(r);
+    if (!finderAsset(a) || !finderAsset(b)) return false;
+    const q = finderPrice([a], [b], data.top, data.haircut);
+    if (!q || q.t1 !== r.get || q.t2 !== r.give || q.floor !== r.floor) return false;
+    prices.set(r, q);
+    return true;
+  });
   const net = new Map(eligible.map((r) => {
     const [give, get] = sides(r);
     return [r, Math.round(100 * (get.value - give.value)) / 100];
@@ -337,16 +345,13 @@ export function finder() {
   function ranking(r) {
     if (!rankings.has(r)) {
       const [a, b] = sides(r), v = estimate(r);
-      const priceOK = r.give >= Math.round(r.get * (1 - data.haircut));
-      const paused = [a, b].some(p => p.s || p.flag || p.provisional);
-      const tier = paused ? 4 : simulated ? recommendation(priceOK, r.prize.us, r.prize.them) :
-        recommendation(priceOK, v.hold, v.otherHold);
-      rankings.set(r, { tier, priceOK, paused, ...fitForTrade([a], [b]) });
+      const rank = finderRank([a,b], prices.get(r).priceOK, simulated ? r.prize.us : v.hold,
+        simulated ? r.prize.them : v.otherHold, net.get(r));
+      rankings.set(r, { ...rank, ...fitForTrade([a], [b]) });
     }
     return rankings.get(r);
   }
-  const order = (a, b) => ranking(a).tier - ranking(b).tier ||
-    (simulated ? b.prize.us - a.prize.us : estimate(b).hold - estimate(a).hold);
+  const order = (a, b) => finderOrder(ranking(a), ranking(b));
   const list = pool.filter((r) => !both || improves(r)).sort((a, b) =>
     sale ? (estimate(b).us ?? -Infinity) - (estimate(a).us ?? -Infinity) :
       (recommended || simulated ? order(a,b) : 0) || (byPoints ? 0 : net.get(b) - net.get(a)) || scores(b)[0] - scores(a)[0]);
@@ -426,8 +431,7 @@ export function finder() {
               '<small>' +
               esc(r.partner) +
               (recommended || simulated ? '</small><small>' + gapNote(ranking(r)) +
-                (ranking(r).paused ? ' · Check status' : !ranking(r).priceOK ? ' · Below their KTC limit' :
-                 ranking(r).tier > 0 ? ' · No clear two-sided gain' : '') : '') +
+                (ranking(r).reason ? ' · ' + ranking(r).reason : '') : '') +
               '</small>' +
               '<small>' + badge(exit) + (exit.reason ? '' : ' ' + edgeCash(exit.us) + ' after 2027') + '</small>' +
               (!sale && !simulated && Math.abs(scores(r)[0]) < 0.1 ? '<small>Near tie. Check the role.</small>' : ''),

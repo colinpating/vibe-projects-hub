@@ -33,7 +33,7 @@ export function classify(a, b) {
 function outcome(left, right) {
   const { mine, theirs, ktc } = compare(left, right, right[0].o);
   if (!ktc || ![mine, theirs, ktc.t1, ktc.t2].every(Number.isFinite)) return;
-  const ok = (x, y) => x >= Math.round(y * (1 - data.haircut));
+  const ok = (x, y) => x >= finderLimit(y, data.haircut);
   return {
     left, right, fit: fitForTrade(left, right), exit: check(left, right, { mine, theirs }), us: mine * 37, them: theirs * 37,
     oursOK: ok(ktc.t1, ktc.t2), theirsOK: ok(ktc.t2, ktc.t1),
@@ -132,25 +132,34 @@ function deal(x, usePicks = false) {
 }
 
 // A two-player package can reverse even when neither individual swap qualifies.
-// Screen independently for both teams' hold gains and price floors before
-// testing the alternative exit. Keep these out of single-player signal counts.
-function packageChanges(eligible) {
-  const pairs = owner => {
-    const list = eligible.map(r => r.p).filter(p => p.o === owner && !p.s);
-    return list.flatMap((a,i) => list.slice(i + 1).map(b => [a,b]));
-  };
-  const own = pairs(me), changes = [];
-  for (let i = 0; i < data.teams.length; i++) {
-    if (i === me) continue;
-    for (const right of pairs(i)) for (const left of own) {
-      const k = ktcCalc(right.map(p => p.k), left.map(p => p.k), data.top);
-      if (Math.min(k.t1,k.t2) < Math.round((1 - data.haircut) * Math.max(k.t1,k.t2))) continue;
-      const r = outcome(left, right);
-      if (r?.us >= 1 && r.them >= 1 && r.oursOK && r.theirsOK && (r.exit.us < 1 || r.exit.them < 1))
-        changes.push(r);
-    }
+// Reuse the weekly packages. Only a low RB warning can leave a qualifying
+// study offer outside the standard list. Screen both sources identically.
+export function reviewedPackages(eligible) {
+  if (data.plan?.owner !== me || !Array.isArray(data.plan.packages)) return [];
+  const allowed = new Set(eligible.map(r => r.p).filter(p => !p.s));
+  const candidates = data.plan.packages
+    .filter(t => Array.isArray(t?.out) && t.out.length === 2 && Array.isArray(t.into) && t.into.length === 2)
+    .map(t => t.out.concat(t.into));
+  const extras = Array.isArray(data.plan.signalExtras) ? data.plan.signalExtras : [];
+  const offers = [], seen = new Set();
+  for (const ids of candidates.concat(extras)) {
+    if (!Array.isArray(ids) || ids.length !== 4 || new Set(ids).size !== 4 || !ids.every(Number.isInteger)) continue;
+    const pieces = ids.map(i => assets[i]);
+    if (!pieces.every(p => allowed.has(p))) continue;
+    const [a,b,c,d] = pieces;
+    if (a.o !== me || b.o !== me || c.o === me || c.o !== d.o) continue;
+    const key = ids.slice().sort((i,j) => i-j).join(':');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const r = outcome([a,b], [c,d]);
+    if (r?.us >= 1 && r.them >= 1 && r.oursOK && r.theirsOK) offers.push(r);
   }
-  return changes.sort((a,b) => a.exit.us - b.exit.us);
+  return offers;
+}
+
+function packageChanges(eligible) {
+  return reviewedPackages(eligible).filter(r => r.exit.us < 1 || r.exit.them < 1)
+    .sort((a,b) => a.exit.us - b.exit.us);
 }
 
 // A saved one-for-one can come from the weekly plan without meeting the
@@ -167,8 +176,8 @@ function savedChanges() {
     const [a] = left, [b] = right;
     const planned = data.plan.offers.some(t => t.index === index && t.out === a.id && t.into === b.id);
     if (!planned && ![a,b].every(p => p.p === 'PICK' || p.reviewed)) continue;
-    const k = ktcCalc([b.k],[a.k],data.top);
-    if (k.t1 !== row.get || k.t2 !== row.give || row.get < row.floor) continue;
+    const k = finderPrice(left, right, data.top, data.haircut);
+    if (!k || k.t1 !== row.get || k.t2 !== row.give || k.floor !== row.floor) continue;
     const r = outcome(left, right);
     if (!r?.oursOK || r.us < 1 || r.exit.reason || !(r.exit.own.changed || (r.them >= 1 && r.exit.them < 1))) continue;
     (planned ? onPlan : finder).push(r);
