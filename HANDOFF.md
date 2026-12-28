@@ -2,7 +2,7 @@
 
 ## December 28 · IR in trade searches
 
-[MaxPF #92](https://github.com/colinpating/MaxPF/pull/92) supplies the IR-only trade exceptions and keeps independent review holds. Both trade searches include these rows by default. Use `#trades/packages/ir`, `#trades/packages/ir/all` or `#trades/finder/ir` to isolate flagged terms. The badge date is the roster snapshot. With Dec 22 rosters and Dec 24 KTC, Die Nasty has 69 new packages, including 9 that pass all three checks. Super Dynasty has 8 new packages and no additional three-way matches. Test the warning, filters, restored calculator and counter with `node tools/test_ir.cjs` on a local preview.
+[MaxPF #92](https://github.com/colinpating/MaxPF/pull/92) supplies the IR-only trade exceptions and keeps independent review holds. Both trade searches include these rows by default. Use `#trades/packages/ir`, `#trades/packages/ir/all` or `#trades/finder/ir` to isolate flagged terms. The badge date is the roster snapshot. With Dec 22 rosters and Dec 24 KTC, Die Nasty has 69 new packages, including 9 that pass all three checks. Super Dynasty has 6 new packages and no additional three-way matches. Test the warning, filters, restored calculator and counter with `node tools/test_ir.cjs` on a local preview.
 
 ## December 27 · one trade dashboard
 

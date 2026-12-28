@@ -55,7 +55,7 @@ async function run(browser, league, width) {
   }
   assert.deepEqual(all.sort((a,b)=>a-b),deals.map((_,i)=>i));
   assert.deepEqual(await totals(),[groups.size,deals.length]);
-  if (pinned) assert.deepEqual(await totals(),sf ? [33,45] : [96,183]);
+  if (pinned) assert.deepEqual(await totals(),sf ? [31,43] : [96,183]);
   for (const shape of ['12','21','22']) {
     await p.selectOption('#package-shape',shape);
     const matches = t => ''+t.out.length+t.into.length===shape;

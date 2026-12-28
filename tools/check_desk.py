@@ -663,10 +663,9 @@ for key, lid in IDS.items():
     assert cards["cleared"] == [f["asset"] for f in flags if f["asset"] not in blocked]
     assert cards["provisional"] == [f["asset"] for f in flags if audit["jobs"].get(f["id"],{}).get("provisional")]
     # Keep roster and peer cautions intact. Check the trade-only exception
-    # against the weekly review, including frozen pre-tag reserve warnings.
+    # against the weekly review, without interpreting the reason text.
     reserve = {f["asset"] for f in flags if f["type"] == "missing_information"
-               and "availability" in f["tags"] and ("IR only" in f["tags"] or
-               re.fullmatch(r"On reserve after \d+ games\. Check his return plan\.", f["reason"]))}
+               and "availability" in f["tags"] and "IR only" in f["tags"]}
     assert cards["ir"] == [i for i,p in enumerate(prices["assets"]) if p.get("s") == "IR"
                            and (i not in blocked or i in reserve) and i not in cards["provisional"]
                            and p["n"] not in cards["rbFlags"]]
