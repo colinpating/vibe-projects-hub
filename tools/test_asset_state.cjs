@@ -12,6 +12,7 @@ const earlier = {
   ...notes,
   checks: Object.fromEntries(Object.entries(notes.checks).map(([i, reason]) => [move(i), reason])),
   cleared: notes.cleared.map(move),
+  ir: notes.ir.map(move),
   provisional: notes.provisional.map(move),
 };
 

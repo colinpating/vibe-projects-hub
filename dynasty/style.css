@@ -671,6 +671,12 @@ thead th:has(.sort-key) {
   font-weight: 400;
   line-height: 1.4;
 }
+.ir {
+  display: inline-block;
+  color: var(--te);
+  font-size: 12px;
+  font-weight: 600;
+}
 .identity .flag {
   color: var(--rb);
   font-weight: 500;

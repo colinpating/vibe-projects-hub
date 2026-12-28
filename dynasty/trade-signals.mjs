@@ -15,7 +15,7 @@ const signed = n => '<b class="' + (n > 0 ? 'up' : n < 0 ? 'down' : '') + '">' +
 const fold = (title, content) => '<details><summary>' + title + '</summary>' + content + '</details>';
 const spread = r => edgeCash(r.low) + ' to ' + edgeCash(r.high);
 const pctGap = x => sign(100 * (x - 1), 1) + '%';
-const ready = p => p.reviewed && !p.check && !p.provisional && p.flag !== 'high' && (!p.s || p.s === 'Questionable');
+const ready = p => p.tradeIR || p.reviewed && !p.check && !p.provisional && p.flag !== 'high' && (!p.s || p.s === 'Questionable');
 const owns = p => Number.isInteger(p.o) && p.o >= 0 && !!data.teams[p.o];
 const live = () => current(data) && data.quote && Number.isFinite(data.haircut);
 
@@ -81,7 +81,8 @@ function screen() {
   return { tilts, eligible, offers, balanced: offers.filter(shared) };
 }
 
-const display = r => action(r.left.map(label).join(' + ') + ' → ' + r.right.map(label).join(' + '),
+const tradeLabel = p => label(p) + irTag(p);
+const display = r => action(r.left.map(tradeLabel).join(' + ') + ' → ' + r.right.map(tradeLabel).join(' + '),
   'offer:' + [r.left[0], r.right[0], ...r.left.slice(1), ...r.right.slice(1)].map(p => p.id).join(':'), 'text');
 const caution = ({ a, b }) => [
   a.call === 'buy' ? 'You would give up a player we like at ' + a.p.p + '.' : '',
@@ -136,7 +137,7 @@ function deal(x, usePicks = false) {
 // study offer outside the standard list. Screen both sources identically.
 export function reviewedPackages(eligible) {
   if (data.plan?.owner !== me || !Array.isArray(data.plan.packages)) return [];
-  const allowed = new Set(eligible.map(r => r.p).filter(p => !p.s));
+  const allowed = new Set(eligible.map(r => r.p).filter(p => !p.s || p.tradeIR));
   const candidates = data.plan.packages
     .filter(t => Array.isArray(t?.out) && t.out.length === 2 && Array.isArray(t.into) && t.into.length === 2)
     .map(t => t.out.concat(t.into));
@@ -168,14 +169,14 @@ function packageChanges(eligible) {
 function savedChanges() {
   if (!data.plan || data.plan.owner !== me || !data.finder) return { onPlan: [], finder: [] };
   const onPlan = [], finder = [];
-  const available = p => p.t && p.k > 0 && !p.s && !p.check && !p.provisional && !p.flag;
+  const available = p => p.t && p.k > 0 && (p.tradeIR || !p.s && !p.check) && !p.provisional && !p.flag;
   for (const [index, row] of data.finder.entries()) {
     const left = assets.filter(p => p.o === me && p.n === row.send);
     const right = assets.filter(p => p.o !== me && p.n === row.receive && p.p === row.pos && data.teams[p.o] === row.partner);
     if (left.length !== 1 || right.length !== 1 || ![...left,...right].every(available)) continue;
     const [a] = left, [b] = right;
     const planned = data.plan.offers.some(t => t.index === index && t.out === a.id && t.into === b.id);
-    if (!planned && ![a,b].every(p => p.p === 'PICK' || p.reviewed)) continue;
+    if (!planned && ![a,b].every(p => p.p === 'PICK' || p.reviewed || p.tradeIR)) continue;
     const k = finderPrice(left, right, data.top, data.haircut);
     if (!k || k.t1 !== row.get || k.t2 !== row.give || k.floor !== row.floor) continue;
     const r = outcome(left, right);
@@ -244,7 +245,7 @@ function opportunities(s) {
     (blocked.length ? fold('Why other swaps fall short (' + blocked.length + ')',
       hint('These swaps miss a KTC limit or leave the other team without a five-year lineup gain. They show which signals agreed before adding picks.') + byKind) : '') +
     fold('How trades and resale are checked',
-      hint('The cheaper player must be worth at least 85% of the other and both at least $50 on the player-only KTC scale. Both must pass review. We exclude open questions, provisional prices, high workload risk and injury statuses beyond questionable.') +
+      hint('The cheaper player must be worth at least 85% of the other and both at least $50 on the player-only KTC scale. IR alone is flagged at the roster date. We exclude other unresolved questions, provisional prices, high workload risk and other injury statuses beyond questionable.') +
       hint('Your lineup must gain at least $1. For a mutual match, the other lineup must also gain $1 and each side must clear the ' +
         num(100 * data.haircut) + '% limit on adjusted KTC points. We also try swapping picks in rounds 2–4. Repeated players are alternatives.') +
       hint('For a sale, we use only 2027 lineup winnings without the career adjustment, plus the projected December price difference divided by 1.08. The trade itself exchanges the assets, with no additional purchase cost. Rookie picks use historical resale tiers and exclude rookie play. Later picks use a comparable pick one draft closer.') +

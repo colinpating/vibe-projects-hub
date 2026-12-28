@@ -2,7 +2,7 @@ import { badge, offerCard, prizeCheck, prizeReady } from './resale-view.mjs';
 import { check, current } from './resale.mjs';
 import { offerView, controls, change as updateCounter } from './counter.mjs';
 export { restore, change } from './counter.mjs';
-import {openPackage} from './packages.mjs';
+import {openPackage, statusMatch, statusFilter} from './packages.mjs';
 export {packages} from './packages.mjs';
 export {recent} from './recent.mjs';
 export function example() {
@@ -275,11 +275,24 @@ export function openDeal(id) {
   go('trades');
 }
 
+function setReserve(value) {
+  state.reserve = value;
+  state.trades = 0;
+  const all = sub === 'packages' && value === 'ir' && state.packagePrefs?.test === 'all';
+  history.replaceState(history.state, '', '#trades/' + sub + (value ? '/' + value : '') + (all ? '/all' : ''));
+}
 export function restoreFinder() {
+  const status = location.hash.split('/')[2];
+  state.reserve = ['ir','no-ir'].includes(status) ? status : '';
   const f = history.state?.finder;
   if (f && f.key === key && f.run === data.run) {
     Object.assign(state, f.filters);
-  } else state.trades = 0;
+  } else {
+    state.trades = 0;
+    if (sub === 'finder' && state.reserve === 'ir') state.both = false;
+    if (sub === 'packages' && location.hash.split('/')[3] === 'all')
+      state.packagePrefs = {shape:'',team:'',test:'all',sort:'lineup'};
+  }
 }
 function pickFilter(id) {
   state.target = assetRef(assets[id]);
@@ -300,7 +313,7 @@ export function findPlayer() {
       list
         .map(
           (a) =>
-            `<button class="option" data-pin="${a.id}"><span>${pos(a.p)}${label(a)}${a.p === 'PICK' ? '<small>From ' + name(a.frm) + ' / Held by ' + name(a.o) + '</small>' : ''}${modelCheck(a)}</span><b>${a.check ? 'Review' : a.o === me ? 'Send' : 'Receive'}</b></button>`,
+            `<button class="option" data-pin="${a.id}"><span>${pos(a.p)}${label(a)}${a.p === 'PICK' ? '<small>From ' + name(a.frm) + ' / Held by ' + name(a.o) + '</small>' : ''}${modelCheck(a)}</span><b>${a.check && !a.tradeIR ? 'Review' : a.o === me ? 'Send' : 'Receive'}</b></button>`,
         )
         .join('') || hint('No matching players or picks.');
   };
@@ -336,7 +349,8 @@ export function finder() {
     return [r, Math.round(100 * (get.value - give.value)) / 100];
   }));
   const related = eligible.filter((r) => !target || sides(r).includes(target));
-  const pool = related.filter((r) => tradePos === 'All' || r.pos === tradePos);
+  const byStatus = related.filter(r => statusMatch(sides(r)));
+  const pool = byStatus.filter((r) => tradePos === 'All' || r.pos === tradePos);
   const swaps = new Map();
   function calculation(r) {
     if (!swaps.has(r)) {
@@ -387,7 +401,7 @@ export function finder() {
   );
   const period = simulated ? 'Prize test' : sale ? 'Sell 2027' : near ? '2027' : '2027–31';
   const choice = target
-    ? `<div class="finder-player"><span>${target.check ? 'Review' : target.o === me ? 'Send' : 'Receive'} ${playerLink(target)}</span>${action(target.p === 'PICK' ? 'Clear pick' : 'Clear player', 'unpin', 'text')}</div>`
+    ? `<div class="finder-player"><span>${target.check && !target.tradeIR ? 'Review' : target.o === me ? 'Send' : 'Receive'} ${playerLink(target)}${irTag(target)}</span>${action(target.p === 'PICK' ? 'Clear pick' : 'Clear player', 'unpin', 'text')}</div>`
     : '';
   const mutual = pool.filter(improves).length;
   const info = `${list.length} of ${pool.length} matching swaps. Both teams gain in ${mutual} ${mutual === 1 ? 'swap' : 'swaps'} ${simulated ? 'in the simulation' : sale ? 'after resale' : 'in ' + period}.`;
@@ -402,7 +416,8 @@ export function finder() {
     `<div class="tools finder-tools">
  <div class="finder-player">${action(target ? (target.p === 'PICK' ? 'Change pick' : 'Change player') : 'Find player or pick', 'target', 'primary')}${manual}</div>
  ${choice}
- ${target?.check ? hint(modelCheck(target) + ' Suggestions paused. You can still compare manually.') : ''}
+ ${target?.check && !target.tradeIR ? hint(modelCheck(target) + ' Suggestions paused. You can still compare manually.') : ''}
+ ${statusFilter()}
  <div class="recv">Receive position</div>${filters('tradePos')}
  <div class="finder-player"><label class="check"><input id="both" type="checkbox" ${both ? 'checked' : ''}>${simulated ? 'Both gain in test' : sale ? 'Both gain after resale' : 'Both lineups gain'}</label>
  ${select(
@@ -445,11 +460,11 @@ export function finder() {
           action(
             '<small>Send ' +
               (send.generic ? label(send) + ' from ' + name(send.frm) : esc(r.send)) +
-              (r.status[0] ? ' (' + esc(r.status[0]) + ')' : '') +
+              (irTag(send) || (send.s ? ' (' + esc(send.s) + ')' : '')) +
               '</small>' +
               pos(r.pos) +
               (receive.generic ? label(receive) + ' from ' + name(receive.frm) : esc(r.receive)) + ' <b>' + lifeCash(net.get(r)) + '</b>' +
-              (r.status[1] ? ' (' + esc(r.status[1]) + ')' : '') +
+              (irTag(receive) || (receive.s ? ' (' + esc(receive.s) + ')' : '')) +
               '<small>' +
               esc(r.partner) +
               (recommended || simulated ? '</small><small>' + gapNote(ranking(r)) +
@@ -478,10 +493,12 @@ export function finder() {
           !related.length
             ? !target
               ? 'No saved swaps are available. Try the calculator.'
-              : target.check
+              : target.check && !target.tradeIR
                 ? 'No automatic offers while under review.'
                 : 'No saved swap at this price. Try a manual offer.'
-            : !pool.length
+            : !byStatus.length
+              ? 'Try another roster status.'
+              : !pool.length
               ? 'Try another receive position.'
               : 'No match improves both sides over this period.',
         )) +
@@ -614,8 +631,13 @@ function tradePlots(left, right, a, b) {
 }
 
 export function tradeInput(el) {
+  if (el.id === 'reserve') {
+    setReserve(el.value);
+    return render();
+  }
   if (el.id.startsWith('package-')) {
     state.packagePrefs[el.id.slice(8)] = el.value;
+    if (el.id === 'package-test' && state.reserve === 'ir') setReserve('ir');
     state.trades = 0;
     return render();
   }
@@ -679,6 +701,7 @@ export function tradeAction(k, id, el) {
       openPackage(id);
       return true;
     case 'reset-packages':
+      setReserve('');
       Object.assign(state, {packagePrefs:null,target:null,tradePos:'All',trades:0});
       break;
     case 'my-trades':

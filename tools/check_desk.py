@@ -662,6 +662,14 @@ for key, lid in IDS.items():
     assert cards["checks"] == {str(i):v for i,v in blocked.items()}
     assert cards["cleared"] == [f["asset"] for f in flags if f["asset"] not in blocked]
     assert cards["provisional"] == [f["asset"] for f in flags if audit["jobs"].get(f["id"],{}).get("provisional")]
+    # Keep roster and peer cautions intact. Check the trade-only exception
+    # against the weekly review, including frozen pre-tag reserve warnings.
+    reserve = {f["asset"] for f in flags if f["type"] == "missing_information"
+               and "availability" in f["tags"] and ("IR only" in f["tags"] or
+               re.fullmatch(r"On reserve after \d+ games\. Check his return plan\.", f["reason"]))}
+    assert cards["ir"] == [i for i,p in enumerate(prices["assets"]) if p.get("s") == "IR"
+                           and (i not in blocked or i in reserve) and i not in cards["provisional"]
+                           and p["n"] not in cards["rbFlags"]]
     needs = chunk("ktc-redux/needs", key, 30000)
     trades = chunk("ktc-redux/trades", key, 120000)
     for part in (cards, needs, trades):
@@ -730,7 +738,9 @@ for key, lid in IDS.items():
         for side, who in enumerate(("send", "receive")):
             owner = lg["me"] if not side else names.index(swap["partner"])
             player, = [x for x in players_full if x["n"] == swap[who] and x["o"] == owner]
-            assert players_full.index(player) not in blocked
+            i = players_full.index(player)
+            assert swap["status"][side] == player.get("s")
+            assert i in cards["ir"] if player.get("s") == "IR" else i not in blocked
             assert swap["raw"][side] == player["k"] and swap["gaps"][side] == player["gap"]
     # Reconcile the weekly shortlist with the actual price rows and finder.
     plan = trades["plan"]
@@ -739,6 +749,7 @@ for key, lid in IDS.items():
     assets = prices["assets"]
     held = {i for i,a in enumerate(assets) if i in blocked or i in cards["provisional"]
             or a.get("s") or a["n"] in cards["rbFlags"]}
+    trade_held = held.difference(cards["ir"])
     assert set(plan["caution"]) == {i for i in held if assets[i]["o"] == me}
     own = [a for a in assets if a["o"] == me]
     portfolio = plan["portfolio"]
@@ -760,7 +771,7 @@ for key, lid in IDS.items():
         left, right = idea["out"], idea["into"]
         ids = left + right
         assert (len(left),len(right)) in {(1,2),(2,1)} and len(set(ids)) == 3
-        assert frozenset(ids) not in seen and not held.intersection(ids)
+        assert frozenset(ids) not in seen and not trade_held.intersection(ids)
         seen.add(frozenset(ids))
         assert all(0 <= i < len(assets) and assets[i]["t"] and assets[i]["k"] > 0 for i in ids)
         assert {assets[i]["o"] for i in left} == {me}
@@ -789,7 +800,7 @@ for key, lid in IDS.items():
     for idea in plan["packages"]:
         indices = idea["out"] + idea["into"]
         assert len(idea["out"]) == len(idea["into"]) == 2 and len(set(indices)) == 4
-        assert not held.intersection(indices) and all(assets[i]["p"] != "PICK" for i in indices)
+        assert not trade_held.intersection(indices) and all(assets[i]["p"] != "PICK" for i in indices)
         assert all(assets[i]["o"] == me for i in idea["out"])
         assert len({assets[i]["o"] for i in idea["into"]}) == 1 and assets[idea["into"][0]]["o"] != me
         assert idea["focus"] is None or any(n["pos"] == idea["focus"] and n["gap"] > 0 for n in plan["needs"])
@@ -801,14 +812,14 @@ for key, lid in IDS.items():
         seen_packages.add(frozenset(indices))
         assert all(type(i) is int and 0 <= i < len(assets) and assets[i]["p"] != "PICK" for i in indices)
         assert any(cards["rbFlags"].get(assets[i]["n"]) == "low" for i in indices)
-        assert all(i in cards["cleared"] and i not in cards["provisional"] and not assets[i].get("s")
-                   and cards["rbFlags"].get(assets[i]["n"]) != "high" for i in indices)
+        assert all(i in cards["ir"] or (i in cards["cleared"] and i not in cards["provisional"]
+                   and not assets[i].get("s") and cards["rbFlags"].get(assets[i]["n"]) != "high") for i in indices)
         a,b,c,d = (assets[i] for i in indices)
         assert a["o"] == b["o"] == me != c["o"] == d["o"]
     assert len(plan["offers"]) <= 3
     for t in plan["offers"]:
         a,b = assets[t["out"]],assets[t["into"]]
-        assert not held.intersection((t["out"],t["into"])) and a["o"] == me != b["o"]
+        assert not trade_held.intersection((t["out"],t["into"])) and a["o"] == me != b["o"]
         offer = trades["comparisons"][t["index"]]
         assert (offer["send"],offer["receive"],offer["partner"]) == (a["n"],b["n"],names[b["o"]])
         assert t["priceOK"] == (offer["give"] >= math.floor(.5 + offer["get"] * (1 - trades["haircut"])))

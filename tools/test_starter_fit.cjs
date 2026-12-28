@@ -33,7 +33,7 @@ async function run(browser, league, width) {
       const left = t.out.map(i=>assets[i]), right = t.into.map(i=>assets[i]);
       const c = compare(left, right, right[0].o), { t1,t2 } = c.ktc;
       if (Math.abs(c.mine*37 - t.gain) > .005001) throw Error('Package uses stale lineup values');
-      if (![...left,...right].every(x=>!x.s && !x.flag && !x.provisional && !x.check && x.k > 0 && x.t)) continue;
+      if (![...left,...right].every(x=>(!x.s && !x.check || x.tradeIR) && !x.flag && !x.provisional && x.k > 0 && x.t)) continue;
       if (Math.min(t1,t2) < Math.round(Math.max(t1,t2)*(1-data.haircut)) || Math.min(c.mine,c.theirs)*37 < 1) continue;
       all.push({ids:[t.out[0],t.into[0],t.out[1],t.into[1]], amount:c.mine*37, prize:t.prize});
     }
@@ -85,7 +85,7 @@ async function run(browser, league, width) {
           correct:gains.every((n,i) => edgeCash(n)===values[i]),
           prize:node.querySelector('.prize-check')?.textContent,
           balanced:Math.min(t1,t2) >= Math.round(Math.max(t1,t2)*(1-data.haircut)),
-          healthy:[a,b,c,d].every(x=>!x.s && !x.flag && !x.provisional && !x.check)};
+          healthy:[a,b,c,d].every(x=>(!x.s && !x.check || x.tradeIR) && !x.flag && !x.provisional)};
       });
     });
     for (const [i,t] of tests.entries()) {
@@ -98,8 +98,8 @@ async function run(browser, league, width) {
     if (pinned) {
       assert(tests.some(t => t.gains[2] < 1 || t.gains[3] < 1), 'resale must not veto a mutual lineup gain');
       const headline = await p.innerText('.outlook');
-      assert.match(headline,isSF ? /Darnold \+ Cyrus Allen[\s\S]*Partner −\$167[\s\S]*Partner −\$47/ : /Golden[\s\S]*Partner \+\$11[\s\S]*Partner \+\$0\.66/);
-      assert.match(await p.innerText('.package-ideas > summary'), isSF ? /#2/ : /#1/);
+      assert.match(headline,isSF ? /Darnold \+ Cyrus Allen[\s\S]*Partner −\$167[\s\S]*Partner −\$47/ : /Golden \+ Terrance Ferguson IR[\s\S]*Partner −\$3[\s\S]*Partner −\$32/);
+      assert.match(await p.innerText('.package-ideas > summary'), /#3/);
     }
     await ideas.first().locator('button').click();
     await p.waitForSelector('.calc .exit-card');
@@ -124,11 +124,11 @@ async function run(browser, league, width) {
       const live = [v.ownSeasons[0], v.otherSeasons[0], v.mine, v.theirs];
       if (!live.every((x,i) => Math.abs(x - expected[i]) <= .005001))
         throw Error('Finder uses stale lineup values for ' + r.send + ' → ' + r.receive);
-      if (a.check || b.check || r.get < r.floor) return;
-      const tier = [a,b].some(p => p.s || p.flag || p.provisional) ? 4 : v.mine*37 < 1 ? 3 :
+      if ((a.check && !a.tradeIR) || (b.check && !b.tradeIR) || r.get < r.floor) return;
+      const tier = [a,b].some(p => (p.s && p.s !== 'IR') || p.flag || p.provisional) ? 4 : v.mine*37 < 1 ? 3 :
         Number(r.give < Math.round(r.get*(1-data.haircut))) + Number(v.theirs*37 < 1);
       const reasons = [
-        (a.s || b.s) && 'Check status',
+        [a,b].some(x=>x.s && x.s!=='IR') && 'Check status',
         (a.provisional || b.provisional) && 'Provisional projection',
         (a.flag || b.flag) && 'Review RB flag',
         r.give < Math.round(r.get*(1-data.haircut)) && 'Below their KTC limit',
@@ -153,8 +153,8 @@ async function run(browser, league, width) {
     const scores = data.finder.map((r,index)=>{
       const a = assets.find(p=>p.o===me && p.n===r.send);
       const b = assets.find(p=>p.p===r.pos && data.teams[p.o]===r.partner && p.n===r.receive);
-      if (!a || !b || a.check || b.check || r.get < r.floor) return;
-      const tier = [a,b].some(p => p.s || p.flag || p.provisional) ? 4 : r.prize.us < 1 ? 3 :
+      if (!a || !b || (a.check && !a.tradeIR) || (b.check && !b.tradeIR) || r.get < r.floor) return;
+      const tier = [a,b].some(p => (p.s && p.s !== 'IR') || p.flag || p.provisional) ? 4 : r.prize.us < 1 ? 3 :
         Number(r.give < Math.round(r.get*(1-data.haircut))) + Number(r.prize.them < 1);
       return {index,tier,us:r.prize.us,asset:Math.round(100*(b.value-a.value)),mine:r.mine};
     }).filter(Boolean).sort((a,b)=>a.tier-b.tier || b.us-a.us || b.asset-a.asset || b.mine-a.mine);
