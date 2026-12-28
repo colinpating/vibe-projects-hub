@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 27 · standalone KTC Redux
+
+Keep the KTC Redux HTML paired with `finder.js` and `lineup.js`. The release check compares the embedded trade code and status warnings against the shared rules and both weekly review reports. Price and roster snapshots stay unchanged.
+
 ## December 27 · shared trade rules
 
 MaxPF's [weekly exporter](https://github.com/colinpating/MaxPF/blob/master/fit/ktc/page/desk.cjs) and Dynasty Desk use the same one-for-one eligibility, price limits and review warnings. Copy both calculation scripts with `tools/copy_redux.py` in MaxPF, then refresh the module versions here with `python3 -I tools/research_study.py --copy`. The resale view checks the plan's saved packages and any additional low-flag candidates. Only the tests run an exhaustive two-for-two search in the browser. Use `tools/test_trade_signals.cjs` and `tools/test_starter_fit.cjs` to check both leagues.
