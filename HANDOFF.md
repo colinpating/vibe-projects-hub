@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 28 · IR in trade searches
+
+[MaxPF #92](https://github.com/colinpating/MaxPF/pull/92) supplies the IR-only trade exceptions and keeps independent review holds. Both trade searches include these rows by default. Use `#trades/packages/ir`, `#trades/packages/ir/all` or `#trades/finder/ir` to isolate flagged terms. The badge date is the roster snapshot. With Dec 22 rosters and Dec 24 KTC, Die Nasty has 69 new packages, including 9 that pass all three checks. Super Dynasty has 6 new packages and no additional three-way matches. Test the warning, filters, restored calculator and counter with `node tools/test_ir.cjs` on a local preview.
+
 ## December 27 · one trade dashboard
 
 Dynasty Desk is the only trade interface for Super Dynasty and Die Nasty. Keep `ktc-redux/index.html` as a static bookmark redirect. MaxPF produces both leagues’ package searches, prize simulations and recent trades on its regular refresh. Use the [refresh instructions](README.md#refresh-ownership) to copy the shared engine and data, stamp the lazy imports and check the release. Run `tools/test_packages.cjs` on a local preview after trade changes. Keep the anonymous trade study separate from the recent league transactions.

@@ -22,8 +22,8 @@ const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       const packages = await p.evaluate(async () => {
         const {priceCheck} = await import('./gap-check.mjs');
         const {check} = await import('./resale.mjs');
-        const eligible = assets.filter(p => p.p !== 'PICK' && p.reviewed && !p.check && !p.provisional &&
-          p.flag !== 'high' && !p.s && priceCheck(assets,p)?.nfl >= 50 &&
+        const eligible = assets.filter(p => p.p !== 'PICK' && (p.tradeIR || p.reviewed && !p.check && !p.s) &&
+          !p.provisional && p.flag !== 'high' && priceCheck(assets,p)?.nfl >= 50 &&
           data.evidence.some(e => e.n === p.n && e.p === p.p && e.o === p.o));
         const pairs = o => {
           const pool = eligible.filter(p => p.o === o);
@@ -74,7 +74,7 @@ const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
           const [a,b,x,y] = [i,j,...picks].map(k => assets[k]);
           const left = [a,x].filter(Boolean), right = [b,y].filter(Boolean);
           const v = compare(left,right,b.o);
-          if (a.o!==me || b.o===me || b.o==null || a.check || b.check || !a.reviewed || !b.reviewed ||
+          if (a.o!==me || b.o===me || b.o==null || [a,b].some(p=>!p.tradeIR && (p.check || !p.reviewed)) ||
               a.provisional || b.provisional || a.flag==='high' || b.flag==='high' || v.mine*37 < 1) throw Error('unsafe pairing');
           if (picks.length && (x.o!==me || y.o!==b.o || v.theirs*37<1 ||
               Math.min(v.ktc.t1,v.ktc.t2)<Math.round((1-data.haircut)*Math.max(v.ktc.t1,v.ktc.t2)))) throw Error('bad adjustment');
@@ -96,7 +96,7 @@ const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       });
       assert.deepEqual(test.kinds,['both','position','player','-','both','-','-']);
       if (review.built==='2026-12-27' && review.market==='2026-12-24') {
-        assert.equal(test.actual.filter(v => v.kind==='both').length,lg==='sf'?1:6);
+        assert.equal(test.actual.filter(v => v.kind==='both').length,lg==='sf'?1:7);
         assert.equal(test.actual.filter(v => v.picks.length).length,lg==='sf'?0:1);
         assert.match(await p.locator('.ts-board').innerText(), lg==='sf'?/No signal swap works for both teams/: /Luther Burden III \+ 2027 3\.07\* → Brock Purdy \+ 2027 2.10/);
       }

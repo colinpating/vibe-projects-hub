@@ -2,7 +2,7 @@
 function fitNote(p) {
   if (!p.t) return '';
   const owned = p.o === me;
-  const fit = data.comparable && !p.check && !p.provisional && !p.flag &&
+  const fit = data.comparable && (!p.check || p.tradeIR) && !p.provisional && !p.flag &&
     (owned ? fitForTrade([p], []) : fitForTrade([], [p]));
   const impact = fit?.relief ?? 0;
   const amount = Math.abs(impact) < 1 ? '&lt;$1' : usd(Math.abs(impact));
@@ -69,7 +69,7 @@ export function playerSheet(p, back) {
       '</span>' +
       action('Start trade', 'start:' + p.id, 'primary') +
       '</div>' +
-      (p.check ? hint(modelCheck(p)) : '') +
+      (p.tradeIR ? hint(irTag(p) + ' · Included in trades. Check his return date.') : p.check ? hint(modelCheck(p)) : '') +
       (p.provisional ? hint('Provisional QB starts forecast. Sustained starts can soften later declines. Recheck in January 2027.') : '') +
       (jeanty ? '<div class="warning">Already priced as our RB2. His receiving workload supports that price, but there\'s limited evidence for another increase.</div>' : '') +
       caution +

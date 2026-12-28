@@ -1,7 +1,7 @@
 // One-for-ones use the Desk's $37 five-year minimum for NFL players.
 // Quoted picks and the uneven package pieces have no such floor.
 function finderAsset(p, blocked = false, single = true) {
-  return !!(p && !blocked && !p.check && p.k > 0 && p.t &&
+  return !!(p && !blocked && (!p.check || (p.s === 'IR' && p.tradeIR)) && p.k > 0 && p.t &&
     (!single || p.p === 'PICK' || p.t.slice(0, 5).reduce((s, v) => s + v, 0) >= 1));
 }
 const finderLimit = (value, haircut = HAIRCUT) => Math.round(value * (1 - haircut));
@@ -21,14 +21,14 @@ function finderSingles(mine, theirs, top, visit) {
   }
 }
 // Rank on full-precision discounted dollars. Resale and starter gaps are
-// separate diagnostics. A warning always goes behind the clear offers.
+// separate diagnostics. IR is disclosed alongside the result, without a ranking penalty.
 function finderTier(priceOK, gain, partner) {
   if (![gain, partner].every(Number.isFinite) || gain < 1) return 3;
   return Number(!priceOK) + Number(partner < 1);
 }
 function finderRank(players, priceOK, gain, partner, asset) {
   const warnings = [];
-  if (players.some(p => p.s)) warnings.push('Check status');
+  if (players.some(p => p.s && p.s !== 'IR')) warnings.push('Check status');
   if (players.some(p => p.provisional)) warnings.push('Provisional projection');
   if (players.some(p => p.flag)) warnings.push('Review RB flag');
   const tier = warnings.length ? 4 : finderTier(priceOK, gain, partner);

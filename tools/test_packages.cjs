@@ -55,7 +55,7 @@ async function run(browser, league, width) {
   }
   assert.deepEqual(all.sort((a,b)=>a-b),deals.map((_,i)=>i));
   assert.deepEqual(await totals(),[groups.size,deals.length]);
-  if (pinned) assert.deepEqual(await totals(),sf ? [26,37] : [75,114]);
+  if (pinned) assert.deepEqual(await totals(),sf ? [31,43] : [96,183]);
   for (const shape of ['12','21','22']) {
     await p.selectOption('#package-shape',shape);
     const matches = t => ''+t.out.length+t.into.length===shape;
@@ -71,7 +71,7 @@ async function run(browser, league, width) {
     Math.max(...deals.filter(mutual).map(t=>t.prize.us)));
   await p.selectOption('#package-test','all');
   const agreement = (await totals())[1];
-  if (pinned) assert.equal(agreement,sf ? 1 : 7);
+  if (pinned) assert.equal(agreement,sf ? 1 : 16);
   assert((await p.locator('.deal-meta').allTextContents()).every(t=>t.includes('Both gain in all three')));
   await p.click('[data-do="reset-packages"]');
   if (plan.uneven.length) {

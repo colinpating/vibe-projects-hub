@@ -6,6 +6,7 @@ import { check, current as currentResale, recommendation } from './resale.mjs';
 export { fit } from './insights.mjs';
 import { callOf, tag } from './versus.mjs';
 const safe = (p) => p && p.value != null && !p.check && !p.s && !p.flag && !p.provisional;
+const tradable = p => safe(p) || (p?.tradeIR && p.value != null && !p.flag && !p.provisional);
 const change = (n) => Math.abs(n) < 0.5 ? 'Even' : usd(Math.abs(n)) + (n > 0 ? ' more' : ' less');
 const prices = (p) =>
   'Desk ' + price(p.value) + ' · KTC ' + marketCash(p.k);
@@ -46,8 +47,8 @@ function current(plan) {
       r = data.finder[t.index];
     if (
       !r ||
-      !safe(a) ||
-      !safe(b) ||
+      !tradable(a) ||
+      !tradable(b) ||
       a.o !== me ||
       b.o === me ||
       r.send !== a.n ||
@@ -127,6 +128,7 @@ function roster({ portfolio: p, ranks, peak }) {
 }
 
 function hold(p) {
+  if (p.tradeIR) return 'IR on ' + shortDate(data.rosters) + '. Included in trades. Check his return date.';
   if (p.check) return p.check;
   if (p.s) return 'Listed ' + p.s + '. Check availability.';
   if (p.provisional) return 'Check whether he’ll keep the starting job.';
@@ -154,7 +156,7 @@ function watchlist({ sell, monitor, targets, caution }) {
     fold('Potential additions before trade cost · ' + targets.length,
       hint('These five-year lineup gains assume you give up nothing. Each player fills a need and costs no more on KTC than our career estimate. Check an actual offer above or in the ' +
         link('trades', 'calculator') + '.') + buys) +
-    (caution.length ? fold('Under review · ' + caution.length + ' excluded',
+    (caution.length ? fold('Under review · ' + caution.length + ' players',
       caution.map(i => '<p>' + playerLink(assets[i]) + ' · ' + esc(hold(assets[i])) + '</p>').join(''),
       'risk-list') : '');
 }
@@ -166,7 +168,7 @@ function assess(t) {
   const v = check([a], [b]);
   const priceOK = r.give >= Math.round(r.get * (1 - data.haircut));
   const priority = recommendation(priceOK, v.hold, v.otherHold);
-  return { a, b, r, t, v, priceOK, priority, title: label(a) + ' → ' + label(b) };
+  return { a, b, r, t, v, priceOK, priority, title: label(a) + irTag(a) + ' → ' + label(b) + irTag(b) };
 }
 
 function starterFit(focus, relief) {
@@ -175,7 +177,7 @@ function starterFit(focus, relief) {
 }
 
 function trade({ a, b, r, t, v, priceOK, title }) {
-  const routine = [a, b].filter(p => p.p !== 'PICK' && !p.reviewed).map(label);
+  const routine = [a, b].filter(p => p.p !== 'PICK' && !p.reviewed && !p.tradeIR).map(label);
   const note = [
     v.otherHold < 1 ? 'No clear lineup gain for them.' : '',
     !priceOK ? 'Partner gives up ' + ktcPoints(r.get - r.give) + ' extra KTC points.' : '',
@@ -206,7 +208,7 @@ function trade({ a, b, r, t, v, priceOK, title }) {
 function packages(rows) {
   const results = rows.filter(r => r.shape === '22').map(r => ({
     ...r, partner:r.o, ids:[r.left[0].id,r.right[0].id,r.left[1].id,r.right[1].id],
-    basic:r.left.concat(r.right).filter(p=>!p.reviewed).map(label)
+    basic:r.left.concat(r.right).filter(p=>!p.reviewed && !p.tradeIR).map(label)
   }));
   const best = results.filter(({t}) => prizeReady(t.prize) && t.prize.us >= 1 && t.prize.them >= 1)
     .sort((a,b) => b.t.prize.us - a.t.prize.us)[0];

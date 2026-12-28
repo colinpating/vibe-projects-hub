@@ -131,6 +131,9 @@ async function load(k, section, view) {
     value: modelDollars(p),
     flag: c.rbFlags[p.n],
     check: c.checks[id],
+    get tradeIR() {
+      return this.s === 'IR' && c.ir?.includes(id) && this.check === c.checks[id] && !this.flag && !this.provisional;
+    },
     reviewed: c.cleared.includes(id),
     provisional: c.provisional.includes(id),
   }));
@@ -417,13 +420,17 @@ function openSheet(h, s) {
   if (!sheet.open) sheet.showModal();
   sheet.scrollTop = 0;
 }
+function irTag(p) {
+  return p?.s === 'IR' ? ' <span class="ir">IR · ' + shortDate(data.rosters) + '</span>' : '';
+}
 function modelCheck(p) {
+  if (p?.tradeIR) return irTag(p);
   return p?.check ? '<small class="flag">Check model: ' + esc(p.check) + '</small>' : '';
 }
 function reviews(all = false) {
   const list = (all ? ranked : mine()).filter(p => p.check);
   return list.length ? '<details class="review"><summary>Under review' + (all ? ' in this league' : ' on your roster') + ' (' + list.length + ')</summary>' +
-    hint('These players sit out suggestions while we check a specific risk. A position-wide gap alone does not disqualify anyone.') +
+    hint('IR alone allows flagged trades. Check return dates. Other unresolved risks still block suggestions.') +
     list.map(p => hint(playerLink(p) + ' ' + modelCheck(p))).join('') + '</details>' : '';
 }
 function flagText(p) {

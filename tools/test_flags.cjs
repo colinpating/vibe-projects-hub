@@ -24,7 +24,7 @@ async function exercise(browser, league, theme, width) {
     (f) => f.type !== "plausible_market_disagreement",
   );
   const player =
-    blocked.find((f) => f.name === "Fernando Mendoza") || blocked[0];
+    blocked.find((f) => !release.ir.includes(f.asset) && f.name === "Fernando Mendoza") || blocked.find(f => !release.ir.includes(f.asset));
   const message = "Check model: " + player.reason;
   const goto = async (view) => {
     await p.goto(root + view);

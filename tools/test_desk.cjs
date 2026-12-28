@@ -340,7 +340,7 @@ async function run() {
             assert.equal(await offers.count(), plan.offers.length);
             for (const offer of await offers.all()) {
               const [,a,b] = (await offer.getAttribute('data-do')).split(':');
-              assert(await p.evaluate(([a,b]) => [a,b].every(i => !assets[i].check && !assets[i].s && !assets[i].flag && !assets[i].provisional) &&
+              assert(await p.evaluate(([a,b]) => [a,b].every(i => (!assets[i].check && !assets[i].s || assets[i].tradeIR) && !assets[i].flag && !assets[i].provisional) &&
                 data.finder.some(r => r.send===assets[a].n && r.receive===assets[b].n && r.get>=r.floor), [a,b]));
             }
             await tap('.risk-list summary');

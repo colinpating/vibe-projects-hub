@@ -92,6 +92,15 @@ dialog:has(.asset-tools) {
   gap: 10px;
   min-height: 41px;
 }
+.reserve label {
+  min-width: 0;
+  font-size: 14px;
+}
+.reserve small {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+}
 .finder-player .check {
   gap: 6px;
   min-width: 0;

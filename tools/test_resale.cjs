@@ -58,11 +58,11 @@ async function test(browser, lg, width) {
       const x = row('3.07* → Brock Purdy');
       assert(Math.abs(x.us - 14.93154) < .001 && x.own.close && x.error > 78 && x.picks > 9);
       assert(Math.abs(row('McMillan + Luther').us + 13.03392) < .001);
-      assert.match(await p.innerText('.ts-plan'), /Gain → close call[\s\S]*Concepcion Jr. → Brock Purdy/);
+      assert.match(await p.locator('.ts-plan').first().textContent(), /Gain → close call[\s\S]*Concepcion Jr. → Brock Purdy/);
       assert.match(await p.innerText('.ts-package'), /Gain → loss/);
     } else {
       assert(Math.abs(row('Rashee Rice → Kyren').us - 135.64822) < .001);
-      assert.match(await p.innerText('.ts-plan'), /Partner gain disappears[\s\S]*Brenton Strange → 2028/);
+      assert.match(await p.locator('.ts-plan').first().textContent(), /Partner gain disappears[\s\S]*Brenton Strange → 2028/);
     }
   }
   for (const v of cases.filter(x => x.ids.length === 4).slice(0,2).concat(cases.filter(x => x.ids.length === 2).slice(0,1))) {
