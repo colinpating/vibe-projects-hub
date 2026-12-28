@@ -703,8 +703,9 @@ for key, lid in IDS.items():
                 assert x["entry"] == x["cls"]
             if "steps" in x:
                 step = x["steps"]
-                assert set(step) <= {"s", "i", "u", "job", "role", "draft", "out"} and [len(step[k]) for k in "siu"] == [6, 8, 3]
-                last = next((step[k] for k in ("out", "draft", "role", "job") if k in step), step["s"][-1])
+                assert set(step) <= {"s", "i", "u", "job", "role", "draft", "team", "why", "out"} and [len(step[k]) for k in "siu"] == [6, 8, 3]
+                last = next((step[k] for k in ("out", "team", "draft", "role", "job") if k in step), step["s"][-1])
+                assert ("team" in step) == ("why" in step) and ("why" not in step or step["why"][0] or step["why"][2]), a["n"]
                 assert abs(last - 37 * sum(a["t"])) < 2 and min(step["s"]) >= 0, a["n"]
 
     assert cards["rbFlags"] == needs["rbFlags"] == trades["rbFlags"]
@@ -940,11 +941,11 @@ for key, lid in IDS.items():
         assert len(lead["season"]) == len(lead["player"]) == 2
         assert lead["end"] == 2025 and lead["years"] == 2026 - lead["start"]
     # Us or KTC. The card's headline and the stars headline are written for these results.
-    versus = chunk("dynasty/versus", key, 1600)
+    versus = chunk("dynasty/versus", key, 2600)
     calls = {f"{c[0]} {c[1]}": c for c in versus["calls"]}
     assert set(calls) == {f"{side} {pos}" for side in ("buy", "sell") for pos in ("QB", "young QB", "RB", "late RB", "WR", "TE")}
     assert versus["seasons"] == [2020, 2024] and versus["line"] == 1.2
-    assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR"} | ({"sell QB"} if key == "sf" else set())
+    assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR", "sell QB" if key == "sf" else "buy young QB"}
     for side, pos, n, ktc, returned, years, each, held, status in calls.values():
         assert (n < 20) == (status == "few") and min(ktc, returned) > 0 and len(years) == 5 and set(years) <= {0, 1} and 0 <= each <= 100
         assert status in {"trust", "mixed", "few", "even", "ktc"} and len(held) == 4
@@ -955,7 +956,18 @@ for key, lid in IDS.items():
         assert all(t[k][0] > 0 and t[k][1] >= 3 for k in ("career", "season", "august", "any", "late"))
     # What the card says about two backs at one price, and about the early-round backs KTC likes more than we do.
     assert versus["rounds"]["rest"] > 0 and all(versus["rounds"][k][0] > 0 and versus["rounds"][k][1] == 5 for k in ("career", "august"))
-    assert calls["sell RB"][8] == "ktc" and calls["sell RB"][4] > calls["sell RB"][3] and calls["sell RB"][6] > 50 and len(versus["rounds"]["missed"]) == 3
+    assert calls["sell RB"][6] > 50 and len(versus["rounds"]["missed"]) == 3
+    # Players off their first team. The card says KTC overpays at every position but quarterback.
+    assert set(versus["moved"]) == {"QB", "RB", "WR", "TE"}
+    assert all(versus["moved"][p][0] < versus["moved"][p][1] - .1 and versus["moved"][p][2] >= 4 for p in ("RB", "WR", "TE"))
+    # When to trade. The card says to sell backs in January because they were down by May every time.
+    when = versus["timing"]
+    backs = {day: v for day, v in zip(when["days"], when["change"]["RB"])}
+    assert when["years"] == 6 and backs["05-10"][1] == backs["08-28"][1] == 0 and backs["05-10"][0] <= -8
+    assert all(k[0] < "03" and "06" < k[1] < "09" for k in when["best"]["RB"].values())
+    assert set(when["change"]) == set(when["best"]) == {"QB", "RB", "WR", "TE"} and all(len(v) == 4 for v in when["change"].values())
+    assert versus["drift"]["sell WR"][1] == 5 and versus["drift"]["sell WR"][0] < versus["drift"]["buy RB"][0] - .05
+    assert all(v[0] > 0 for v in when["season"]["rookie"].values()) and all(v[0] < 0 for v in when["season"]["late"].values())
     assert versus["waiting"]["August 28"][0] > 0 and versus["waiting"]["August 28"][1] >= 3
     assert 0 < versus["held"][0] < versus["trade"]["WR"]["career"][0] and versus["held"][1] >= 4
     top, middle, _, bench = versus["stars"]["tiers"]

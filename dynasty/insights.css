@@ -96,6 +96,21 @@
 .summary-deals :is(td,th):last-child { padding-right: var(--s); }
 
 
+/* When to trade. Each cell is shaded by how far the price moved, when most years agreed. */
+.when { padding:4px var(--s) 0; border-bottom:1px solid var(--line); }
+.when :is(.section, .hint) { padding-inline:0; }
+.when h3 { margin:0 0 6px; font-size:19px; line-height:1.27; }
+.when h3 + .hint { font-size:15px; line-height:1.5; color:var(--text); }
+.when table { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:2px; margin:8px 0 4px; font-variant-numeric:tabular-nums; }
+.when :is(th,td) { padding:8px 2px; text-align:center; font-size:14px; border:0; background:none; }
+.when thead th { white-space:normal; font-size:12px; font-weight:500; line-height:1.25; color:var(--sub); vertical-align:bottom; }
+.when th:first-child { width:29%; padding-left:0; text-align:left; font-weight:500; }
+.when td.fall { background:color-mix(in srgb, var(--bad) calc(var(--d) * 2.2%), transparent); }
+.when td.rise { background:color-mix(in srgb, var(--good) calc(var(--d) * 3.5%), transparent); }
+.when td.mixed { color:var(--sub); }
+.when .hint button { display:inline; min-height:0; padding:0; text-align:left; font-size:inherit; }
+.when details { border-top:1px solid var(--line); }
+
 /* Us or KTC? */
 .us-ktc { padding:4px var(--s) 8px; border-bottom:1px solid var(--line); }
 .us-ktc .section { padding-inline:0; }

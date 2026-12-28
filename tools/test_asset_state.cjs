@@ -107,14 +107,16 @@ async function run(browser) {
   await p.locator('.counter [data-do^="add:"]').first().click();
   await p.fill('#picksearch', '2029');
   await p.locator('#options .option').first().click();
-  const saved = await p.innerText('.counter table');
-  assert.match(saved, /2029/);
+  // The same pieces on the same sides. Their order follows the file, which this test shuffles.
+  const counter = async () => (await p.innerText('.counter table')).split('Receive').map((side) => side.split('\n').filter(Boolean).sort());
+  const saved = await counter();
+  assert.match(saved.flat().join(), /2029/);
   await reload();
-  assert.equal(await p.innerText('.counter table'), saved);
+  assert.deepEqual(await counter(), saved);
   // Session storage alone must be sufficient after navigating away.
   await p.evaluate(() => history.replaceState(null, ''));
   await reload();
-  assert.equal(await p.innerText('.counter table'), saved);
+  assert.deepEqual(await counter(), saved);
   await p.click('[data-do=original]');
   assert.deepEqual(await pieces(), offer);
   console.log('Finder pin, offer and mixed pick/player counter passed');

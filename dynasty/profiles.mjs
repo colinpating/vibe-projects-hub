@@ -6,6 +6,7 @@ import { college, pin, chart } from './production.mjs';
 import { breakdown, nflBreakdown } from './breakdown.mjs';
 import { profileCheck } from './gap-check.mjs';
 import { versus, callOf, past } from './versus.mjs';
+import { note as timing } from './timing.mjs';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
 css.href = new URL('profiles.css', import.meta.url);
@@ -407,8 +408,8 @@ async function show(t, id, tab, initial) {
   sheet.classList.add('playerResearch');
   const built = sheet.querySelector('.built');
   if (built) {
-    const call = callOf(calls, active, m.x);
-    built.innerHTML = (calls ? profileCheck(active) : '') + (call ? hint(past(call)) : '') + nflBreakdown(active, m.x);
+    const call = callOf(calls, active, m.x), when = timing(calls, active, m.x);
+    built.innerHTML = (calls ? profileCheck(active) : '') + (call ? hint(past(call)) : '') + (when ? hint(when) : '') + nflBreakdown(active, m.x);
   }
   if (active && (overview || tab === 'value')) {
     mountAnnual(active, m.past, m.x, m.split);

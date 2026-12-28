@@ -22,7 +22,7 @@ MATURE = {
 def stamp_market(reviewed, copy):
     """Pin the Market import graph and its studies together, including code-only releases."""
     modules = ("insight-load.mjs", "packages.mjs", "recent.mjs", "insights.mjs", "history.mjs", "assessment.mjs", "curves.mjs", "positions.mjs", "players.mjs",
-               "picks.mjs", "draft-sync.mjs", "breakdown.mjs", "returns.mjs", "compare.mjs", "counter.mjs", "trades.mjs", "team-insights.mjs", "method.mjs", "versus.mjs",
+               "picks.mjs", "draft-sync.mjs", "breakdown.mjs", "returns.mjs", "compare.mjs", "counter.mjs", "trades.mjs", "team-insights.mjs", "method.mjs", "versus.mjs", "timing.mjs",
                "gap-check.mjs", "gap-results.mjs", "trade-signals.mjs", "trade-evidence.mjs", "profiles.mjs", "player-sheet.mjs",
                "resale.mjs", "resale-forecast.mjs", "resale-picks.mjs", "resale-play.mjs",
                "resale-play-data.mjs", "resale-view.mjs")

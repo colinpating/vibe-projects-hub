@@ -93,6 +93,8 @@ export function nflParts(p, x) {
     ['job', 'Starting job', 'starts we expect'],
     ['role', 'Usage', 'how he’s used and runs'],
     ['draft', 'Draft estimate', 'counts ' + (100 * (x.weight ?? 0)).toFixed(0) + '%'],
+    // MaxPF's fit/ktc/team_signs.py. s.why has the team he left, his team now, and the early pick it has made at his position since.
+    ['team', s.why?.[0] ? 'Not with his first team' : 'Early pick at his position', s.why && [s.why[0] && 'left ' + s.why[0], s.why[2] && s.why[1] + ' drafted ' + esc(s.why[2])].filter(Boolean).join(', ')],
     // Once MaxPF has a list of next season's starters (fit/ktc/next_starters.py).
     ['out', 'Won’t start in ' + yrs[0], 'per our starters list'],
   ])

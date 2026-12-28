@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { DESK_URL = 'http://127.0.0.1:8000/', AXE_PATH, CURVE_SHOTS } = process.env;
 
+// A gap under a dollar shows its cents.
+const signed = (gap) => (gap > 0 ? '+$' : '−$') + (Math.abs(gap) < 1 ? Math.abs(gap).toFixed(2) : Math.abs(Math.round(gap)));
 function expected(league) {
   const { assets } = require('../ktc-redux/values-' + league + '.json');
   const pool = assets.filter((a) => a.t && a.k > 0);
@@ -18,12 +20,11 @@ function expected(league) {
       .filter((a) => pos === 'All' || a.p === pos)
       .map((a) => {
         const ours = cents(a) / 100,
-          ktc = rate * a.k ** 1.9,
-          n = Math.round(ours - ktc);
+          ktc = rate * a.k ** 1.9;
         return {
           gap: ours - ktc,
           check: !!checks[assets.indexOf(a)],
-          text: [a.n, 'KTC $' + Math.round(ktc), 'Ours $' + Math.round(ours), (n > 0 ? '+$' : '−$') + Math.abs(n)],
+          text: [a.n, 'KTC $' + Math.round(ktc).toLocaleString('en-US'), 'Ours $' + Math.round(ours).toLocaleString('en-US'), signed(ours - ktc)],
         };
       })
       .sort((a, b) => b.gap - a.gap);
@@ -33,9 +34,8 @@ function expected(league) {
   const picks = tiers
     .map((t) => {
       const ours = 37 * t.t5,
-        ktc = rate * t.k ** 1.9,
-        n = Math.round(ours - ktc);
-      return { gap: ours - ktc, check: false, text: [t.n, 'KTC $' + Math.round(ktc), 'Ours $' + Math.round(ours), (n > 0 ? '+$' : '−$') + Math.abs(n)] };
+        ktc = rate * t.k ** 1.9;
+      return { gap: ours - ktc, check: false, text: [t.n, 'KTC $' + Math.round(ktc).toLocaleString('en-US'), 'Ours $' + Math.round(ours).toLocaleString('en-US'), signed(ours - ktc)] };
     })
     .sort((a, b) => b.gap - a.gap);
   rows.PICK = [picks.filter((g) => g.gap >= 0.5), picks.filter((g) => g.gap <= -0.5).reverse()];

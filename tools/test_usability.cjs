@@ -177,7 +177,8 @@ tests.counter = async ({ p, lg, open, check }) => {
   const saved = await read();
   if (lg === 'sf') {
     const base = await offer(p), counter = await offer(p, true);
-    assert(saved.includes('+$' + base.net) && saved.includes('+$' + counter.net));
+    const signed = (n) => (n < 0 ? '−$' : '+$') + Math.abs(n);
+    assert(saved.includes(signed(base.net)) && saved.includes(signed(counter.net)));
     assert(saved.includes('−' + Math.round(-counter.gap).toLocaleString('en-US')));
   }
   const prices = require('../ktc-redux/values-' + lg + '.json');
