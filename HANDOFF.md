@@ -4,7 +4,7 @@
 
 Branch `claude/moved-teams`, on top of `claude/weekly-refresh-fix` (#83), pairs with the [MaxPF branch of the same name](https://github.com/colinpating/MaxPF/blob/claude/moved-teams/HANDOFF.md). **Don't merge before Colin says yes.** MaxPF lands first.
 
-- **Insights / Market** gets "When to trade" (`dynasty/timing.mjs`): how KTC's price for the same players moves from January to August, and a fold on players who changed teams, with Colin's own and the rest of the league's by name.
+- **Insights / Market** gets "When to trade" (`dynasty/timing.mjs`): how KTC's price for the same players moves from January to August, and a fold on players who changed teams, naming only those the site calls a sell and the weekly review has cleared.
 - **Player pages** get one line on when players like him usually cost most and least, shown only when five of six offseasons agree. The price chart gets a step for a player off his first team, or whose team has drafted his position early since.
 - **WR or RB?** quotes the study rerun on today's method with those two signs in. The numbers for both cards are still `dynasty/versus-*.json`, copied by hand from MaxPF's `fit/versus_ktc/site-*.json`.
 - `tools/check_desk.py` holds the claims in the cards. `test_season.cjs` and the last part of `test_curves.cjs` fail on the live version too.
