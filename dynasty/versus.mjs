@@ -68,12 +68,15 @@ function chart(groups) {
       .join('')}</table>`;
 }
 
+// A player can be named as an example only when nothing about him needs a check first: health, role or a thin forecast.
+export const settled = (p) => !!p.reviewed && !p.check && p.flag !== 'high' && !p.provisional && (!p.s || p.s === 'Questionable');
+
 // Examples of the historical screen. Similar player quotes can still fail
 // the adjusted calculator or reduce what the other lineup is worth.
 function swaps(doc) {
   const who = (p) => data.evidence.find((r) => r.n === p.n && r.p === p.p && r.o === p.o);
   const ready = (p, side) => {
-    if (!p.reviewed || p.check || p.flag === 'high' || p.provisional || (p.s && p.s !== 'Questionable')) return false;
+    if (!settled(p)) return false;
     const basis = who(p);
     const c = basis && callOf(doc, p, basis);
     return c && c.side === side && c.status === 'trust' && priceCheck(data.assets, p).nfl >= 50;

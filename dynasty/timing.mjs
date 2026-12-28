@@ -1,6 +1,6 @@
 // When KTC's prices move in the offseason, and whose it gets wrong after a change of teams.
 // Numbers come from MaxPF's fit/versus_ktc (timing.py and own_team.py), inside versus-*.json.
-import { callOf } from './versus.mjs';
+import { callOf, settled } from './versus.mjs';
 import { current } from './resale.mjs';
 const names = { RB: 'Backs', WR: 'Receivers', TE: 'Tight ends', QB: 'Quarterbacks' };
 const heads = ['Late March', 'Before the draft', 'After the draft', 'Late August'];
@@ -41,10 +41,10 @@ const cents = (x) => (x < 0.995 ? Math.round(100 * x) + '¢' : '$' + x.toFixed(2
 // Players no longer with their first NFL team, bought at KTC's December price and sold back at KTC's price a year later.
 function movers(doc) {
   if (!doc.moved) return '';
-  // Names need this week's prices and a sell call of the site's own, so the card never argues with another page.
+  // Names need this week's prices, a sell call of the site's own and nothing left to check, so the card never argues with another page.
   const sells = (r) => {
     const a = r.p !== 'QB' && r.steps?.why?.[0] && assets.find((x) => x.n === r.n && x.p === r.p && x.o === r.o);
-    return a && callOf(doc, a, r)?.side === 'sell' ? a : null;
+    return a && settled(a) && callOf(doc, a, r)?.side === 'sell' ? a : null;
   };
   const gone = current(data) ? data.evidence.map(sells).filter(Boolean).sort((a, b) => b.k - a.k) : [];
   const some = (list) => list.slice(0, 5).map(playerLink).join(', ');

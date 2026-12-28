@@ -111,13 +111,16 @@ async function run(b, league, theme, width) {
   const left = await p.locator('.when .moved tbody tr').evaluateAll((list) => list.map((r) => [...r.cells].map((c) => c.innerText.trim())));
   const cents = (x) => (x < 0.995 ? Math.round(100 * x) + '¢' : '$' + x.toFixed(2));
   assert.deepEqual(left.map((r) => r.slice(1)), ['WR', 'TE', 'RB', 'QB'].map((x) => [cents(doc.moved[x][0]), cents(doc.moved[x][1]), doc.moved[x][2] + ' of 5']), tag);
-  // He's only named if he left his first team and the site calls him a sell, players-only KTC price at least 20% above ours.
-  const named = await p.locator('.when .moved [data-do^="player:"]').evaluateAll((list) => {
+  // He's only named if he left his first team, the site calls him a sell (players-only KTC price at least 20% above ours) and nothing about him needs a check.
+  const [named, fits] = await p.evaluate(() => {
     const price = ktcPricer(assets.filter((a) => a.p !== 'PICK'), modelDollars);
-    return list.map((b) => { const a = assets[+b.dataset.do.split(':')[1]]; return [a.n, a.p, a.o, price(a.k) / a.value]; });
+    const row = (a) => [a.n, a.p, a.o, price(a.k) / a.value, !!a.reviewed && !a.check && !a.provisional && (!a.s || a.s === 'Questionable')];
+    const clear = assets.filter((a) => a.p !== 'PICK' && a.p !== 'QB' && data.teams[a.o] && price(a.k) > 1.25 * a.value && price(a.k) - a.value >= 60);
+    return [[...document.querySelectorAll('.when .moved [data-do^="player:"]')].map((b) => row(assets[+b.dataset.do.split(':')[1]])), clear.map(row)];
   });
-  for (const [n, pos, o, ratio] of named) assert(pos !== 'QB' && ratio >= 1.2 && classes.get([n, pos, o].join()).steps.why[0], tag + n);
-  if ([...classes.values()].some((r) => r.p !== 'QB' && r.steps?.why?.[0])) assert(named.length, tag + ' nobody named');
+  const gone = ([n, pos, o]) => classes.get([n, pos, o].join())?.steps?.why?.[0];
+  for (const x of named) assert(x[1] !== 'QB' && x[3] >= 1.2 && x[4] && gone(x), tag + x);
+  if (fits.some((x) => x[4] && gone(x))) assert(named.length, tag + ' nobody named');
   // Past stars or depth numbers come from the same file.
   await p.click('.stars-depth > summary');
   const stars = flat(await p.innerText('.stars-depth'));
