@@ -41,10 +41,25 @@ const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
           if (exit.us < 1 || exit.them < 1) changed.push('offer:' + [a,c,b,d].join(':'));
         }
         const shown = [...document.querySelectorAll('.ts-package [data-do^="offer:"]')].map(x => x.dataset.do);
-        return {expected:expected.sort(), actual:data.plan.signalPackages.map(t => t.join(':')).sort(),
+        const {reviewedPackages} = await import('./trade-signals.mjs');
+        const actual = () => reviewedPackages(eligible.map(p => ({p})))
+          .map(t => t.left.concat(t.right).map(p => p.id).join(':')).sort();
+        const fromPlan = actual();
+        const {packages,signalExtras} = data.plan;
+        // A candidate held only for a low RB warning may arrive separately.
+        // It must be checked exactly once even if it is in both lists.
+        const ids = expected.map(k => k.split(':').map(Number));
+        data.plan.signalExtras = ids.concat(ids.map(([a,b,c,d]) => [b,a,d,c]));
+        const union = actual();
+        data.plan.packages = [];
+        const extrasOnly = actual();
+        Object.assign(data.plan, {packages,signalExtras});
+        return {expected:expected.sort(), actual:fromPlan, union, extrasOnly,
           changed:changed.sort(), shown:shown.sort()};
       });
       assert.deepEqual(packages.actual,packages.expected);
+      assert.deepEqual(packages.union,packages.expected);
+      assert.deepEqual(packages.extrasOnly,packages.expected);
       assert.deepEqual(packages.shown,packages.changed);
       const actions = await p.locator('.ts-board [data-do^="offer:"]').evaluateAll(xs => xs.map(x => x.dataset.do));
       assert.equal(new Set(actions).size, actions.length, 'duplicate trade terms');
@@ -106,8 +121,9 @@ const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
         assert.equal(await p.locator('.trade-signals [data-do^="offer:'+first.i+':"]').count(),0);
       }
       await p.evaluate(() => {
-        const rows = data.plan.signalPackages;
-        data.plan.signalPackages = [null, [], [-1,1,2,3], [1,1,2,3], ...rows.map(([a,b,c,d])=>[a,c,b,d])];
+        const rows = data.plan.packages.map(t => t.out.concat(t.into));
+        data.plan.packages = [];
+        data.plan.signalExtras = [null, [], [-1,1,2,3], [1,1,2,3], ...rows.map(([a,b,c,d])=>[a,c,b,d])];
         render();
       });
       assert.equal(await p.locator('.ts-package').count(),0);

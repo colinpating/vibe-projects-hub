@@ -132,23 +132,34 @@ function deal(x, usePicks = false) {
 }
 
 // A two-player package can reverse even when neither individual swap qualifies.
-// The offline two-for-two search also saves the signal study's candidates.
-// Verify the current review, owners, gains and prices before testing resale.
-function packageChanges(eligible) {
-  if (data.plan?.owner !== me || !Array.isArray(data.plan.signalPackages)) return [];
+// Reuse the weekly packages. Only a low RB warning can leave a qualifying
+// study offer outside the standard list. Screen both sources identically.
+export function reviewedPackages(eligible) {
+  if (data.plan?.owner !== me || !Array.isArray(data.plan.packages)) return [];
   const allowed = new Set(eligible.map(r => r.p).filter(p => !p.s));
-  const changes = [];
-  for (const ids of data.plan.signalPackages) {
+  const candidates = data.plan.packages
+    .filter(t => Array.isArray(t?.out) && t.out.length === 2 && Array.isArray(t.into) && t.into.length === 2)
+    .map(t => t.out.concat(t.into));
+  const extras = Array.isArray(data.plan.signalExtras) ? data.plan.signalExtras : [];
+  const offers = [], seen = new Set();
+  for (const ids of candidates.concat(extras)) {
     if (!Array.isArray(ids) || ids.length !== 4 || new Set(ids).size !== 4 || !ids.every(Number.isInteger)) continue;
     const pieces = ids.map(i => assets[i]);
     if (!pieces.every(p => allowed.has(p))) continue;
     const [a,b,c,d] = pieces;
     if (a.o !== me || b.o !== me || c.o === me || c.o !== d.o) continue;
+    const key = ids.slice().sort((i,j) => i-j).join(':');
+    if (seen.has(key)) continue;
+    seen.add(key);
     const r = outcome([a,b], [c,d]);
-    if (r?.us >= 1 && r.them >= 1 && r.oursOK && r.theirsOK && (r.exit.us < 1 || r.exit.them < 1))
-      changes.push(r);
+    if (r?.us >= 1 && r.them >= 1 && r.oursOK && r.theirsOK) offers.push(r);
   }
-  return changes.sort((a,b) => a.exit.us - b.exit.us);
+  return offers;
+}
+
+function packageChanges(eligible) {
+  return reviewedPackages(eligible).filter(r => r.exit.us < 1 || r.exit.them < 1)
+    .sort((a,b) => a.exit.us - b.exit.us);
 }
 
 // A saved one-for-one can come from the weekly plan without meeting the

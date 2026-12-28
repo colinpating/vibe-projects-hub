@@ -35,7 +35,7 @@ const base = process.env.DESK_URL || 'http://127.0.0.1:8000/';
       await clean('main');
       const version = requests.find(r => r.pathname.endsWith('/app.js')).search;
       assert.match(version, /^\?v=[0-9a-f]{16}$/);
-      for (const file of ['insights.mjs','insights.css','history.mjs','assessment.mjs',
+      for (const file of ['lineup.js','finder.js','insights.mjs','insights.css','history.mjs','assessment.mjs',
         ...['research','mature','insights','values','desk'].map(f => f+'-'+league+'.json')]) {
         assert.equal(requests.find(r => r.pathname.endsWith('/'+file))?.search, version, file);
       }

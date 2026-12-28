@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 27 · shared trade rules
+
+MaxPF's [weekly exporter](https://github.com/colinpating/MaxPF/blob/master/fit/ktc/page/desk.cjs) and Dynasty Desk use the same one-for-one eligibility, price limits and review warnings. Copy both calculation scripts with `tools/copy_redux.py` in MaxPF, then refresh the module versions here with `python3 -I tools/research_study.py --copy`. The resale view checks the plan's saved packages and any additional low-flag candidates. Only the tests run an exhaustive two-for-two search in the browser. Use `tools/test_trade_signals.cjs` and `tools/test_starter_fit.cjs` to check both leagues.
+
 ## December 27 · a quarterback who won't start
 
 MaxPF can mark down quarterbacks who won't start next season once someone fills in [its list](https://github.com/colinpating/MaxPF/blob/master/fit/ktc/README.md#a-quarterbacks-own-job). His "What builds the $…" chart then gets one more line, "Won’t start in 2027", so it still ends at his price. Nothing shows until a list is in. `tools/check_desk.py` checks that the last step matches the price. The "Us or KTC?" record on a player's page comes from prices without the list, so check how it reads for these players then.

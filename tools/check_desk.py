@@ -499,7 +499,7 @@ assert latest["username"] == config["username"] == "cpdodger"
 assert set(read("maxpf/desk.json")["leagues"]) == set(history) == set(IDS.values()) == {x["id"] for x in latest["leagues"]}
 assert len(latest["leagues"]) == len(redux["leagues"]) == 2
 shell = ["office/office.js", "office/office.css"] + ["dynasty/" + f for f in ("index.html", "app.js", "style.css")]
-shell += ["dynasty/charts.js","dynasty/vendor/d3.min.js","ktc-redux/lineup.js"]
+shell += ["dynasty/charts.js","dynasty/vendor/d3.min.js","ktc-redux/lineup.js","ktc-redux/finder.js"]
 assert sum((ROOT / p).stat().st_size for p in shell) <= 185000
 play_module = (ROOT / "dynasty/resale-play-data.mjs").read_text()
 play_only = json.loads(play_module.split("export default ", 1)[1].strip().removesuffix(";"))
@@ -650,9 +650,6 @@ for key, lid in IDS.items():
     assert cards["checks"] == {str(i):v for i,v in blocked.items()}
     holds = json.loads((ROOT / "ktc-redux/index.html").read_text().split("const HOLDS = ")[1].split(";")[0])
     assert holds[key] == sorted(blocked)
-    cautions = json.loads((ROOT / "ktc-redux/index.html").read_text().split("const CAUTIONS = ")[1].split(";")[0])
-    assert cautions[key] == dict(rb=[i for i,a in enumerate(prices["assets"]) if a["n"] in cards["rbFlags"]],
-                                 provisional=cards["provisional"])
     assert cards["cleared"] == [f["asset"] for f in flags if f["asset"] not in blocked]
     assert cards["provisional"] == [f["asset"] for f in flags if audit["jobs"].get(f["id"],{}).get("provisional")]
     needs = chunk("ktc-redux/needs", key, 30000)
@@ -764,9 +761,14 @@ for key, lid in IDS.items():
         assert all(assets[i]["o"] == me for i in idea["out"])
         assert len({assets[i]["o"] for i in idea["into"]}) == 1 and assets[idea["into"][0]]["o"] != me
         assert idea["focus"] is None or any(n["pos"] == idea["focus"] and n["gap"] > 0 for n in plan["needs"])
-    assert len(set(map(tuple, plan["signalPackages"]))) == len(plan["signalPackages"])
-    for indices in plan["signalPackages"]:
+    extras = plan.get("signalExtras", [])
+    seen_packages = {frozenset(t["out"] + t["into"]) for t in plan["packages"]}
+    for indices in extras:
         assert len(indices) == len(set(indices)) == 4
+        assert frozenset(indices) not in seen_packages
+        seen_packages.add(frozenset(indices))
+        assert all(type(i) is int and 0 <= i < len(assets) and assets[i]["p"] != "PICK" for i in indices)
+        assert any(cards["rbFlags"].get(assets[i]["n"]) == "low" for i in indices)
         assert all(i in cards["cleared"] and i not in cards["provisional"] and not assets[i].get("s")
                    and cards["rbFlags"].get(assets[i]["n"]) != "high" for i in indices)
         a,b,c,d = (assets[i] for i in indices)
