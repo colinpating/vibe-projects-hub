@@ -1,3 +1,4 @@
+import { packageRows } from './packages.mjs';
 import { badge, scenarios, prizeCheck, prizeReady } from './resale-view.mjs';
 import { check, current as currentResale, recommendation } from './resale.mjs';
 // The Wednesday Desk export owns the shortlist. A mixed or stale release must
@@ -201,30 +202,12 @@ function trade({ a, b, r, t, v, priceOK, title }) {
     '</details>' + prizeCheck([r]) + '</article>';
 }
 
-// Independently recheck the exporter’s two-sided price and lineup tests.
-function packages(plan) {
-  if (!currentResale(data) || !Array.isArray(plan.packages)) return [];
-  const eligible = p => safe(p) && p.p !== 'PICK' && p.k > 0 &&
-    data.evidence.some(e => e.n === p.n && e.o === p.o && e.p === p.p);
-  const results = [];
-  for (const t of plan.packages) {
-    if (t.out?.length !== 2 || t.into?.length !== 2 || new Set([...t.out, ...t.into]).size !== 4) continue;
-    const left = t.out.map(i => assets[i]), right = t.into.map(i => assets[i]);
-    if (![...left, ...right].every(eligible) || !left.every(p => p.o === me) ||
-        !right.every(p => p.o === right[0].o && p.o !== me && data.teams[p.o])) continue;
-    const swap = compare(left, right, right[0].o);
-    if (!swap.ktc) continue;
-    const {t1, t2} = swap.ktc;
-    const priceOK = Math.min(t1,t2) >= Math.round(Math.max(t1,t2) * (1 - data.haircut));
-    const v = check(left, right, swap);
-    if (recommendation(priceOK, v.hold, v.otherHold) !== 0 ||
-        !matchesFit(t, left, right)) continue;
-    const ids = [t.out[0], t.into[0], t.out[1], t.into[1]];
-    const title = left.map(label).join(' + ') + ' → ' + right.map(label).join(' + ');
-    const basic = [...left, ...right].filter(p => !p.reviewed).map(label);
-    results.push({t, v, basic, title, ids, partner: right[0].o});
-  }
-  results.sort((a,b) => b.v.hold - a.v.hold);
+// Use the same verified rows and lineup ranking as the package finder.
+function packages(rows) {
+  const results = rows.filter(r => r.shape === '22').map(r => ({
+    ...r, partner:r.o, ids:[r.left[0].id,r.right[0].id,r.left[1].id,r.right[1].id],
+    basic:r.left.concat(r.right).filter(p=>!p.reviewed).map(label)
+  }));
   const best = results.filter(({t}) => prizeReady(t.prize) && t.prize.us >= 1 && t.prize.them >= 1)
     .sort((a,b) => b.t.prize.us - a.t.prize.us)[0];
   const displayed = results.slice(0, 3);
@@ -246,7 +229,7 @@ function packageIdeas(displayed) {
       '<small>' + name(partner) + '</small><p>' + starterFit(t.focus, t.relief) + '</p>' +
       scenarios(v, v.hold, v.otherHold) +
       '<div class="exit-summary">' + badge(v) + ' after ' + yrs[0] + ' resale</div>' +
-      (leads ? hint('Highest simulated gain for you among packages where both teams gain at least $1 in the simulation.') : '') +
+      (leads ? hint('Highest simulated gain for you among two-for-twos where both teams gain at least $1 in the simulation.') : '') +
       prizeCheck([t]) +
       (basic.length ? hint('Routine screen only for ' + basic.join(', ').replace(/\.$/, '') + '.') : '') + '</article>').join(''),
     'package-ideas');
@@ -268,11 +251,13 @@ export function insights() {
     return hint('Your team is paused until prices, rosters, the finder and the player review match. ' +
       link('insights', 'Market history is still available.'));
   const fresh = currentResale(data);
-  const doubles = packages(data.plan);
+  const rows = packageRows();
+  const doubles = packages(rows);
   const singles = data.plan.offers.map(assess).sort((a,b) => a.priority - b.priority || b.v.hold - a.v.hold);
-  const best = fresh && [...doubles, ...singles.filter(x => !x.priority)].sort((a,b) => b.v.hold - a.v.hold)[0];
+  const best = fresh && [...rows, ...singles.filter(x => !x.priority)].sort((a,b) => b.v.hold - a.v.hold)[0];
   return '<div class="action-plan">' + outlook(data.plan, best) +
     (fresh ? '' : hint('Archived comparison. Refresh prices and rosters before acting.')) +
+    (rows.length ? head('Trade packages',link('trades/packages','See all ' + rows.length + ' offers')) : '') +
     packageIdeas(doubles) + trades(singles) + roster(data.plan) + watchlist(data.plan) +
     head('Compare similar players and picks') +
     '<div class="fit-links">' + Object.keys(data.comparisons)

@@ -238,7 +238,7 @@ async function run() {
             await p.uncheck('#both');
             const mismatch = await p.evaluate(() => {
               const bad = data.finder.filter((r) => {
-                loadDeal([r.send, r.receive]);
+                data.tools.loadDeal([r.send, r.receive]);
                 const c = compare();
                 return (
                   Math.abs(c.mine - r.mine) > 0.00501 ||
@@ -251,7 +251,7 @@ async function run() {
                   Math.round(c.ktc.t2 * (1 - data.haircut)) !== r.floor
                 );
               });
-              example();
+              data.tools.example();
               return bad.length;
             });
             assert.equal(mismatch, 0);

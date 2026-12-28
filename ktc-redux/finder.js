@@ -1,5 +1,5 @@
 // One-for-ones use the Desk's $37 five-year minimum for NFL players.
-// Quoted picks and the standalone finder's package pieces have no such floor.
+// Quoted picks and the uneven package pieces have no such floor.
 function finderAsset(p, blocked = false, single = true) {
   return !!(p && !blocked && !p.check && p.k > 0 && p.t &&
     (!single || p.p === 'PICK' || p.t.slice(0, 5).reduce((s, v) => s + v, 0) >= 1));

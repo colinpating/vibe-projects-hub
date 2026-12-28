@@ -65,41 +65,7 @@ async function load(k, section, view) {
   const stamp = (section === 'insights' && !view) || ['market','examples'].includes(view) ? marketBuild : '';
   const tab = (dir, file) => read('../' + dir + '/' + file + '-' + k + '.json' + stamp);
   const market = (file) => tab('ktc-redux', file);
-  if (section === 'insights' && view === 'positions') {
-    const [history, ui, values, dates, record] = await Promise.all([
-      tab('dynasty', 'positional'),
-      import('./positions.mjs'),
-      market('values').catch(() => null),
-      market('insights').catch(() => null),
-      versus(k),
-    ]);
-    if (history.format !== k || !history.settlement || !history.audit) throw Error('Position study format mismatch');
-    const current = values?.league === k && dates?.league === k && values.run && values.run === dates.run &&
-      values.review && values.review === dates.review &&
-      Array.isArray(values.assets) && dates.built && dates.market;
-    return { priceStudy: history, ui, curves: current ? { assets: values.assets, dates, record } : null };
-  }
-  if (section === 'insights' && view === 'signals') {
-    const [roster, ui] = await Promise.all([
-      load(k, 'desk', 'examples').catch(() => ({ league: k })), import('./trade-signals.mjs'),
-    ]);
-    return { ...roster, ui, teamPage: true };
-  }
-  if (section === 'insights' && view === 'team') {
-    const [roster, ui, record] = await Promise.all([
-      load(k, 'desk', 'examples').catch(() => ({league:k})), import('./team-insights.mjs'), versus(k),
-    ]);
-    return { ...roster, ui, record, teamPage: true };
-  }
-  if (section === 'insights') {
-    const [report, mature, ui, roster, record] = await Promise.all([
-      tab('dynasty', 'research'), tab('dynasty', 'mature'), import('./insights.mjs'),
-      load(k, 'desk', 'market').catch(() => ({})), versus(k),
-    ]);
-    const research = { ...report, mature };
-    if (mature.league !== k || mature.asof !== report.asof || research.league !== k || research.residual !== 'model' || !research.audit || research.mature?.settlement !== 'half-model-half-market') throw Error('Research format mismatch');
-    return { ...roster, research, ui, record };
-  }
+  if (section === 'insights') return (await import('./insight-load.mjs')).insightsData(k, view, tab, market);
   if (section === 'trades' && view === 'history') {
     const study = await tab('dynasty', 'trades');
     if (study.format !== k || study.basis !== 'model_end' || !study.types.full_call.audit) throw Error('Trade study mismatch');
@@ -120,7 +86,7 @@ async function load(k, section, view) {
     market('insights'),
     tab('maxpf/data', 'desk').catch(() => null),
     section === 'draft' ? tab('nfl-prospect-model', 'board') : null,
-    view === 'finder' ? market('trades') : view === 'examples' ? market('trades').catch(() => null) : null,
+    ['finder','packages','recent'].includes(view) ? market('trades') : view === 'examples' ? market('trades').catch(() => null) : null,
     section === 'trades' || ['examples', 'market'].includes(view) ? market('basis').catch(() => null) : null,
     section === 'trades' ? import('./trades.mjs') : section === 'players'
       ? (view === 'compare' ? import('./compare.mjs') : import('./players.mjs')) : null,
@@ -134,6 +100,7 @@ async function load(k, section, view) {
   )
     throw Error('Different releases');
   if (board) await (await import('./draft-sync.mjs')).verifyDraft(board, v);
+  const release = deals?.built === c.built && deals?.market === c.market && deals?.rosters === c.rosters ? deals : null;
   const model = {
     ...v,
     tools,
@@ -146,7 +113,8 @@ async function load(k, section, view) {
     history: v.history,
     top: Math.max(...v.assets.map((a) => a.k || 0)),
     finder: deals?.comparisons,
-    plan: deals?.built === c.built && deals?.market === c.market && deals?.rosters === c.rosters ? deals?.plan : null,
+    recent: release?.recent,
+    plan: release?.plan,
     signalRelease: basis?.league === k && basis.run === v.run && basis.review === v.review &&
       basis.market === c.market && basis.built === c.built && basis.week === c.week && basis.scored != null &&
       basis.years?.[0] === yrs[0] && c.years?.[0] === yrs[0],
@@ -206,7 +174,7 @@ function sourceNote() {
   if (!data.matched)
     labels.push(
       data.season
-        ? 'MaxPF ' + shortDate(data.season.run) + '. Redux from ' + shortDate(data.built) + '.'
+        ? 'MaxPF ' + shortDate(data.season.run) + '. Prices from ' + shortDate(data.built) + '.'
         : 'MaxPF unavailable. Check ownership before trading.',
     );
   if (!data.comparable) labels.push('Watchlist and trade finder paused until roster and market dates align.');
@@ -396,24 +364,6 @@ function init(k, model) {
     }
   }
 }
-function example() {
-  const names =
-    key === 'sf'
-      ? ['Ashton Jeanty', 'Chris Olave', 'Puka Nacua']
-      : ['Tetairoa McMillan', 'Cam Skattebo', "Ja'Marr Chase"];
-  partner = me === 0 ? 1 : 0;
-  selected = new Set();
-  const parts = names.map((n) => assets.find((p) => p.n === n));
-  if (parts[0]?.o === me && parts[1]?.o === me && parts[2] && parts[2].o !== me) loadDeal(names);
-  else if (data.roles) partner = assets.find((p) => p.o !== me).o;
-  state.example = selected.size > 0;
-}
-function loadDeal(names) {
-  state.example = false;
-  const all = names.map((n) => assets.find((p) => p.n === n));
-  partner = all.find((p) => p.o !== me)?.o ?? -1;
-  selected = new Set(all.map((a) => a.id));
-}
 function tabs(arr, extra = '') {
   return (
     '<div class="tabs' + extra + '">' +
@@ -601,7 +551,7 @@ function desk() {
     (!data.comparable
       ? head('Offseason watchlist') +
         hint('Waiting for matching prices. ' + link('players', 'Browse dated values'))
-      : head('Offseason watchlist', link('trades/finder', 'Trade finder')) +
+      : head('Offseason watchlist', link('trades/packages', 'Trade packages')) +
         '<button class="move" data-do="needs"><b>Need</b><span>' +
         (need ? starterLabel(need[0]) : 'No shortfall') + ' · 2027–31<small>2027 · ' +
         (first ? starterLabel(first[0]) : 'No shortfall') +
@@ -705,10 +655,12 @@ function trade() {
     title('Trades') + (data.assets ? '<div id="deadline">' + (data.deadline ? hint('Week ' + data.deadline + ' trade deadline reached. Examples only until trading reopens.') : data.deadline == null ? hint('Verify the trade window before making offers.') : '') + '</div>' : '') +
     tabs([
       ['', 'Calculator'],
-      ['finder', 'Trade finder'],
-      ['history', 'Trades that happened'],
-    ]) +
-    (sub === 'finder' ? data.tools.finder() : sub === 'history' ? data.ui.completed() : data.tools.calc())
+      ['packages', 'Packages'],
+      ['finder', '1 for 1'],
+      ['recent', 'Recent'],
+      ['history', 'Research'],
+    ], ' trade-tabs') +
+    (sub === 'history' ? data.ui.completed() : data.tools[sub || 'calc']())
   );
 }
 const signedCash = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + val(Math.abs(x), 1);
@@ -745,8 +697,6 @@ function fullLink(dest, label) {
 function render(top = false) {
   plots.clear();
   const more = {
-    players: ['trades', 'Full Redux tables'],
-    trades: ['trades', 'Open separate Redux calculator'],
     draft: ['prospects', 'Full prospect dashboard'],
     league: ['season', 'Full MaxPF simulation'],
   }[page];
@@ -804,7 +754,7 @@ async function route() {
   sub = {
     players: ['compare'],
     insights: ['positions', 'team', 'signals'],
-    trades: ['finder', 'history'],
+    trades: ['finder', 'packages', 'recent', 'history'],
     draft: ['rookies', 'practice', 'classes', 'explorer', 'values'],
     league: ['odds', 'teams', 'window', 'standings', 'order', 'weeks', 'history', 'paths', 'about'],
   }[page]?.includes(v)
@@ -824,7 +774,7 @@ async function route() {
       const year = Number(url.hash.split('/')[2]);
       if (yrs.slice(0, 3).includes(year)) state.yr = year;
     }
-    if (page === 'trades' && sub === 'finder') model.tools.restoreFinder();
+    if (page === 'trades' && ['finder','packages'].includes(sub)) model.tools.restoreFinder();
     if (page === 'draft' && !model.room) state[page] = 0;
     date = model.priceStudy ? shortDate(model.curves?.dates.market || model.priceStudy.asOf) : model.study
       ? shortDate(model.study.asOf)
@@ -847,7 +797,7 @@ async function route() {
     } else {
       render(true);
       if (history.state?.compareScroll) scrollTo(0, history.state.compareScroll);
-      if (page === 'trades' && sub === 'finder' && history.state?.finderScroll)
+      if (page === 'trades' && ['finder','packages'].includes(sub) && history.state?.finderScroll)
         scrollTo(0, history.state.finderScroll);
     }
     const back = history.state?.owned;
@@ -897,22 +847,9 @@ document.addEventListener('change', (e) => {
     state[page] = Number(el.value);
     return render(true);
   }
+  if (page === 'trades' && data.tools) return data.tools.tradeInput(el);
   if (el.id === 'projected') state.mockPick = el.value;
-  else if (el.id === 'partner') {
-    const next = +el.value;
-    el.value = partner;
-    return data.tools.changePartner(next);
-  } else if (el.id === 'horizon') {
-    state.near = el.value === '1';
-    state.sale = el.value === 'sale';
-    state.simulated = el.value === 'prize';
-    state.recommended = el.value === 'recommended';
-    state.byPoints = state.near || el.value === '0';
-    state.trades = 0;
-  } else if (el.id === 'both') {
-    state.both = el.checked;
-    state.trades = 0;
-  } else if (['age', 'o', 'nfl'].includes(el.id)) {
+  else if (['age', 'o', 'nfl'].includes(el.id)) {
     state[el.id] = el.value;
     state.players = 0;
   } else return;
@@ -941,8 +878,9 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   const [k, v] = el.dataset.do.split(':'),
     id = +v;
-  if (['start','against','offer','deal'].includes(k)) state.newOffer = true;
-  if (['remove', 'clear', 'against', 'offer'].includes(k)) state.example = false;
+  if (page === 'trades' && data.tools?.tradeAction(k, id, el)) return;
+  if (['start','against','offer'].includes(k)) state.newOffer = true;
+  if (['against', 'offer'].includes(k)) state.example = false;
   switch (k) {
     case 'retry':
       return route();
@@ -1035,31 +973,6 @@ document.addEventListener('click', (e) => {
     case 'pg':
       state[page] += id;
       return render(true);
-    case 'include':
-      return data.tools.choose(id);
-    case 'replace':
-      return data.tools.changePartner(id, +el.dataset.do.split(':')[2], true);
-    case 'counter':
-    case 'resume':
-    case 'discard':
-    case 'original':
-    case 'accept':
-      data.tools.change(k);
-      return render(true);
-    case 'remove':
-      selected.delete(id);
-      break;
-    case 'clear':
-      partner = -1;
-      selected.clear();
-      break;
-    case 'example':
-      example();
-      break;
-    case 'add':
-      return data.tools.addSheet(id);
-    case 'target':
-      return data.tools.findPlayer();
     case 'pin':
     case 'unpin':
       state.target = k === 'pin' ? assetRef(assets[id]) : null;
@@ -1067,12 +980,6 @@ document.addEventListener('click', (e) => {
       state.trades = 0;
       if (k === 'pin') return go('trades/finder');
       break;
-    case 'show-all':
-      state.both = false;
-      state.trades = 0;
-      break;
-    case 'deal':
-      return data.tools.openDeal(id);
     case 'yr':
       state.yr = id;
       history.replaceState(history.state, '', '#draft/' + (sub || 'mine') + '/' + id);

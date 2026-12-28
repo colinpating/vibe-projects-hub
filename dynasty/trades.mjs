@@ -1,7 +1,28 @@
 import { badge, offerCard, prizeCheck, prizeReady } from './resale-view.mjs';
 import { check, current } from './resale.mjs';
-import { offerView, controls } from './counter.mjs';
+import { offerView, controls, change as updateCounter } from './counter.mjs';
 export { restore, change } from './counter.mjs';
+import {openPackage} from './packages.mjs';
+export {packages} from './packages.mjs';
+export {recent} from './recent.mjs';
+export function example() {
+  const names =
+    key === 'sf'
+      ? ['Ashton Jeanty', 'Chris Olave', 'Puka Nacua']
+      : ['Tetairoa McMillan', 'Cam Skattebo', "Ja'Marr Chase"];
+  partner = me === 0 ? 1 : 0;
+  selected = new Set();
+  const parts = names.map((n) => assets.find((p) => p.n === n));
+  if (parts[0]?.o === me && parts[1]?.o === me && parts[2] && parts[2].o !== me) loadDeal(names);
+  else if (data.roles) partner = assets.find((p) => p.o !== me).o;
+  state.example = selected.size > 0;
+}
+export function loadDeal(names) {
+  state.example = false;
+  const all = names.map((n) => assets.find((p) => p.n === n));
+  partner = all.find((p) => p.o !== me)?.o ?? -1;
+  selected = new Set(all.map((a) => a.id));
+}
 export function calc() {
   const counter = offerView();
   if (counter) return counter;
@@ -117,7 +138,7 @@ export function calc() {
 }
 const css = document.createElement('link');
 css.rel = 'stylesheet';
-css.href = new URL('trades.css', import.meta.url);
+css.href = new URL('trades.css' + new URL(import.meta.url).search, import.meta.url);
 document.head.append(css);
 
 export function addSheet(o, q = '') {
@@ -246,6 +267,7 @@ function sides(r) {
 export function openDeal(id) {
   const [a, b] = sides(data.finder[id]);
   if (!a || !b) return;
+  state.newOffer = true;
   history.replaceState({ ...history.state, finderScroll: scrollY }, '');
   partner = b.o;
   state.example = false;
@@ -589,4 +611,85 @@ function tradePlots(left, right, a, b) {
       'Both teams refill their lineups. Four backups count at 25%. Expected draft slots stay fixed. Each lineup includes expected rookies from future drafts.',
     )
   );
+}
+
+export function tradeInput(el) {
+  if (el.id.startsWith('package-')) {
+    state.packagePrefs[el.id.slice(8)] = el.value;
+    state.trades = 0;
+    return render();
+  }
+  if (el.id === 'partner') {
+    const next = +el.value;
+    el.value = partner;
+    return changePartner(next);
+  } else if (el.id === 'horizon') {
+    state.near = el.value === '1';
+    state.sale = el.value === 'sale';
+    state.simulated = el.value === 'prize';
+    state.recommended = el.value === 'recommended';
+    state.byPoints = state.near || el.value === '0';
+    state.trades = 0;
+  } else if (el.id === 'both') {
+    state.both = el.checked;
+    state.trades = 0;
+  } else return;
+  render();
+}
+
+// Return false for the shared actions handled by the rest of the Desk.
+export function tradeAction(k, id, el) {
+  if (k === 'remove' || k === 'clear') state.example = false;
+  switch (k) {
+    case 'include':
+      choose(id);
+      return true;
+    case 'replace':
+      changePartner(id, +el.dataset.do.split(':')[2], true);
+      return true;
+    case 'counter':
+    case 'resume':
+    case 'discard':
+    case 'original':
+    case 'accept':
+      updateCounter(k);
+      render(true);
+      return true;
+    case 'remove':
+      selected.delete(id);
+      break;
+    case 'clear':
+      partner = -1;
+      selected.clear();
+      break;
+    case 'example':
+      example();
+      break;
+    case 'add':
+      addSheet(id);
+      return true;
+    case 'target':
+      findPlayer();
+      return true;
+    case 'show-all':
+      state.both = false;
+      state.trades = 0;
+      break;
+    case 'package':
+      openPackage(id);
+      return true;
+    case 'reset-packages':
+      Object.assign(state, {packagePrefs:null,target:null,tradePos:'All',trades:0});
+      break;
+    case 'my-trades':
+      state.myTrades = !state.myTrades;
+      break;
+    case 'deal':
+      openDeal(id);
+      return true;
+    default:
+      return false;
+  }
+  render();
+  return true;
 }

@@ -98,7 +98,7 @@ async function run(browser, league, width) {
     if (pinned) {
       assert(tests.some(t => t.gains[2] < 1 || t.gains[3] < 1), 'resale must not veto a mutual lineup gain');
       const headline = await p.innerText('.outlook');
-      assert.match(headline,isSF ? /Darnold[\s\S]*Partner −\$3[\s\S]*Partner −\$3/ : /Golden[\s\S]*Partner \+\$11[\s\S]*Partner \+\$0\.66/);
+      assert.match(headline,isSF ? /Darnold \+ Cyrus Allen[\s\S]*Partner −\$167[\s\S]*Partner −\$47/ : /Golden[\s\S]*Partner \+\$11[\s\S]*Partner \+\$0\.66/);
       assert.match(await p.innerText('.package-ideas > summary'), isSF ? /#2/ : /#1/);
     }
     await ideas.first().locator('button').click();

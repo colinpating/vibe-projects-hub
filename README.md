@@ -7,7 +7,7 @@ A one-page index of Colin's projects, served by GitHub Pages at https://colinpat
 - Within a group, the most recently changed project first
 - Each project's last-changed date, in yellow when it is under two weeks old
 - Night mode only: deep blue background; Source Serif 4 for the heading and project titles, Source Sans 3 for the rest
-- Dynasty Desk (`dynasty/`) and its football tools (`ktc-redux/`, `maxpf/`, `nfl-prospect-model/`) are one project among others and keep their own look; this front page does not use their shell
+- Dynasty Desk (`dynasty/`) and its football tools (`maxpf/`, `nfl-prospect-model/`) are one project among others and keep their own look; this front page does not use their shell
 
 ## Dynasty Desk shared navigation and styles
 
@@ -17,15 +17,12 @@ For a design change, use sibling checkouts and run these commands from the hub. 
 
 ```sh
 python3 tools/office.py --sync
-k=../maxpf/fit/ktc
-python3 -I "$k/page/build.py" "$k/current/roster_titles.json" "$k/current/index.html"
-python3 -I ../maxpf/tools/copy_redux.py "$PWD"
 python3 -I ../nfl-prospect-model/tools/build_public.py "$D3" "$PWD/nfl-prospect-model/index.html" "$SNAPSHOT"
 python3 tools/office.py
 python3 tools/check_desk.py
 ```
 
-The two source repos keep byte-identical local copies for standalone builds. Commit those copies with their respective builders. Coordinate the two sources and the paired hub before another refresh. Routine data updates use their normal commands. The two builders inline their local assets. The copy step and public builder reject a mismatch with the destination hub. The hub-only check is `python3 tools/office.py --hub-only`.
+The prospect builder inlines the matching navigation assets. Commit those copies with the builder. Check the installed copy with `python3 tools/office.py --hub-only`. The old trade URL redirects into Desk and needs no separate build.
 
 With a loopback preview running, run `node tools/test_office.cjs`, `node tools/test_desk.cjs` and `node tools/test_metrics.cjs`. Set `DESK_URL` to the base with a trailing slash. The office test also covers unavailable browser storage, missing GitHub metadata and system fonts. The football pages use system fonts. The Desk, metrics and position tests reject font downloads.
 
@@ -36,8 +33,7 @@ With a loopback preview running, run `node tools/test_office.cjs`, `node tools/t
 - `data/projects.json` - the projects
 - `nfl-prospect-model/` - a public copy of the NFL prospect model dashboard, built by `tools/build_public.py` in the
   private nfl-prospect-model repo
-- `ktc-redux/` - KTC Redux, the dynasty trade check: a copy of the page built by `fit/ktc/refresh.sh` in colinpating/MaxPF
-  (`fit/ktc/current/index.html`), copied here by the weekly trade-check refresh on Wednesday mornings
+- `ktc-redux/` holds the Desk trade engine and weekly data. Its index only redirects old bookmarks to the corresponding Desk section.
 - `maxpf/` - the MaxPF draft-order page; `.github/workflows/maxpf.yml` refreshes `maxpf/data/` every Tuesday (and on
   demand from the Actions tab) by running `tools/publish.py` from colinpating/MaxPF for the leagues in `maxpf/config.json`
 
@@ -78,18 +74,24 @@ Then open `http://localhost:8000`.
 
 ## Dynasty Desk
 
-Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobile header links to Insights above five bottom tabs. All six sections share the desktop navigation. The league and theme persist when storage is available. The full tools keep their old URLs. Everything on Pages is public, including cpdodger's strategy. Colin approved Sleeper team and owner display names for Super Dynasty and Die Nasty only. Team names follow roster order, including historical odds. All other leagues in the trade study remain anonymous.
+Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobile header links to Insights above five bottom tabs. All six sections share the desktop navigation. The league and theme persist when storage is available. The former Redux trade URL opens Desk. Everything on Pages is public, including cpdodger's strategy. Colin approved Sleeper team and owner display names for Super Dynasty and Die Nasty only. Team names follow roster order, including historical odds. All other leagues in the trade study remain anonymous.
 
 | View | Data loaded as needed |
 | --- | --- |
-| Desk | One league's MaxPF summary, Redux values and insights. The watchlist uses reviewed price gaps, no listed status and at least $37 of model value. A player to check must add at least one gross lineup point. This is a display filter. |
+| Desk | One league's MaxPF summary, trade values and insights. The watchlist uses reviewed price gaps, no listed status and at least $37 of model value. A player to check must add at least one gross lineup point. This is a display filter. |
 | Players | The same files, including unresolved price reviews, the RB cautions and up to four prior KTC quotes. Current model estimates include the years-six-and-later adjustment. |
-| Trades | Shared Redux lineup and market calculations. Finder adds the one-for-one comparisons. Completed trades load a separate research export. |
+| Trades | Calculator and one-for-ones share the lineup and pricing engine with [Packages](dynasty/index.html#trades/packages). [Recent](dynasty/index.html#trades/recent) reprices each league’s trades. Research uses its separate anonymous study. |
 | Draft | Owned picks and prices, editable practice through 5.12, historical and projected boards, class depth, consensus and player profiles. |
 | League | Full MaxPF snapshot on demand. History loads separately for pick, playoff and title trends. Desk and League rank all 12 lineups for each season. A team sheet compares that lineup with its sixth-best rival. MaxPF simulates odds separately. |
 | Insights | [Market](dynasty/index.html#insights) keeps the dated league evidence and [Position prices](dynasty/index.html#insights/positions). [Your team](dynasty/index.html#insights/team) uses the weekly finder and portfolio, including model-risk exclusions. |
 
 Use the weekly review in MaxPF before calling a market gap a trading opportunity. Suspected model flaws and missing information appear under “Check model” on the Desk. Manual comparisons stay available. Suggested trades and roster matches omit both flagged names and flagged alternatives. Player identity and the same review digest must match across files. Run `node tools/test_flags.cjs` on the loopback preview with DESK_URL, AXE_PATH and optionally SHOTS.
+
+### Trades
+
+Packages checks one-for-twos, two-for-ones and two-for-twos against both adjusted KTC limits and both lineups. The base ranking uses five-year lineup gain. Each exchange groups one partner and the highest KTC asset on each side. Filters apply before grouping. The prize simulation and one-year resale are independent checks. Choose **All three** to require at least $1 for each manager in each scenario. Open any variant in the calculator to edit or counter it.
+
+Recent keeps current rosters fixed except for the assets in the selected trade. It shows the projected change for each manager, marks subsequent moves and withholds a verdict on any incomplete exchange. Use `node tools/test_packages.cjs` with the local DESK_URL to check both leagues and the old bookmarks.
 
 ### Refresh ownership
 
@@ -97,14 +99,14 @@ Use the weekly review in MaxPF before calling a market gap a trading opportunity
 | --- | --- |
 | `maxpf/data/{desk-sf,desk-1qb,latest,history}.json` | The existing Tuesday Action runs MaxPF's publisher. Keep the two-league allowlist in `maxpf/desk.json` alongside the unchanged config. |
 | `maxpf/data/season-{sf,1qb}.json` and `dynasty/earned-{sf,1qb}.json` | Tuesday MaxPF supplies the display-only split and optional manager evidence. The same job runs `tools/earned.py` for typical-team history through 2025. Keep these separate from Insights outcomes. |
-| `ktc-redux/{index.html,lineup.js,finder.js}` and `{values,basis,insights,needs,trades,flags}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
+| `ktc-redux/{lineup.js,finder.js}` and `{values,basis,insights,needs,trades,flags}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
 | `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json,classes-sf.json,classes-1qb.json,profiles/}` | Wednesday prospect public builder. Commit the full set together after the scoped check. |
 | `dynasty/positional-*.json` | Reviewed aggregate studies from MaxPF. Copy and verify as described below. |
 | `dynasty/trades-*.json`, `dynasty/research-*.json` | Separate reviewed studies. Keep their own dates. |
 
 The MaxPF update can land before the trade refresh. Show the new rights and dated odds, keep comparisons explicitly dated and pause the watchlist and finder when runs differ or the roster and market dates differ by a week. Check the public prospect build independently with `python3 -I tools/check_desk.py --prospects-only` in the hub.
 
-After the normal Wednesday Redux build, run the following in the MaxPF checkout with HUB set to the absolute hub path. Use Bash and stop on errors. Keep the same commit and refresh schedule.
+After the normal Wednesday trade export, run the following in the MaxPF checkout with HUB set to the absolute hub path. Use Bash and stop on errors. Keep the same commit and refresh schedule.
 
 ```bash
 python3 -I tools/copy_redux.py "$HUB"
@@ -112,11 +114,11 @@ python3 -I tools/copy_redux.py "$HUB"
   cd "$HUB"
   python3 -I tools/research_study.py --copy
   python3 -I tools/check_desk.py
-  git add -- dynasty/index.html ktc-redux/index.html ktc-redux/{lineup,finder}.js ktc-redux/{insights,needs,trades,values,basis}-{sf,1qb}.json maxpf/data/latest.json
+  git add -- dynasty/index.html ktc-redux/{lineup,finder}.js ktc-redux/{insights,needs,trades,values,basis}-{sf,1qb}.json maxpf/data/latest.json
 )
 ```
 
-The full check compares the embedded prices, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for browser checks. Also run `node tools/test_review.cjs` for history, full-tool links, archived deals, mobile tables and navigation hit tests. Set `DESK_THEME=light` for the second pass of `node tools/test_desk.cjs`. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
+The full check compares the release digests, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for browser checks. Also run `node tools/test_review.cjs` for history, full-tool links, archived deals, mobile tables and navigation hit tests. Set `DESK_THEME=light` for the second pass of `node tools/test_desk.cjs`. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
 
 ### Season and draft order
 
