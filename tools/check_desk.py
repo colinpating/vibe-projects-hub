@@ -492,6 +492,8 @@ check_leads()
 redux = json.loads((ROOT / "ktc-redux/index.html").read_text().split('id="data">')[1].split("</script>")[0])
 lineup = (ROOT / "ktc-redux/lineup.js").read_text()
 assert "function teamValue(" in lineup and lineup in (ROOT / "ktc-redux/index.html").read_text()
+finder = (ROOT / "ktc-redux/finder.js").read_text()
+assert "function finderPrice(" in finder and finder in (ROOT / "ktc-redux/index.html").read_text()
 latest = read("maxpf/data/latest.json")
 history = read("maxpf/data/history.json")
 config = read("maxpf/config.json")
@@ -650,6 +652,9 @@ for key, lid in IDS.items():
     assert cards["checks"] == {str(i):v for i,v in blocked.items()}
     holds = json.loads((ROOT / "ktc-redux/index.html").read_text().split("const HOLDS = ")[1].split(";")[0])
     assert holds[key] == sorted(blocked)
+    cautions = json.loads((ROOT / "ktc-redux/index.html").read_text().split("const CAUTIONS = ")[1].split(";")[0])
+    assert cautions[key] == dict(rb=[i for i,a in enumerate(prices["assets"]) if a["n"] in cards["rbFlags"]],
+                                 provisional=cards["provisional"])
     assert cards["cleared"] == [f["asset"] for f in flags if f["asset"] not in blocked]
     assert cards["provisional"] == [f["asset"] for f in flags if audit["jobs"].get(f["id"],{}).get("provisional")]
     needs = chunk("ktc-redux/needs", key, 30000)
