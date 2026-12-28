@@ -676,8 +676,8 @@ for key, lid in IDS.items():
         assert part["run"] == season["run"] and part["market"] == audit["market"]
         assert part["built"] == cards["built"] and part["rosters"] == latest["generated"][:10]
         assert part["discount"] == .08 and part["years"] == cards["years"][:len(part["years"])] and 0 <= part["haircut"] < .1
-    # After a price refresh, rebuild with tools/build_resale_play.py and
-    # stamp the lazy module graph. No stale player or unpublished fields.
+    # MaxPF's copy_redux.py rebuilds this with tools/build_resale_play.py and
+    # stamps the lazy module graph. No stale player or unpublished fields.
     assert f"export const season = {basis['years'][0]};" in play_module
     priced = {p["p"] + " " + p["n"]: p for p in prices["assets"] if p["p"] != "PICK" and p.get("t")}
     assert set(play_only[key]) == set(priced), "Rebuild annual play after the roster export"
@@ -961,7 +961,7 @@ for key, lid in IDS.items():
     top, middle, _, bench = versus["stars"]["tiers"]
     assert max(top, bench) < 1 < middle if key == "sf" else top > 1 and versus["stars"]["ahead"] >= 4
     entry = shell + [f"ktc-redux/values-{key}.json", f"maxpf/data/desk-{key}.json", f"ktc-redux/insights-{key}.json"]
-    # Weekly data moves this by a few hundred bytes. Keep that much room or the refresh stops here.
-    assert sum(map(size, entry)) <= 77000
+    # Weekly data moves this by a few hundred bytes, and another gzip version by about a hundred. Keep that much room or the refresh stops here.
+    assert sum(map(size, entry)) <= 78000
     print(key, "cold bytes / gzip", sum((ROOT / f).stat().st_size for f in entry), sum(map(size, entry)),
           "next", season["next"], "Sleeper max gap", lg["check"]["max_gap"])

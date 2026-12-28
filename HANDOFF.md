@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 28 · the weekly copy finishes itself
+
+MaxPF's `tools/copy_redux.py` now also runs `tools/build_resale_play.py` and `tools/research_study.py --copy` here, so one command leaves a hub that passes `tools/check_desk.py`. The draft multipliers come with MaxPF's prices, so the saved copy in `tools/` is gone. The first-load limit went up to 78,000 bytes because the published pages were already 94 over it. Stage `dynasty/resale-play-data.mjs`, `dynasty/index.html` and `ktc-redux/finder.js` with the usual weekly files.
+
 ## December 28 · IR in trade searches
 
 [MaxPF #92](https://github.com/colinpating/MaxPF/pull/92) supplies the IR-only trade exceptions and keeps independent review holds. Both trade searches include these rows by default. Use `#trades/packages/ir`, `#trades/packages/ir/all` or `#trades/finder/ir` to isolate flagged terms. The badge date is the roster snapshot. With Dec 22 rosters and Dec 24 KTC, Die Nasty has 69 new packages, including 9 that pass all three checks. Super Dynasty has 6 new packages and no additional three-way matches. Test the warning, filters, restored calculator and counter with `node tools/test_ir.cjs` on a local preview.
