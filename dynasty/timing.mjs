@@ -37,11 +37,12 @@ export function card(doc) {
 
 const cents = (x) => (x < 0.995 ? Math.round(100 * x) + '¢' : '$' + x.toFixed(2));
 // Players no longer with their first NFL team, bought at KTC's December price and sold back at KTC's price a year later.
+// It names only the ones we price below KTC, so it never argues with a buy call elsewhere on the site.
 function movers(doc) {
   if (!doc.moved) return '';
   const steps = (r) => r.p !== 'QB' && r.steps?.why?.[0];
   const gone = (data.evidence || []).filter(steps).map((r) => assets.find((a) => a.n === r.n && a.p === r.p && a.o === r.o))
-    .filter((a) => a?.k && a.value - a.edge >= 50).sort((a, b) => b.k - a.k);
+    .filter((a) => a?.k && a.edge < 0 && a.value - a.edge >= 50).sort((a, b) => b.k - a.k);
   const some = (list) => list.slice(0, 5).map(playerLink).join(', ');
   const yours = gone.filter((a) => a.o === me), theirs = gone.filter((a) => a.o !== me && data.teams[a.o]);
   return '<details class="moved"><summary>KTC pays too much for players who changed teams</summary>' +

@@ -110,8 +110,8 @@ async function run(b, league, theme, width) {
   const left = await p.locator('.when .moved tbody tr').evaluateAll((list) => list.map((r) => [...r.cells].map((c) => c.innerText.trim())));
   const cents = (x) => (x < 0.995 ? Math.round(100 * x) + '¢' : '$' + x.toFixed(2));
   assert.deepEqual(left.map((r) => r.slice(1)), ['WR', 'TE', 'RB', 'QB'].map((x) => [cents(doc.moved[x][0]), cents(doc.moved[x][1]), doc.moved[x][2] + ' of 5']), tag);
-  const named = await p.locator('.when .moved [data-do^="player:"]').evaluateAll((list) => list.map((b) => { const a = assets[+b.dataset.do.split(':')[1]]; return [a.n, a.p, a.o]; }));
-  for (const [n, pos, o] of named) assert(pos !== 'QB' && classes.get([n, pos, o].join()).steps.why[0], tag + n);
+  const named = await p.locator('.when .moved [data-do^="player:"]').evaluateAll((list) => list.map((b) => { const a = assets[+b.dataset.do.split(':')[1]]; return [a.n, a.p, a.o, a.edge]; }));
+  for (const [n, pos, o, edge] of named) assert(edge < 0 && pos !== 'QB' && classes.get([n, pos, o].join()).steps.why[0], tag + n);
   if ([...classes.values()].some((r) => r.p !== 'QB' && r.steps?.why?.[0])) assert(named.length, tag + ' nobody named');
   // Past stars or depth numbers come from the same file.
   await p.click('.stars-depth > summary');
