@@ -1,5 +1,7 @@
 // When KTC's prices move in the offseason, and whose it gets wrong after a change of teams.
 // Numbers come from MaxPF's fit/versus_ktc (timing.py and own_team.py), inside versus-*.json.
+import { callOf } from './versus.mjs';
+import { current } from './resale.mjs';
 const names = { RB: 'Backs', WR: 'Receivers', TE: 'Tight ends', QB: 'Quarterbacks' };
 const heads = ['Late March', 'Before the draft', 'After the draft', 'Late August'];
 const dates = { '01-05': 'early January', '02-15': 'mid-February', '03-20': 'late March', '04-20': 'just before the NFL draft', '05-10': 'just after the NFL draft', '07-01': 'early July', '08-01': 'early August', '08-28': 'late August' };
@@ -37,12 +39,14 @@ export function card(doc) {
 
 const cents = (x) => (x < 0.995 ? Math.round(100 * x) + '¢' : '$' + x.toFixed(2));
 // Players no longer with their first NFL team, bought at KTC's December price and sold back at KTC's price a year later.
-// It names only the ones we price below KTC, so it never argues with a buy call elsewhere on the site.
 function movers(doc) {
   if (!doc.moved) return '';
-  const steps = (r) => r.p !== 'QB' && r.steps?.why?.[0];
-  const gone = (data.evidence || []).filter(steps).map((r) => assets.find((a) => a.n === r.n && a.p === r.p && a.o === r.o))
-    .filter((a) => a?.k && a.edge < 0 && a.value - a.edge >= 50).sort((a, b) => b.k - a.k);
+  // Names need this week's prices and a sell call of the site's own, so the card never argues with another page.
+  const sells = (r) => {
+    const a = r.p !== 'QB' && r.steps?.why?.[0] && assets.find((x) => x.n === r.n && x.p === r.p && x.o === r.o);
+    return a && callOf(doc, a, r)?.side === 'sell' ? a : null;
+  };
+  const gone = current(data) ? data.evidence.map(sells).filter(Boolean).sort((a, b) => b.k - a.k) : [];
   const some = (list) => list.slice(0, 5).map(playerLink).join(', ');
   const yours = gone.filter((a) => a.o === me), theirs = gone.filter((a) => a.o !== me && data.teams[a.o]);
   return '<details class="moved"><summary>KTC pays too much for players who changed teams</summary>' +

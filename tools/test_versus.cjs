@@ -34,6 +34,7 @@ async function run(b, league, theme, width) {
     assert(!/NaN|undefined|Infinity|null/.test(await p.innerText(scope)), tag + name);
     if (SHOTS) await p.locator(scope).first().screenshot({ path: `${SHOTS}/versus-${tag}-${name}.png` });
     if (!AXE_PATH) return;
+    await p.evaluate(() => scrollTo(0, 0));          // or the sticky header can sit on the control being measured
     if (!(await p.evaluate(() => !!window.axe))) await p.addScriptTag({ path: AXE_PATH });
     const bad = await p.evaluate(async (s) =>
       (await axe.run(s, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary]), scope);
@@ -110,8 +111,12 @@ async function run(b, league, theme, width) {
   const left = await p.locator('.when .moved tbody tr').evaluateAll((list) => list.map((r) => [...r.cells].map((c) => c.innerText.trim())));
   const cents = (x) => (x < 0.995 ? Math.round(100 * x) + '¢' : '$' + x.toFixed(2));
   assert.deepEqual(left.map((r) => r.slice(1)), ['WR', 'TE', 'RB', 'QB'].map((x) => [cents(doc.moved[x][0]), cents(doc.moved[x][1]), doc.moved[x][2] + ' of 5']), tag);
-  const named = await p.locator('.when .moved [data-do^="player:"]').evaluateAll((list) => list.map((b) => { const a = assets[+b.dataset.do.split(':')[1]]; return [a.n, a.p, a.o, a.edge]; }));
-  for (const [n, pos, o, edge] of named) assert(edge < 0 && pos !== 'QB' && classes.get([n, pos, o].join()).steps.why[0], tag + n);
+  // He's only named if he left his first team and the site calls him a sell, players-only KTC price at least 20% above ours.
+  const named = await p.locator('.when .moved [data-do^="player:"]').evaluateAll((list) => {
+    const price = ktcPricer(assets.filter((a) => a.p !== 'PICK'), modelDollars);
+    return list.map((b) => { const a = assets[+b.dataset.do.split(':')[1]]; return [a.n, a.p, a.o, price(a.k) / a.value]; });
+  });
+  for (const [n, pos, o, ratio] of named) assert(pos !== 'QB' && ratio >= 1.2 && classes.get([n, pos, o].join()).steps.why[0], tag + n);
   if ([...classes.values()].some((r) => r.p !== 'QB' && r.steps?.why?.[0])) assert(named.length, tag + ' nobody named');
   // Past stars or depth numbers come from the same file.
   await p.click('.stars-depth > summary');
@@ -199,6 +204,11 @@ async function without(b, league, blocked) {
   await p.goto(`${DESK_URL}dynasty/?league=${league}#insights`);
   await p.waitForSelector('.leads');
   const record = blocked === 'dynasty/versus';
+  // Old prices keep the history and drop the names.
+  if (!record) {
+    await p.waitForSelector('.when .moved', { state: 'attached' });
+    assert.equal(await p.locator('.when .moved [data-do^="player:"]').count(), 0);
+  }
   assert.equal(await p.locator('.us-ktc').count(), record ? 0 : 1);
   assert.equal(await p.locator('.us-ktc .swaps article').count(), 0);
   assert.equal(await p.locator('.stars-depth').count(), record ? 1 : 0);
