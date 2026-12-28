@@ -132,7 +132,7 @@ async function test(browser, lg, width) {
     const price = p => forecastExit(key, p, quote(p));
     if (!v.cheap || v.error !== null || v.sent !== price(a) || v.received !== price(b) ||
         Math.abs(v.play + v.theirs - v.us - v.them) > 1e-6) throw Error('Bad low-price resale');
-    loadDeal([a.n,b.n]);
+    data.tools.loadDeal([a.n,b.n]);
     go('trades');
     return edgeCash((price(b) - price(a)) / 1.08);
   });

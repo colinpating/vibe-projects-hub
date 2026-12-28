@@ -6,7 +6,6 @@ const root = process.env.DESK_URL || 'http://127.0.0.1:8000/';
 const stamp = require('../maxpf/data/latest.json').generated;
 const pages = {
   desk: '.home',
-  trades: '#list tbody tr',
   season: '#now-table tbody tr',
   prospects: '#rookie .mp-entry',
 };
@@ -114,13 +113,12 @@ async function check(page, dest, key) {
         assert.equal(new URL(href).searchParams.get('theme'), theme);
         assert.equal(new URL(href).searchParams.get('league'), '1qb');
       }
-      for (const dest of ['prospects', 'season', 'trades', 'desk']) {
+      for (const dest of ['prospects', 'season', 'desk']) {
         await page.click('[data-dest="projects"]');
         await checkProjects(page);
         const path = {
           prospects: 'nfl-prospect-model',
           season: 'maxpf',
-          trades: 'ktc-redux',
           desk: 'dynasty',
         }[dest];
         await page.click('.project[href*="/' + path + '/"]');
@@ -133,11 +131,6 @@ async function check(page, dest, key) {
         await page.selectOption('#league', 'sf');
 
         await check(page, dest, 'sf');
-        if (dest === 'trades') {
-          await page.click('#clear');
-          await page.click('#list tbody button');
-          assert.equal(await page.locator('.chips button').count(), 1);
-        }
         await page.selectOption('#league', '1qb');
 
         await check(page, dest, '1qb');

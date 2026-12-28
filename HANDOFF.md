@@ -1,8 +1,8 @@
 # Projects hub handoff
 
-## December 27 · standalone KTC Redux
+## December 27 · one trade dashboard
 
-Keep the KTC Redux HTML paired with `finder.js` and `lineup.js`. The release check compares the embedded trade code and status warnings against the shared rules and both weekly review reports. Price and roster snapshots stay unchanged.
+Dynasty Desk is the only trade interface for Super Dynasty and Die Nasty. Keep `ktc-redux/index.html` as a static bookmark redirect. MaxPF produces both leagues’ package searches, prize simulations and recent trades on its regular refresh. Use the [refresh instructions](README.md#refresh-ownership) to copy the shared engine and data, stamp the lazy imports and check the release. Run `tools/test_packages.cjs` on a local preview after trade changes. Keep the anonymous trade study separate from the recent league transactions.
 
 ## December 27 · shared trade rules
 

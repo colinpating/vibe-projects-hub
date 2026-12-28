@@ -1,4 +1,4 @@
-// Shared by the offline Desk exporter and the standalone Redux build.
+// Shared by the weekly MaxPF exporter and Dynasty Desk.
 const HAIRCUT = 0.03; // Maximum quick-sale concession on adjusted KTC.
 // Adds KTC's star premium. Same power as market_price.py.
 const KTC_PRICE_POWER = 1.9;

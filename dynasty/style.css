@@ -1474,3 +1474,8 @@ tbody tr:has(button) {
 .differs small { display: block; margin-top: 2px; font-size: 13px; color: var(--sub); }
 .differs td:first-child { white-space: normal; }
 .differs [scope='rowgroup'] { padding-top: 14px; text-align: left; font-weight: 600; color: var(--text); background: none; }
+.trade-tabs { gap: 4px }
+@media (max-width: 420px) {
+  .trade-tabs a { font-size: 13px }
+  .trade-tabs { padding-inline: 4px }
+}

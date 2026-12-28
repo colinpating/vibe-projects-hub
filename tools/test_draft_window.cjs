@@ -45,21 +45,19 @@ async function inspect(browser, key, theme, width) {
   const rows = await future.locator('tbody tr').evaluateAll(rows=>rows.map(r=>Array.from(r.cells,x=>x.textContent)));
   assert.deepEqual(rows, expected.slots.map((s,i)=>[String(2030+i),s,expected.gains[i]]));
   await capture('replacement-drafts','dialog');
-  await page.goto(DESK_URL+'ktc-redux/'+params);
-  await page.click('#indexView');
-  await page.locator('#winN').evaluate(e=>e.scrollIntoView({block:'center'}));
-  const ranks = await page.locator('#winT tbody tr').evaluateAll(rs=>rs.map(r=>[
-    r.cells[0].textContent.replace(/ \(you\)$/,''), Array.from(r.querySelectorAll('small'),s=>parseInt(s.textContent,10))]));
-  assert.equal(ranks.length, expected.teams.length);
-  for(const [name, rank] of ranks) assert.deepEqual(rank,expected.ranks[expected.teams.indexOf(name)]);
-  await capture('redux-window','#winCard');
-  await page.click('#tvYr [data-yr="4"]');
-  const teamRanks = await page.locator('#tvT tbody tr').evaluateAll(rs=>rs.map(r=>r.cells[1].textContent.replace(/ \(you\)$/,'')));
-  teamRanks.forEach((name,i)=>assert.equal(expected.ranks[expected.teams.indexOf(name)][4],i+1));
-  await capture('redux-2031','#tvWrap');
+  await page.goto(DESK_URL+'ktc-redux/'+params+'#winCard');
+  await page.waitForURL('**/dynasty/*#league/window');
+  await page.waitForSelector('.windowtable');
+  assert.deepEqual(await page.evaluate(()=>windows.map(t=>t.map(s=>s.rank))),expected.ranks);
+  await capture('redirect-window','main');
+  await page.goto(DESK_URL+'ktc-redux/'+params+'#teamsCard');
+  await page.waitForURL('**/dynasty/*#league/teams');
+  await page.waitForSelector('.portfolio-team');
+  assert.equal(await page.locator('.portfolio-team').count(), expected.teams.length);
+  await capture('redirect-teams','main');
   await page.close();
   assert.deepEqual(errors,[]);
-  console.log(tag,'Draft contribution, Teams and both Redux ranks match');
+  console.log(tag,'Draft contribution, Teams and both legacy links verified');
 }
 
 (async () => {

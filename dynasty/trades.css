@@ -158,3 +158,101 @@ dialog:has(.asset-tools) {
   margin-left: auto;
   font-size: 12px;
 }
+
+/* Group related offers, keeping both sides visible at phone width. */
+.package-filters, .deal-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.package-filters label {
+  display: grid;
+  gap: 5px;
+  color: var(--sub);
+  font-size: 13px;
+  min-width: 0;
+}
+.package-filters select {
+  min-width: 0;
+  width: 100%;
+  height: 40px;
+  padding-inline: 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+.deal-total, .deal-meta, .deal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.deal-total {
+  padding: 0 var(--s);
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.deal-grid {
+  align-items: start;
+  padding: 10px var(--s) 20px;
+}
+.deal-card {
+  min-width: 0;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.deal-card h3 {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px 10px 0 0;
+  font-size: 15px;
+  background: var(--band);
+}
+.package-row { padding: 12px 13px 4px }
+.deal-meta, .deal-foot, .deal-pieces small, .deal-math>span:nth-child(-n+3) {
+  color: var(--sub);
+  font-size: 13px;
+}
+.deal-pieces {
+  display: grid;
+  grid-template-columns: 39px 1fr;
+  align-items: baseline;
+  gap: 6px;
+  padding: 10px 0;
+  font-size: 15px;
+}
+.deal-math {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr;
+  text-align: right;
+  gap: 6px;
+  font-size: 14px;
+  border-block: 1px solid var(--line);
+  padding: 9px 0;
+}
+.deal-math>span:nth-child(3n+1) { text-align: left }
+.deal-foot { padding-top: 10px }
+.deal-foot button { font-size: 14px; min-height: 41px }
+.more-deals, .more-deals .package-row { border-top: 1px solid var(--line) }
+.math-note>summary, .more-deals>summary {
+  font-size: 14px;
+  cursor: pointer;
+  padding: 11px 0;
+  color: var(--brand);
+}
+.more-deals>summary, .packages>.math-note>summary { padding-inline: 14px }
+.got { padding: 11px 13px; font-size: 14px }
+.got+.got { border-top: 1px solid var(--line) }
+.deal-review { table-layout: fixed; width: 100% }
+.deal-review :is(th,td) { white-space: normal; font-size: 14px; padding: 9px; overflow-wrap: anywhere }
+.recent .math-note>summary { padding-inline: 13px }
+@media (max-width:740px) {
+  .deal-grid { grid-template-columns: minmax(0,1fr) }
+}
+@media (min-width:800px) {
+  .package-filters { grid-template-columns: repeat(4,minmax(0,1fr)) }
+}
+@media (max-width:359px) {
+  .deal-foot { flex-wrap: wrap }
+}

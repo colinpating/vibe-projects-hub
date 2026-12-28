@@ -24,14 +24,14 @@
   {
     "id": "dynasty-desk",
     "title": "Dynasty Desk",
-    "description": "See your draft picks, compare trades and find the upgrades that help your lineup most in Super Dynasty and Die Nasty.",
+    "description": "Find trade packages, reprice recent deals, and compare players and draft picks in Super Dynasty and Die Nasty.",
     "url": "https://colinpating.github.io/vibe-projects-hub/dynasty/",
     "tags": [
       "fantasy football",
       "dynasty"
     ],
     "status": "active",
-    "updated": "2026-12-18",
+    "updated": "2026-12-27",
     "repo": "colinpating/vibe-projects-hub",
     "path": "dynasty",
     "paths": ["dynasty", "ktc-redux", "maxpf/data", "nfl-prospect-model"],
@@ -59,18 +59,6 @@
     "updated": "2026-12-18",
     "repo": "colinpating/vibe-projects-hub",
     "path": "nfl-prospect-model",
-    "group": "Fantasy football"
-  },
-  {
-    "id": "ktc-redux",
-    "title": "KTC Redux",
-    "description": "Compare dynasty trades in both leagues. See how players and picks change lineup value and rank from 2027 to 2031, compare KeepTradeCut prices, and check MaxPF’s simulated playoff and title chances before the trade. Refreshed every Wednesday.",
-    "url": "https://colinpating.github.io/vibe-projects-hub/ktc-redux/",
-    "tags": ["fantasy football", "trades", "sports"],
-    "status": "active",
-    "updated": "2026-12-18",
-    "repo": "colinpating/vibe-projects-hub",
-    "path": "ktc-redux",
     "group": "Fantasy football"
   },
   {

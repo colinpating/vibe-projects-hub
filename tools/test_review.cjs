@@ -45,7 +45,7 @@ async function history(p, league, theme) {
 async function fullTools(p, league, theme, width) {
   const param = '?league='+league+'&theme='+theme;
   for (const [tool,ready,inline] of [
-    ['ktc-redux','#list tbody tr','#full-season'],
+    ['ktc-redux','.packages'],
     ['maxpf','#now-table tbody tr','#rookies'],
     ['nfl-prospect-model','#rookie .mp-entry']
   ]) {
@@ -54,65 +54,10 @@ async function fullTools(p, league, theme, width) {
     await p.waitForSelector(ready);
     await audit(p,id);
     if (tool === 'ktc-redux') {
-      // Price both columns from the Desk's other copy, never Redux's rounded t5.
-      const {assets} = require('../ktc-redux/values-' + league + '.json');
-      const life = a => Math.round((a.t.reduce((s,t) => s+t, 0)+(a.extra||0))*3700)/100;
-      const pool = assets.filter(a => a.t && a.k>0);
-      const rate = pool.reduce((s,a) => s+life(a), 0)/pool.reduce((s,a) => s+a.k**1.9,0);
-      const usd = x => '$' + Math.round(x).toLocaleString('en-US');
-      const visible = await p.locator('#lbd tr').evaluateAll(rows =>
-        rows.map(r => [r.dataset.id,r.cells[5].textContent,r.cells[6].textContent]));
-      assert(visible.length >= 10);
-      for (const [asset, dollars, market] of visible) {
-        const a = assets.find(a => a.n+'|'+a.p === asset);
-        assert(a, asset);
-        assert.equal(dollars, a.t ? usd(life(a)) : '—', asset);
-        assert.equal(market, a.k == null ? '—' : usd(a.k**1.9 * rate), asset);
-      }
-      // Converted dollar tick labels need their own space beside the y axis.
-      assert(await p.locator('#sc svg').evaluate(svg => {
-        const right = svg.querySelector('.axt[transform]').getBoundingClientRect().right;
-        return [...svg.querySelectorAll('.tk[text-anchor=end]')].every(el => el.getBoundingClientRect().left > right);
-      }));
-      const missing = assets.find(a => !a.t);
-      if (missing) {
-        await p.click('#clear');
-        await p.fill('#q',missing.n);
-        await p.locator('#lbd button').first().click();
-        assert.match(await p.innerText('#warn'), /No verdict/);
-        assert(!await p.isVisible('#trade .net'));
-        await p.click('#clear');
-        await p.fill('#q','');
-      }
-      const hit = await p.locator('nav a:visible').evaluateAll(all=>all.map(a=>{
-        const b = a.getBoundingClientRect();
-        return b.width > 24 && a.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
-      }));
-      assert.deepEqual(hit,Array(width === 390 ? 5 : 6).fill(true));
-      assert(await p.locator('#pkT tbody tr').first().evaluate(tr=>
-        tr.cells[0].offsetWidth >= 100 && tr.cells[3].getBoundingClientRect().right <= innerWidth));
-      if (require('../maxpf/data/latest.json').generated.startsWith('2026-12-18'))
-        assert.match(await p.locator('#pkT tr').filter({hasText:'Late 1st'}).innerText(),/Even/);
-      await p.waitForFunction(() => !document.querySelector('#tfS').textContent.startsWith('Searching'));
-      for (const row of await p.locator('#tfList button').allInnerTexts())
-        assert.match(row, /You concede|You gain|Even KTC/);
-      if (require('../maxpf/data/latest.json').generated.startsWith('2026-12-18')) {
-        await p.click('#rtMore');
-        const load = i => p.locator('#rtList button[data-i="' + i + '"]').evaluate(b => b.click());
-        // Missing assets still suppress a verdict. All five trades containing
-        // 2029 rights can now be priced, including the old Oct 8 regression.
-        await load(8);
-        assert.match(await p.innerText('#warn'), /^Missing value.*No verdict/);
-        for (const id of ['#trade .net','#impact','#trade .boxw','#sticky'])
-          assert.equal(await p.isVisible(id),false,id);
-        for (const i of league === 'sf' ? [1,4,5] : [4,7]) {
-          await load(i);
-          assert.match(await p.innerText('#warn'), /2029 picks are generic-class estimates/);
-          assert.doesNotMatch(await p.innerText('#warn'), /Missing value|No verdict/);
-          assert(await p.isVisible('#trade .net'));
-          assert(await p.isVisible('#trade .boxw'));
-        }
-      }
+      assert.equal(new URL(p.url()).hash, '#trades/packages');
+      assert.equal(await p.inputValue('#league'), league);
+      assert.equal(await p.getAttribute('html','data-theme'), theme);
+      assert.equal(await p.locator('#tfWrap, #as, #exportTrade').count(), 0);
     }
     if (tool === 'maxpf') {
       const snapshot = require('../maxpf/data/latest.json').leagues.find(l => l.slots.includes('superflex') === (league === 'sf'));
