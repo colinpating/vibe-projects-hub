@@ -101,6 +101,7 @@ Recent keeps current rosters fixed except for the assets in the selected trade. 
 | `maxpf/data/season-{sf,1qb}.json` and `dynasty/earned-{sf,1qb}.json` | Tuesday MaxPF supplies the display-only split and optional manager evidence. The same job runs `tools/earned.py` for typical-team history through 2025. Keep these separate from Insights outcomes. |
 | `ktc-redux/{lineup.js,finder.js}` and `{values,basis,insights,needs,trades,flags}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
 | `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json,classes-sf.json,classes-1qb.json,profiles/}` | Wednesday prospect public builder. Commit the full set together after the scoped check. |
+| `dynasty/resale-play-data.mjs` | The same Wednesday copy, from the prices it just wrote. |
 | `dynasty/positional-*.json` | Reviewed aggregate studies from MaxPF. Copy and verify as described below. |
 | `dynasty/trades-*.json`, `dynasty/research-*.json` | Separate reviewed studies. Keep their own dates. |
 
@@ -112,13 +113,14 @@ After the normal Wednesday trade export, run the following in the MaxPF checkout
 python3 -I tools/copy_redux.py "$HUB"
 (
   cd "$HUB"
-  python3 -I tools/research_study.py --copy
   python3 -I tools/check_desk.py
-  git add -- dynasty/index.html ktc-redux/{lineup,finder}.js ktc-redux/{insights,needs,trades,values,basis}-{sf,1qb}.json maxpf/data/latest.json
+  git add -- dynasty/{index.html,resale-play-data.mjs} ktc-redux/{lineup,finder}.js ktc-redux/{flags,insights,needs,trades,values,basis}-{sf,1qb}.json maxpf/data/latest.json
 )
 ```
 
-The full check compares the release digests, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 75 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for browser checks. Also run `node tools/test_review.cjs` for history, full-tool links, archived deals, mobile tables and navigation hit tests. Set `DESK_THEME=light` for the second pass of `node tools/test_desk.cjs`. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
+The copy also rebuilds next season's play (`tools/build_resale_play.py`) and stamps the page (`tools/research_study.py --copy`).
+
+The full check compares the release digests, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 78 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for browser checks. Also run `node tools/test_review.cjs` for history, full-tool links, archived deals, mobile tables and navigation hit tests. Set `DESK_THEME=light` for the second pass of `node tools/test_desk.cjs`. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
 
 ### Season and draft order
 

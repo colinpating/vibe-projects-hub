@@ -39,7 +39,7 @@ The simple PPG conversion gave zero to almost every player. Among those with dir
 
 ## Refresh and verify
 
-After copying the latest MaxPF release, regenerate the play-only file and stamp the module graph. The release check rejects an unmatched price path. Runtime guards withhold comparisons if prices or identities disagree. The current forecast season is 2027. Revisit the coefficients, rookie quotes, play export and guard together before rolling seasons.
+MaxPF's `tools/copy_redux.py` runs the first two commands after it copies the week's prices. The release check rejects an unmatched price path. Runtime guards withhold comparisons if prices or identities disagree. The current forecast season is 2027. Revisit the coefficients, rookie quotes, play export and guard together before rolling seasons.
 
 ```sh
 python3 -I tools/build_resale_play.py ../MaxPF
@@ -50,7 +50,7 @@ node tools/test_resale_forecast.mjs
 node tools/test_resale_picks.mjs
 ```
 
-If the prospect file changes, include `--prospects ../NFL-prospect-model` on the first command to regenerate the draft multipliers. This requires NumPy, pandas and SciPy. The annual play reconstruction handles the draft and NFL weights separately. Refresh the [historical player fit](fit_resale.py) and [rookie tiers](fit_resale_picks.py) only after reviewing a new study. Both take the external research panel, and the latter also takes the prospect project path. Only aggregate fit parameters and publicly priced player estimates belong here.
+The draft multipliers come with the prices, in MaxPF's `fit/ktc/current/draft_scale.json`, which the weekly refresh rebuilds with the prospect board. The annual play reconstruction handles the draft and NFL weights separately. Refresh the [historical player fit](fit_resale.py) and [rookie tiers](fit_resale_picks.py) only after reviewing a new study. Both take the external research panel, and the latter also takes the prospect project path. Only aggregate fit parameters and publicly priced player estimates belong here.
 
 To check the low-price coefficients and rolling tests against the external study panel, run the following. Add `--write` only for a reviewed refit. The lower block has a separate marker to leave the existing positions and error scales intact. The full fit can pair equal quotes differently across numerical libraries.
 
