@@ -144,6 +144,8 @@ async function visit(browser, league, width, theme) {
     assert.match(await p.innerText('.scoutBoard'),/No matched rookie consensus/);
     await p.click('[data-field=detail][data-val="2"]');
     await p.selectOption('#year','2027');
+    await p.waitForSelector('.scoutAge [data-path]');
+    await p.click('[data-field=scoutView][data-val=rank]');
     assert.match(await p.locator('button.scoutRow').first().innerText(),/Typical WR1/);
     await p.locator('button.scoutRow').first().click();
     await p.waitForSelector('dialog .historicRank');

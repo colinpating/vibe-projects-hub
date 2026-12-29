@@ -254,9 +254,11 @@ function scoutingBoard(db, s, all) {
   const pinned = selected && !rows.includes(selected);
   if (pinned) rows.push(selected);
   const group = s.p === 'All' ? 'prospects' : s.p + 's';
-  const byAge = s.scoutView === 'age' && s.p !== 'All';
+  // Keep a linked player visible even when he has no line in the top 12.
+  const byAge = s.p !== 'All' && s.scoutView !== 'rank' &&
+    (!selected || (top.includes(selected) && selected.seasons > 0));
   const switches = s.p === 'All' ? '' : '<div class="scoutSwitch">' +
-    control('scoutView', 'rank', 'By rank', !byAge) + control('scoutView', 'age', 'By age', byAge) + '</div>';
+    control('scoutView', 'age', 'By age', byAge) + control('scoutView', 'rank', 'By rank', !byAge) + '</div>';
   const title = head('Top ' + count + ' ' + group, switches);
   const start = '<section class="scoutBoard" aria-label="Grades excluding draft capital">' + title;
   if (byAge) return start + '<div class="scoutAge" aria-busy="true">' + hint('Loading college seasons…') + '</div></section>';
@@ -1248,8 +1250,8 @@ export async function prepare(view, k, model) {
   // Keep shared links on the same class across format changes and profile visits.
   if (mode === 'rookies' && ['scout', 'gaps'].includes(path)) {
     const [, , , position, year, target] = location.hash.split('/profile/')[0].split('/');
-    const id = target === 'age' ? undefined : target;
-    const scoutView = target === 'age' && position !== 'All' ? 'age' : 'rank';
+    const id = ['age', 'rank'].includes(target) ? undefined : target;
+    const scoutView = target === 'rank' && position !== 'All' ? 'rank' : 'age';
     if (years.includes(+year) && ['All', ...positions].includes(position)) {
       store.year = +year;
       if (position !== 'All') store.pos = position;
@@ -1401,11 +1403,11 @@ export async function prepare(view, k, model) {
     }
     if (mode === 'rookies' && ['p', 'year', 'detail', 'scoutView'].includes(field)) {
       s.scoutPlayer = field === 'scoutView' ? s.scoutPlayer || s.focusPlayer : '';
-      if (s.p === 'All') s.scoutView = 'rank';
+      if (field === 'detail' || s.p === 'All') s.scoutView = 'age';
       delete s.focusPlayer;
       if ([2, 3].includes(s.detail) && s.year <= 2027) {
         const page = s.detail === 2 ? 'scout' : 'gaps';
-        const suffix = page === 'scout' && s.scoutView === 'age' ? '/age' : '';
+        const suffix = page === 'scout' && s.p !== 'All' ? '/' + (s.scoutView || 'age') : '';
         history.replaceState(history.state, '', '#draft/rookies/' + page + '/' + s.p + '/' + s.year + suffix);
         routed = location.href;
       } else if (/^#draft\/rookies\/(scout|gaps)\//.test(location.hash)) {
@@ -1435,7 +1437,7 @@ export async function prepare(view, k, model) {
       if (!panel.isConnected) return;
       if (!series.scout || series.rev !== rev) throw Error('Unpaired scouting seasons');
       const top = scoutingRanks(db.pool(s.year, pos)).slice(0, 12);
-      const state = { pos, year: s.year, count: 12, metric: scoutIndex(pos), ranked: true, focusPlayer: s.scoutPlayer };
+      const state = { pos, year: s.year, count: 12, metric: scoutIndex(pos), ranked: true, focusPlayer: s.scoutPlayer || s.focusPlayer };
       panel.innerHTML = comparison(top, state, series, series.bands.r1, scoutUnit(pos, state.metric), 'college');
       mountComparison(panel, state, () => { s.scoutPlayer = state.chosen; save(); }, update, collegeLink);
     } catch {
