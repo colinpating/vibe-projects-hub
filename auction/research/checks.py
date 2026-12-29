@@ -187,18 +187,30 @@ def band_results(world):
                 10 * z.value.mean() / max(z.price.mean() - 1, 0.5) if row[pos] is not None else None
             )
         bands.append(row)
-    mid = d[(d.price >= 23.5) & (d.price < 35.5)]
-    rb = mid[mid.pos == "RB"]
-    wr = mid[mid.pos == "WR"].groupby("year").value.mean()
-    top = rb.groupby("pid").value.sum().nlargest(2).index
-    diff = lambda x: (x.groupby("year").value.mean() - wr).reindex(YS).tolist()
-    # Compare high-priced tight ends to receivers at the closest usual price
-    # in that season. Keep the historical exception separate.
+    # Receiver minus back at each price, by season, then again without the leading side's two best players.
+    gaps = []
+    for lo, hi, label in BANDS[1:]:
+        x = d[(d.price >= lo) & (d.price < hi) & d.pos.isin(["RB", "WR"])]
+
+        def by(y):
+            y = y.groupby(["year", "pos"]).value.mean().unstack()
+            return (y.WR - y.RB).reindex(YS)
+
+        lead = "WR" if by(x).mean() > 0 else "RB"
+        best = x[x.pos == lead].groupby("pid").value.sum().nlargest(2).index
+        gaps.append(
+            dict(
+                label=label,
+                gap=by(x).tolist(),
+                trimmed=[None if np.isnan(v) else v for v in by(x[~x.pid.isin(best)])],
+            )
+        )
+    # Compare high-priced tight ends to the five receivers nearest in price that season.
+    # Keep the historical exception separate.
     premium = []
     for r in d[(d.pos == "TE") & (d.price > 15)].itertuples():
         receivers = d[(d.pos == "WR") & (d.year == r.year)]
-        near = (receivers.price - r.price).abs()
-        matched = receivers[near == near.min()]
+        matched = receivers.iloc[np.argsort((receivers.price - r.price).abs().to_numpy(), kind="stable")[:5]]
         premium.append(
             dict(
                 year=r.year,
@@ -209,8 +221,7 @@ def band_results(world):
     return dict(
         rows=bands,
         par=10 * d.value.sum() / (d.price - 1).sum(),
-        mid=diff(rb),
-        trimmed=diff(rb[~rb.pid.isin(top)]),
+        gaps=gaps,
         premiumTE=premium,
     )
 

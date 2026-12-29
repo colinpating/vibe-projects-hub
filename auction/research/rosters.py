@@ -83,8 +83,10 @@ def generate(mode):
             batch = world.value(plan, n=draws, seed=11)
             costs[k] = list(batch["costs"].values())
             values[k] = list(batch["points"].values())
+        starts = np.array([e["starts"] for e in world.E.values()])
+        starts = np.hstack([starts[:, 0, :2], starts[:, 1, :5], starts[:, 2, :7]])
         with open(OUT / f"rosters_{mode}_{hold}.pkl", "wb") as f:
-            pickle.dump((plans, values, costs), f)
+            pickle.dump((plans, values, costs, starts), f)
         print(
             mode,
             hold or "all",

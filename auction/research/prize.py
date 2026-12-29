@@ -1,7 +1,8 @@
 """Expected prize money as a function of lineup points per week above an average team."""
 
+import json
 import numpy as np
-from paths import QUICK, save
+from paths import OUT, QUICK, save
 
 
 def schedule(nw, rng):
@@ -50,8 +51,9 @@ def payouts_by_seed(pool=3000, consolation=300):
     return payouts
 
 
-def sim(edges, n, seed=3, nw=18, sd=5.2, wk=19.0):
-    """Use the same opponents, schedules and weekly noise at every edge."""
+def sim(edges, n, sd, wk, seed=3, nw=18):
+    """Use the same opponents, schedules and weekly noise at every edge. sd is the lasting gap between
+    teams and wk a team's swing from week to week, both from standings.py."""
     rng = np.random.default_rng(seed)
     schedules = np.stack([schedule(nw, rng) for _ in range(200)])
     payouts = payouts_by_seed()
@@ -79,7 +81,8 @@ def sim(edges, n, seed=3, nw=18, sd=5.2, wk=19.0):
 
 if __name__ == "__main__":
     edges = list(range(-14, 17, 2))
-    values = sim(edges, 4000 if QUICK else 60000)
+    measured = json.loads((OUT / "standings.json").read_text())
+    values = sim(edges, 4000 if QUICK else 60000, measured["lasting"], measured["weekly"])
     slope = (values[edges.index(2)] - values[edges.index(-2)]) / 4
     save(
         "prize.json",

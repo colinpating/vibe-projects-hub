@@ -1,6 +1,9 @@
 """Read the draft workbooks: rank, price and how each player was acquired (by cell color).
 
-Put FF_2023.xlsx to FF_2026.xlsx in AUCTION_WORK/boards. Each year uses its own colors for auction buys and keepers.
+Put FF_2022.xlsx to FF_2026.xlsx in AUCTION_WORK/boards. Each year uses its own colors for auction buys and keepers.
+2022 takes two files: what was paid, with everyone drafted in red, and FF_2022_keepers.xlsx, a pre-draft copy with only
+the keepers in red. About 30 late $1 to $2 buys weren't marked that year, and one keeper listed without a price was
+never drafted.
 """
 
 from paths import OUT, WORK, NFL, RANKS
@@ -11,6 +14,7 @@ from openpyxl.utils import column_index_from_string as ci
 
 UP = WORK + "boards/"
 F = {
+    2022: (UP + "FF_2022.xlsx", "2022"),
     2023: (UP + "FF_2023.xlsx", "Mock 2023 (2)"),
     2024: (UP + "FF_2024.xlsx", "2024 draft prep"),
     2025: (UP + "FF_2025.xlsx", "2025 Draft Prep"),
@@ -47,13 +51,20 @@ def fill(c):
     return str(fg.type)
 
 
-AUC = {2023: "theme4", 2024: "FFFF0000", 2025: "FFFFC000", 2026: "STRIKE"}
-KEEP = {2023: "FFFF7C80", 2024: "theme5", 2025: "FFFF0000", 2026: "FFFF0000"}
+AUC = {2022: "FFFF0000", 2023: "theme4", 2024: "FFFF0000", 2025: "FFFFC000", 2026: "STRIKE"}
+KEEP = {2022: "SECOND FILE", 2023: "FFFF7C80", 2024: "theme5", 2025: "FFFF0000", 2026: "FFFF0000"}
+kept = load_workbook(UP + "FF_2022_keepers.xlsx")["2022"]
+KEPT = {
+    kept.cell(r, ci(cc[1])).value
+    for cc in C[2023].values()
+    for r in range(3, kept.max_row + 1)
+    if fill(kept.cell(r, ci(cc[1]))) == "FFFF0000"
+}
 rows = []
 for y, (f, s) in F.items():
     wv = load_workbook(f, data_only=True)[s]
     wf = load_workbook(f)[s]
-    cols = C[2023] if y == 2023 else C["x"]
+    cols = C[2023] if y <= 2023 else C["x"]
     for pos, cc in cols.items():
         r = 3
         seen = 0
@@ -72,7 +83,7 @@ for y, (f, s) in F.items():
             price = wv.cell(r, ci(cc[4])).value if cc[4] else None
             status = (
                 "keeper"
-                if col == KEEP[y]
+                if col == KEEP[y] or (y == 2022 and col == AUC[y] and name in KEPT)
                 else ("auction" if (col == AUC[y] or (AUC[y] == "STRIKE" and st)) else "none")
             )
             rows.append(
@@ -107,6 +118,8 @@ fix = {
     "bam knight": "zonovan knight",
     "chig okonkwo": "chigoziem okonkwo",
     "chase edmonds": "chase edmonds",
+    "ken walker": "kenneth walker",
+    "mitch trubisky": "mitchell trubisky",
 }
 ids = pd.read_csv(RANKS + "db_playerids.csv", low_memory=False)
 ids = ids[ids.gsis_id.notna() & ids.position.isin(["QB", "RB", "WR", "TE", "PK", "FB", "K", "CB"])]

@@ -135,10 +135,11 @@
 .s1 { --series: var(--second); }
 .series.s1 { stroke-dasharray: 6 4; }
 .yearly .series { --series: color-mix(in srgb, var(--brand) var(--level), var(--bg)); }
-.yearly .s0 { --level: 49%; stroke-dasharray: 1 4; }
-.yearly .s1 { --level: 66%; stroke-dasharray: 4 4; }
-.yearly .s2 { --level: 83%; stroke-dasharray: 10 4; }
-.yearly .s3 { --level: 100%; }
+.yearly .s0 { --level: 45%; stroke-dasharray: 1 4; }
+.yearly .s1 { --level: 58%; stroke-dasharray: 3 4; }
+.yearly .s2 { --level: 72%; stroke-dasharray: 7 4; }
+.yearly .s3 { --level: 86%; stroke-dasharray: 14 4; }
+.yearly .s4 { --level: 100%; }
 .reading { display: flex; gap: 3px 10px; justify-content: center; flex-wrap: wrap; font-size: 12px; }
 .tip { top: 0; }
 .quotes th { white-space: normal; }

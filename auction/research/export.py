@@ -41,6 +41,13 @@ def market(data):
     return fit
 
 
+def price_miss():
+    """How far the usual price lands from each real auction when that auction is left out of the curve."""
+    b = boards()
+    sold = b[b.state.isin(["auction", "auction1"])]
+    return mean([abs(r.paid - usual(r.npos, r.prank, r.year)) for r in sold.itertuples()])
+
+
 def quotes(data, stop):
     out = node(
         dict(data, stop=stop, budget=BUDGET),
@@ -80,7 +87,7 @@ def quotes(data, stop):
 
 
 def mean(x, digits=1):
-    return round(float(np.mean(x)), digits)
+    return round(float(np.mean(x)), digits) + 0.0  # never a negative zero
 
 
 def seasons(c, blind):
@@ -99,7 +106,6 @@ def seasons(c, blind):
         years=years,
         plan=np.mean([c["gain"][m] for m in MODES], axis=0).round(3).tolist(),
         blind=blind.round(3).tolist(),
-        mid=np.mean([c["bands"][m]["mid"] for m in MODES], axis=0).round(3).tolist(),
         te=te,
     )
 
@@ -120,7 +126,7 @@ def bands(results):
         assert a["label"] == b["label"] and a["n"] == b["n"]
         row = dict(label=a["label"], n=a["n"], per={})
         for pos in POSITIONS:
-            row[pos] = mean([a[pos], b[pos]], 2) if a[pos] is not None else None
+            row[pos] = mean([a[pos], b[pos]], 3) if a[pos] is not None else None
             row["per"][pos] = mean([a["per"][pos], b["per"][pos]], 2) if a[pos] is not None else None
         combined.append(row)
     return combined
@@ -155,12 +161,18 @@ def export():
         asOf=c["coverage"]["asOf"],
         formula=dict(plan=fitted["answer"]["score"], typical=fitted["answer"]["typical"]),
     )
-    mid = data["bands"][4]
-    midstats = dict(
-        rb=mean(mid["RB"]),
-        wr=mean(mid["WR"]),
-        seasons=wins(np.mean([c["bands"][m]["mid"] for m in MODES], axis=0)),
-    )
+    # Receiver minus back at each price, with the seasons a receiver came out ahead
+    gaps = []
+    for rows in zip(*(c["bands"][m]["gaps"] for m in MODES)):
+        gap = np.mean([r["gap"] for r in rows], axis=0)
+        gaps.append([rows[0]["label"], mean(gap, 3), wins(gap)])
+
+    def versus(group, better, worse):
+        """Two shapes against each other, season by season."""
+        table = [c["shapes"][m][group] for m in MODES]
+        a, b = (np.mean([next(v for k, v in t.items() if k.startswith(name)) for t in table], axis=0) for name in (better, worse))
+        return [mean(a - b), wins(a - b)]
+
     shapes = {
         group: [[key, mean([c["shapes"][m][group][key] for m in MODES])] for key in rows]
         for group, rows in c["shapes"]["rank"].items()
@@ -174,9 +186,11 @@ def export():
     weekly = [x[1] for x in data["allen"]]
     stop = round(c["allen"]["breakEven"])
     facts = dict(
+        priceMiss=round(price_miss()),
         gain=gain,
         trust=round(fitted["validation"]["weight"], 4),
-        mid=midstats,
+        gaps=gaps,
+        versus=dict(rb=versus("rb", "One star", "Even"), qb=versus("qb", "$14", "$3")),
         par=mean([c["bands"][m]["par"] for m in MODES], 2),
         shapes=shapes,
         flex=series("flex"),
@@ -187,6 +201,8 @@ def export():
         allenStop=stop,
         allenBonus=quotes(data, stop),
         dollarsPerPoint=round(p["slope"]),
+        real=read("standings")["rows"],
+        wins=read("standings")["wins"],
         fit=market(data),
         keepers=k,
     )
