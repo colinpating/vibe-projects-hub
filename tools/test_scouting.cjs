@@ -118,12 +118,22 @@ async function visit(browser, league, width, theme) {
       (pos === 'All' ? '#' : pos) + (1 + selected.filter(t => t[full] > r[full]).length)]));
     await check();
   };
+  const ages = p.locator('.scoutAge .trackCanvas');
+  const expectAge = async () => {
+    await ages.locator('svg').waitFor();
+    assert.equal(await p.getAttribute('[data-field=scoutView][aria-pressed=true]', 'data-val'), 'age');
+  };
+  const showRanks = () => p.click('[data-field=scoutView][data-val=rank]');
   try {
     await go('draft/rookies');
     await p.waitForSelector('table.draftRank');
     await p.selectOption('#year', '2026');
     await p.click('[data-do="rook:WR"]');
     await p.click('[data-field="detail"][data-val="2"]');
+    await expectAge();
+    await showRanks();
+    assert(p.url().endsWith('/scout/WR/2026/rank'));
+    await p.reload();
     await expectChart('WR', 2026);
     await axe();
     await rankedRows.nth(1).click();
@@ -139,6 +149,9 @@ async function visit(browser, league, width, theme) {
     await p.selectOption('#metric','3');
     await p.waitForFunction(() => document.querySelector('#pointNote b')?.innerText === '+1.97');
     await p.click('.scoutSummary a');
+    await expectAge();
+    assert.equal(await p.innerText('.scoutAge .trackNote button'),'Carnell Tate');
+    await showRanks();
     await p.waitForSelector('.scoutBoard .pickedRow');
     assert.match(await p.innerText('.scoutBoard .pickedRow'),/Carnell Tate/);
     await p.click('[data-field=full]');
@@ -146,6 +159,11 @@ async function visit(browser, league, width, theme) {
     await p.click('[data-field=full]');
     for (const pos of ['All', 'QB', 'TE', 'RB', 'WR']) {
       await p.click('[data-do="rook:' + pos + '"]');
+      if (pos === 'QB') {
+        // After All the first single-position chart should open by age.
+        await expectAge();
+        await showRanks();
+      }
       await expectChart(pos, 2026);
     }
     await p.selectOption('#year','2027');
@@ -164,8 +182,7 @@ async function visit(browser, league, width, theme) {
     assert.equal(await name.innerText(),'Nick Marsh');
     assert.equal(await line.getAttribute('aria-valuenow'),'3');
     await p.click('[data-field=scoutView][data-val=age]');
-    const ages = p.locator('.scoutAge .trackCanvas');
-    await ages.locator('svg').waitFor();
+    await expectAge();
     assert.equal(await name.innerText(),'Nick Marsh');
     assert.equal(await ages.locator('[data-path]').count(),12);
     assert(p.url().endsWith('/scout/WR/2027/age'));
@@ -214,8 +231,8 @@ async function visit(browser, league, width, theme) {
     await p.waitForSelector('dialog', {state:'hidden'});
     await p.waitForSelector('.scoutRow.pinned');
     for (const pos of positions) {
-      await go('draft/rookies/scout/' + pos + '/2026/age');
-      await ages.locator('svg').waitFor();
+      await go('draft/rookies/scout/' + pos + '/2026');
+      await expectAge();
       const plot = JSON.parse(await ages.getAttribute('data-chart'));
       const values = chart(pos);
       const col = columns.indexOf('college');
@@ -227,7 +244,9 @@ async function visit(browser, league, width, theme) {
       for (const [id, , path] of plot.shown)
         assert.deepEqual(path.map(t => t.value), values.series[id].filter(Number.isFinite));
     }
-    await go('draft/rookies/scout/QB/2026');
+    await go('draft/rookies/scout/QB/2026/age');
+    await expectAge();
+    await showRanks();
     await expectChart('QB', 2026);
     await p.selectOption('#league', league === 'sf' ? '1qb' : 'sf');
     await p.waitForFunction(v => document.querySelector('button.scoutRow strong')?.textContent === v,
