@@ -310,9 +310,41 @@ def check_rb_scout(chart, plot, rows, index, reference):
                     assert abs(displayed - (lo + (hi - lo) * (i % 1))) <= .05000001
 
 
+def check_stat_lines(index):
+    """Box scores are numeric supplements. Only existing profile keys can be published."""
+    college = {"qb": ["rush_att"], "te": ["rush_att", "rush_yds", "rush_td"]}
+    college["wr"] = college["te"] + ["rec_td"]
+    pro = "cmp att yds td int rush_att rush_yds rush_td rec rec_yds rec_td targets lost two".split()
+
+    def validate(name, pos, fields, extra, years):
+        path = ROOT / name
+        data = read(path)
+        assert set(data) == {"fields", "schema", "rows", *extra} and path.stat().st_size < 200000
+        assert data["schema"] == 1 and data["fields"] == fields and data["rows"]
+        for pid, seasons in data["rows"].items():
+            assert pid in index and (not pos or index[pid][1].lower() == pos)
+            for season, line in seasons.items():
+                assert int(season) in years and len(line) == len(fields)
+                assert all(type(v) is int and abs(v) < 10000 for v in line)
+        return data
+
+    for pos, fields in college.items():
+        data = validate(f"dynasty/stats/college-{pos}.json", pos, fields,
+                        {"unverified", "through", "last"}, range(2004, 2027))
+        assert all(pid in index and index[pid][1].lower() == pos and pid not in data["rows"]
+                   for pid in data["unverified"])
+        assert data["last"] == 2026 and 0 < data["through"] <= 25
+    for pos in ("qb", "rb", "te", "wr"):
+        validate(f"dynasty/stats/nfl-{pos}.json", pos, pro, set(), range(2008, 2026))
+    current = validate("maxpf/data/production.json", None, pro, {"season", "weeks"}, range(1, 19))
+    assert current["season"] == 2026
+    assert {int(w) for log in current["rows"].values() for w in log} == set(current["weeks"])
+
+
 def check_profiles():
     folder = ROOT / "nfl-prospect-model/profiles"
     index = read(folder / "index.json")
+    check_stat_lines(index["index"])
     assert index["schema"] == 1 and len(index["rev"]) == 16
     assert set(index) == {"index", "snapshot", "weeks", "schema", "rev", "flags"}
     assert index["flags"] == {k: v["flags"] for k, v in display.items()}
