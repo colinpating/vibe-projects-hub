@@ -54,6 +54,56 @@ export function prices(list) {
     .filter((r) => present(r.price) && present(r.par))
     .sort((a, b) => b.price - a.price || a.slot - b.slot);
 }
+// Class strength and the two scouting views use the same five-year grades.
+// Rank the two fits independently. Equal grades share a rank, including zeroes.
+function ranksFor(pool, k) {
+  const rows = sorted(pool, k);
+  let rank;
+  return new Map(rows.map((r, i) => {
+    if (!i || r[k] !== rows[i - 1][k]) rank = i + 1;
+    return [r.id, rank];
+  }));
+}
+export function scoutingRanks(pool) {
+  const without = ranksFor(pool, 'college'), withPick = ranksFor(pool, 'full');
+  return sorted(pool, 'college').map(r => ({
+    ...r, rank: without.get(r.id), withPick: withPick.get(r.id), count: without.size,
+  }));
+}
+// Insert this grade into each other completed draft. Each class gets one vote,
+// even when more players were graded in some years than others.
+export function historicalRank(db, player) {
+  if (!present(player.college)) return null;
+  const places = years.filter(y => y < 2027 && y !== player.year).flatMap(y => {
+    const peers = db.pool(y, player.p).filter(r => present(r.college));
+    return peers.length ? [1 + peers.filter(r => r.college > player.college).length] : [];
+  });
+  return places.length ? {
+    median: quantile(places), first: places.filter(n => n === 1).length, count: places.length,
+  } : null;
+}
+// Compare position ranks even on the combined board. Re-number the matched
+// rookie order within position so unmatched and later-class names don't shift it.
+export function rankGaps(db, year, position) {
+  const order = db.consensus(year);
+  const rows = (position === 'All' ? positions : [position]).flatMap(p => {
+    const pool = db.pool(year, p).filter(r => present(r.college));
+    const ids = new Set(pool.map(r => r.id));
+    const market = new Map();
+    for (const r of order) {
+      const id = r.player?.id;
+      if (!r.later && ids.has(id) && !market.has(id)) market.set(id, market.size + 1);
+    }
+    const payouts = ranksFor(pool, 'price');
+    return scoutingRanks(pool).map(r => {
+      const priceRank = payouts.get(r.id), mock = market.get(r.id);
+      const available = clean([r.rank, r.withPick, priceRank, mock]);
+      const spread = available.length > 1 ? Math.max(...available) - Math.min(...available) : null;
+      return { ...r, priceRank, mock, spread };
+    });
+  });
+  return rows.sort((a, b) => (b.spread ?? -1) - (a.spread ?? -1) || a.rank - b.rank || a.n.localeCompare(b.n));
+}
 export function catalog(doc, index) {
   if (doc.schema !== 1 || doc.rev !== index.rev) throw Error('Class and profile revisions differ');
   const all = doc.rows.map((values) => {

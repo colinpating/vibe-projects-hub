@@ -1,3 +1,4 @@
+import { scoutIndex } from './age-series.mjs';
 // A shared scale for the whole position. The selected line stays legible in
 // a crowd. Single-player cards and the grid use these same paths and bands.
 const fixed = (v) => (Number.isFinite(v) ? v.toFixed(2) : '—');
@@ -221,7 +222,7 @@ export function mountComparison(root, s, save, redraw, playerLink) {
       ' · age ' +
       q.age.toFixed(2) +
       ' · <b>' +
-      (s.pos === 'RB' && +s.metric === 3 && q.value > 0 ? '+' : '') +
+      (+s.metric === scoutIndex(s.pos) && q.value > 0 ? '+' : '') +
       fixed(q.value) +
       '</b>' +
       (q.ok ? '' : ' (excluded)') +

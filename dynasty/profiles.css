@@ -258,3 +258,102 @@ dialog.playerResearch {
 .playerResearch .builds .ours > * { border-top: 1px solid var(--line); font-weight: 600; }
 .playerResearch .builds .market i { background: none; box-shadow: inset 0 0 0 1.5px var(--control); }
 .playerResearch .builds .market :is(th, td) { font-weight: 500; color: var(--sub); }
+
+/* Position groups and point columns share the same colors in both themes. */
+.seasonSplits .section { min-height: 48px; gap: 6px; }
+.seasonSplits .section select { min-height: 34px; font-size: 13px; }
+.seasonSplits .section small { font-size: 12px; }
+.playerResearch .seasonSplits :is(th, td) {
+  font-size: clamp(12px, 3.2vw, 14px);
+  white-space: nowrap;
+  padding: 9px 5px;
+}
+.playerResearch .seasonSplits tr > :first-child { padding-left: var(--s); }
+.playerResearch .seasonSplits tr > :last-child { padding-right: var(--s); }
+.playerResearch .seasonSplits .statGroup {
+  text-align: center;
+  font-weight: 650;
+  padding: 6px 2px;
+  border-left: 1px solid var(--line);
+}
+.playerResearch .statLines .start { border-left: 1px solid var(--line); padding-left: 5px; }
+.playerResearch .statLines thead tr + tr th { text-align: right; padding-block: 5px; }
+.playerResearch .pointLines thead span { font-weight: 600; }
+@media (max-width: 480px) {
+  .playerResearch .seasonSplits :is(th, td) { padding-inline: 3px; }
+  .playerResearch .seasonSplits tr > :first-child { padding-left: 7px; }
+  .playerResearch .seasonSplits tr > :last-child { padding-right: 7px; }
+}
+@media (max-width: 365px) {
+  .playerResearch .seasonSplits .statLines :is(th, td) { font-size: 11px; padding-inline: 2px; }
+}
+.playerResearch .scoringDetail { margin: 6px 0 12px; }
+.playerResearch .scoringDetail :is(th, td) { padding: 5px 8px; }
+
+.playerResearch .scoutSummary {
+  padding: 9px var(--s);
+  background: var(--sheet);
+  border-block: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.playerResearch .scoutSummary div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 8px;
+  align-items: baseline;
+}
+.playerResearch .scoutSummary b {
+  font-size: 19px;
+}
+.playerResearch .historicRank {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+.playerResearch .scoutSummary span,
+.playerResearch .scoutSummary small {
+  color: var(--sub);
+  font-size: 13px;
+}
+.playerResearch .scoutSummary a {
+  padding-block: 5px;
+  font-weight: 600;
+}
+@media (max-width: 360px) {
+  .playerResearch .scoutSummary { font-size: 13px; }
+  .playerResearch .scoutSummary b { font-size: 16px; }
+}
+
+.playerResearch .draftCases {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.playerResearch .draftCases summary {
+  color: var(--brand);
+  padding: 12px var(--s);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.playerResearch .draftCases summary span {
+  display: inline-block;
+  color: var(--sub);
+  font-size: 13px;
+  margin-left: 10px;
+  font-weight: 500;
+}
+.playerResearch .slotQuotes { table-layout: fixed; }
+.playerResearch .slotQuotes tr > :first-child { width: 74px; }
+.playerResearch .slotQuotes tr > :last-child { width: 80px; }
+.playerResearch .slotQuotes :is(th, td) { padding-block: 7px; }
+.playerResearch .pickPrice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 6px;
+}
+.playerResearch .pickPrice i { height: 10px; background: var(--brand); border-radius: 2px; }

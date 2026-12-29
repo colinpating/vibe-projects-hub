@@ -185,6 +185,7 @@ def check_starters(prices, plan):
 sys.path.insert(0, str(ROOT / "tools"))
 sys.dont_write_bytecode = True
 from draft_sync import check as check_draft_sync
+from scouting import chart_data
 
 # Scan whole shipped files, including inlined HTML, JS, CSS and all JSON.
 suspect = re.compile(rb'github_pat_|gh[pousr]_[\w]{20}|AKIA[0-9A-Z]{16}|Bearer [\w.-]{12}|'
@@ -310,9 +311,41 @@ def check_rb_scout(chart, plot, rows, index, reference):
                     assert abs(displayed - (lo + (hi - lo) * (i % 1))) <= .05000001
 
 
+def check_stat_lines(index):
+    """Box scores are numeric supplements. Only existing profile keys can be published."""
+    college = {"qb": ["rush_att"], "te": ["rush_att", "rush_yds", "rush_td"]}
+    college["wr"] = college["te"] + ["rec_td"]
+    pro = "cmp att yds td int rush_att rush_yds rush_td rec rec_yds rec_td targets lost two".split()
+
+    def validate(name, pos, fields, extra, years):
+        path = ROOT / name
+        data = read(path)
+        assert set(data) == {"fields", "schema", "rows", *extra} and path.stat().st_size < 200000
+        assert data["schema"] == 1 and data["fields"] == fields and data["rows"]
+        for pid, seasons in data["rows"].items():
+            assert pid in index and (not pos or index[pid][1].lower() == pos)
+            for season, line in seasons.items():
+                assert int(season) in years and len(line) == len(fields)
+                assert all(type(v) is int and abs(v) < 10000 for v in line)
+        return data
+
+    for pos, fields in college.items():
+        data = validate(f"dynasty/stats/college-{pos}.json", pos, fields,
+                        {"unverified", "through", "last"}, range(2004, 2027))
+        assert all(pid in index and index[pid][1].lower() == pos and pid not in data["rows"]
+                   for pid in data["unverified"])
+        assert data["last"] == 2026 and 0 < data["through"] <= 25
+    for pos in ("qb", "rb", "te", "wr"):
+        validate(f"dynasty/stats/nfl-{pos}.json", pos, pro, set(), range(2008, 2026))
+    current = validate("maxpf/data/production.json", None, pro, {"season", "weeks"}, range(1, 19))
+    assert current["season"] == 2026
+    assert {int(w) for log in current["rows"].values() for w in log} == set(current["weeks"])
+
+
 def check_profiles():
     folder = ROOT / "nfl-prospect-model/profiles"
     index = read(folder / "index.json")
+    check_stat_lines(index["index"])
     assert index["schema"] == 1 and len(index["rev"]) == 16
     assert set(index) == {"index", "snapshot", "weeks", "schema", "rev", "flags"}
     assert index["flags"] == {k: v["flags"] for k, v in display.items()}
@@ -382,6 +415,18 @@ def check_profiles():
             chart = load_chunk("rb-scout", ["ageFit", "rushWeight", "shrinkage", "series", "weighted",
                                             "career", "bands", "weightedBands"])
             check_rb_scout(chart, plot, rows, index, reference)
+        else:
+            name = f"dynasty/stats/college-scout-{pos}.json"
+            chart = read(name)
+            assert (ROOT / name).stat().st_size < 90000
+            assert chart == chart_data(pos, tables, index, plot), f"Rebuild {name} with tools/scouting.py"
+            assert chart["series"].keys() == plot["series"].keys()
+            for pid, points in plot["series"].items():
+                for point, score in zip(points, chart["series"][pid], strict=True):
+                    if point[-1] and point[0] is not None:
+                        assert math.isfinite(score)
+                    else:
+                        assert score is None
         print(tag, len(rows), "profiles, NFL and college seasons and series verified")
     assert seen == index["index"].keys()
     assert {f.name for f in folder.iterdir()} == expected_files
@@ -403,6 +448,19 @@ def check_classes():
         assert data["columns"] == fields and data["rev"] == directory["rev"]
         assert {r[0] for r in data["rows"]} == set(directory["index"])
         assert len(data["rows"]) == len(players)
+        quotes = chunk("dynasty/stats/pick-values", key, 85000)
+        assert set(quotes) == {"schema", "league", "rev", "picks", "rows"}
+        assert quotes["rev"] == data["rev"] and quotes["picks"] == [16, 32, 64, 100, 150, 200]
+        assert set(quotes["rows"]) == {r[0] for r in data["rows"] if r[fields.index("price")] is not None}
+        for pid, amounts in quotes["rows"].items():
+            assert len(amounts) == len(quotes["picks"]) and all(type(a) is int and a >= 0 for a in amounts)
+            name, tag, year, _, slot, rd = directory["index"][pid]
+            if year >= 2027:
+                assert amounts == sorted(amounts, reverse=True), (pid, amounts)
+            if rd and slot in quotes["picks"]:
+                source = players[tag, name]
+                field = "title_tep_superflex" if tag == "TE" and key == "sf" else "title_" + fmt
+                assert abs(amounts[quotes["picks"].index(slot)] - 3700 * source[field]) <= .50001, (key, pid)
         assert set(data["accuracy"]) == {"QB", "TE"}
         for p, triple in data["accuracy"].items():
             model = {r["key"]: r["value"] for r in tables[p.lower() + "_model"]}
@@ -945,7 +1003,7 @@ for key, lid in IDS.items():
     calls = {f"{c[0]} {c[1]}": c for c in versus["calls"]}
     assert set(calls) == {f"{side} {pos}" for side in ("buy", "sell") for pos in ("QB", "young QB", "RB", "late RB", "WR", "TE")}
     assert versus["seasons"] == [2020, 2024] and versus["line"] == 1.2
-    assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR", *(["sell QB"] if key == "sf" else ["buy young QB", "sell late RB"])}
+    assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR", "sell QB" if key == "sf" else "sell late RB"}
     for side, pos, n, ktc, returned, years, each, held, status in calls.values():
         assert (n < 20) == (status == "few") and min(ktc, returned) > 0 and len(years) == 5 and set(years) <= {0, 1} and 0 <= each <= 100
         assert status in {"trust", "mixed", "few", "even", "ktc"} and len(held) == 4

@@ -1,15 +1,17 @@
 import { playerSheet } from './player-sheet.mjs';
 import { mountAnnual, seasonNote, evidence as seasonEvidence } from './annual.mjs';
 // On-demand player research. One dialog, one history entry per player, no offer in the URL.
-import { ageSeries, SCOUT } from './age-series.mjs';
+import { ageSeries, scoutIndex } from './age-series.mjs';
+import { catalog, historicalRank, scoutingRanks } from './class-data.mjs';
 import { college, pin, chart } from './production.mjs';
-import { breakdown, nflBreakdown } from './breakdown.mjs';
+import { loadSplits, splits, scoringDetail } from './season-splits.mjs';
+import { breakdown, nflBreakdown, pickChart, pickValues } from './breakdown.mjs';
 import { profileCheck } from './gap-check.mjs';
 import { versus, callOf, past } from './versus.mjs';
 import { note as timing } from './timing.mjs';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
-css.href = new URL('profiles.css', import.meta.url);
+css.href = new URL('profiles.css' + new URL(import.meta.url).search, import.meta.url);
 document.head.append(css);
 
 const root = '../nfl-prospect-model/profiles/';
@@ -163,6 +165,16 @@ async function chunk(name) {
   if (item.schema !== 1 || item.rev !== context.index.rev) throw Error('Mixed profile builds');
   return item;
 }
+const gradeCatalogs = new WeakMap();
+async function scoutingGrade(m, league, index) {
+  if (m.year > 2027) return null;
+  const doc = await read('../nfl-prospect-model/classes-' + league + '.json');
+  if (doc.league !== league || doc.rev !== index.rev) throw Error('Unpaired scouting grades');
+  if (!gradeCatalogs.has(doc)) gradeCatalogs.set(doc, catalog(doc, index));
+  const db = gradeCatalogs.get(doc);
+  const grade = scoutingRanks(db.pool(m.year, m.p)).find((row) => row.id === m.id);
+  return grade ? { ...grade, history: historicalRank(db, grade) } : null;
+}
 async function record(m) {
   const c = await chunk(m.p.toLowerCase() + '-' + m.year);
   if (!c.rows[m.id]) throw Error('Profile missing');
@@ -199,7 +211,7 @@ function snapshot(ctx) {
     pieces: data.assets ? [...selected].map((i) => [ctx.ids.get(i), assets[i].o]) : [],
   };
 }
-export async function open(t, p, kind, trigger) {
+export async function open(t, p, kind, trigger, tab = 'overview') {
   const ctx = await directory(key, data);
   if (!stampOK(t) || !sheet.open) return;
   stamp = t;
@@ -209,8 +221,8 @@ export async function open(t, p, kind, trigger) {
   view = defaultView();
   const id = p ? (kind === 'rookie' ? makeId(p) : ctx.roster.get(p.id).id) : kind;
   history.replaceState({ ...history.state, desk: origin }, '');
-  push(id);
-  await show(t, id, 'overview', p);
+  push(id, tab);
+  await show(t, id, tab, p);
 }
 export async function restore(t, route) {
   const s = history.state || {};
@@ -345,10 +357,21 @@ async function show(t, id, tab, initial) {
     if (!stampOK(t) || !sheet.open) return;
     m.r = r;
     if (tab === 'college') {
-      m.chart = await ageSeries(m.p, chunk);
-      if (view.metric == null) view.metric = m.chart.scout ? SCOUT : 0;
+      const league = (m.p === 'QB' ? view.qb : m.p === 'TE' ? view.te : null) || key;
+      const [series, stats, grade, quotes] = await Promise.all([
+        ageSeries(m.p, chunk),
+        loadSplits(m, tab, context.index.weeks),
+        scoutingGrade(m, league, context.index).catch(() => null),
+        pickValues(m, league, context.index.rev),
+      ]);
+      if (!stampOK(t) || !sheet.open) return;
+      Object.assign(m, { chart: series, collegeStats: stats, scouting: grade, scoutingLeague: league, pickValues: quotes });
+      if (view.metric == null)
+        view.metric = series.scout?.series[m.id]?.some(Number.isFinite) ? scoutIndex(m.p) : 0;
       if (view.metric >= m.chart.metrics.length) view.metric = 0;
     }
+    if (tab === 'value') m.pickValues = await pickValues(m, key, context.index.rev);
+    if (tab === 'nfl') m.proStats = await loadSplits(m, tab, context.index.weeks);
     if (tab === 'comps')
       await Promise.all(
         (r.comps?.[view.mode] || []).map(async ([i]) => {
@@ -627,7 +650,7 @@ function amounts(m, r) {
 }
 function barNote(m) {
   return '± pts is the gap above or below ' + fmtN(bar(m), 2) + ' fantasy points per game played at ' +
-    (m.active?.p || m.p) + '. ' + (key === 'sf' && m.p === 'TE' ? 'Each catch earns 1 point. ' : '') +
+    (m.active?.p || m.p) + '. ' + (key === 'sf' && (m.active?.p || m.p) === 'TE' ? 'Each catch earns 1 point. ' : '') +
     seasonNote;
 }
 function seasonTable(m, list, full = false) {
@@ -670,21 +693,26 @@ function results(m) {
   return (
     head('NFL seasons') +
     seasonTable(m, rows, true) +
+    splits(m, rows, view, amounts) +
     seasonEvidence(m.split) +
     rows.map((r) => {
       const { gap, dollars, total, games, estimated } = amounts(m, r);
+      const stats = m.proStats[r.season];
       return `<details class="fold"><summary>${r.season} workload${r.partial || r.season === 2026 ? ' (partial)' : ''}</summary>` +
         stack([
           ['NFL year', r.nfl_year],
           ['Team games', r.team_games],
           ['Played', games],
           ['Out (injury or suspension)', r.out],
-          ...(m.p === 'QB' ? [] : [[m.p === 'RB' ? 'Rushing yards' : 'Receiving yards', r.rush_yds ?? r.rec_yds]]),
+          ...(stats ? [
+            ...(stats.att || m.p === 'QB' ? [['Completions / attempts', stats.cmp + '/' + stats.att]] : []),
+            ['Carries', stats.rush_att], ['Targets', stats.targets],
+          ] : m.p === 'QB' ? [] : [[m.p === 'RB' ? 'Rushing yards' : 'Receiving yards', r.rush_yds ?? r.rec_yds]]),
           ['Fantasy points', (estimated ? '~' : '') + fmtN(total, 2)],
           ['Replacement per game', fmtN(bar(m), 2) + ' pts'],
           ['Above replacement', gap == null ? empty : (estimated ? '~' : '') + sign(gap, 1) + ' pts'],
           [r.season === 2026 ? 'Season $ so far' : 'Season $', prize(dollars)],
-        ]) + '</details>';
+        ]) + scoringDetail(m, stats, total, true) + '</details>';
     }).join('') +
     hint('Missed games add no points and carry no replacement charge. We count each week’s score from zero, then subtract the bar for each game played.')
   );
@@ -746,6 +774,7 @@ function value(m) {
     b = context.b;
   return (
     pricePair(m) +
+    pickChart(m) +
     drafted(m) +
     (a
       ? head('What drives today’s price') +
@@ -1155,6 +1184,8 @@ sheet.addEventListener('change', (e) => {
     trial: 'pick',
     compMode: 'mode',
     metric: 'metric',
+    collegeUnit: 'collegeUnit',
+    proUnit: 'proUnit',
     band: 'band',
     overlay: 'overlay',
   }[id];
