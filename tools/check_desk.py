@@ -185,6 +185,7 @@ def check_starters(prices, plan):
 sys.path.insert(0, str(ROOT / "tools"))
 sys.dont_write_bytecode = True
 from draft_sync import check as check_draft_sync
+from scouting import chart_data
 
 # Scan whole shipped files, including inlined HTML, JS, CSS and all JSON.
 suspect = re.compile(rb'github_pat_|gh[pousr]_[\w]{20}|AKIA[0-9A-Z]{16}|Bearer [\w.-]{12}|'
@@ -414,6 +415,18 @@ def check_profiles():
             chart = load_chunk("rb-scout", ["ageFit", "rushWeight", "shrinkage", "series", "weighted",
                                             "career", "bands", "weightedBands"])
             check_rb_scout(chart, plot, rows, index, reference)
+        else:
+            name = f"dynasty/stats/college-scout-{pos}.json"
+            chart = read(name)
+            assert (ROOT / name).stat().st_size < 90000
+            assert chart == chart_data(pos, tables, index, plot), f"Rebuild {name} with tools/scouting.py"
+            assert chart["series"].keys() == plot["series"].keys()
+            for pid, points in plot["series"].items():
+                for point, score in zip(points, chart["series"][pid], strict=True):
+                    if point[-1] and point[0] is not None:
+                        assert math.isfinite(score)
+                    else:
+                        assert score is None
         print(tag, len(rows), "profiles, NFL and college seasons and series verified")
     assert seen == index["index"].keys()
     assert {f.name for f in folder.iterdir()} == expected_files

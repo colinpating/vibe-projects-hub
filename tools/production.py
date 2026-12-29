@@ -9,6 +9,8 @@ from io import BytesIO
 import json
 from pathlib import Path
 import re
+import subprocess
+import sys
 import unicodedata
 from urllib.request import urlopen
 
@@ -181,6 +183,7 @@ if __name__ == "__main__":
     manifest = read(PROFILES / "index.json")
     if args.college:
         college(args.college, manifest)
+        subprocess.run([sys.executable, "-I", str(ROOT / "tools/scouting.py")], check=True)
     if args.nfl and not args.current:
         history(args.nfl, manifest)
     if args.current or args.nfl:

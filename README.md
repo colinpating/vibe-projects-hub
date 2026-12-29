@@ -158,6 +158,8 @@ python3 -I tools/check_desk.py --prospects-only
 git add -- dynasty/stats/college-*.json nfl-prospect-model/index.html nfl-prospect-model/board-sf.json nfl-prospect-model/board-1qb.json nfl-prospect-model/classes-sf.json nfl-prospect-model/classes-1qb.json nfl-prospect-model/profiles/
 ```
 
+The college command also builds the QB, WR and TE scouting charts. To rebuild just these charts from the installed prospect snapshot, run `python3 -I tools/scouting.py`. The prospect exporter supplies the RB series. The check compares all four against the matching profile revision. The season charts show age-adjusted inputs. Draft Board and College both use the five-year grades from the league’s class file.
+
 The NFL history comes from the same nflverse players and weekly parquet files as the annual point totals. Use `python3 -I tools/production.py --nfl "$RAW_STATS"` to rebuild it. The existing weekly `tools/earned.py --copy` step also refreshes `maxpf/data/production.json` when the week changes. A delayed file or an in-progress week leaves that split unavailable. Use `--nfl "$RAW_STATS" --current` to rebuild only the active season from local files.
 
 For browser checks set DESK_URL to the local Pages base including its trailing slash. AXE_PATH and PROFILE_SHOTS are optional. Both themes run by default. To split longer runs set DESK_THEME to dark or light.
