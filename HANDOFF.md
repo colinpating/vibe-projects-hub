@@ -1,8 +1,8 @@
 # Projects hub handoff
 
-## December 28 · draft, when to trade and changed teams
+## December 28 · when to trade and changed teams, live
 
-Branch `claude/moved-teams` pairs with the [MaxPF branch of the same name](https://github.com/colinpating/MaxPF/blob/claude/moved-teams/HANDOFF.md). **Don't merge before Colin says yes.** MaxPF lands first.
+Pairs with [MaxPF #94](https://github.com/colinpating/MaxPF/pull/94) and its [notes](https://github.com/colinpating/MaxPF/blob/master/HANDOFF.md).
 
 - **Insights / Market** gets "When to trade" (`dynasty/timing.mjs`): how KTC's price for the same players moves from January to August, and a fold on players who changed teams, naming only those the site calls a sell and the weekly review has cleared.
 - **Player pages** get one line on when players like him usually cost most and least, shown only when five of six offseasons agree. The price chart gets a step for a player off his first team, or whose team has drafted his position early since and hasn't extended him.
