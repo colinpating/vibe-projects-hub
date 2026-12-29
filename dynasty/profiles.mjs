@@ -1,7 +1,8 @@
 import { playerSheet } from './player-sheet.mjs';
 import { mountAnnual, seasonNote, evidence as seasonEvidence } from './annual.mjs';
 // On-demand player research. One dialog, one history entry per player, no offer in the URL.
-import { ageSeries, SCOUT } from './age-series.mjs';
+import { ageSeries, scoutIndex } from './age-series.mjs';
+import { catalog, scoutingRanks } from './class-data.mjs';
 import { college, pin, chart } from './production.mjs';
 import { loadSplits, splits, scoringDetail } from './season-splits.mjs';
 import { breakdown, nflBreakdown } from './breakdown.mjs';
@@ -164,6 +165,15 @@ async function chunk(name) {
   if (item.schema !== 1 || item.rev !== context.index.rev) throw Error('Mixed profile builds');
   return item;
 }
+const gradeCatalogs = new WeakMap();
+async function scoutingGrade(m, league, index) {
+  if (m.year > 2027) return null;
+  const doc = await read('../nfl-prospect-model/classes-' + league + '.json');
+  if (doc.league !== league || doc.rev !== index.rev) throw Error('Unpaired scouting grades');
+  if (!gradeCatalogs.has(doc)) gradeCatalogs.set(doc, catalog(doc, index));
+  const pool = gradeCatalogs.get(doc).pool(m.year, m.p);
+  return scoutingRanks(pool).find((row) => row.id === m.id) ?? null;
+}
 async function record(m) {
   const c = await chunk(m.p.toLowerCase() + '-' + m.year);
   if (!c.rows[m.id]) throw Error('Profile missing');
@@ -200,7 +210,7 @@ function snapshot(ctx) {
     pieces: data.assets ? [...selected].map((i) => [ctx.ids.get(i), assets[i].o]) : [],
   };
 }
-export async function open(t, p, kind, trigger) {
+export async function open(t, p, kind, trigger, tab = 'overview') {
   const ctx = await directory(key, data);
   if (!stampOK(t) || !sheet.open) return;
   stamp = t;
@@ -210,8 +220,8 @@ export async function open(t, p, kind, trigger) {
   view = defaultView();
   const id = p ? (kind === 'rookie' ? makeId(p) : ctx.roster.get(p.id).id) : kind;
   history.replaceState({ ...history.state, desk: origin }, '');
-  push(id);
-  await show(t, id, 'overview', p);
+  push(id, tab);
+  await show(t, id, tab, p);
 }
 export async function restore(t, route) {
   const s = history.state || {};
@@ -346,9 +356,16 @@ async function show(t, id, tab, initial) {
     if (!stampOK(t) || !sheet.open) return;
     m.r = r;
     if (tab === 'college') {
-      [m.chart, m.collegeStats] = await Promise.all([ageSeries(m.p, chunk), loadSplits(m, tab, context.index.weeks)]);
+      const league = (m.p === 'QB' ? view.qb : m.p === 'TE' ? view.te : null) || key;
+      const [series, stats, grade] = await Promise.all([
+        ageSeries(m.p, chunk),
+        loadSplits(m, tab, context.index.weeks),
+        scoutingGrade(m, league, context.index).catch(() => null),
+      ]);
       if (!stampOK(t) || !sheet.open) return;
-      if (view.metric == null) view.metric = m.chart.scout ? SCOUT : 0;
+      Object.assign(m, { chart: series, collegeStats: stats, scouting: grade, scoutingLeague: league });
+      if (view.metric == null)
+        view.metric = series.scout?.series[m.id]?.some(Number.isFinite) ? scoutIndex(m.p) : 0;
       if (view.metric >= m.chart.metrics.length) view.metric = 0;
     }
     if (tab === 'nfl') m.proStats = await loadSplits(m, tab, context.index.weeks);
