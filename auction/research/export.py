@@ -4,9 +4,11 @@ import json
 import numpy as np
 from scipy.optimize import isotonic_regression
 from formula import BUDGET, node
-from market import boards, POSITIONS, usual
+from market import ALLEN, boards, POSITIONS, usual
 from paths import OUT, QUICK, HUB, save
+from replay import inputs
 from rosters import MODES
+from seasons import calibrated
 from checks import BIDS
 
 
@@ -21,8 +23,19 @@ def market(data):
         for r in b.itertuples()
     ]
     fit = {}
+    data["priceYears"] = {}
     for pos in POSITIONS:
         x = b[(b.npos == pos) & (b.state != "keeper")]
+        years = data["priceYears"][pos] = []
+        for year, sales in x.sort_values("prank").groupby("year"):
+            last = int(sales.loc[sales.paid > 1, "prank"].max())
+            # Centered isotonic regression: a worse rank never costs more, joined at the middle of each step.
+            # Nothing is extrapolated: ranks above the first sale stay empty, because those players were kept.
+            flat = isotonic_regression(sales.paid.to_numpy(float), increasing=False).x
+            steps = sales.assign(flat=flat).groupby("flat", sort=False).prank.mean()
+            curve = np.interp(np.arange(1, last + 1), steps.to_numpy(), steps.index.to_numpy())
+            first = int(sales.prank.min())
+            years.append([int(year), [None] * (first - 1) + curve.round(1).tolist()[first - 1 :]])
         resid = x.paid - usual(pos, x.prank)
         fit[pos] = round(100 * (1 - (resid**2).sum() / ((x.paid - x.paid.mean()) ** 2).sum()))
     return fit
@@ -68,6 +81,37 @@ def quotes(data, stop):
 
 def mean(x, digits=1):
     return round(float(np.mean(x)), digits)
+
+
+def seasons(c, blind):
+    years = c["years"]
+    premium = []
+    for mode in MODES:
+        assert [r["year"] for r in c["blind"][mode]] == years
+        rows = sorted(c["bands"][mode]["premiumTE"], key=lambda r: r["year"])
+        assert [r["year"] for r in rows] == years
+        premium.append(rows)
+    te = []
+    for a, b in zip(*premium):
+        assert a["earlyKelce"] == b["earlyKelce"]
+        te.append([mean([a["gain"], b["gain"]], 3), int(a["earlyKelce"])])
+    return dict(
+        years=years,
+        plan=np.mean([c["gain"][m] for m in MODES], axis=0).round(3).tolist(),
+        blind=blind.round(3).tolist(),
+        mid=np.mean([c["bands"][m]["mid"] for m in MODES], axis=0).round(3).tolist(),
+        te=te,
+    )
+
+
+def quarterback_points(weekly):
+    # Match checks.compare: the full-season replay, including zeroes and imputed weeks.
+    replay = calibrated(*inputs(), 0)
+    for year, points in weekly:
+        t, actual = replay[year]["T"], replay[year]["act"]
+        assert np.isclose(actual[t.pid == ALLEN].mean(), points)
+        peers = (t.pos == "QB") & (t.prer <= 5) & (t.pid != ALLEN)
+        yield [year, mean(points), mean(actual[peers])]
 
 
 def bands(results):
@@ -121,8 +165,12 @@ def export():
         group: [[key, mean([c["shapes"][m][group][key] for m in MODES])] for key in rows]
         for group, rows in c["shapes"]["rank"].items()
     }
-    data["allen"] = [[y, mean(points)] for y, points in c["weekly"]]
-    data["allenGain"] = [[v, mean([c["allen"][m][str(v)]["gain"] for m in MODES])] for v in BIDS]
+    data["seasons"] = seasons(c, blind)
+    data["allen"] = list(quarterback_points(c["weekly"]))
+    data["allenGain"] = [
+        [v, *[mean([c["allen"][m][str(v)][key] for m in MODES]) for key in ("gain", "risk")]]
+        for v in BIDS
+    ]
     weekly = [x[1] for x in data["allen"]]
     stop = round(c["allen"]["breakEven"])
     facts = dict(

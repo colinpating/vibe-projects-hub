@@ -75,24 +75,65 @@ function bands() {
     note(`Points a week added to a typical lineup, ${data.allen[0][0]}–${String(data.allen.at(-1)[0]).slice(-2)}. Shading shows value for the price. Quarterbacks exclude Josh Allen.`);
 }
 
-function bars(series) {
+const average = xs => xs.reduce((sum, v) => sum + v, 0) / xs.length;
+const chart = (id, title, key = '') => `<div class="chart"><h4>${title}</h4>${key}<div class="graph" id="${id}"></div></div>`;
+const lineKey = (names, extra = '') => `<div class="keys">${names.map((name,i) =>
+  `<span><svg width="22" height="10" aria-hidden="true"><path class="series s${i}" d="M1 5H21"/></svg>${name}</span>`).join('')}${extra}</div>`;
+
+function gains() {
+  const {years, plan, blind} = data.seasons;
+  const low = Math.floor(Math.min(0, ...plan, ...blind)), high = Math.ceil(Math.max(0, ...plan, ...blind));
+  const place = v => pct((v-low)/(high-low));
+  const title = 'What the best split gained each season, points a week';
+  const rows = years.map((year,i) => [year, plan[i], blind[i]]);
+  rows.push(['Average', average(plan), facts.gain.blind]);
+  return `<div class="chart gains"><h4>${title}</h4>${legend('Looking back', 'Tested blind')}
+    <div class="pair"><span></span><div class="scale">${signed(low)}<span style="left:${place(0)}">0</span>${signed(high)}</div>Blind</div>
+    ${rows.map(([year, a, b]) => `<div class="pair" role="img" aria-label="${year}. Looking back ${signed(a,'',1)}, tested blind ${signed(b,'',1)}">
+      <span>${year}</span><div class="rail" style="--zero:${place(0)}">
+        <span style="left:${place(Math.min(a,b))};width:${pct(Math.abs(a-b)/(high-low))}"></span>
+        <i style="left:${place(a)}"></i><i style="left:${place(b)}"></i></div>${signed(b,'',1)}</div>`).join('')}</div>`;
+}
+
+function bars(series, {highlight, key = '', format = v => signed(v,'',1), wide = false} = {}) {
   const values = series.flatMap(([, rows]) => rows.map(r => r[1]));
   const min = Math.min(0, ...values), max = Math.max(0, ...values);
   const x = v => pct((v - min) / (max - min || 1));
-  return `<div class="bars">${series.map(([label, rows]) => {
+  return series.map(([label, rows]) => {
     const best = Math.max(...rows.map(r => r[1]));
-    return `<h4>${label}</h4>${rows.map(([name, value]) =>
+    const alt = rows.map(([name,v]) => `${escape(name)} ${format(v)}`).join(', ');
+    return `<div class="chart bars ${wide || series.length > 1 ? 'long-labels' : ''}" role="img" aria-label="${label}. ${alt}">
+      <h4>${label}</h4>${key}${rows.map(([name,value],i) =>
       `<div class="bar-row"><span>${escape(name)}</span><div style="--zero:${x(0)}">
-        <span class="${value === best ? 'best' : ''}" style="left:${x(Math.min(0, value))};width:${pct(Math.abs(value) / (max-min || 1))}"></span>
-        <b class="${value < 0 ? 'negative' : ''}" style="left:${x(value)}">${signed(value, '', 1)}</b>
-      </div></div>`).join('')}`;
-  }).join('')}</div>`;
+        <span class="${(highlight ? highlight(i) : value === best) ? 'best' : ''}" style="left:${x(Math.min(0, value))};width:${pct(Math.abs(value) / (max-min || 1))}"></span>
+        <b class="${value < 0 ? 'negative' : ''}" style="left:${x(value)}">${format(value)}</b>
+      </div></div>`).join('')}</div>`;
+  }).join('');
+}
+
+function seasonBars(tightEnd = false) {
+  const {years, mid, te} = data.seasons;
+  const title = tightEnd ? '$15+ tight end minus receiver, points a week' : '$24–35 back minus receiver, points a week';
+  const rows = years.map((year,i) => [year, tightEnd ? te[i][0] : mid[i]]);
+  const early = years.filter((_,i) => te[i][1]);
+  const key = tightEnd ? `<div class="keys"><span><i class="swatch"></i>Travis Kelce, ${early[0]}–${String(early.at(-1)).slice(-2)}</span><span><i class="swatch other"></i>Other years</span></div>` : '';
+  return bars([[title, rows]], {key, highlight: i => !tightEnd || te[i][1]});
+}
+
+function columns(title, rows, key = '') {
+  const peak = Math.max(...rows.map(row => row[1]));
+  const alt = rows.map(([label,v,other]) => `${label} ${v}${other == null ? '' : ', other top five ' + other}`);
+  return `<div class="chart" role="img" aria-label="${title}. ${alt.join('. ')}"><h4>${title}</h4>${key}
+    <div class="seasons">${rows.map(([label,v,other]) => `<div>
+      <b>${other == null ? v : v.toFixed(1)}</b><span style="height:${96*v/peak}px"></span>
+      ${other == null ? '' : `<i style="bottom:${96*other/peak}px"></i>`}
+      <small>${label}</small></div>`).join('')}</div></div>`;
 }
 
 function seasons() {
-  const peak = Math.max(...data.allen.map(row => row[1]));
-  return `<div class="seasons" aria-label="Josh Allen points a week">${data.allen.map(([year, points]) =>
-    `<div><b>${points.toFixed(1)}</b><span style="height:${88 * points / peak}px"></span>${year}</div>`).join('')}</div>`;
+  return columns('Points a week, missed games included', data.allen,
+    '<div class="keys"><span><i class="swatch"></i>Josh Allen</span><span><i class="tick"></i>Average of the other top-five quarterbacks</span></div>') +
+    chart('risk', 'Points a week over this plan by price paid', lineKey(['As he played', 'An off year']));
 }
 
 function story(label, claim, copy, figure = '') {
@@ -101,6 +142,8 @@ function story(label, claim, copy, figure = '') {
 
 function plan() {
   const { gain, trust, mid, shapes, flex, te, allenLow, allenHigh, allenStop, dollarsPerPoint } = facts;
+  const top = data.bands.at(-1);
+  const years = data.seasons.years.length;
   const band = data.bands[4];
   const [low, high] = band.label.slice(1).split('–');
   const [allenPrice, allenGain] = data.allenGain[1];
@@ -111,10 +154,11 @@ function plan() {
   return story(`Where the $${CAP} goes`,
     'Prices are close to fair, so no split wins by much.',
     `Looking back, this one beat a typical team by ${gain.rank} to ${gain.sales} points a week. Rebuilt without the season it was scored on, the edge was gone. The best simple split, picked the same way, kept ${gain.simple[0]}. Any one price can move within its range for less than a tenth of a point.`,
-    planTable()) +
+    planTable() + gains()) +
     story('Back or receiver?', `From $${escape(low)} to $${escape(high)}, buy the back.`,
-      `He added ${mid.rb} points a week to a typical lineup. A receiver at the same price added ${mid.wr}. The back won in all ${mid.seasons} seasons, and still leads without the two best ones.`,
-      bands()) +
+      `He added ${mid.rb} points a week to a typical lineup. A receiver at the same price added ${mid.wr}. The back won in all ${mid.seasons} seasons, and still leads without the two best ones. Backs also led at ${escape(top.label.slice(0,-1))} and up, but that was just ${top.n.RB/years} backs and ${top.n.WR/years} receivers a year.`,
+      chart('bands-chart', 'Points a week added by price in dollars', lineKey(['Backs', 'Receivers'])) +
+      `<details><summary>See the numbers</summary>${bands()}</details>` + seasonBars()) +
     story('Stars, scrubs or balanced?', 'One star back or two strong ones, not five in the middle.',
       'The same money, split different ways, against a typical team. The other loser was a $3 quarterback.',
       bars([['Quarterback', shapes.qb], ['Backs', shapes.rb], ['Receivers', shapes.wr]])) +
@@ -122,9 +166,9 @@ function plan() {
       `At the same price a back beat a receiver everywhere${even.length ? ` but ${even.join(' and ')}, where it was even` : ''}.`,
       bars([['Back minus receiver, points a week', flex.map(([price, points]) => [cash(price), points])]])) +
     story('Tight ends', 'No bargain here.',
-      `Up to $${te.at(-1)[0]}, a tight end gave ${Math.min(...behind)} to ${Math.max(...behind)} points a week less than a receiver at the same price. Above $15 the gain came from Travis Kelce in 2020–22.`) +
+      `Up to $${te.at(-1)[0]}, a tight end gave ${Math.min(...behind)} to ${Math.max(...behind)} points a week less than a receiver at the same price. Above $15 the gain came from Travis Kelce in 2020–22.`, seasonBars(true)) +
     story('Josh Allen', 'The one player worth chasing.',
-      `He has scored ${allenLow} to ${allenHigh} points a week for seven straight seasons. At $${allenPrice} he added about ${Math.round(allenGain)} points a week over this plan. With one fewer point a start and two more missed games, he'd still break even at $${allenStop}.`,
+      `He has scored ${allenLow} to ${allenHigh} points a week for seven straight seasons. At $${allenPrice} he added about ${Math.round(allenGain)} points a week over this plan. In an off year, one fewer point a start and two more missed games, he'd still break even at $${allenStop}.`,
       seasons() + note('Without him, a $14 quarterback did as well as a $20 one on the same budget.')) +
     story('What a point is worth', `About $${dollarsPerPoint} a year for each point a week.`,
       'A division winner collects 15% and skips to the final four, about $900 of a $3,000 pool on average. Second place is worth $375 and a wild card $225.',
@@ -137,7 +181,7 @@ function plan() {
       <li>Forecasts treat the plan as an average split, because its edge didn't survive the blind test. Only better prices, keepers and Josh Allen move them up.</li>
       <li>The blind test rebuilds everything without one season, prices included, then plays its plan in that season.</li>
       <li>Prize money assumes a $3,000 championship pool and playoff rounds that are coin flips, because rosters are redrafted each week.</li>
-      <li>The Giants' and Lions' Week 16 stats weren't out yet, so projections stand in.</li>
+      <li>Week 16 stats were incomplete, so projections fill the gaps.</li>
       <li>Two AI analysts, Claude and ChatGPT's Codex, worked separately and then checked each other.</li>
     </ul></details>`;
 }
@@ -148,13 +192,21 @@ function filters(pos) {
 }
 
 function prices(pos) {
+  const sales = data.sales.filter(([p,,,,kept]) => p === pos && !kept);
+  const errors = sales.map(([,rank,paid]) => Math.abs(paid - math.price(pos,rank))).sort((a,b) => a-b);
+  const median = (errors[Math.floor((errors.length-1)/2)] + errors[Math.floor(errors.length/2)]) / 2;
+  const top = sales.filter(r => r[1] === 1).map(r => r[2]);
+  const exception = Math.max(...top) > 2 * Math.min(...top)
+    ? ` But ${pos}1 went for ${cash(Math.min(...top))} to ${cash(Math.max(...top))}.` : '';
   return `<div class="tools">${filters(pos)}</div>
     <section class="story"><h3>Rank sets the price: it explains ${facts.fit[pos]}% of what this league pays.</h3>
-      <div class="keys"><span><i class="sample"></i>League pays</span><span><i class="sample"></i>Most to bid</span>
-        ${legend('Kept', 'Bought')}</div>
-      <div class="graph" id="market-chart" tabindex="0" role="slider" aria-label="${pos} rank"
-        aria-valuemin="1" aria-valuemax="${data.curves[pos].length}" aria-valuenow="1"></div>
-      <small>${pos} rank · Tap a rank or use the arrow keys for sales.</small>
+      <div class="chart">${lineKey(['League pays', 'Most to bid'], legend('Kept', 'Bought'))}
+        <div class="graph" id="market-chart"></div>
+        <small>${pos} rank · Tap a rank or use the arrow keys for sales.</small></div>
+    </section>
+    <section class="story yearly">
+      ${chart('years', 'The same rank costs about the same every year', lineKey(data.priceYears[pos].map(r => r[0])))}
+      ${note(`Half of ${pos} sales land within ${cash(median)} of the usual price.${exception} The lines smooth auction prices and leave out keepers.`)}
     </section>
     <table class="quotes" aria-label="${pos} prices">${tableHead(['Rank', 'League pays', 'Most to bid', 'Difference'])}
     <tbody>${data.sheet[pos].map(([rank, usual, bid]) =>
@@ -164,74 +216,159 @@ function prices(pos) {
 }
 
 // Use CSS pixels for the axes so the type stays legible at every width.
-function plot(width, left, right, ceiling, step, ticks, label) {
-  const x = value => 44 + (width - 58) * (value - left) / (right - left);
-  const y = value => 197 - 185 * value / ceiling;
-  const line = (rows, color, dash = '') =>
-    `<polyline points="${rows.map(([a,b]) => `${x(a)},${y(b)}`).join(' ')}" fill="none" stroke="var(--${color})" stroke-width="2.3" stroke-dasharray="${dash || 'none'}"/>`;
+function plot(width, left, right, ceiling, step, ticks, label, floor = 0, dollars = true) {
+  const pad = dollars ? 42 : 23;
+  const x = value => pad + (width - pad - 20) * (value - left) / (right - left);
+  const y = value => 143 - 132 * (value - floor) / (ceiling - floor);
+  const line = (rows, i = 0) =>
+    `<polyline points="${rows.map(([a,b]) => `${x(a)},${y(b)}`).join(' ')}" class="series s${i}"/>`;
   const dot = (a, b, attr) => `<circle cx="${x(a)}" cy="${y(b)}" ${attr}/>`;
   let axes = '';
-  for (let i = 0; i <= ceiling; i += step) {
-    axes += `<path class="gridline" d="M44 ${y(i)}H${x(right)}"/><text x="37" y="${y(i)+4}" text-anchor="end">$${i}</text>`;
+  for (let i = floor; i <= ceiling; i += step) {
+    axes += `<path class="${i === 0 ? 'axisline' : 'gridline'}" d="M${pad} ${y(i)}H${x(right)}"/><text x="${pad-6}" y="${y(i)+4}" text-anchor="end">${dollars ? cash(i) : String(i).replace('-', '−')}</text>`;
   }
-  for (const i of ticks) axes += `<text x="${x(i)}" y="217" text-anchor="middle">${label(i)}</text>`;
-  return {x, y, line, dot, svg: contents => `<svg height="224" aria-hidden="true">${axes}${contents}</svg>`};
+  for (const i of ticks) axes += `<text x="${x(i)}" y="162" text-anchor="middle">${escape(label(i))}</text>`;
+  return {x, y, line, dot, svg: contents => `<svg height="169" aria-hidden="true">${axes}${contents}<g></g></svg>`};
 }
 
-function drawPrize(node) {
-  const rows = data.prize;
-  const {x, y, line, dot, svg} = plot(node.clientWidth, rows[0][0], rows.at(-1)[0],
-    Math.ceil(rows.at(-1)[1] / 200) * 200, 200, rows.map(r => r[0]).filter(n => n % 4 === 0), n => signed(n));
-  const avg = math.prize(0);
-  node.setAttribute('role', 'img');
-  node.ariaLabel = `Expected prizes from $${rows[0][1]} to $${rows.at(-1)[1]}. Average team $${avg}.`;
-  node.innerHTML = svg(line(rows, 'brand') + `<path class="axisline" d="M${x(0)} 197V${y(avg)}"/>
-    ${dot(0, avg, 'class="locator" r="5"')}<text class="exact halo" x="${x(0)-4}" y="${y(avg)-15}" text-anchor="end">Average $${avg}</text>`);
-}
-
-function drawPrices(node, pos) {
-  const sales = data.sales.filter(([p]) => p === pos);
-  const curve = data.curves[pos], sheet = data.sheet[pos];
-  const max = curve.length;
-  const step = max <= 30 ? 5 : 10;
-  const top = Math.max(...curve, ...sheet.map(r => r[2]), ...sales.map(r => r[2]));
-  const ticks = curve.map((_,i) => i+1).filter(r => r === 1 || r % step === 0);
-  const { x, dot, line, svg } = plot(node.clientWidth, 1, max, Math.ceil(top / step) * step, step, ticks, String);
-  node.innerHTML = svg(sales.map(([,rank,price,,kept]) => dot(rank, price, kept ?
-    'r="3.5" fill="none" stroke="var(--sub)" stroke-width="1.4"' :
-    'r="3.5" fill="var(--brand)" opacity=".35"')).join('') +
-    line(curve.map((price,i) => [i+1, price]), 'text') + line(sheet.map(([rank,,bid]) => [rank,bid]), 'brand', '6 4') +
-    '<g></g>') + '<div class="tip" hidden></div>';
-  const tip = node.querySelector('.tip'), marker = node.querySelector('g');
-  function show(rank) {
-    rank = Math.min(max, Math.max(1, rank));
-    const usual = math.price(pos, rank);
-    const bid = sheet.find(row => row[0] === rank)?.[2] ??
-      Math.floor(math.ceiling([], CAP - reserve.length, [math.group(pos), usual]));
-    const list = sales.filter(row => row[1] === rank).sort((a,b) => a[3]-b[3]);
-    tip.innerHTML = `<strong>${pos}${rank}</strong><span>League pays $${usual}</span><span>${bid ? 'Most to bid $' + bid : 'Pass while you have money'}</span>` +
-      (list.map(([,,price,year,kept]) => `<span>${year} · $${price}${kept ? ' kept' : ''}</span>`).join('') || 'No sales');
-    tip.hidden = false;
-    tip.style.left = `${Math.max(0, Math.min(node.clientWidth-tip.offsetWidth, x(rank) + (rank > max/2 ? -tip.offsetWidth-10 : 10)))}px`;
-    marker.innerHTML = `<path class="hoverline" d="M${x(rank)} 10V197"/>${dot(rank, usual, 'class="locator" r="4"')}`;
-    node.ariaValueNow = rank;
-    node.ariaValueText = tip.innerText;
+// A row is [x, category, ...readings]. Share one selection between the two rank charts.
+function inspect(node, axis, label, rows, linked, mark = () => '') {
+  const marker = node.querySelector('g');
+  const popup = node.id === 'market-chart';
+  const output = document.createElement('div');
+  output.className = popup ? 'tip' : 'reading';
+  output.hidden = true;
+  node.append(output);
+  node.tabIndex = 0;
+  node.setAttribute('role', 'slider');
+  node.ariaLabel = label;
+  node.ariaDescription = rows.map(r => r.slice(1).join(', ')).join('. ');
+  node.ariaValueMin = 1;
+  node.ariaValueNow ||= 1;
+  node.ariaValueMax = rows.length;
+  node.ariaValueText = rows[node.ariaValueNow-1].slice(1).join(', ');
+  function paint(i) {
+    const [value, name, ...readings] = rows[i];
+    const at = axis.x(value);
+    marker.innerHTML = `<path class="hoverline" d="M${at} 8V143"/>${mark(i)}`;
+    output.replaceChildren(...[name,...readings].map((text,j) => {
+      const part = document.createElement(j ? 'span' : 'strong');
+      part.textContent = text;
+      return part;
+    }));
+    output.hidden = false;
+    node.dataset.selected = '';
+    if (popup) {
+      const left = at + (at > node.clientWidth/2 ? -output.offsetWidth-9 : 9);
+      output.style.left = `${Math.max(0, Math.min(node.clientWidth-output.offsetWidth, left))}px`;
+    }
+    node.ariaValueNow = i+1;
+    node.ariaValueText = rows[i].slice(1).join(', ');
   }
   function hide() {
-    tip.hidden = true;
-    marker.innerHTML = '';
+    output.hidden = true;
+    delete node.dataset.selected;
+    marker.replaceChildren();
   }
-  node.onclick = event => show(Math.round(1 + (event.clientX - node.getBoundingClientRect().left - x(1)) / (x(2) - x(1))));
-  node.onblur = hide;
+  // ResizeObserver replaces the SVG on rotation, but the slider keeps its selection.
+  if (node.hasAttribute('data-selected')) paint(node.ariaValueNow-1);
+  const charts = linked ?? [];
+  charts.push({paint, hide});
+  const dismiss = () => charts.forEach(chart => chart.hide());
+  function show(index) {
+    const i = Math.max(0, Math.min(rows.length-1, index));
+    charts.forEach(chart => chart.paint(i));
+  }
+  const pick = event => {
+    const dx = event.clientX - node.getBoundingClientRect().left - axis.x(rows[0][0]);
+    show(Math.round(dx / (axis.x(rows[1][0]) - axis.x(rows[0][0]))));
+  };
+  node.onclick = pick;
+  node.onpointermove = e => { if (e.pointerType === 'mouse') pick(e); };
+  node.onfocus = () => show(node.ariaValueNow-1);
+  node.onblur = dismiss;
+  node.onpointerleave = () => { if (document.activeElement !== node) dismiss(); };
   node.onkeydown = event => {
-    const rank = Number(node.ariaValueNow);
-    const keys = {ArrowLeft: rank-1, ArrowDown: rank-1, ArrowRight: rank+1, ArrowUp: rank+1,
-      Home: 1, End: max, Enter: rank, ' ': rank};
-    if (event.key === 'Escape') hide();
+    const i = node.ariaValueNow-1;
+    const keys = {ArrowLeft:i-1, ArrowDown:i-1, ArrowRight:i+1, ArrowUp:i+1,
+      Home:0, End:rows.length-1, Enter:i, ' ':i};
+    if (event.key === 'Escape') return dismiss();
     if (!Object.hasOwn(keys, event.key)) return;
     event.preventDefault();
     show(keys[event.key]);
   };
+}
+
+function drawPrize(node) {
+  const rows = data.prize;
+  const axis = plot(node.clientWidth, rows[0][0], rows.at(-1)[0],
+    Math.ceil(rows.at(-1)[1] / 200) * 200, 200, rows.map(r => r[0]).filter(n => n % 4 === 0), n => signed(n));
+  const {x, y, line, dot, svg} = axis;
+  const avg = math.prize(0);
+  node.innerHTML = svg(line(rows) + `<path class="axisline" d="M${x(0)} 143V${y(avg)}"/>
+    ${dot(0, avg, 'class="locator" r="5"')}<text class="exact halo" x="${x(0)-4}" y="${y(avg)-15}" text-anchor="end">Average $${avg}</text>`);
+  inspect(node, axis, 'Expected prize', rows.map(([edge,prize]) => [edge, signed(edge)+' points a week', cash(prize)]));
+}
+
+function drawComparison(node) {
+  const risk = node.id === 'risk';
+  const rows = risk ? data.allenGain.map(([price,a,b]) => [cash(price),a,b]) :
+    data.bands.map(r => [r.label,r.RB,r.WR]);
+  const ticks = rows.map((_,i) => i);
+  const values = rows.flatMap(r => r.slice(1));
+  const axis = plot(node.clientWidth, 0, rows.length-1, Math.ceil(Math.max(...values)), 1, ticks,
+    i => risk ? rows[i][0] : rows[i][0].slice(1), Math.floor(Math.min(0,...values)), false);
+  const {x, y, line, dot, svg} = axis;
+  const focus = 4;
+  const wash = risk ? '' : `<rect x="${x(focus)-18}" y="6" width="36" height="137" fill="var(--brand)" opacity=".12"/>`;
+  let marks = '';
+  if (risk) {
+    const start = data.allenGain[0][0], step = data.allenGain[1][0]-start;
+    const zero = (facts.allenStop-start)/step;
+    marks = dot(zero,0,'class="locator" r="4"') +
+      `<text x="${x(zero)-8}" y="${y(0)+16}" text-anchor="end" class="exact halo">Break-even $${facts.allenStop}</text>`;
+  } else {
+    marks = [1,2].map(j => {
+      const v = rows[focus][j];
+      return dot(focus,v,`class="point s${j-1}" r="4"`) +
+        `<text class="exact halo" text-anchor="middle" x="${x(focus)}" y="${y(v)+(j===1 ? -10 : 18)}">${v.toFixed(1)}</text>`;
+    }).join('');
+  }
+  node.innerHTML = svg(wash + [1,2].map(j => line(rows.map((r,i) => [i,r[j]]),j-1)).join('') + marks);
+  inspect(node, axis, risk ? 'Josh Allen by price' : 'Points added by price',
+    rows.map(([price,a,b],i) => [i, price, risk ? `As he played ${signed(a,'',1)}` : `Back ${a.toFixed(1)}`,
+      risk ? `An off year ${signed(b,'',1)}` : `Receiver ${b.toFixed(1)}`]));
+}
+
+function drawPrices(node, pos, linked) {
+  const sales = data.sales.filter(([p]) => p === pos);
+  const curve = data.curves[pos], sheet = data.sheet[pos], years = data.priceYears[pos];
+  const max = curve.length;
+  const step = max <= 30 ? 5 : 10;
+  const top = Math.max(...curve, ...sheet.map(r => r[2]), ...sales.map(r => r[2]));
+  const ranks = curve.map((_,i) => i+1);
+  const ticks = ranks.filter(r => r === 1 || r % step === 0);
+  const axis = plot(node.clientWidth, 1, max, Math.ceil(top / step) * step, step, ticks, String);
+  const {dot, line, svg} = axis;
+  if (node.id === 'years') {
+    node.innerHTML = svg(years.map(([,prices],i) => line(prices.map((v,j) => [j+1,v]).filter(([,v]) => v !== null),i)).join(''));
+    inspect(node, axis, `${pos} smoothed yearly prices by rank`, ranks.map(rank => [rank, pos+rank, ...years.map(([year,prices]) =>
+      `${year} ${prices[rank-1] == null ? '–' : '$' + Math.round(prices[rank-1])}`)]), linked);
+    return;
+  }
+  node.innerHTML = svg(sales.map(([,rank,price,,kept]) => dot(rank, price, kept ?
+    'r="3.5" fill="none" stroke="var(--sub)" stroke-width="1.4"' :
+    'r="3.5" fill="var(--brand)" opacity=".35"')).join('') +
+    line(curve.map((price,i) => [i+1, price])) + line(sheet.map(([rank,,bid]) => [rank,bid]),1));
+  const minimumBid = Math.floor(math.ceiling([], CAP - reserve.length, [math.group(pos), 1]));
+  inspect(node, axis, `${pos} rank`, ranks.map(rank => {
+    const usual = math.price(pos,rank);
+    const bid = sheet[rank-1]?.[2] ?? minimumBid;
+    const list = sales.filter(row => row[1] === rank).sort((a,b) => a[3]-b[3])
+      .map(([,,price,year,kept]) => `${year} · $${price}${kept ? ' kept' : ''}`);
+    return [rank, pos+rank, `League pays $${usual}`, bid ? 'Most to bid $' + bid : 'Pass while you have money',
+      ...(list.length ? list : ['No sales'])];
+  }), linked, i => dot(i+1, curve[i], 'class="locator" r="4"'));
 }
 
 // The solver counts only skill players. Keep the two special spots out of
@@ -511,6 +648,20 @@ function bindDraft() {
   };
 }
 
+function savings() {
+  const held = data.sales.filter(row => row[4]);
+  const bins = ['Under 0', '0–4', '5–9', '10–14', '15–19', '20–24', '25+'].map(label => [label,0]);
+  for (const [pos,rank,paid] of held) {
+    const saved = math.price(pos,rank) - paid;
+    bins[Math.min(bins.length-1, saved < 0 ? 0 : 1+Math.floor(saved/5))][1]++;
+  }
+  const over = bins[0][1];
+  const ten = Math.round(10 * (held.length - over - bins[1][1]) / held.length);
+  return story('How much keepers save', `About ${ten} in 10 keepers save $5 or more.`,
+    `${over} of ${held.length} cost more than the league usually pays for their rank.`,
+    columns('Keepers by dollars saved', bins));
+}
+
 function keepers() {
   const {three, perYear, saved, rookies, others} = facts.keepers;
   const pos = 'RB';
@@ -521,9 +672,13 @@ function keepers() {
       <div id="value" aria-live="polite" aria-atomic="true"></div>
     </div>${note('You can keep three. Each player can be kept once.')}</section>` +
     story('', `Three average keepers are worth about ${three.toFixed(1)} points a week.`,
-      `That's about $${Math.round(three * facts.dollarsPerPoint)} a year, more than any split of the budget kept when tested blind. The league keeps about ${perYear} players a year and saves $${saved} on each.`) +
+      `That's about $${Math.round(three * facts.dollarsPerPoint)} a year, more than any split of the budget kept when tested blind. The league keeps about ${perYear} players a year and saves $${saved} on each.`,
+      bars([['Points a week gained', [['Three keepers', three], ['Best simple split, blind', facts.gain.simple[0]], ['Best split, blind', facts.gain.blind]]]], {wide:true})) +
+    savings() +
     story('', 'Use cheap spots on rookies.',
-      `${rookies[0]} of ${rookies[1]} rookies bought for $5 or less were worth at least $8 more than their salary a year later. For everyone else it was ${others[0]} of ${others[1]}.`);
+      `${rookies[0]} of ${rookies[1]} rookies bought for $5 or less were worth at least $8 more than their salary a year later. For everyone else it was ${others[0]} of ${others[1]}.`,
+      bars([['Share worth at least $8 more a year later', [rookies, others].map(([n,total], i) =>
+        [`${i ? 'Others' : 'Rookies'} (${n} of ${total})`, n/total])]], {wide:true, format: v => Math.round(v*100)+'%'}));
 }
 
 function bindCalculator() {
@@ -579,18 +734,22 @@ function route() {
       location.hash = 'prices/' + b.dataset.pos;
     };
   }
-  const graph = main.querySelector('.graph');
-  if (graph) {
+  const graphs = main.querySelectorAll('.graph');
+  if (graphs.length) {
     let width;
     const draw = () => {
-      if (width === graph.clientWidth) return;
-      width = graph.clientWidth;
-      if (tab === 'prices') drawPrices(graph, pos);
-      else drawPrize(graph);
+      if (width === graphs[0].clientWidth) return;
+      width = graphs[0].clientWidth;
+      const linked = [];
+      for (const graph of graphs) {
+        if (tab === 'prices') drawPrices(graph, pos, linked);
+        else if (graph.id === 'prize') drawPrize(graph);
+        else drawComparison(graph);
+      }
     };
     draw();
     observer = new ResizeObserver(draw);
-    observer.observe(graph);
+    observer.observe(graphs[0]);
   }
   main.focus({preventScroll:true});
   window.scrollTo(0,0);

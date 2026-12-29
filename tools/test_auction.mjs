@@ -24,7 +24,7 @@ const increasing = (rows, strict = false) => {
 
 // Allow only the known schema and narrow label formats. Checking both keys
 // and values catches new private fields as well as names in existing cells.
-keys(data, 'points base slope average curves top prize sales plan typical bands allen allenGain asOf through sheet formula facts');
+keys(data, 'points base slope average curves top prize sales priceYears plan typical bands seasons allen allenGain asOf through sheet formula facts');
 assert.match(data.asOf, /^\d{4}-\d\d-\d\d$/);
 assert.match(data.through, /^Week \d+ of \d{4}$/);
 number(data.base, data.average);
@@ -35,8 +35,22 @@ for (const row of data.points) {
   tuple(row, 61);
   increasing(row);
 }
-for (const field of [data.curves, data.sheet, data.facts.fit]) keys(field, positions.join(' '));
+for (const field of [data.curves, data.sheet, data.facts.fit, data.priceYears]) keys(field, positions.join(' '));
 for (const pos of positions) {
+  const years = data.priceYears[pos];
+  assert.deepEqual(years.map(row => row[0]), [2023, 2024, 2025, 2026]);
+  for (const [year, prices, ...rest] of years) {
+    assert.equal(rest.length, 0);
+    const sold = data.sales.filter(([p,,,y,k]) => p === pos && y === year && !k);
+    assert.equal(prices.length, Math.max(...sold.filter(r => r[2] > 1).map(r => r[1])));
+    // Empty above the first rank sold that year, then never rising with a worse rank.
+    const first = Math.min(...sold.map(r => r[1])) - 1;
+    assert.ok(prices.slice(0, first).every(v => v === null));
+    const line = prices.slice(first);
+    increasing([...line].reverse());
+    const peak = Math.max(...sold.map(r => r[2]));
+    assert.ok(line.every(v => v >= 0.5 && v <= peak && Math.abs(v * 10 - Math.round(v * 10)) < 1e-9));
+  }
   data.curves[pos].forEach(dollars);
   increasing([...data.curves[pos]].reverse());
   // One row for every rank the league pays $2 or more for. The sheet and the draft room agree.
@@ -78,7 +92,7 @@ keys(data.formula, 'plan typical');
 for (const [key, players] of [['typical', data.typical], ['plan', data.plan.map(p => [p.g,p.v])]]) {
   assert.ok(Math.abs(math.score(players)-data.formula[key]) < 0.02, key);
 }
-assert.ok(data.bands.length);
+assert.equal(data.bands.length, 7);
 for (const band of data.bands) {
   keys(band, 'label QB RB WR TE per n');
   assert.match(band.label, /^\$\d+(?:–\d+|\+)?$/);
@@ -89,7 +103,8 @@ for (const band of data.bands) {
   }
 }
 for (const rows of [data.allen, data.allenGain]) {
-  for (const row of rows) tuple(row, 2);
+  assert.equal(rows.length, 7);
+  for (const row of rows) tuple(row, 3);
   increasing(rows.map(r => r[0]), true);
 }
 const f = data.facts;
@@ -116,6 +131,37 @@ for (const rows of [f.flex, f.te]) {
   assert.ok(rows.length);
   for (const row of rows) tuple(row, 2);
 }
+
+const s = data.seasons;
+keys(s, 'years plan blind mid te');
+assert.deepEqual(s.years, [2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+assert.deepEqual(data.allen.map(r => r[0]), s.years);
+for (const [, points, peers] of data.allen) {
+  assert.ok(points >= f.allenLow && points <= f.allenHigh && peers > 0 && peers < 40);
+}
+for (const [price, gain, risk] of data.allenGain) {
+  dollars(price);
+  assert.ok(-15 < risk && risk < gain && gain < 15);
+}
+const i = data.allenGain.findIndex(r => r[2] <= 0);
+assert.ok(i > 0);
+const [lo,,a] = data.allenGain[i-1], [hi,,b] = data.allenGain[i];
+assert.ok(Math.abs(lo + (hi-lo)*a/(a-b) - f.allenStop) < 1);
+assert.equal(s.te.length, s.years.length);
+for (const row of s.te) tuple(row, 2);
+assert.deepEqual(s.te.map(r => r[1]), [1, 1, 1, 0, 0, 0, 0]);
+for (const values of [s.plan, s.blind, s.mid, s.te.map(r => r[0])]) {
+  tuple(values, s.years.length);
+  assert.ok(values.every(v => Math.abs(v) < 20 && +v.toFixed(3) === v));
+}
+// Facts round the two setups or positions separately to tenths.
+const avg = xs => xs.reduce((a,b) => a+b, 0) / xs.length;
+assert.ok(Math.abs(avg(s.plan) - avg([f.gain.rank, f.gain.sales])) <= 0.055);
+assert.ok(Math.abs(avg(s.blind) - f.gain.blind) <= 0.055);
+assert.ok(Math.abs(avg(s.mid) - (f.mid.rb - f.mid.wr)) <= 0.105);
+assert.ok(Math.abs(avg(s.mid) - (data.bands[4].RB - data.bands[4].WR)) <= 0.015);
+assert.equal(s.blind.filter(v => v > 0).length, f.gain.blindWins);
+assert.equal(s.mid.filter(v => v > 0).length, f.mid.seasons);
 
 // The plan's split counts as average, because its edge did not survive the blind test. The average team also
 // keeps players, so the plan bought at full price trails it by the keepers' points.
