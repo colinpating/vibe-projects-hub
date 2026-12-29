@@ -1,5 +1,7 @@
 # Hub validation log
 
+December 29 · [Auction Desk](auction/README.md). A keeper auction league's prices are close to fair. The best split of the budget gained 1.9 to 3.2 points a week over seven seasons, then lost 0.2 when rebuilt without the season it was scored on. A first blind test had said +1.0, because it shared price curves across seasons and let budgets drift. Backs over receivers at $24–35 held in all seven. The bid sheet now counts only the 48% of the fitted formula that predicted unseen seasons, and [the test](tools/test_auction.mjs) checks its solver against plain enumeration.
+
 December 22 · [Receiver tiers](dynasty/mature-1qb.json). The top 12 averaged $265 worse and still trailed by $39 without three influential players, but the player range ran from $565 worse to $29 better. State the average and the uncertainty together. All three lower groups stayed behind on both checks. The comparison excluded picks.
 
 December 22 · [Market and Your team](tools/test_explicit.cjs). The Super Dynasty WR13–24 lean uses the mean KTC premium over the usual quote at each Desk price. Historical Die Nasty evidence does not establish a Super Dynasty rule. All three Super Dynasty proposals help Colin’s best stretch but hurt the partner over five years. All three Die Nasty examples help both lineups. The alternatives use the same starting roster, so avoid counting a player twice.

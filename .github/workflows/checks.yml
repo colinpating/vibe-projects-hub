@@ -26,9 +26,10 @@ jobs:
           cache-dependency-path: .github/workflows/checks.yml
       - name: Check JavaScript syntax
         run: |
-          for file in app.js maxpf/maxpf.js dynasty/app.js dynasty/*.mjs; do
+          for file in app.js maxpf/maxpf.js dynasty/app.js dynasty/*.mjs auction/*.mjs; do
             node --check "$file"
           done
       - run: python3 -m json.tool data/projects.json > /dev/null
+      - run: node tools/test_auction.mjs
       - name: Check Desk privacy and consistency
         run: python3 -I tools/check_desk.py

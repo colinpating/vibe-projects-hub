@@ -38,6 +38,18 @@
     "group": "Fantasy football"
   },
   {
+    "id": "auction-desk",
+    "title": "Auction Desk",
+    "description": "What each rank costs in my keeper auction league, what it is worth in lineup points, and how to spend the $150.",
+    "url": "https://colinpating.github.io/vibe-projects-hub/auction/",
+    "tags": ["fantasy football", "auction", "keepers"],
+    "status": "active",
+    "updated": "2026-12-29",
+    "repo": "colinpating/vibe-projects-hub",
+    "path": "auction",
+    "group": "Fantasy football"
+  },
+  {
     "id": "dynasty-maxpf-projector",
     "title": "Dynasty MaxPF Projector",
     "description": "Where the rookie picks in my dynasty leagues land, from MaxPF: Sleeper's banked points plus a simulation of the rest of the season, and next season projected with aging, retirements and rookies, who's likely there at your picks, and whether a tank pays. Refreshed every Tuesday.",

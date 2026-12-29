@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#18191c" />
+    <title>Auction Desk</title>
+    <link rel="icon" href="data:," />
+    <script>
+      try {
+        if (localStorage.getItem('desk.theme') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch {}
+      const hub = /\/auction\/(index\.html)?$/.test(location.pathname);
+      for (const path of ['office/office.css', 'dynasty/style.css']) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = hub ? '../' + path : path.split('/')[1];
+        if (hub) link.addEventListener('error', () => { link.href = path.split('/')[1]; }, {once: true});
+        document.head.append(link);
+      }
+    </script>
+    <link rel="stylesheet" href="auction.css" />
+    <script type="module" src="app.mjs"></script>
+  </head>
+  <body class="desk-app">
+    <header data-office="desk">
+      <div class="mast">
+        <a data-dest="projects" aria-label="Auction Desk, all projects" href="../" class="wordmark">Auction Desk</a>
+        <nav aria-label="Main">
+          <a data-tab="plan" href="#plan"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>Plan</a>
+          <a data-tab="prices" href="#prices/RB"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v-4m5 4V5m5 11V9"/></svg>Prices</a>
+          <a data-tab="draft" href="#draft"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5H4v16h16V5h-4M8 3h8v4H8zM8 11h8m-8 5h5"/></svg>Draft room</a>
+          <a data-tab="keepers" href="#keepers"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 20v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4a3.5 3.5 0 0 1 0 7m1 3c2 .8 3 2 3 5"/></svg>Keepers</a>
+        </nav>
+        <button type="button" id="theme" aria-label="Switch theme">
+          <svg width="18" height="18" aria-hidden="true" viewBox="0 0 20 20">
+            <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.7" fill="none" />
+            <path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main tabindex="-1" aria-busy="true">Loading auction data…</main>
+  </body>
+</html>
