@@ -1,3 +1,4 @@
+import { splits, scoringDetail } from './season-splits.mjs';
 import { rbNames, rbUnit, rbNote, SCOUT } from './age-series.mjs';
 // The reference band and the age-aligned comp cells come from the same public build.
 import { comparisonIndex, gradeFormat, lookup, compareTo, fmtN, stack } from './profiles.mjs';
@@ -57,9 +58,6 @@ function seasonDetails(m, s) {
           ['Pass attempts', s.att],
           ['Completions', s.cmp],
           ['Complete', amount(s.cmp_pct)],
-          ['Passing yards', s.yds],
-          ['Passing TD', s.td],
-          ['Interceptions', s.int],
           ['Adjusted yards per attempt', s.aya],
           ['After schedule adjustment', s.aya_adj],
         ]
@@ -69,8 +67,6 @@ function seasonDetails(m, s) {
                 ['Team plays in games played', s.team_plays_gp],
                 ['Team plays', s.team_plays],
                 ['Carries', s.rush_att],
-                ['Rushing yards', s.rush_yds],
-                ['Rushing TD', s.rush_td],
                 [
                   'Total TD',
                   s.rush_td == null && s.rec_td == null ? null : (s.rush_td || 0) + (s.rec_td || 0),
@@ -86,9 +82,7 @@ function seasonDetails(m, s) {
                     ]
                   : []),
               ]),
-          ['Catches', s.rec],
-          ['Receiving yards', s.rec_yds],
-          ...(!wr ? [['Receiving TD', s.rec_td]] : []),
+          ...(!rb ? [['Carries', m.collegeStats[s.season]?.rush_att]] : []),
           ['Raw, active games', s.fpp_gp ?? s.yptpa_gpf ?? s.yptpa],
           ['Schedule factor', s.adj_factor ?? s.adj],
           ['Adjusted, active games', s.fpp_gp_adj ?? s.yptpa_gpf_adj ?? s.yptpa_adj],
@@ -102,8 +96,7 @@ function seasonDetails(m, s) {
     ['Before smoothing', s.season_score == null || w == null ? '—' : fmtN(s.season_score * w, 3)],
     ...(qb
       ? [
-          ['Rushing yards', s.rush_yds],
-          ['Rushing TD', s.rush_td],
+          ['Carries', m.collegeStats[s.season]?.rush_att],
           ['Rush yards/game', s.rush_ypg],
           ['Normal rush yards/game', s.rush_expected],
           ['Rush score', s.rush_score],
@@ -116,6 +109,7 @@ function seasonDetails(m, s) {
       : []),
   ];
   return (
+    scoringDetail(m, { ...m.collegeStats[s.season], ...s }) +
     stack(rows) +
     hint(
       s.counted
@@ -172,14 +166,16 @@ function log(m, v) {
   const metric = v.metric >= SCOUT ? 0 : v.metric;
   const volume = s => v.metric >= SCOUT
     ? m.chart.scout.weighted[m.id][seasons.indexOf(s)] : s[m.chart.metrics[metric]];
+  const rushing = m.p === 'QB' && v.metric === 1;
+  const share = s => rushing ? s.rush_share : weight(s, seasons);
   const score = s => v.metric >= SCOUT
-    ? m.chart.scout.series[m.id][seasons.indexOf(s)] : s.season_score;
+    ? m.chart.scout.series[m.id][seasons.indexOf(s)] : rushing ? s.rush_score : s.season_score;
   const sorters = {
     season: (s) => s.season,
     age: ages,
     games: (s) => s.games ?? s.games_played,
     score, volume,
-    weight: (s) => weight(s, seasons),
+    weight: share,
   };
   const list = seasons.slice().sort((a, b) => {
     const x = sorters[col](a),
@@ -208,11 +204,12 @@ function log(m, v) {
           s.games ?? s.games_played ?? '—',
           fmtN(volume(s), 2),
           fmtN(score(s), 2),
-          amount(weight(s, seasons)),
+          amount(share(s)),
         ]),
       ),
       'seasonLog',
     ) +
+    splits(m, list, v) +
     list
       .map(
         (s) =>
@@ -230,6 +227,8 @@ function bandKey(m, v) {
 }
 export function college(m, v) {
   if (!m.r.college.length) return hint('No recorded college seasons.');
+  if (m.collegeStats?.unverified)
+    return hint('The name on the college box scores conflicts with this draft record. College production is hidden pending review.');
   if (v.metric === SCOUT && v.season == null) {
     const last = m.r.college.findLastIndex(counted);
     if (last >= 0) v.season = last;

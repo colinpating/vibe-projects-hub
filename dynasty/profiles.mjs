@@ -3,13 +3,14 @@ import { mountAnnual, seasonNote, evidence as seasonEvidence } from './annual.mj
 // On-demand player research. One dialog, one history entry per player, no offer in the URL.
 import { ageSeries, SCOUT } from './age-series.mjs';
 import { college, pin, chart } from './production.mjs';
+import { loadSplits, splits, scoringDetail } from './season-splits.mjs';
 import { breakdown, nflBreakdown } from './breakdown.mjs';
 import { profileCheck } from './gap-check.mjs';
 import { versus, callOf, past } from './versus.mjs';
 import { note as timing } from './timing.mjs';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
-css.href = new URL('profiles.css', import.meta.url);
+css.href = new URL('profiles.css' + new URL(import.meta.url).search, import.meta.url);
 document.head.append(css);
 
 const root = '../nfl-prospect-model/profiles/';
@@ -345,10 +346,12 @@ async function show(t, id, tab, initial) {
     if (!stampOK(t) || !sheet.open) return;
     m.r = r;
     if (tab === 'college') {
-      m.chart = await ageSeries(m.p, chunk);
+      [m.chart, m.collegeStats] = await Promise.all([ageSeries(m.p, chunk), loadSplits(m, tab, context.index.weeks)]);
+      if (!stampOK(t) || !sheet.open) return;
       if (view.metric == null) view.metric = m.chart.scout ? SCOUT : 0;
       if (view.metric >= m.chart.metrics.length) view.metric = 0;
     }
+    if (tab === 'nfl') m.proStats = await loadSplits(m, tab, context.index.weeks);
     if (tab === 'comps')
       await Promise.all(
         (r.comps?.[view.mode] || []).map(async ([i]) => {
@@ -627,7 +630,7 @@ function amounts(m, r) {
 }
 function barNote(m) {
   return '± pts is the gap above or below ' + fmtN(bar(m), 2) + ' fantasy points per game played at ' +
-    (m.active?.p || m.p) + '. ' + (key === 'sf' && m.p === 'TE' ? 'Each catch earns 1 point. ' : '') +
+    (m.active?.p || m.p) + '. ' + (key === 'sf' && (m.active?.p || m.p) === 'TE' ? 'Each catch earns 1 point. ' : '') +
     seasonNote;
 }
 function seasonTable(m, list, full = false) {
@@ -670,21 +673,26 @@ function results(m) {
   return (
     head('NFL seasons') +
     seasonTable(m, rows, true) +
+    splits(m, rows, view, amounts) +
     seasonEvidence(m.split) +
     rows.map((r) => {
       const { gap, dollars, total, games, estimated } = amounts(m, r);
+      const stats = m.proStats[r.season];
       return `<details class="fold"><summary>${r.season} workload${r.partial || r.season === 2026 ? ' (partial)' : ''}</summary>` +
         stack([
           ['NFL year', r.nfl_year],
           ['Team games', r.team_games],
           ['Played', games],
           ['Out (injury or suspension)', r.out],
-          ...(m.p === 'QB' ? [] : [[m.p === 'RB' ? 'Rushing yards' : 'Receiving yards', r.rush_yds ?? r.rec_yds]]),
+          ...(stats ? [
+            ...(stats.att || m.p === 'QB' ? [['Completions / attempts', stats.cmp + '/' + stats.att]] : []),
+            ['Carries', stats.rush_att], ['Targets', stats.targets],
+          ] : m.p === 'QB' ? [] : [[m.p === 'RB' ? 'Rushing yards' : 'Receiving yards', r.rush_yds ?? r.rec_yds]]),
           ['Fantasy points', (estimated ? '~' : '') + fmtN(total, 2)],
           ['Replacement per game', fmtN(bar(m), 2) + ' pts'],
           ['Above replacement', gap == null ? empty : (estimated ? '~' : '') + sign(gap, 1) + ' pts'],
           [r.season === 2026 ? 'Season $ so far' : 'Season $', prize(dollars)],
-        ]) + '</details>';
+        ]) + scoringDetail(m, stats, total, true) + '</details>';
     }).join('') +
     hint('Missed games add no points and carry no replacement charge. We count each week’s score from zero, then subtract the bar for each game played.')
   );
@@ -1155,6 +1163,8 @@ sheet.addEventListener('change', (e) => {
     trial: 'pick',
     compMode: 'mode',
     metric: 'metric',
+    collegeUnit: 'collegeUnit',
+    proUnit: 'proUnit',
     band: 'band',
     overlay: 'overlay',
   }[id];

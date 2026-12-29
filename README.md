@@ -148,12 +148,17 @@ The on-demand index keys drafted players by class and overall pick. Board player
 
 Prices come straight from the existing annual values, approved board estimates and current blends. Quotes are KTC points. Earlier quotes stay dated. No earlier model price is inferred. Historical projections, contribution scores and hit rates remain separate from payout points and do not reprice an asset.
 
-After a prospect build, use these commands from the hub.
+In the College and NFL tabs, **Season totals** shows the box scores. **Points by source** switches among season points, points per game and share of scoring. RB college rates also follow the chart’s schedule and games setting per 100 plays. Expand a year for the points from each stat. The college points use half-PPR on FBS vs. FBS games. The NFL tables use the selected league’s published points. Other includes two-point plays, fumbles, occasional passes, weekly floors and differences between nflverse and the league log. Missing values stay blank or show a dash.
+
+After a prospect build, refresh the extra college columns from the same ESPN player boxes and team information used for that build. The generator needs pandas and pyarrow. It checks name, school, season, shared stats and athlete identity and reports conflicts for review. Keep the source files outside the hub. Run these commands from the hub.
 
 ```sh
+python3 -I tools/production.py --college ../nfl-prospect-model/data/espn
 python3 -I tools/check_desk.py --prospects-only
-git add -- nfl-prospect-model/index.html nfl-prospect-model/board-sf.json nfl-prospect-model/board-1qb.json nfl-prospect-model/classes-sf.json nfl-prospect-model/classes-1qb.json nfl-prospect-model/profiles/
+git add -- dynasty/stats/college-*.json nfl-prospect-model/index.html nfl-prospect-model/board-sf.json nfl-prospect-model/board-1qb.json nfl-prospect-model/classes-sf.json nfl-prospect-model/classes-1qb.json nfl-prospect-model/profiles/
 ```
+
+The NFL history comes from the same nflverse players and weekly parquet files as the annual point totals. Use `python3 -I tools/production.py --nfl "$RAW_STATS"` to rebuild it. The existing weekly `tools/earned.py --copy` step also refreshes `maxpf/data/production.json` when the week changes. A delayed file or an in-progress week leaves that split unavailable. Use `--nfl "$RAW_STATS" --current` to rebuild only the active season from local files.
 
 For browser checks set DESK_URL to the local Pages base including its trailing slash. AXE_PATH and PROFILE_SHOTS are optional. Both themes run by default. To split longer runs set DESK_THEME to dark or light.
 
@@ -161,6 +166,7 @@ For browser checks set DESK_URL to the local Pages base including its trailing s
 node tools/test_profile_reference.cjs
 node tools/test_profiles.cjs
 node tools/test_profile_edges.cjs
+node tools/test_production.cjs
 ```
 
 ### Trades that happened
