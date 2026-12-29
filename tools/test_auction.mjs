@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAP, MIXES, SKILL, model, likelyPrice, stopPrice, priceGap } from '../auction/model.mjs';
+import { CAP, MIXES, SKILL, model, likelyPrice, stopPrice, priceGap, relink } from '../auction/model.mjs';
 
 const data = JSON.parse(readFileSync(new URL('../auction/data.json', import.meta.url)));
 const math = model(data);
@@ -355,6 +355,24 @@ const dollar1 = {pos:'WR', rank:data.curves.WR.length, paid:null, keeper:false, 
 const [before, after] = [dozen, [...dozen, dollar1]].map(others => math.market(board, [], others, start));
 assert.ok(Math.abs(before.all.RB[0].likely - after.all.RB[0].likely) < 0.1);
 assert.ok(Math.abs(before.stops('RB').get(before.all.RB[0]) - after.stops('RB').get(after.all.RB[0])) <= 0.5);
+
+// Saved players follow their names to a new list, and no two share a rank.
+{
+  const curves = {QB:[9,5,1], RB:[60,40,20,1]};
+  const list = {players: [['RB',1,1,'B Back'], ['RB',2,2,'A Back'], ['RB',3,9,'C Back'], ['RB',4,20,'D Back'], ['QB',1,30,'Josh Allen']]};
+  const saved = [{pos:'RB',rank:2}, {pos:'RB',rank:1,name:'A Back'}, {pos:'RB',rank:2,name:'Gone Back'}, {pos:'QB',rank:3,allen:true}];
+  relink(saved, curves, list);
+  assert.deepEqual(saved.map(p => p.rank), [3, 2, 5, 1]);
+  assert.deepEqual(curves.RB, [60,40,20,1,1]);
+  assert.deepEqual(list.players.at(-1), ['RB',5,null,'Gone Back']);
+}
+// With the names missing, a saved rank past the end once froze the page.
+{
+  const curves = {RB:[60,40]}, saved = [{pos:'RB',rank:4,name:'Gone Back'}];
+  relink(saved, curves, undefined);
+  assert.equal(saved[0].rank, 4);
+  assert.deepEqual(curves.RB, [60,40,1,1]);
+}
 
 assert.deepEqual(priceGap(30,23,31,true), {});
 assert.deepEqual(priceGap(34,23,31,true), {aboveStop:3});

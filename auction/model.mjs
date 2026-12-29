@@ -19,6 +19,26 @@ export function priceGap(paid, usual, stop, allen) {
   return {};
 }
 
+// A new list moves players, so follow each saved name to his rank today. The names may not have loaded.
+export function relink(saved, curves, board) {
+  const seats = new Set();
+  for (const p of saved) if (p.allen) p.name ??= 'Josh Allen';
+  for (const p of [...saved].sort((a, b) => Boolean(b.name) - Boolean(a.name))) {
+    const curve = curves[p.pos];
+    const row = p.name && board?.players.find(([pos,,,name]) => pos === p.pos && name === p.name);
+    if (row) p.rank = row[1];
+    // Anyone who fell off the list joins the end at $1, without taking a real player's place.
+    else if (p.name && board) p.rank = curve.length + 1;
+    // Only an entry saved without a name can clash. Move him over, and keep what was paid.
+    while (seats.has(p.pos + p.rank)) p.rank++;
+    seats.add(p.pos + p.rank);
+    while (curve.length < p.rank) {
+      const rank = curve.push(1);
+      board?.players.push([p.pos, rank, null, p.name]);
+    }
+  }
+}
+
 export function model(data) {
   const { points, top } = data;
   const group = (pos) => ({ QB: 0, RB: 1 })[pos] ?? 2;

@@ -1,4 +1,4 @@
-import { CAP, MIXES, SKILL, model, likelyPrice, stopPrice, priceGap } from './model.mjs';
+import { CAP, MIXES, SKILL, model, likelyPrice, stopPrice, priceGap, relink } from './model.mjs';
 
 const $ = selector => document.querySelector(selector);
 const main = $('main');
@@ -502,29 +502,12 @@ function load(key, valid, empty, what) {
   return empty;
 }
 
-// A new list moves players, so follow each saved name to his rank today.
-function relink() {
-  const seats = new Set(), entries = [...team.players, ...others];
-  for (const p of entries) if (p.allen) p.name ??= 'Josh Allen';
-  for (const p of entries.sort((a,b) => Boolean(b.name) - Boolean(a.name))) {
-    const curve = data.curves[p.pos];
-    const row = p.name && board?.players.find(([pos,,,name]) => pos === p.pos && name === p.name);
-    if (row) p.rank = row[1];
-    // Anyone who fell off the list joins the end at $1, without taking a real player's place.
-    else if (p.name && board) p.rank = curve.length + 1;
-    // Only an entry saved without a name can clash. Move him over, and keep what was paid.
-    while (seats.has(p.pos + p.rank)) p.rank++;
-    seats.add(p.pos + p.rank);
-    while (curve.length < p.rank) board?.players.push([p.pos, curve.push(1), null, p.name]);
-  }
-}
-
 function restore() {
   storageNote = '';
   team = load(teamKey, validTeam, fresh(), 'your saved team');
   others = load(othersKey, validOthers, [], "the other teams' saved players");
   team.season ??= board?.season;
-  relink();
+  relink([...team.players, ...others], data.curves, board);
   const {roster, left, spots} = budget(team);
   if (!fits(roster) || left < spots * least) {
     team = fresh();
