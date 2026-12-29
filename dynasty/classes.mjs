@@ -262,9 +262,10 @@ function scoutingBoard(db, s, all) {
     const mark = present(median) ? `<i style="left:${percent(median)}"></i>` : '';
     return `<button class="scoutRow${r === selected ? ' pickedRow' : ''}${pinned && r === selected ? ' pinned' : ''}"
       data-do="college:${r.id}" style="--ink:${colors(r.p)}"
-      aria-label="${esc(r.n)}, ${r.p}, rank ${r.rank} excluding draft capital, ${fmt(r.college, 2)} grade points${present(median) ? ', median ' + fmt(median, 2) : ''}, with pick ${rank}. Open College">
+      aria-label="${esc(r.n)}, ${r.p}, rank ${r.rank} excluding draft capital, ${fmt(r.college, 2)} grade points${present(median) ? ', median ' + fmt(median, 2) : ''}, with pick ${rank}.${r.seasons ? '' : ' No qualifying seasons.'} Open College">
       <span>${r.rank}</span>
       <span class="scoutName">${s.p === 'All' ? pos(r.p) : ''}${esc(r.n)}
+        ${r.seasons ? '' : '<small>No qualifying seasons</small>'}
         <span class="gradeBar"><b style="width:${percent(r.college)}"></b>${mark}</span>
       </span>
       <strong>${fmt(r.college, 2)}</strong>
@@ -1202,6 +1203,7 @@ export async function prepare(view, k, model) {
       routed = location.href;
     }
   }
+  // Keep shared links on the same class across format changes and profile visits.
   if (mode === 'rookies' && path === 'scout') {
     const [, , , position, year, id] = location.hash.split('/profile/')[0].split('/');
     if (years.includes(+year) && ['All', ...positions].includes(position)) {

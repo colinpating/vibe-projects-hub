@@ -182,7 +182,7 @@ function log(m, v) {
   const rushing = m.p === 'QB' && v.metric === 1;
   const volume = s => weighted ? m.chart.scout.weighted[m.id][seasons.indexOf(s)]
     : combined ? s.season_score : s[m.chart.metrics[scouting ? 0 : v.metric]];
-  const share = s => combined ? (Number.isFinite(s.rush_score) ? s.rush_score * m.chart.scout.rushRate : null)
+  const lastColumn = s => combined ? (Number.isFinite(s.rush_score) ? s.rush_score * m.chart.scout.rushRate : null)
     : rushing ? s.rush_share : weight(s, seasons);
   const score = s => scouting
     ? m.chart.scout.series[m.id][seasons.indexOf(s)] : rushing ? s.rush_score : s.season_score;
@@ -195,7 +195,7 @@ function log(m, v) {
     age: ages,
     games: (s) => s.games ?? s.games_played,
     score, volume,
-    weight: share,
+    weight: lastColumn,
   };
   const list = seasons.slice().sort((a, b) => {
     const x = sorters[col](a),
@@ -223,7 +223,7 @@ function log(m, v) {
           fmtN(ages(s)),
           s.games ?? s.games_played ?? '—',
           fmtN(volume(s), 2),
-          ...(combined ? [fmtN(share(s), 2), fmtN(score(s), 2)] : [fmtN(score(s), 2), amount(share(s))]),
+          ...(combined ? [fmtN(lastColumn(s), 2), fmtN(score(s), 2)] : [fmtN(score(s), 2), amount(lastColumn(s))]),
         ]),
       ),
       'seasonLog',
