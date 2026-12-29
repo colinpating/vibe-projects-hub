@@ -1,5 +1,7 @@
 # Hub validation log
 
+December 28 · [Auction Desk](auction/README.md). Two separate engines replayed seven seasons of a keeper auction. Backs at $24–35 beat receivers at the same price in all seven. A plan tuned on those seasons gained 2.4 to 3.7 points a week, but one picked blind gained about 1, so the page forecasts the smaller number. "Pay up for a top quarterback" failed without Josh Allen. The first bid rule let a $2 receiver reach $7 because it limited how many better players you could buy instead. [The test](tools/test_auction.mjs) now blocks that.
+
 December 22 · [Receiver tiers](dynasty/mature-1qb.json). The top 12 averaged $265 worse and still trailed by $39 without three influential players, but the player range ran from $565 worse to $29 better. State the average and the uncertainty together. All three lower groups stayed behind on both checks. The comparison excluded picks.
 
 December 22 · [Market and Your team](tools/test_explicit.cjs). The Super Dynasty WR13–24 lean uses the mean KTC premium over the usual quote at each Desk price. Historical Die Nasty evidence does not establish a Super Dynasty rule. All three Super Dynasty proposals help Colin’s best stretch but hurt the partner over five years. All three Die Nasty examples help both lineups. The alternatives use the same starting roster, so avoid counting a player twice.

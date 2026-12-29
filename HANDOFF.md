@@ -1,5 +1,13 @@
 # Projects hub handoff
 
+## December 28 · Auction Desk, waiting on Colin
+
+A separate project for his keeper auction league, not a third league inside Dynasty Desk: it has no trades, no future picks and no KTC prices. [Findings, evidence and the August steps](auction/README.md).
+
+- **Open:** Colin's yes to publish. The page would be public, so it leaves out the league, owners and player-level prices. He should also confirm the size of the prize pool ($3,000 assumed) and that the regular season runs 18 weeks.
+- **Rerun after Week 18.** The Giants and Lions had no player stats for Week 16 yet, so their projections stand in.
+- `node tools/test_auction.mjs` runs in the checks workflow.
+
 ## December 28 · when to trade and changed teams, live
 
 Pairs with [MaxPF #94](https://github.com/colinpating/MaxPF/pull/94) and its [notes](https://github.com/colinpating/MaxPF/blob/master/HANDOFF.md).
