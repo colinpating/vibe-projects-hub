@@ -2,9 +2,11 @@
 // Points are lineup points a week from the seven-season replays (README.md).
 export const CAP = 150;
 export const SKILL = 12; // auction spots left after a kicker and a defense
-const NEED = [2, 4, 5]; // QB, RB, receivers (WR and TE share a spot)
-const DEPTH = [2, 5, 7]; // how deep each position counts
+export const MIXES = [[2, 4, 6], [2, 5, 5], [3, 4, 5]]; // QB, RB, receivers (WR and TE share a spot): three ways to use the open spot
+const SLOTS = [3, 5, 6];
 const FIRST = [0, 2, 7]; // where each position starts in the points table
+const DEPTH = [2, 5, 7]; // how deep each position counts
+const UNIT = 2; // money is counted in half dollars
 
 export function model(data) {
   const { points, top } = data;
@@ -13,142 +15,112 @@ export function model(data) {
     const c = data.curves[pos];
     return c[Math.min(Math.max(1, Math.round(rank)), c.length) - 1];
   };
+  // Points a week from the i-th best player at a position. Value 0 is a fifty-cent filler, used only when money runs out.
+  const slot = (g, i, value) => {
+    if (!value) return -data.slope / 2;
+    return i < DEPTH[g] ? points[FIRST[g] + i][Math.min(60, Math.round(value))] : 0;
+  };
 
-  // One position's share of the lineup: the best player counts most, each one behind him less.
-  function depth(g, values) {
-    const v = values.slice().sort((a, b) => b - a);
-    let sum = 0;
-    for (let i = 0; i < v.length && i < DEPTH[g]; i++) sum += points[FIRST[g] + i][Math.min(60, Math.round(v[i]))];
+  // players: [group, value] pairs. The best player at a position counts most, each one behind him less.
+  function score(players) {
+    let sum = data.base;
+    for (const g of [0, 1, 2]) {
+      const v = players.filter((p) => p[0] === g).map((p) => p[1]).sort((a, b) => b - a);
+      v.forEach((x, i) => { sum += slot(g, i, x); });
+    }
     return sum;
   }
-  // players: [group, value] pairs
-  const score = (players) =>
-    data.base + [0, 1, 2].reduce((s, g) => s + depth(g, players.filter((p) => p[0] === g).map((p) => p[1])), 0);
 
-  // Move dollars between open spots while that adds points. gap: [group, low, high] is a price tier
-  // that is gone, and `above` how many of that position are bought from above it.
-  function solve(have, cash, spots, gap, above, quick) {
-    const owned = [0, 1, 2].map((g) => have.filter((p) => p[0] === g).map((p) => p[1]));
-    const need = NEED.map((n, g) => Math.max(0, n - owned[g].length));
-    const free = spots - need[0] - need[1] - need[2];
-    if (free < 0 || cash < spots) return null;
-    const over = gap ? Math.max(0, above - need[gap[0]]) : 0; // of those, how many use a spot open to any position
-    if (over && (!gap[0] || over > free)) return null;
-    let win = null;
-    for (const [shape, first] of quick ? [[1, 1], [0, 2]] : [[1, 1], [0, 2], [2, 1], [3, 2]]) {
-      const kind = [], low = [], high = [], val = [];
-      const add = (g, forced) => {
-        kind.push(g);
-        low.push(forced ? gap[2] : 1);
-        high.push(!forced && gap && gap[0] === g ? gap[1] : top[g]);
-      };
-      for (let g = 0; g < 3; g++) for (let i = 0; i < need[g]; i++) add(g, gap && gap[0] === g && i < above);
-      for (let i = 0; i < over; i++) add(gap[0], true);
-      for (let i = 0; i < free - over; i++) add(i % 2 ? 3 - first : first, false);
-      const seen = [0, 0, 0];
-      const want = kind.map((g) => {
-        const k = seen[g]++;
-        if (shape === 0) return [2, 6, 5][g] / (1 + k * 1.5); // a ladder
-        if (shape === 1) return g === 1 && k < 2 ? 8 : [2, 1.5, 1.5][g]; // two backs
-        if (shape === 2) return 1; // even
-        return [1, 1.5, 5][g] / (1 + k * 0.5); // receivers
-      });
-      const all = want.reduce((a, b) => a + b, 0);
-      kind.forEach((_, i) => val.push(Math.max(low[i], Math.min(high[i], 1 + Math.floor(((cash - spots) * want[i]) / all)))));
-      let left = cash - val.reduce((a, b) => a + b, 0);
-      for (let pass = 0; left !== 0 && pass < 300; pass++) {
-        const before = left;
-        for (let i = 0; i < spots && left !== 0; i++) {
-          if (left > 0 && val[i] < high[i]) { val[i]++; left--; }
-          else if (left < 0 && val[i] > low[i]) { val[i]--; left++; }
-        }
-        if (before === left) break;
+  // Exact answer for one position: the most points from n players, owned ones included, for every n and every
+  // amount of money. Values run from high to low, so each player lands in his depth slot. `buys` packs the
+  // values bought into one number. gap: [group, low, high], a price tier with nobody left.
+  function position(g, owned, cash, gap) {
+    const blank = () => new Float64Array(cash + 1).fill(-Infinity);
+    let most = Array.from({ length: SLOTS[g] + 1 }, blank), buys = Array.from({ length: SLOTS[g] + 1 }, blank);
+    most[0][0] = buys[0][0] = 0;
+    for (let v = top[g]; v >= 0; v--) {
+      for (const o of owned) {
+        if (o !== v) continue;
+        // he's already paid for, so everyone cheaper moves down a slot
+        most = [blank(), ...most.slice(0, -1).map((row, i) => row.map((p) => p + slot(g, i, v)))];
+        buys = [blank(), ...buys.slice(0, -1)];
       }
-      if (left < 0) continue;
-      const part = (g) => depth(g, owned[g].concat(val.filter((_, i) => kind[i] === g)));
-      const now = [part(0), part(1), part(2)];
-      for (const step of [8, 4, 2, 1]) {
-        for (let turn = 0; turn < 60; turn++) {
-          let gain = 1e-9, move = null;
-          for (let a = 0; a < spots; a++) {
-            const g = kind[a];
-            if (val[a] - step >= low[a]) {
-              val[a] -= step;
-              const lost = part(g);
-              for (let b = 0; b < spots; b++) {
-                if (a === b || val[b] + step > high[b]) continue;
-                val[b] += step;
-                const h = kind[b];
-                const d = g === h ? part(g) - now[g] : lost - now[g] + part(h) - now[h];
-                val[b] -= step;
-                if (d > gain) { gain = d; move = [a, b]; }
-              }
-              val[a] += step;
-            }
-            if (free && g && low[a] === 1 && kind.filter((x) => x === g).length > need[g]) {
-              const cap = gap && gap[0] === 3 - g ? gap[1] : top[3 - g];
-              if (val[a] <= cap) {
-                kind[a] = 3 - g;
-                const d = part(g) + part(3 - g) - now[g] - now[3 - g];
-                kind[a] = g;
-                if (d > gain) { gain = d; move = [a, -1, cap]; }
-              }
-            }
+      if (gap?.[0] === g && v > gap[1] && v < gap[2]) continue;
+      const cost = v * UNIT || 1;
+      for (let i = 0; i < SLOTS[g]; i++) {
+        const gain = slot(g, i, v);
+        for (let c = 0; c + cost <= cash; c++) {
+          const p = most[i][c] + gain;
+          if (p > most[i + 1][c + cost]) {
+            most[i + 1][c + cost] = p;
+            buys[i + 1][c + cost] = buys[i][c] * 128 + v + 1;
           }
-          if (!move) break;
-          const [a, b, cap] = move;
-          if (b < 0) { kind[a] = 3 - kind[a]; high[a] = cap; }
-          else { val[a] -= step; val[b] += step; }
-          for (let g = 0; g < 3; g++) now[g] = part(g);
         }
       }
-      const total = data.base + now[0] + now[1] + now[2];
-      if (!win || total > win.points + 1e-9)
-        win = { points: total, buys: kind.map((g, i) => [g, val[i]]).sort((x, y) => x[0] - y[0] || y[1] - x[1]) };
+    }
+    for (let n = 0; n <= SLOTS[g]; n++) {
+      for (let c = 1; c <= cash; c++) {
+        if (most[n][c] > most[n][c - 1]) continue;
+        most[n][c] = most[n][c - 1]; // more money never hurts
+        buys[n][c] = buys[n][c - 1];
+      }
+    }
+    return { most, buys };
+  }
+
+  const units = (cash) => Math.max(0, Math.round(cash * UNIT));
+  const tables = (have, cash, gap) =>
+    [0, 1, 2].map((g) => position(g, have.filter((p) => p[0] === g).map((p) => p[1]), units(cash), gap));
+
+  // Split the money between the positions.
+  function finish(t, cash) {
+    const all = units(cash);
+    let win = { points: -Infinity };
+    for (const mix of MIXES) {
+      const [q, r, w] = mix.map((n, g) => t[g].most[n]);
+      for (let x = 0; x <= Math.min(all, SLOTS[0] * top[0] * UNIT); x++) {
+        for (let y = 0; x + y <= all; y++) {
+          const p = q[x] + r[y] + w[all - x - y];
+          if (p > win.points) win = { points: p, mix, spend: [x, y, all - x - y] };
+        }
+      }
     }
     return win;
   }
 
-  // The best way to spend `cash` on `spots` more players at the usual prices.
-  function best(have, cash, spots, gap, quick) {
-    if (!spots) return { points: score(have), buys: [] };
-    if (!gap) return solve(have, cash, spots, null, 0, quick);
-    let win = null;
-    for (let k = 0; k <= (gap[2] <= top[gap[0]] ? spots : 0); k++) {
-      const r = solve(have, cash, spots, gap, k, true);
-      if (r && (!win || r.points > win.points)) win = r;
-    }
-    return win;
+  // The best way to spend `cash` on the rest of a 12-man roster at the usual prices. Null if it can't be filled.
+  function best(have, cash, gap) {
+    const t = tables(have, cash, gap);
+    const { points: p, mix, spend } = finish(t, cash);
+    if (p === -Infinity) return null;
+    const list = [];
+    spend.forEach((c, g) => {
+      const bought = [];
+      for (let n = t[g].buys[mix[g]][c]; n > 0; n = Math.floor(n / 128)) bought.unshift([g, (n % 128) - 1]);
+      list.push(...bought);
+    });
+    return { points: data.base + p, buys: list };
   }
 
-  // The most to pay: the price where owning him ties the best roster you can build once everyone
-  // in his price tier (within a quarter below, a third above) is gone.
-  function ceiling(have, cash, spots, player) {
-    const [g, v] = player;
-    const pass = best(have, cash, spots, [g, Math.max(1, Math.ceil(v * 0.75) - 1), Math.floor(v * 1.33) + 1]);
-    if (!pass) return null;
-    const worth = (x) => {
-      const r = best(have.concat([player]), cash - x, spots - 1, null, true);
-      return r && r.points >= pass.points - data.slope / 2; // within half a dollar counts as a tie
-    };
-    if (!worth(1)) return 0;
-    let lo = 1, hi = cash - (spots - 1);
-    while (lo < hi) {
-      const mid = Math.ceil((lo + hi) / 2);
-      if (worth(mid)) lo = mid;
-      else hi = mid - 1;
+  // The most to pay: the price where owning him ties passing, if he's the last one left in his price tier
+  // (within a quarter below, a third above). extra: points he adds beyond his rank.
+  function ceiling(have, cash, [g, v], extra = 0) {
+    const tier = [g, Math.max(1, Math.ceil(v * 0.75) - 1), Math.floor(v * 1.33) + 1];
+    const pass = finish(tables(have, cash, tier), cash).points;
+    if (pass === -Infinity) return null;
+    const own = tables([...have, [g, v]], cash, tier);
+    const worth = (bid) => finish(own, cash - bid).points + extra >= pass - data.slope / 2; // half a dollar is a tie
+    let low = 0, high = Math.floor(cash - (SKILL - have.length - 1) / UNIT);
+    while (low < high) {
+      const bid = Math.ceil((low + high) / 2);
+      if (worth(bid)) low = bid;
+      else high = bid - 1;
     }
-    return lo;
+    return low;
   }
 
-  // Forecast points a week over a typical team. Extra quality counts in full. How the money is split counts
-  // only as far as it held up on seasons the plan hadn't seen. extra: points a named player adds beyond his rank.
-  function expected(players, extra = 0) {
-    const worth = (list) => list.reduce((s, p) => s + p[1], 0);
-    const value = data.slope * (worth(players) - worth(data.typical));
-    const split = score(players) - score(data.typical) - value;
-    return value + data.trust * split + extra;
-  }
+  // Forecast points a week over the league's average team, keepers included.
+  const expected = (players, extra = 0) => score(players) + extra - data.average;
 
   // Expected prize money for a team this many points a week better than average.
   function prize(edge) {

@@ -9,7 +9,7 @@ Use [README.md](README.md) for index fields and [HANDOFF.md](HANDOFF.md) for the
 | MaxPF numbers | [Workflow](.github/workflows/maxpf.yml) runs the default branch of MaxPF with [hub settings](maxpf/config.json). | Inspect [latest](maxpf/data/latest.json) and [history](maxpf/data/history.json). Check errors, simulation dates and each tank report’s `ktc_asof` separately. MaxPF’s `tools/refresh_tank_values.py` can rejoin later-season values when the simulation matches. |
 | NFL prospect dashboard | Public snapshot from the prospect project's `tools/build_public.py` | Check the snapshot date, tabs, board and embedded datasets. Keep individual mock picks out of the public dashboard. |
 | Dynasty Desk trades | MaxPF’s `fit/ktc/refresh.sh` exports calculations and both leagues’ trades. | Verify release hashes, dates, ownership, one-for-ones, grouped packages and recent trades with the Desk checks. Keep old bookmarks working through the static redirect. |
-| Auction Desk | [Page](auction/index.html), [roster math](auction/model.mjs) and [data](auction/data.json), written by [the study](auction/README.md). The draft workbooks stay outside Git. | Run `node tools/test_auction.mjs`. Check the Plan tab's sentences against the new data, a Draft room bid against the Prices table, and that no league, owner or player-level price is in the files. |
+| Auction Desk | [Page](auction/index.html), [roster math](auction/model.mjs) and [data](auction/data.json), written by [the study](auction/README.md). The draft workbooks stay outside Git. | Run `node tools/test_auction.mjs`. Check the Plan tab's sentences against the new data, a Draft room bid against the Prices table, and that no league, owner or team name is in the files. |
 
 ## Sequence for a linked change
 

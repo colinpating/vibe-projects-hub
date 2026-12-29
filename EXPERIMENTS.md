@@ -1,6 +1,6 @@
 # Hub validation log
 
-December 28 · [Auction Desk](auction/README.md). Two separate engines replayed seven seasons of a keeper auction. Backs at $24–35 beat receivers at the same price in all seven. A plan tuned on those seasons gained 2.4 to 3.7 points a week, but one picked blind gained about 1, so the page forecasts the smaller number. "Pay up for a top quarterback" failed without Josh Allen. The first bid rule let a $2 receiver reach $7 because it limited how many better players you could buy instead. [The test](tools/test_auction.mjs) now blocks that.
+December 29 · [Auction Desk](auction/README.md). A keeper auction league's prices are close to fair. The best split of the budget gained 1.9 to 3.2 points a week over seven seasons, then lost 0.2 when rebuilt without the season it was scored on. A first blind test had said +1.0, because it shared price curves across seasons and let budgets drift. Backs over receivers at $24–35 held in all seven. The bid sheet now counts only the 48% of the fitted formula that predicted unseen seasons, and [the test](tools/test_auction.mjs) checks its solver against plain enumeration.
 
 December 22 · [Receiver tiers](dynasty/mature-1qb.json). The top 12 averaged $265 worse and still trailed by $39 without three influential players, but the player range ran from $565 worse to $29 better. State the average and the uncertainty together. All three lower groups stayed behind on both checks. The comparison excluded picks.
 

@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAP, SKILL, model } from '../auction/model.mjs';
+import { CAP, MIXES, SKILL, model } from '../auction/model.mjs';
 
 const data = JSON.parse(readFileSync(new URL('../auction/data.json', import.meta.url)));
 const math = model(data);
 const positions = ['QB', 'RB', 'WR', 'TE'];
 const start = CAP - 2;
 const keys = (obj, names) => assert.deepEqual(Object.keys(obj).sort(), names.split(' ').sort());
-const number = v => assert.ok(Number.isFinite(v));
+const number = (...list) => list.forEach(v => assert.ok(Number.isFinite(v), String(v)));
 const dollars = v => assert.ok(Number.isInteger(v) && v >= 1 && v <= CAP);
 const tuple = (row, length) => {
   assert.ok(Array.isArray(row));
   assert.equal(row.length, length);
-  row.forEach(number);
+  number(...row);
 };
 const increasing = (rows, strict = false) => {
   assert.ok(rows.length > 1);
@@ -24,15 +24,11 @@ const increasing = (rows, strict = false) => {
 
 // Allow only the known schema and narrow label formats. Checking both keys
 // and values catches new private fields as well as names in existing cells.
-keys(data, 'points base slope trust curves top prize sales plan typical bands allen allenGain asOf through sheet formula facts');
+keys(data, 'points base slope average curves top prize sales plan typical bands allen allenGain asOf through sheet formula facts');
 assert.match(data.asOf, /^\d{4}-\d\d-\d\d$/);
 assert.match(data.through, /^Week \d+ of \d{4}$/);
-number(data.base);
-assert.ok(data.slope > 0 && data.slope < 1);
-assert.ok(data.trust > 0 && data.trust <= 1);
-// A typical team forecasts no edge. The same split with more talent forecasts more points.
-assert.ok(Math.abs(math.expected(data.typical)) < 1e-9);
-assert.ok(math.expected(data.typical.map(([g, v]) => [g, v + 2])) > 1);
+number(data.base, data.average);
+assert.ok(data.slope > 0.02 && data.slope < 0.3);
 tuple(data.top, 3);
 assert.equal(data.points.length, 14);
 for (const row of data.points) {
@@ -43,25 +39,20 @@ for (const field of [data.curves, data.sheet, data.facts.fit]) keys(field, posit
 for (const pos of positions) {
   data.curves[pos].forEach(dollars);
   increasing([...data.curves[pos]].reverse());
-  increasing(data.sheet[pos].map(row => row[0]), true);
-  for (const row of data.sheet[pos]) {
-    tuple(row, 3);
-    const [rank, usual, bid] = row;
-    assert.equal(data.curves[pos][rank-1], usual);
-    assert.ok(Number.isInteger(bid) && bid >= 0 && bid <= start-SKILL+1);
-    // The bid sheet and the draft room agree, and no bid reaches the price of a clearly better player.
-    assert.ok(Math.abs(bid - math.ceiling([], start, SKILL, [math.group(pos), usual])) <= 1);
-    assert.ok(bid <= Math.floor(usual * 1.33) + 2);
+  // One row for every rank the league pays $2 or more for. The sheet and the draft room agree.
+  assert.deepEqual(data.sheet[pos].map(r => r.slice(0, 2)), data.curves[pos].map((v, i) => [i+1, v]).filter(r => r[1] > 1));
+  increasing(data.sheet[pos].map(r => r[2]).reverse());
+  for (const [rank, usual, bid] of data.sheet[pos]) {
+    assert.ok(Number.isInteger(bid) && bid >= 0);
+    assert.ok(Math.abs(bid - math.ceiling([], start, [math.group(pos), usual])) <= 1, `${pos}${rank}`);
   }
   number(data.facts.fit[pos]);
 }
 assert.ok(data.sales.length);
-for (const row of data.sales) {
-  const [pos, rank, price, year, kept] = row;
-  assert.ok(positions.includes(pos));
-  tuple(row.slice(1), 4);
+for (const [pos, rank, price, year, kept, ...rest] of data.sales) {
+  assert.ok(positions.includes(pos) && !rest.length);
   assert.ok(Number.isInteger(rank) && rank >= 1 && rank <= data.curves[pos].length);
-  dollars(price);
+  assert.ok(Number.isInteger(price * 2) && price > 0 && price <= CAP);
   assert.ok(Number.isInteger(year) && [0,1].includes(kept));
 }
 for (const row of data.prize) tuple(row, 2);
@@ -85,8 +76,7 @@ for (const r of data.typical) {
 }
 keys(data.formula, 'plan typical');
 for (const [key, players] of [['typical', data.typical], ['plan', data.plan.map(p => [p.g,p.v])]]) {
-  number(data.formula[key]);
-  assert.ok(Math.abs(math.score(players)-data.formula[key]) < 0.01);
+  assert.ok(Math.abs(math.score(players)-data.formula[key]) < 0.02, key);
 }
 assert.ok(data.bands.length);
 for (const band of data.bands) {
@@ -98,63 +88,92 @@ for (const band of data.bands) {
     for (const value of [band[pos], band.per[pos]]) if (value !== null) number(value);
   }
 }
-assert.ok(data.allen.length && data.allenGain.length);
-for (const row of data.allen) {
-  const [year, price, kept, points] = row;
-  assert.equal(row.length, 4);
-  number(year);
-  if (price !== null) dollars(price);
-  assert.ok([0,1].includes(kept));
-  number(points);
+for (const rows of [data.allen, data.allenGain]) {
+  for (const row of rows) tuple(row, 2);
+  increasing(rows.map(r => r[0]), true);
 }
-for (const row of data.allenGain) tuple(row, 2);
 const f = data.facts;
-keys(f, 'gain mid par shapes flex flexBack allenLow allenHigh allenAt24 dollarsPerPoint fit keepers allenBonus');
-keys(f.gain, 'rank sales blind' + ('seasons' in f.gain ? ' seasons' : ''));
+keys(f, 'gain trust mid par shapes flex flexBack te allenLow allenHigh allenStop allenBonus dollarsPerPoint fit keepers');
+keys(f.gain, 'rank sales wins blind blindWins simple');
+tuple(f.gain.simple, 2);
+keys(f.gain.wins, 'rank sales');
 keys(f.mid, 'rb wr seasons');
 keys(f.shapes, 'qb rb wr');
-keys(f.keepers, 'perYear saved perTeam rookies others points');
-for (const field of [f.gain, f.mid]) Object.values(field).forEach(number);
-for (const key of ['par','flexBack','allenLow','allenHigh','allenAt24','dollarsPerPoint','allenBonus']) number(f[key]);
-for (const key of ['perYear','saved','points','perTeam']) number(f.keepers[key]);
+keys(f.keepers, 'perYear saved perTeam points three rookies others');
+number(f.gain.rank, f.gain.sales, f.gain.blind, f.gain.blindWins, ...Object.values(f.gain.wins), ...Object.values(f.mid));
+number(f.trust, f.par, f.flexBack, f.allenLow, f.allenHigh, f.allenStop, f.allenBonus, f.dollarsPerPoint);
+number(f.keepers.perYear, f.keepers.saved, f.keepers.perTeam, f.keepers.points, f.keepers.three);
 for (const key of ['rookies','others']) tuple(f.keepers[key], 2);
 for (const rows of Object.values(f.shapes)) {
   assert.ok(rows.length);
   for (const row of rows) {
     assert.equal(row.length, 2);
-    assert.match(row[0], /^(?:\$\d+ and \$\d+|(?:One star|Two|Ladder|Even|Cheap): \d+(?:, \d+)+)$/);
+    assert.match(row[0], /^(?:\$\d+ and \$\d+|(?:One star|Two|Ladder|Even|Cheap): \d+(?:, \d+){4})$/);
     number(row[1]);
   }
 }
-assert.ok(f.flex.length);
-for (const row of f.flex) tuple(row, 2);
+for (const rows of [f.flex, f.te]) {
+  assert.ok(rows.length);
+  for (const row of rows) tuple(row, 2);
+}
 
-// Seed the partial teams for repeatable CI. Buy a shuffled subset of an
-// affordable roster at market, so spending all remaining dollars is feasible.
+// The average team keeps players, so a typical roster bought at full price trails it by the keepers' points.
+assert.ok(Math.abs(math.expected(data.typical) + f.keepers.points) < 0.02);
+assert.ok(math.expected(data.typical.map(([g, v]) => [g, v + 2])) > math.expected(data.typical) + 1);
+assert.equal(math.ceiling([], start, [0, data.top[0]], f.allenBonus), f.allenStop);
+
+// Compare the solver with plain enumeration on repeatable draft states: up to three spots left, half dollars,
+// a third quarterback, a price tier that is gone.
 let seed = 17;
 function random(n) {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return Math.floor(seed / 2**32 * n);
 }
-function check(roster, left) {
-  const spots = SKILL - roster.length;
-  const {points, buys} = math.best(roster, left, spots);
-  assert.equal(buys.length, spots);
-  assert.equal(buys.reduce((sum,[,price]) => sum+price, 0), left);
-  const full = roster.concat(buys);
-  [2,4,5].forEach((min,g) => assert.ok(full.filter(([pos]) => pos === g).length >= min));
-  assert.ok(Math.abs(points - math.score(full)) < 1e-8);
-  for (const pos of positions) {
-    const player = [math.group(pos), math.price(pos, 1 + random(data.curves[pos].length))];
-    const bid = math.ceiling(roster, left, spots, player);
-    assert.ok(Number.isInteger(bid) && bid >= 0 && bid <= left-spots+1);
+const cost = v => v || 0.5;
+function every(have, cash, spots, gap) {
+  let top = -Infinity;
+  function buy(list, left, open, group, limit) {
+    if (!open) {
+      const count = [0, 1, 2].map(g => have.concat(list).filter(p => p[0] === g).length);
+      if (MIXES.some(mix => mix.every((n, g) => n === count[g]))) top = Math.max(top, math.score(have.concat(list)));
+      return;
+    }
+    for (let g = group; g < 3; g++) {
+      for (let v = Math.min(g === group ? limit : 99, data.top[g], left); v >= 0; v--) {
+        v = Math.floor(v);
+        if (gap?.[0] === g && v > gap[1] && v < gap[2]) continue;
+        if (cost(v) + (open - 1) / 2 <= left) buy([...list, [g, v]], left - cost(v), open - 1, g, v);
+      }
+    }
   }
-  return buys;
+  buy([], cash, spots, 0, 99);
+  return top;
 }
-const full = check([], start);
-for (let i = 0; i < 10; i++) {
-  const pool = full.slice();
-  const roster = Array.from({length: 1 + random(SKILL-1)}, () => pool.splice(random(pool.length), 1)[0]);
-  check(roster, start - roster.reduce((s,[,v]) => s+v, 0));
+for (let i = 0; i < 160; i++) {
+  const spots = 1 + random(3);
+  const groups = MIXES[random(3)].flatMap((n, g) => Array(n).fill(g));
+  for (let k = 0; k < spots; k++) groups.splice(random(groups.length), 1);
+  const have = groups.map(g => [g, 1 + Math.floor(data.top[g] * (random(1000) / 1000) ** 2.5)]);
+  const cash = (spots + random(spots === 3 ? 34 : 90)) / 2;
+  const result = math.best(have, cash);
+  const truth = every(have, cash, spots);
+  assert.ok(Math.abs(result.points - truth) < 1e-6, JSON.stringify([have, cash]));
+  assert.ok(Math.abs(math.score(have.concat(result.buys)) - truth) < 1e-6);
+  assert.ok(result.buys.reduce((s, [, v]) => s + cost(v), 0) <= cash);
+  const g = random(3);
+  const count = [0, 1, 2].map(k => have.filter(p => p[0] === k).length + (k === g));
+  if (!MIXES.some(mix => mix.every((n, k) => count[k] <= n))) continue;
+  const v = 1 + random(Math.min(data.top[g], Math.max(1, Math.floor(cash))));
+  const tier = [g, Math.max(1, Math.ceil(v * 0.75) - 1), Math.floor(v * 1.33) + 1];
+  const pass = every(have, cash, spots, tier) - data.slope / 2;
+  let most = 0;
+  for (let bid = 1; bid <= cash - (spots - 1) / 2; bid++) {
+    const own = every([...have, [g, v]], cash - bid, spots - 1, tier);
+    if (own >= pass) most = bid;
+  }
+  assert.equal(math.ceiling(have, cash, [g, v]), most, JSON.stringify([have, cash, g, v]));
 }
-console.log('Auction data, privacy, points, prizes, rosters and ceilings passed.');
+// Three strong backs already kept: a $2 receiver is still a $2 receiver.
+const strong = [6, 12, 14].map(rank => [1, math.price('RB', rank)]);
+assert.ok(math.ceiling(strong, 115, [2, 2]) <= 3);
+console.log('Auction data, privacy, prices, prizes, rosters and bids passed.');

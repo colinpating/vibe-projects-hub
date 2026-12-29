@@ -63,7 +63,7 @@
 .bands .deep { --mix: 31%; }
 
 .bars h4 { margin: 14px 0 4px; font-size: 14px; }
-.bar-row { display: grid; grid-template-columns: 143px 1fr; align-items: center; font-size: 13px; }
+.bar-row { display: grid; grid-template-columns: 164px 1fr; align-items: center; font-size: 13px; }
 .bars h4:only-of-type ~ .bar-row { grid-template-columns: 48px 1fr; }
 .bar-row div { position: relative; height: 29px; margin-inline: 33px 39px; }
 .bar-row div::before { content: ''; position: absolute; height: 100%; left: var(--zero); border-left: 1px solid var(--control); }
@@ -137,7 +137,7 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
   .result strong { font-size: 19px; }
   .roster :is(th,td) { font-size: 13px; }
   .stepper button { width: 44px; }
-  .bar-row { grid-template-columns: 132px 1fr; font-size: 12px; }
+  .bar-row { grid-template-columns: 148px 1fr; font-size: 12px; }
 }
 @media (min-width: 910px) {
   .draft { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; align-items: start; }

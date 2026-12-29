@@ -1,12 +1,12 @@
 # Projects hub handoff
 
-## December 28 · Auction Desk, waiting on Colin
+## December 29 · Auction Desk, waiting on Colin
 
 A separate project for his keeper auction league, not a third league inside Dynasty Desk: it has no trades, no future picks and no KTC prices. [Findings, evidence and the August steps](auction/README.md).
 
-- **Open:** Colin's yes to publish. The page would be public, so it leaves out the league, owners and player-level prices. He should also confirm the size of the prize pool ($3,000 assumed) and that the regular season runs 18 weeks.
+- **Open:** Colin's yes to publish. The page would be public, leaguemates included. It leaves out the league, owners and teams. He should also confirm the prize pool ($3,000 assumed) and that the regular season runs 18 weeks.
 - **Rerun after Week 18.** The Giants and Lions had no player stats for Week 16 yet, so their projections stand in.
-- `node tools/test_auction.mjs` runs in the checks workflow.
+- `node tools/test_auction.mjs` runs in the checks workflow. The study needs the private workbooks and runs by hand.
 
 ## December 28 · when to trade and changed teams, live
 

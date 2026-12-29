@@ -1,36 +1,87 @@
-"""The price of each rank, and the 168 auction spots in every season."""
-import paths
-import numpy as np, pandas as pd, pickle
-Z=pickle.load(open('tensors.pkl','rb')); S=Z['S']
-b=pd.read_csv('boards.csv')
-# price curves by position rank from auction buys, 2023-26
-a=b[b.state.isin(['auction','auction1'])&b.npos.isin(['QB','RB','WR','TE'])]
+"""Fit auction prices from purchases only. Holdout removes a whole board."""
+
+from functools import lru_cache
+import numpy as np
+import pandas as pd
 from scipy.optimize import curve_fit
-PCV={}
-f=lambda r,A,B,C: A*np.exp(-B*(r-1)**C)
-for pos,p0 in (('QB',(24,.15,1)),('RB',(58,.05,1)),('WR',(58,.05,1)),('TE',(30,.3,1))):
-    x=a[a.npos==pos]; q,_=curve_fit(f,x.prank.astype(float),x.paid,p0=p0,maxfev=20000,bounds=([1,1e-3,.3],[80,3,2.5])); PCV[pos]=q
-    if __name__=='__main__': print(pos,'market price by rank',{r:round(float(f(r,*q)),1) for r in (1,3,6,9,12,18,24,30,36,48,60)},'resid MAE',round(float((x.paid-np.maximum(1,f(x.prank,*q))).abs().mean()),2))
-pickle.dump(PCV,open('price_curves.pkl','wb'))
-def pool(y):
-    """The 168 auction spots with prices: real ones 2023-26, curve prices for 2020-22."""
-    T=S[y]['T']; pr=np.full(len(T),np.nan); kp=np.zeros(len(T),int)
-    if y>=2023:
-        ok=T.paid.notna()&T.pos.isin(['QB','RB','WR','TE']); pr[ok]=T.paid[ok]; kp[(T.state=='keeper').values]=1
-        need=144-int(ok.sum())
-        if need>0:
-            g=T[T.state.eq('guess')].index if 'state' in T else []
-            gl=[i for i in g if np.isnan(pr[i])]
-            gl=sorted(gl,key=lambda i:-S[y]['rv'][i,0])[:need]; pr[gl]=1.0; need-=len(gl)
-            if need>0:
-                r=[i for i in np.argsort(-S[y]['rv'][:,0]) if np.isnan(pr[i]) and T.pos[i] in('RB','WR','TE')][:need]; pr[r]=1.0
+from paths import OUT
+
+ALLEN = "00-0034857"
+POSITIONS = ["QB", "RB", "WR", "TE"]
+LIMIT = [30, 56, 70, 20]
+
+
+def decay(r, a, b, c):
+    return a * np.exp(-b * (r - 1) ** c)
+
+
+@lru_cache(None)
+def boards():
+    b = pd.read_csv(OUT / "boards.csv")
+    return b[b.npos.isin(POSITIONS)]
+
+
+@lru_cache(None)
+def prices(hold=0):
+    b = boards()
+    a = b[(b.year != hold) & b.state.isin(["auction", "auction1"])]
+    curves = {}
+    for pos, p0 in zip(POSITIONS, [(24, 0.15, 1), (58, 0.05, 1), (58, 0.05, 1), (30, 0.3, 1.5)]):
+        x = a[a.npos == pos]
+        curves[pos], _ = curve_fit(
+            decay,
+            x.prank.astype(float),
+            x.paid,
+            p0=p0,
+            maxfev=20000,
+            bounds=([1, 1e-3, 0.3], [80, 3, 2.5]),
+        )
+    return curves
+
+
+def usual(pos, r, hold=0):
+    return np.maximum(1, decay(np.asarray(r, float), *prices(hold)[pos]))
+
+
+def curves(hold=0):
+    b = boards()
+    result = {}
+    for pos, limit in zip(POSITIONS, LIMIT):
+        # Keep even deep $1 buys addressable in the draft room.
+        end = int(max(limit, b.loc[(b.year != hold) & b.paid.notna() & (b.npos == pos), "prank"].max()))
+        result[pos] = usual(pos, np.arange(1, end + 1), hold).round().astype(int).tolist()
+    return result
+
+
+def pool(y, season, hold=0, mode="sales"):
+    """Impute missing spots only for the simulated room, never as observed sales."""
+    t = season["T"]
+    pr = t.paid.to_numpy(float, copy=True)
+    kp = t.state.eq("keeper").to_numpy(dtype=np.int64)
+    if mode == "sales" and np.isfinite(pr).any():
+        need = 144 - np.isfinite(pr).sum()
+        # At least 24 quarterbacks must leave the room.
+        q = max(0, 24 - int((t.pos.eq("QB") & t.paid.notna()).sum()))
+        order = np.argsort(-season["rv"][:, 0], kind="stable")
+        for group, count in [(["QB"], q), (["RB", "WR", "TE"], need - q)]:
+            ok = np.isnan(pr) & t.pos.isin(group).to_numpy()
+            pr[order[ok[order]][:count]] = 1
     else:
-        q=np.array([f(r,*PCV[p]) if (p in PCV and r==r) else -1 for r,p in zip(T.prer,T.pos)])
-        qb=[i for i in np.argsort(-q) if T.pos[i]=='QB'][:24]; oth=[i for i in np.argsort(-q) if T.pos[i] in('RB','WR','TE')][:120]
-        idx=np.array(qb+oth); v=np.maximum(1,q[idx]); v=1+(v-1)*(1800-36-144)/(v-1).sum(); v=np.maximum(1,np.round(v)); 
-        while v.sum()>1764: j=np.argmax(v*(v>1)*np.random.random(len(v))); v[j]-=1
-        pr[idx]=v
-    for pos in ('K','DEF'):
-        r=[i for i in np.argsort(T.prer.fillna(999).values) if T.pos[i]==pos][:12]
-        pr[r]=[2]*4+[1]*8 if y<2023 else 1
-    return pr,kp
+        kp[:] = 0
+        pr[:] = np.nan
+        quote = np.full(len(t), -1.0)
+        for pos in POSITIONS:
+            mask = (t.pos == pos) & t.prer.notna()
+            quote[mask] = usual(pos, t.prer[mask], hold)
+        order = np.argsort(-quote, kind="stable")
+        qb = t.pos.eq("QB").to_numpy()
+        idx = np.r_[order[qb[order]][:24], order[~qb[order]][:120]]
+        raw = quote[idx] - 1
+        exact = raw * (12 * 147 - 144) / raw.sum()
+        value = np.floor(exact)
+        value[np.argsort(value - exact)[: int(round(exact.sum() - value.sum()))]] += 1
+        pr[idx] = value + 1
+    for pos in ["K", "DEF"]:
+        pr[t[t.pos == pos].nsmallest(12, "prer").index] = 1
+    assert np.isfinite(pr).sum() == 168 and np.nansum(pr) <= 1800
+    return pr, kp

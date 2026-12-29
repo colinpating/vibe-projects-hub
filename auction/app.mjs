@@ -1,15 +1,15 @@
-import { CAP, SKILL, model } from './model.mjs';
+import { CAP, MIXES, SKILL, model } from './model.mjs';
 
 const $ = selector => document.querySelector(selector);
 const main = $('main');
 const theme = $('#theme');
 const positions = ['QB', 'RB', 'WR', 'TE'];
 const groups = positions.slice(0, 3);
-const allenLimit = 36;
 const keeperLimit = 3;
 const reserve = ['Kicker', 'Defense'];
+const least = 0.5; // the smallest salary and bid step
 const titles = { plan: 'Plan', prices: 'Prices', draft: 'Draft room', keepers: 'Keepers' };
-let data, facts, math, typical, team;
+let data, facts, math, team;
 
 function paint() {
   const light = document.documentElement.dataset.theme === 'light';
@@ -23,7 +23,7 @@ theme.onclick = () => {
   paint();
 };
 
-const cash = n => '$' + n;
+const cash = n => '$' + (n % 1 ? n.toFixed(2) : n);
 const signed = (n, unit = '', digits = 0) => {
   const abs = Math.abs(n).toFixed(digits);
   return (+abs === 0 ? '' : n > 0 ? '+' : '−') + unit + abs;
@@ -49,7 +49,14 @@ function planTable() {
         ${typical == null ? '' : `<span style="left:${place(Math.min(v, typical))};width:${place(Math.abs(typical - v))}"></span>
           <i style="left:${place(typical)}"></i>`}
         <i class="${typical === v ? 'same' : ''}" style="left:${place(v)}"></i></div></td></tr>`;
-    }).join('')}</tbody></table><p class="special">Kicker and defense $1–2 each</p>`;
+    }).join('')}</tbody></table><p class="special">Kicker and defense $1–2 each.${spare()}</p>`;
+}
+
+// Typical spots with no matching slot in the plan
+function spare() {
+  const seen = [0, 0, 0];
+  return data.typical.filter(([g]) => ++seen[g] > data.plan.filter(p => p.g === g).length)
+    .map(([g, v]) => ` The typical team's last spot is a $${v} ${['quarterback', 'back', 'receiver'][g]}.`).join('');
 }
 
 function bands() {
@@ -83,10 +90,9 @@ function bars(series) {
 }
 
 function seasons() {
-  const peak = Math.max(...data.allen.map(row => row[3]));
-  return `<div class="seasons" aria-label="Josh Allen points a week and sale price">${data.allen.map(([year, price, kept, points]) =>
-    `<div><b>${points}</b><span style="height:${88 * points / peak}px"></span>${year}
-      <small>${kept ? 'kept' : price == null ? '–' : cash(price)}</small></div>`).join('')}</div>`;
+  const peak = Math.max(...data.allen.map(row => row[1]));
+  return `<div class="seasons" aria-label="Josh Allen points a week">${data.allen.map(([year, points]) =>
+    `<div><b>${points.toFixed(1)}</b><span style="height:${88 * points / peak}px"></span>${year}</div>`).join('')}</div>`;
 }
 
 function story(label, claim, copy, figure = '') {
@@ -94,32 +100,32 @@ function story(label, claim, copy, figure = '') {
 }
 
 function plan() {
-  const { gain, mid, shapes, flex, allenLow, allenHigh, allenAt24, dollarsPerPoint } = facts;
-  const qbPrice = ([label]) => escape(label.split(' ')[0]);
-  const qb = qbPrice(shapes.qb.reduce((a,b) => a[1] > b[1] ? a : b));
+  const { gain, trust, mid, shapes, flex, te, allenLow, allenHigh, allenStop, dollarsPerPoint } = facts;
   const band = data.bands[4];
   const [low, high] = band.label.slice(1).split('–');
-  const allenPrice = data.allenGain[1][0];
+  const [allenPrice, allenGain] = data.allenGain[1];
+  const even = flex.filter(([, points]) => Math.abs(points) < 0.1).map(([price]) => cash(price));
+  const behind = te.map(([, points]) => -points);
   const firstYear = data.allen[0][0], lastYear = data.allen.at(-1)[0];
   const saleYears = data.sales.map(row => row[3]);
   return story(`Where the $${CAP} goes`,
-    'Two strong backs, a mid-priced quarterback and no expensive receivers.',
-    `Looking back over seven seasons, it beat a typical team by ${gain.rank} to ${gain.sales} points a week. Tested blind, on seasons it hadn't seen, the shape gained about ${gain.blind}, or $${dollarsPerPoint * gain.blind} a year. Follow the shape. The exact dollars matter much less.`,
+    'Prices are close to fair, so no split wins by much.',
+    `Looking back, this one beat a typical team by ${gain.rank} to ${gain.sales} points a week. Rebuilt without the season it was scored on, the edge was gone, and simpler splits kept ${gain.simple[0]} to ${gain.simple[1]}. Any one price can move within its range for less than a tenth of a point.`,
     planTable()) +
     story('Back or receiver?', `From $${escape(low)} to $${escape(high)}, buy the back.`,
       `He added ${mid.rb} points a week to a typical lineup. A receiver at the same price added ${mid.wr}. The back won in all ${mid.seasons} seasons, and still leads without the two best ones.`,
       bands()) +
-    story('Stars, scrubs or balanced?', 'Two backs in the thirties beat five at $10 to $19, and edged one star.',
-      'The same money, split different ways, against a typical team.',
+    story('Stars, scrubs or balanced?', 'One star back or two strong ones, not five in the middle.',
+      'The same money, split different ways, against a typical team. The other loser was a $3 quarterback.',
       bars([['Quarterback', shapes.qb], ['Backs', shapes.rb], ['Receivers', shapes.wr]])) +
     story('Who plays flex?', `A back, about ${['no', 'one', 'two', 'three', 'four', 'five'][Math.round(facts.flexBack * 5)]} weeks in five.`,
-      'From $6 to $13, and again from $25 up, a back beat a receiver at the same price. A $9 back is the best cheap one to have waiting.',
+      `At the same price a back beat a receiver everywhere${even.length ? ` but ${even.join(' and ')}, where it was even` : ''}.`,
       bars([['Back minus receiver, points a week', flex.map(([price, points]) => [cash(price), points])]])) +
     story('Tight ends', 'No bargain here.',
-      'Up to $9, a tight end and a receiver at the same price were about even. Above $15 the gain came from Travis Kelce in 2020–22.') +
-    story('Josh Allen', 'The one quarterback worth chasing.',
-      `He has scored ${allenLow} to ${allenHigh} points a week for seven straight seasons. At $${allenPrice} he added about ${allenAt24} points a week over this plan. Allowing for age and injury, stop near $${allenLimit}.`,
-      seasons() + note(`Without him, a ${qbPrice(shapes.qb.at(-1))} quarterback and a ${qb} one came out about even on the same budget.`)) +
+      `Up to $${te.at(-1)[0]}, a tight end gave ${Math.min(...behind)} to ${Math.max(...behind)} points a week less than a receiver at the same price. Above $15 the gain came from Travis Kelce in 2020–22.`) +
+    story('Josh Allen', 'The one player worth chasing.',
+      `He has scored ${allenLow} to ${allenHigh} points a week for seven straight seasons. At $${allenPrice} he added about ${Math.round(allenGain)} points a week over this plan. With one fewer point a start and two more missed games, he'd still break even at $${allenStop}.`,
+      seasons() + note('Without him, a $14 quarterback did as well as a $20 one on the same budget.')) +
     story('What a point is worth', `About $${dollarsPerPoint} a year for each point a week.`,
       'A division winner collects 15% and skips to the final four, about $900 of a $3,000 pool on average. Second place is worth $375 and a wild card $225.',
       `<div class="graph" id="prize"></div><small>Points a week above or below average</small>`) +
@@ -127,7 +133,10 @@ function plan() {
       <li>Seven seasons, ${firstYear} to ${lastYear}, scored with the league's rules: 3 points a passing touchdown, 1 per 20 passing yards, nothing for a catch.</li>
       <li>Thousands of $${CAP} rosters bought at the league's usual price for each rank, then played week by week with that week's expert rankings, byes, injuries and pickups only after Weeks 4, 8 and 12.</li>
       <li>Prices come from four real auctions, ${Math.min(...saleYears)} to ${Math.max(...saleYears)}. The earlier seasons use the same price for the same rank.</li>
+      <li>Bids and forecasts start from a fair market. They count ${Math.round(100 * trust)}% of the differences the study found, the share that held up in seasons left out.</li>
+      <li>The blind test rebuilds everything without one season, prices included, then plays its plan in that season.</li>
       <li>Prize money assumes a $3,000 championship pool and playoff rounds that are coin flips, because rosters are redrafted each week.</li>
+      <li>The Giants' and Lions' Week 16 stats weren't out yet, so projections stand in.</li>
       <li>Two AI analysts, Claude and ChatGPT's Codex, worked separately and then checked each other.</li>
     </ul></details>`;
 }
@@ -150,7 +159,7 @@ function prices(pos) {
     <tbody>${data.sheet[pos].map(([rank, usual, bid]) =>
       `<tr><th scope="row">${badge(pos, pos + rank)}</th><td>$${usual}</td><td><strong>$${bid}</strong></td>
         <td class="${tone(bid - usual)}">${signed(bid - usual, '$')}</td></tr>`).join('')}</tbody></table>` +
-    note('Most to bid is the price where owning him ties the best roster you can build after his whole price tier is gone, starting from an empty team.');
+    note("Most to bid is the price where getting him is no better than passing, if he's the last one left in his price range. It starts from an empty team.");
 }
 
 // Use CSS pixels for the axes so the type stays legible at every width.
@@ -197,7 +206,7 @@ function drawPrices(node, pos) {
     rank = Math.min(max, Math.max(1, rank));
     const usual = math.price(pos, rank);
     const bid = sheet.find(row => row[0] === rank)?.[2] ??
-      math.ceiling([], CAP - reserve.length, SKILL, [math.group(pos), usual]);
+      math.ceiling([], CAP - reserve.length, [math.group(pos), usual]);
     const list = sales.filter(row => row[1] === rank).sort((a,b) => a[3]-b[3]);
     tip.innerHTML = `<strong>${pos}${rank}</strong><span>League pays $${usual}</span><span>${bid ? 'Most to bid $' + bid : 'Pass while you have money'}</span>` +
       (list.map(([,,price,year,kept]) => `<span>${year} · $${price}${kept ? ' kept' : ''}</span>`).join('') || 'No sales');
@@ -229,18 +238,21 @@ function drawPrices(node, pos) {
 const teamKey = 'auction.team.v1';
 const fresh = () => ({players: [], Kicker: null, Defense: null});
 const integer = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
+const amount = (n, max) => Number.isInteger(n / least) && n >= least && n <= max;
 const playerValue = p => [math.group(p.pos), p.allen ? data.top[0] : math.price(p.pos, p.rank)];
 function budget(t) {
   const roster = t.players.map(playerValue);
   const left = CAP - t.players.reduce((s,p) => s + p.paid, 0) - reserve.reduce((s,k) => s + (t[k] ?? 1), 0);
   const spots = SKILL - roster.length;
-  return {roster, left, spots, max: left - spots + 1};
+  return {roster, left, spots, max: left - (spots - 1) * least};
 }
 
-function fits(roster, spots) {
+const bonus = allen => allen ? facts.allenBonus : 0;
+
+function fits(roster) {
   const count = [0, 0, 0];
   for (const [g] of roster) count[g]++;
-  return count[0] <= 2 && [2, 4, 5].reduce((n, min, i) => n + Math.max(0, min-count[i]), 0) <= spots;
+  return MIXES.some(mix => mix.every((n, g) => count[g] <= n));
 }
 
 let storageNote = '';
@@ -250,14 +262,14 @@ function restore() {
     if (!raw) return fresh();
     const t = JSON.parse(raw);
     if (Array.isArray(t?.players) && t.players.length <= SKILL &&
-        reserve.every(k => t[k] === null || integer(t[k], CAP)) &&
+        reserve.every(k => t[k] === null || amount(t[k], CAP)) &&
         t.players.every(p => positions.includes(p?.pos) && integer(p.rank, data.curves[p.pos].length) &&
-          integer(p.paid, CAP) && typeof p.keeper === 'boolean' && typeof p.allen === 'boolean' &&
+          amount(p.paid, CAP) && typeof p.keeper === 'boolean' && typeof p.allen === 'boolean' &&
           (!p.allen || p.pos === 'QB')) &&
         t.players.filter(p => p.keeper).length <= keeperLimit && t.players.filter(p => p.allen).length <= 1 &&
         new Set(t.players.map(p => p.pos + p.rank)).size === t.players.length) {
       const {roster, left, spots} = budget(t);
-      if (fits(roster, spots) && left >= spots) return t;
+      if (fits(roster) && left >= spots * least) return t;
     }
     storageNote = 'The saved team was invalid. Starting with an empty team.';
   } catch {
@@ -275,8 +287,9 @@ function save() {
   }
 }
 
-const field = (id, value, max, label) =>
-  `<input id="${id}" type="number" inputmode="numeric" min="1" max="${max}" required value="${value}" aria-label="${label}">`;
+const field = (id, value, max, label, step = 1) =>
+  `<input id="${id}" type="number" inputmode="${step < 1 ? 'decimal' : 'numeric'}" min="${step}" step="${step}" max="${max}" required value="${value}" aria-label="${label}">`;
+const allenBox = `<label class="check" id="allen-row" hidden><input id="allen" type="checkbox">It's Josh Allen</label>`;
 function stepper(pos, rank, label) {
   return `<div class="stepper"><label for="rank">${label}</label>
     <button type="button" data-step="-1" aria-label="Decrease rank">−</button>
@@ -310,14 +323,14 @@ function rankControls(state, update) {
 }
 
 function outlook({roster, left, spots}) {
-  const result = math.best(roster, left, spots);
-  const edge = math.expected(roster.concat(result.buys), team.players.some(p => p.allen) ? facts.allenBonus : 0);
+  const result = math.best(roster, left);
+  const edge = math.expected(roster.concat(result.buys), bonus(team.players.some(p => p.allen)));
   const money = math.prize(edge) - math.prize(0);
   let markup = `<p class="edge"><b class="${tone(edge)}">${signed(edge, '', 1)} points a week</b> and
-    <b class="${tone(money)}">${signed(money, '$')}</b> in prize money expected over a typical team.</p>` +
-    note('The split counts for a third of what it gained looking back, the part that survived the blind test.');
-  const unspent = left - result.buys.reduce((s, [, price]) => s+price, 0);
-  if (unspent) markup += note(`These targets leave $${unspent} unspent.`);
+    <b class="${tone(money)}">${signed(money, '$')}</b> in prize money expected against the league's average team.</p>`;
+  if (!team.players.some(p => p.keeper)) markup += note(`That team saves about $${facts.keepers.perTeam} on its keepers. Add yours first.`);
+  const unspent = left - result.buys.reduce((s, [, v]) => s + (v || least), 0);
+  if (unspent) markup += note(`These targets leave ${cash(unspent)} unspent.`);
   if (!spots) return markup;
   const rows = groups.map((pos, g) => {
     const buys = new Map();
@@ -326,7 +339,7 @@ function outlook({roster, left, spots}) {
     }
     if (!buys.size) return '';
     return `<tr><th scope="row">${badge(pos, g === 2 ? 'WR/TE' : pos)}</th><td><div>${[...buys].map(([price, count]) => {
-      return `<span><b>${count > 1 ? count + ' × ' : ''}$${price}</b> <small>around ${pos}${nearestRank(pos, price)}</small></span>`;
+      return `<span><b>${count > 1 ? count + ' × ' : ''}${cash(price || least)}</b> ${price ? `<small>around ${pos}${nearestRank(pos, price)}</small>` : ''}</span>`;
     }).join('')}</div></td></tr>`;
   }).join('');
   return markup + `<table class="targets" aria-label="Price targets and usual ranks"><tbody>${rows}</tbody></table>`;
@@ -351,10 +364,10 @@ function draft() {
   return `<section class="desk-form" id="block">
       ${head(block.keeper ? 'Add a keeper' : 'On the block')}
       <form>${filters(block.pos)}${stepper(block.pos, block.rank, 'Rank')}
-        <label class="check" id="allen-row" hidden><input id="allen" type="checkbox">It's Josh Allen</label>
+        ${allenBox}
         <div class="result" id="bid" aria-live="polite" aria-atomic="true"></div>
         <div class="purchase"><label for="paid">${block.keeper ? 'Salary' : 'Price'} $</label>
-          ${field('paid', '', max, block.keeper ? 'Salary' : 'Price')}
+          ${field('paid', '', max, block.keeper ? 'Salary' : 'Price', least)}
           <button class="primary" type="submit">${block.keeper ? 'Save keeper' : 'I got him'}</button></div>
         ${block.keeper ? '<button type="button" class="text" id="cancel">Cancel</button>' : ''}
       </form></section>
@@ -366,12 +379,12 @@ function draft() {
         ${players.map((p,i) => {
           const label = p.allen ? 'Josh Allen' : p.pos + ' ' + p.rank;
           return `<tr><th scope="row">${badge(p.pos)}${label}${p.keeper ? '<small>Keeper</small>' : ''}</th>
-            <td>$${p.paid}</td><td>$${playerValue(p)[1]}</td>
+            <td>${cash(p.paid)}</td><td>$${playerValue(p)[1]}</td>
             <td><button class="text" aria-label="Remove ${label}" data-remove="${i}">Remove</button></td></tr>`;
         }).join('')}</tbody></table>` : ''}
       <div class="reserve">${reserve.map(k => `<div>
         <label class="check"><input type="checkbox" data-reserve="${k}" ${team[k] ? 'checked' : ''}>${k}</label>
-        <label>$${field(k, team[k] ?? 1, max + (team[k] ?? 1) - 1, k + ' price')}</label></div>`).join('')}</div>
+        <label>$${field(k, team[k] ?? 1, max + (team[k] ?? 1) - 1, k + ' price', least)}</label></div>`).join('')}</div>
       <div class="count"><span>$1 reserved for each open spot at kicker and defense.</span>
         <button class="text" id="reset">Start over</button></div>
       <div class="section" id="confirm" hidden>Clear your team?
@@ -385,7 +398,7 @@ function bindDraft() {
   const input = $('#paid'), allen = $('#allen'), form = $('#block form');
   function refresh() {
     const state = budget(team);
-    $('#balance').textContent = `$${state.left} left · ${state.spots} spot${state.spots === 1 ? '' : 's'} left`;
+    $('#balance').textContent = `${cash(state.left)} left · ${state.spots} spot${state.spots === 1 ? '' : 's'} left`;
     $('#outlook').innerHTML = outlook(state);
     $('#storage').textContent = storageNote;
     for (const k of reserve) {
@@ -403,7 +416,7 @@ function bindDraft() {
     if (!spots) reason = 'No spots left.';
     else if (!integer(rank, data.curves[pos].length)) reason = `Enter a rank from 1 to ${data.curves[pos].length}.`;
     else if (team.players.some(a => (a.pos === pos && a.rank === rank) || (a.allen && p.allen))) reason = 'Already on your team.';
-    else if (!fits([...roster, playerValue(p)], spots-1)) reason = `No ${pos} spot available. Choose another position.`;
+    else if (!fits([...roster, playerValue(p)])) reason = `No ${pos} spot available. Choose another position.`;
     input.disabled = form.querySelector('[type=submit]').disabled = Boolean(reason);
     input.max = max;
     if (reason) {
@@ -412,10 +425,10 @@ function bindDraft() {
       return;
     }
     const usual = math.price(pos, rank);
-    const bid = p.allen ? Math.min(allenLimit, max) : math.ceiling(roster, left, spots, playerValue(p));
+    const bid = math.ceiling(roster, left, playerValue(p), bonus(p.allen));
     $('#bid').innerHTML = `<strong>${bid ? 'Bid up to $' + bid : 'Pass'}</strong><span>League usually pays $${usual}</span>
       ${p.allen ? "<small>He's worth more than his rank</small>" : ''}`;
-    input.value = Math.min(bid, usual);
+    input.value = Math.min(bid || usual, usual, max);
   }
   function redraw(focus, top = false) {
     $('.draft').innerHTML = draft();
@@ -455,11 +468,12 @@ function bindDraft() {
       cost.value = 1;
       save();
       refresh();
+      quote();
       if (box.checked) { cost.focus(); cost.select(); }
     };
     cost.oninput = () => {
       if (!cost.validity.valid) {
-        $('#storage').textContent = `Enter a ${k.toLowerCase()} price from $1 to $${cost.max}.`;
+        $('#storage').textContent = `Enter a ${k.toLowerCase()} price from $0.50 to $${cost.max}.`;
         return;
       }
       team[k] = cost.valueAsNumber;
@@ -490,16 +504,16 @@ function bindDraft() {
 }
 
 function keepers() {
-  const {points, perYear, saved, rookies, others} = facts.keepers;
+  const {three, perYear, saved, rookies, others} = facts.keepers;
   const pos = 'RB';
-  const max = CAP - reserve.length - SKILL + 1;
+  const max = CAP - reserve.length - (SKILL - 1) * least;
   return `<section class="desk-form">${head('Is he worth keeping?')}
     <div class="calculator">${filters(pos)}${stepper(pos, openingRank(), 'Expected rank next year')}
-      <div class="salary"><label for="salary">Salary $</label>${field('salary', 5, max, 'Salary')}</div>
+      <div class="salary"><label for="salary">Salary $</label>${field('salary', 5, max, 'Salary', least)}</div>${allenBox}
       <div id="value" aria-live="polite" aria-atomic="true"></div>
     </div>${note('You can keep three. Each player can be kept once.')}</section>` +
-    story('', `Three average keepers are worth ${Math.floor(points)} to ${Math.ceil(points)} points a week.`,
-      `The draft plan gained about ${facts.gain.blind} when tested blind. The league keeps about ${perYear} players a year and saves $${saved} on each.`) +
+    story('', `Three average keepers are worth about ${three.toFixed(1)} points a week.`,
+      `That's about $${Math.round(three * facts.dollarsPerPoint)} a year, more than any split of the budget kept when tested blind. The league keeps about ${perYear} players a year and saves $${saved} on each.`) +
     story('', 'Use cheap spots on rookies.',
       `${rookies[0]} of ${rookies[1]} rookies bought for $5 or less were worth at least $8 more than their salary a year later. For everyone else it was ${others[0]} of ${others[1]}.`);
 }
@@ -507,27 +521,30 @@ function keepers() {
 function bindCalculator() {
   const state = {pos: 'RB'};
   const left = CAP - reserve.length;
-  const without = math.expected(math.best([], left, SKILL).buys);
-  const salary = $('#salary');
+  const without = math.expected(math.best([], left).buys);
+  const salary = $('#salary'), allen = $('#allen');
   function calculate() {
+    $('#allen-row').hidden = state.pos !== 'QB';
+    if (state.pos !== 'QB') allen.checked = false;
     if (!$('#rank').validity.valid || !salary.validity.valid) {
       const bad = !$('#rank').validity.valid ? $('#rank') : salary;
-      $('#value').textContent = `Enter a ${bad.id} from 1 to ${bad.max}.`;
+      $('#value').textContent = `Enter a ${bad.id} from ${bad.min} to ${bad.max}.`;
       return;
     }
-    const price = math.price(state.pos, state.rank);
+    const kept = [playerValue({...state, allen: allen.checked})];
+    const price = kept[0][1];
     const cost = salary.valueAsNumber;
-    const kept = [[math.group(state.pos), price]];
-    const withPlayer = math.expected(kept.concat(math.best(kept, left-cost, SKILL-1).buys));
+    const withPlayer = math.expected(kept.concat(math.best(kept, left - cost).buys), bonus(allen.checked));
     const diff = withPlayer - without;
     const money = math.prize(withPlayer) - math.prize(without);
-    $('#value').innerHTML = `<div class="result"><strong>Saves ${signed(price-cost, '$').replace('+','')}</strong>
-      <span>League usually pays $${price}</span></div>
+    $('#value').innerHTML = `<div class="result"><strong>${price >= cost ? 'Saves' : 'Costs an extra'} ${cash(Math.abs(price - cost))}</strong>
+      <span>League usually pays $${price}</span>${allen.checked ? "<small>He's worth more than his rank</small>" : ''}</div>
       <b class="${tone(diff)}">${signed(diff, '', 1)} points a week</b> and
       <b class="${tone(money)}">${signed(money, '$')}</b> in prize money.
       ${diff <= 0 ? '<b class="down">Let him go.</b>' : ''}`;
   }
   salary.oninput = calculate;
+  allen.onchange = calculate;
   rankControls(state, calculate);
 }
 
@@ -583,11 +600,10 @@ try {
   data = await response.json();
   facts = data.facts;
   math = model(data);
-  typical = math.score(data.typical);
-  if (!Number.isFinite(typical) || !facts?.keepers || !data.sales?.length ||
+  if (!Number.isFinite(math.expected(data.typical)) || !facts?.keepers || !data.sales?.length ||
       data.plan?.length !== SKILL || !data.prize?.length || !facts.fit || !facts.mid ||
-      ![facts.gain?.rank, facts.gain?.sales, facts.gain?.blind, facts.allenBonus,
-        facts.par, facts.dollarsPerPoint, facts.keepers.points].every(Number.isFinite) ||
+      ![facts.gain?.rank, facts.gain?.sales, facts.gain?.simple?.[0], facts.trust, facts.allenBonus,
+        facts.par, facts.dollarsPerPoint, facts.keepers.three].every(Number.isFinite) ||
       !positions.every(p => data.sheet[p].length && data.curves[p].length)) throw new Error();
   team = restore();
   block.rank = openingRank();

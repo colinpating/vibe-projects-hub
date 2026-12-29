@@ -1,86 +1,395 @@
-"""The page's claims, tested: price bands, simple roster shapes scored blind, the flex, tight ends, a second kicker, Josh Allen.
-
-usage: python3 checks.py     after rosters.py; writes values.pkl and shapes.pkl
+"""Same-budget comparisons. Every series is in YS order unless keyed by year.
+The full training sample is used only for retrospective comparisons.
 """
-import paths, itertools, pickle, sys
-import numpy as np, pandas as pd, numba as nb
-from engine import *; from market import pool, S, PCV, f
-from replay import World, by_rank, without, mysim
-from rosters import YS
-@nb.njit(cache=True)
-def gains(th,owner,idx,cls,proj,act,nw):
-    nt=th.shape[0]; G=np.zeros(len(idx)); N=np.zeros(len(idx)); ST=np.zeros(len(idx))
-    for a in range(len(idx)):
-        p=idx[a]; c=cls[p]
-        for t in range(nt):
-            if owner[p]==t: continue
-            s=0.0;u=0
-            for w in range(nw):
-                if proj[p,w]>0 and proj[p,w]>th[t,w,c,0]: s+=act[p,w]-th[t,w,c,1]; u+=1
-            G[a]+=s/nw; N[a]+=1; ST[a]+=u/nw
-    return G,N,ST
-def run(y,n=300,seed0=0,fwm=True,store=False):
-    s=S[y];T=s['T'];pos=T.pos.map(PC).values.astype(np.int64);cls=CLS[pos];pr,kp=pool(y);i=np.where(np.isfinite(pr))[0]
-    pj,ac,rv=[s[k].astype(np.float64) for k in('proj','act','rv')]; G=np.zeros(len(T));N=np.zeros(len(T));ST=np.zeros(len(T));U=np.zeros((9,7),np.int64); teams=[]
-    ids=np.where((rv[:,0]>0)|np.isfinite(pr))[0]
-    for k in range(n):
-        own,sp,E=assign(pr[i],cls[i],kp[i].astype(np.int64),150.0,12,60000,seed0+k+1000*y,np.full(len(i),-1),3)
-        o=np.full(len(T),-1);o[i]=own
-        pts,th,dr,nd,_=season(o,pos,cls,pj,ac,rv,s['nw'],DW,seed0+k+1000*y,True,.12,fwm,U)
-        own2=np.full(len(T),-1)
-        for t in range(12): own2[dr[t,:nd[t]]]=t
-        g,m,u=gains(th,own2,ids,cls,pj,ac,s['nw']); G[ids]+=g;N[ids]+=m;ST[ids]+=u
-        if store:
-            for t in range(12): teams.append((y,k,t,pts[t].mean(),pts[t].std(),[int(p) for p in i[own==t]]))
-    R=T[['pid','name','pos','prer','state']].copy(); R['year']=y; R['price']=pr; R['keep']=kp; R['V']=np.where(N>0,G/np.maximum(N,1),np.nan); R['start']=np.where(N>0,ST/np.maximum(N,1),np.nan)
-    R['ppw']=ac.sum(1)/s['nw']; R['rv0']=rv[:,0]
-    return R,teams,U
 
-TYP=[(0,11),(0,2),(1,44),(1,17),(1,6),(1,2),(2,38),(2,14),(2,7),(2,3),(2,1),(2,1)]
-PLAN=[(0,14),(0,2),(1,35),(1,33),(1,8),(1,5),(1,2),(2,16),(2,13),(2,9),(2,6),(2,4)]
-def by_year(W,p,n=1500,seed=44): r=W.value(p,n=n,seed=seed,detail=True)[0]; return np.array([r[y] for y in YS])
-def say(name,d): print(f'{name:44s} {d.mean():+.2f}  {np.round(d,1)}  {int((d>0).sum())} of {len(d)}')
-def bands(n):
-    R=pd.concat([run(y,n)[0] for y in YS]); R.to_pickle('values.pkl')
-def shapes(N2,N1,n):
-    QBS={'cheap QBs 3/2':[3,2],'QB 9/2':[9,2],'QB 14/2':[14,2],'QB 20/2':[20,2]}
-    RBS={'star 52/11/7/3/1':[52,11,7,3,1],'two 32/30/7/4/2':[32,30,7,4,2],'flat 19/17/15/13/10':[19,17,15,13,10],'ladder 40/18/9/5/2':[40,18,9,5,2],'light 20/9/6/3':[20,9,6,3]}
-    WRS={'star 50/7/4/2/1':[50,7,4,2,1],'mid 28/25/6/3/2':[28,25,6,3,2],'spread 17/15/13/10/8':[17,15,13,10,8],'ladder 36/13/7/4/2':[36,13,7,4,2],'cheap 10/8/6/4/2':[10,8,6,4,2]}
-    def scale(l,t):
-        l=np.array(l,float); v=np.maximum(1,np.round(1+(l-1)*(t-len(l))/(l.sum()-len(l)))).astype(int); d=int(t-v.sum()); i=0
-        while d!=0: v[i%len(v)]+=np.sign(d); d-=np.sign(d); i+=1
-        return [int(x) for x in v]
-    res={}
-    for q,r,c in itertools.product(QBS,RBS,WRS):
-        left=147-sum(QBS[q]); a,b=sum(RBS[r]),sum(WRS[c]); extra=12-2-len(RBS[r])-len(WRS[c]); rb=int(round(left*a/(a+b))); wr=left-rb
-        w=scale(WRS[c]+[1]*extra,wr); rr=scale(RBS[r],rb)
-        if max(rr+w)>58: continue
-        p=[(Q,x) for x in QBS[q]]+[(R,x) for x in rr]+[(C,x) for x in w]
-        res[(q,r,c)]=(p,)+tuple(np.array([W.value(p,n=n,seed=12,detail=True)[0][y] for y in YS]) for W in ()) if False else None
-        v=[W.value(p,n=n,seed=12,detail=True)[0] for W in (N2,N1)]; res[(q,r,c)]=(p,np.array([v[0][y] for y in YS]),np.array([v[1][y] for y in YS]))
-    t=[np.array([W.value(TYP,n=4*n,seed=12,detail=True)[0][y] for y in YS]) for W in (N2,N1)]
-    pickle.dump((res,t),open('shapes.pkl','wb')); print('shapes',len(res))
-    for m,nm in ((1,'rank'),(2,'sales')):
-        A=np.array([v[m] for v in res.values()])-t[m-1]; keys=list(res)
-        print('==',nm,'mean over shapes',A.mean().round(2))
-        for i,fam in enumerate((QBS,RBS,WRS)):
-            for f in fam:
-                k=[j for j,x in enumerate(keys) if x[i]==f]; print(f'  {f:22s}',A[k].mean().round(2),A[k].mean(0).round(1),int((A[k].mean(0)>A.mean(0)).sum()),'of 7 above average')
-        g=[];g5=[]
-        for h in range(7):
-            tr=[j for j in range(7) if j!=h]; o=np.argsort(-A[:,tr].mean(1)); g.append(A[o[0],h]); g5.append(A[o[:10],h].mean()); print('  held out',YS[h],keys[o[0]],A[o[0],h].round(2),'top ten',A[o[:10],h].mean().round(2))
-        print('  blind: best shape',np.mean(g).round(2),sum(x>0 for x in g),'of 7; average of top ten',np.mean(g5).round(2),sum(x>0 for x in g5),'of 7')
-def flex(W,n):
-    rest=[(0,16),(0,2),(1,33),(1,24),(1,4),(1,2),(2,27),(2,15),(2,9),(2,5),(2,2)]
-    for x in (3,6,9,13,18,25,32):
-        a=[by_year(W,rest+[(c,x)],n,8) for c in (1,2,3)]; say(f'${x} flex, back minus receiver',a[0]-a[1])
-        if x<=25: say(f'${x} tight end minus receiver',a[2]-a[1])
-if __name__=='__main__':
-    n=int(sys.argv[1]) if len(sys.argv)>1 else 1500
-    W=pickle.load(open('worlds.pkl','rb')); N={k:without(w,['Josh Allen']) for k,w in W.items()}
-    for k in W: say(f'plan minus typical, {k} prices, no Allen',by_year(N[k],PLAN,n)-by_year(N[k],TYP,n))
-    for k in W:      # Allen at a price, against the plan without him
-        bad=without(W[k],['Josh Allen'])
-        for x in (9,14,20): q=[(0,x)]+PLAN[1:2]+[(1,35-(x-14)//2),(1,33-(x-14)+(x-14)//2)]+PLAN[4:]; say(f'QB1 at ${x}, {k}, with and without Allen',by_year(W[k],q,n)-by_year(N[k],q,n))
-        flex(W[k],n)
-    bands(max(20,n//5)); shapes(N['rank'],N['sales'],max(20,n//3))
+import itertools
+import json
+import sys
+
+import numba as nb
+import numpy as np
+import pandas as pd
+from scipy.optimize import isotonic_regression
+
+from engine import QB, RB, WR, TE
+from formula import BUDGET, TYPICAL
+from market import ALLEN, LIMIT, POSITIONS, boards, usual
+from paths import OUT, NFL, QUICK, save
+from replay import World, catalog, sample, score
+from rosters import MODES, YS
+
+N = 30 if QUICK else 3000
+FLEX = (3, 6, 9, 13, 18, 25, 32)
+BIDS = (18, 24, 30, 36, 42, 48, 54)
+BANDS = [
+    (1, 2, "$1"),
+    (2, 5.5, "$2–5"),
+    (5.5, 11.5, "$6–11"),
+    (11.5, 23.5, "$12–23"),
+    (23.5, 35.5, "$24–35"),
+    (35.5, 47.5, "$36–47"),
+    (47.5, np.inf, "$48+"),
+]
+FAMILIES = [
+    {"$3 and $2": [3, 2], "$9 and $2": [9, 2], "$14 and $2": [14, 2], "$20 and $2": [20, 2]},
+    {
+        "One star": [52, 11, 7, 3, 1],
+        "Two": [32, 30, 7, 4, 2],
+        "Ladder": [40, 18, 9, 5, 2],
+        "Even": [19, 17, 15, 13, 10],
+    },
+    {
+        "One star": [50, 7, 4, 2, 1],
+        "Two": [28, 25, 6, 3, 2],
+        "Even": [17, 15, 13, 10, 8],
+        "Ladder": [36, 13, 7, 4, 2],
+        "Cheap": [10, 8, 6, 4, 2],
+    },
+]
+
+
+def scale(plan, total):
+    """Largest remainders, reserving a dollar at every open slot."""
+    price = np.array([v for g, v in plan], float) - 1
+    if not price.sum():
+        price += 1
+    target = price * (total - len(plan)) / price.sum()
+    v = np.floor(target).astype(int) + 1
+    v[np.argsort(v - target, kind="stable")[: total - v.sum()]] += 1
+    assert v.sum() == total and min(v) > 0
+    return [[g, int(x)] for (g, _), x in zip(plan, v)]
+
+
+def field_targets(plan, budget):
+    """Scale the other position(s) without inventing a $70 auction tier.
+    Redistribute any dollars above the training grid across remaining spots.
+    """
+    rest = scale(plan, budget)
+    if max(v for _, v in rest) <= 58:
+        return rest
+    j = int(np.argmax([v for _, v in rest]))
+    rest = field_targets(plan[:j] + plan[j + 1 :], budget - 58)
+    rest.insert(j, [plan[j][0], 58])
+    return rest
+
+
+def combinations(anchor=QB):
+    """Keep the five prices shown on the bar fixed. Average over the same
+    combinations at the other two positions for each bar in a chart.
+    """
+    for names in itertools.product(*FAMILIES):
+        q, r, c = [d[name] for d, name in zip(FAMILIES, names)]
+        fixed = [[QB, v] for v in q]
+        rest = []
+        for pos, targets in [(RB, r), (WR, c)]:
+            (fixed if pos == anchor else rest).extend([[pos, v] for v in targets])
+        p = fixed + field_targets(rest, BUDGET - sum(v for _, v in fixed))
+        yield names, sorted(p, key=lambda x: x[0])
+
+
+def run(world, plan, n=N, seed=44, years=None, allen=None):
+    b = world.value(plan, years, n, seed, allen=allen, exact=True, budget=BUDGET)
+    assert all(v == BUDGET for v in b["costs"].values())
+    return {k: np.array(list(b[k].values())) for k in ("points", "flex", "starts", "replacement")}
+
+
+def shapes(world, baseline):
+    output = {}
+    for i, key in enumerate(["qb", "rb", "wr"]):
+        rows = list(combinations(i))
+        values = np.array([run(world, p, n=4 if QUICK else 480, seed=12)["points"] for _, p in rows])
+        output[key] = {}
+        for name, prices in FAMILIES[i].items():
+            idx = [j for j, (keys, _) in enumerate(rows) if keys[i] == name]
+            label = name if i == 0 else name + ": " + ", ".join(map(str, prices))
+            output[key][label] = (values[idx].mean(0) - baseline).tolist()
+    return output
+
+
+def blind(mode, fits):
+    series = []
+    for y in YS:
+        world = World(mode, y)
+        train = [t for t in YS if t != y]
+        plan = fits[str(y)]["answer"]["plan"]
+
+        def test(p):
+            return run(world, p, years=[y], seed=57)["points"][0]
+
+        base = test(TYPICAL)
+        choices = list(combinations())
+
+        def objective(row):
+            return run(world, row[1], n=3 if QUICK else 120, years=train, seed=12)["points"].mean()
+
+        leaders = sorted(choices, key=objective, reverse=True)[:10]
+        label, shape = leaders[0]
+        gains = [test(p) - base for _, p in leaders]
+        series.append(
+            dict(
+                year=y,
+                typical=base,
+                plan=plan,
+                trust=fits[str(y)]["validation"]["weight"],
+                gain=test(plan) - base,
+                mse=fits[str(y)]["mse"],
+                alternatives={k: test(p) - base for k, p in fits[str(y)]["alternatives"].items()},
+                shape=label,
+                shapePlan=shape,
+                simple=gains[0],
+                topTen=np.mean(gains),
+            )
+        )
+    return series
+
+
+@nb.njit(cache=True)
+def marginal(proj, act, cls, draft, threshold):
+    """Points gained by adding a player to teams that did not draft him."""
+    n, nw = proj.shape
+    result = np.zeros(n)
+    count = np.zeros(n)
+    for i in range(len(draft)):
+        owned = np.zeros(n, np.bool_)
+        for p in draft[i]:
+            if p >= 0:
+                owned[p] = True
+        for p in range(n):
+            if owned[p]:
+                continue
+            count[p] += 1
+            for w in range(nw):
+                if proj[p, w] > threshold[i, w, cls[p], 0]:
+                    result[p] += act[p, w] - threshold[i, w, cls[p], 1]
+    return result / (nw * np.maximum(1, count))
+
+
+def band_results(world):
+    frames = []
+    for y, e in world.E.items():
+        t = e["T"].copy()
+        t["value"] = marginal(e["proj"], e["act"], e["cls"], e["draft"], e["thresholds"])
+        t["year"] = y
+        for p, end in zip(POSITIONS, LIMIT):
+            x = t[(t.pos == p) & (t.prer <= end) & (t.pid != ALLEN)].copy()
+            x["price"] = usual(p, x.prer)
+            frames.append(x)
+    d = pd.concat(frames)
+    bands = []
+    for lo, hi, label in BANDS:
+        group = d[(d.price >= lo) & (d.price < hi)]
+        row = dict(label=label, per={}, n={})
+        for pos in POSITIONS:
+            z = group[group.pos == pos]
+            row[pos] = z.value.mean() if len(z) >= len(YS) else None
+            row["n"][pos] = len(z)
+            row["per"][pos] = (
+                10 * z.value.mean() / max(z.price.mean() - 1, 0.5) if row[pos] is not None else None
+            )
+        bands.append(row)
+    mid = d[(d.price >= 23.5) & (d.price < 35.5)]
+    rb = mid[mid.pos == "RB"]
+    wr = mid[mid.pos == "WR"].groupby("year").value.mean()
+    top = rb.groupby("pid").value.sum().nlargest(2).index
+    diff = lambda x: (x.groupby("year").value.mean() - wr).reindex(YS).tolist()
+    # Compare high-priced tight ends to receivers at the closest usual price
+    # in that season. Keep the historical exception separate.
+    premium = []
+    for r in d[(d.pos == "TE") & (d.price > 15)].itertuples():
+        receivers = d[(d.pos == "WR") & (d.year == r.year)]
+        near = (receivers.price - r.price).abs()
+        matched = receivers[near == near.min()]
+        premium.append(
+            dict(
+                year=r.year,
+                earlyKelce=r.pid == "00-0030506" and r.year <= 2022,
+                gain=r.value - matched.value.mean(),
+            )
+        )
+    return dict(
+        rows=bands,
+        par=10 * d.value.sum() / (d.price - 1).sum(),
+        mid=diff(rb),
+        trimmed=diff(rb[~rb.pid.isin(top)]),
+        premiumTE=premium,
+    )
+
+
+def contracts():
+    b = boards().copy()
+    for pos in POSITIONS:
+        mask = b.npos == pos
+        b.loc[mask, "value"] = usual(pos, b.loc[mask, "prank"])
+    k = b[b.state == "keeper"]
+    savings = k.value - k.paid
+    years = b.year.nunique()
+    # A missing next-year rank is a miss, not a reason to drop the player.
+    players = pd.read_parquet(NFL + "players.parquet", columns=["gsis_id", "rookie_season"])
+    rookie = players.drop_duplicates("gsis_id").set_index("gsis_id").rookie_season
+    cheap = b[(b.year < b.year.max()) & b.state.isin(["auction", "auction1"]) & (b.paid <= 5)].copy()
+    next_year = b.drop_duplicates(["gsis", "year"]).set_index(["gsis", "year"]).value
+    cheap["future"] = cheap.assign(year=cheap.year + 1).set_index(["gsis", "year"]).index.map(next_year)
+    new = cheap.year == cheap.gsis.map(rookie)
+
+    def hits(x):
+        return [int((x.future - x.paid >= 8).sum()), len(x)]
+
+    return dict(
+        perYear=round(len(k) / years),
+        saved=round(savings.mean()),
+        perTeam=round(savings.sum() / years / 12),
+        rookies=hits(cheap[new]),
+        others=hits(cheap[~new]),
+    )
+
+
+def keepers(world):
+    """Sample actual trios without owner IDs. Match each to the same ladder,
+    cash, snake and pickup opportunities as a buyer starting from scratch."""
+    result = {}
+    for y, e in world.E.items():
+        t = e["T"]
+        eligible = t.index[(t.state == "keeper") & (t.pid != ALLEN) & t.paid.notna()].to_numpy()
+        if not len(eligible):
+            continue
+        rng = np.random.default_rng(301 + y)
+        groups = e["cls"]
+        salary = t.paid.to_numpy()
+        value = np.zeros(len(t))
+        for pos in POSITIONS:
+            k = t.pos == pos
+            value[k] = usual(pos, t.prer[k])
+        draws, per = (5, 4) if QUICK else (300, 16)
+        held = []
+        for attempt in range(10 * draws):
+            picks = rng.choice(eligible, 3, replace=False)
+            cash = BUDGET - salary[picks].sum()
+            if cash < 9 or (groups[picks] == QB).sum() > 2:
+                continue
+            rest = TYPICAL.copy()
+            for i in sorted(picks, key=lambda i: -value[i]):
+                rest.remove(
+                    min((p for p in rest if p[0] == groups[i]), key=lambda p: abs(p[1] - value[i]))
+                )
+            g, v = np.array(scale(rest, int(cash))).T.copy()
+            prices = e["catalog"][2].copy()
+            prices[picks] = np.nan
+            rows, costs = sample(
+                *catalog(e["pos"], prices), g, v, cash, cash, cash, per, 10000 * y + attempt, 0.18
+            )
+            assert np.all(costs + salary[picks].sum() == BUDGET)
+            held.append(np.column_stack([np.tile(picks, (per, 1)), rows]))
+            if len(held) == draws:
+                break
+        assert len(held) == draws
+        control = run(world, TYPICAL, n=draws * per, years=[y], seed=301)["points"][0]
+        result[y] = score(e, np.vstack(held))[0] - control
+    return result
+
+
+def compare(mode, fits):
+    w = World(mode)
+    plan = fits["0"]["answer"]["plan"]
+    base = run(w, TYPICAL)["points"]
+    bought = run(w, plan)
+    result = dict(
+        typical=base.tolist(),
+        gain=(bought["points"] - base).tolist(),
+        flexBack=bought["flex"].tolist(),
+        bands=band_results(w),
+        keepers=keepers(w),
+    )
+    flex, te = {}, {}
+    rest = [
+        [QB, 16],
+        [QB, 2],
+        [RB, 33],
+        [RB, 24],
+        [RB, 4],
+        [RB, 2],
+        [WR, 27],
+        [WR, 15],
+        [WR, 9],
+        [WR, 5],
+        [WR, 2],
+    ]
+    for price in FLEX:
+        other = scale(rest, BUDGET - price)
+
+        def add(g):
+            return run(w, other + [[g, price]], seed=8)["points"]
+
+        receiver = add(WR)
+        flex[price] = (add(RB) - receiver).tolist()
+        if price <= 9:
+            te[price] = (add(TE) - receiver).tolist()
+    result.update(flex=flex, te=te, shapes=shapes(w, base))
+    print(mode, "fixed, keeper and shape comparisons complete", flush=True)
+    result["allen"] = {}
+    # Keep extra points for interpolation private. The requested seven
+    # unadjusted comparisons are all that go to the page.
+    for price in (*BIDS, *range(BIDS[-1] + 6, 97, 6)):
+        x = run(w, scale(plan[1:], BUDGET - price), allen=price)
+        gain = x["points"] - bought["points"]
+        # Two more missed starts per 18 weeks at the cost of the paired
+        # backup, and one point lost on each remaining start.
+        lost = 2 / 18
+        risk = gain - (x["starts"] - lost) - lost * x["replacement"] / x["starts"]
+        result["allen"][price] = dict(gain=gain.tolist(), risk=risk.tolist())
+    result["weekly"] = [[y, e["act"][e["ia"]].mean()] for y, e in w.E.items()]
+    result["blind"] = blind(mode, fits)
+    save(f"checks_{mode}.json", result)
+
+
+def combine(fits):
+    results = {mode: json.loads((OUT / f"checks_{mode}.json").read_text()) for mode in MODES}
+    combined = dict(
+        years=YS,
+        budget=BUDGET,
+        plan=fits["0"]["ranges"],
+        slotLoss=fits["0"]["slotLoss"],
+        coverage=json.loads((OUT / "coverage.json").read_text()),
+    )
+    for key in [
+        "gain",
+        "typical",
+        "blind",
+        "flex",
+        "flexBack",
+        "te",
+        "bands",
+        "shapes",
+        "allen",
+        "keepers",
+    ]:
+        combined[key] = {m: r[key] for m, r in results.items()}
+    k = contracts()
+    three = np.mean([list(combined["keepers"][m].values()) for m in MODES])
+    k.update(three=three, points=three * k["perYear"] / 12 / 3)
+    combined["keepers"]["contracts"] = k
+    combined["weekly"] = results["rank"]["weekly"]
+    bids = sorted(map(int, results["rank"]["allen"]))
+    risk = [np.mean([results[m]["allen"][str(p)]["risk"] for m in MODES]) for p in bids]
+    # Interpolate the zero of the pooled risk-adjusted gain.
+    if not QUICK and not risk[0] > 0 > risk[-1]:
+        raise ValueError(f"extend Allen bid grid: {risk}")
+    decreasing = isotonic_regression(risk, increasing=False).x
+    combined["allen"]["breakEven"] = float(np.interp(0, -decreasing, bids))
+    save("checks.json", combined)
+    print(
+        "Gain by market",
+        {m: np.mean(r["gain"]) for m, r in results.items()},
+        "break-even",
+        combined["allen"]["breakEven"],
+    )
+
+
+if __name__ == "__main__":
+    fits = json.loads((OUT / "formula.json").read_text())
+    if sys.argv[1:] and sys.argv[1] in MODES:
+        compare(sys.argv[1], fits)
+    else:
+        if not sys.argv[1:]:
+            for mode in MODES:
+                compare(mode, fits)
+        combine(fits)
