@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import sys
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,6 +96,13 @@ def main():
         if target.read_text() != content:
             raise SystemExit(f"Stale {target.name}")
         print(key, len(doc["rows"]), "players through", LAST)
+
+    # The weekly job already stages maxpf/data. A lagging box score must
+    # never block the league refresh or be shown for a different week.
+    if args.copy:
+        result = subprocess.run([sys.executable, "-I", str(ROOT / "tools/production.py"), "--current"])
+        if result.returncode:
+            print("Current box scores unavailable. Retaining their last completed week.", file=sys.stderr)
 
 
 if __name__ == "__main__":
