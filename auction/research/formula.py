@@ -7,14 +7,14 @@ import json
 import subprocess
 import numpy as np
 from scipy.optimize import lsq_linear
-from engine import DW
 from market import curves
 from paths import HUB, save
 from rosters import design, parse, load, YS, MODES, J, K, KN
 
 BUDGET = 148
-TYPICAL = [[g, v] for g, row in enumerate([[11, 2], [44, 17, 6, 2], [38, 14, 7, 3, 1, 1]]) for v in row]
-USAGE = np.r_[DW[0, :2], DW[1, :5], DW[2, :7]]
+SPLIT = [[11, 2], [44, 17, 6, 2], [38, 14, 7, 3, 1, 1]]
+TYPICAL = [[g, v] for g, row in enumerate(SPLIT) for v in row]
+LADDER = [(first + k, v) for first, row in zip([0, 2, 7], SPLIT) for k, v in enumerate(row)]
 
 
 def node(data, script):
@@ -35,16 +35,11 @@ def node(data, script):
     )
 
 
-def skeleton(v):
-    # Shared value curve and reference scale from the market prior.
-    return 0.1 * USAGE * (1.1 * v + 11.7 * (1 - np.exp(-v / 3)))
-
-
 @lru_cache(None)
 def observations(hold):
     rows = []
     for mode in MODES:
-        plans, values, costs = load(mode, hold)
+        plans, values, costs, _ = load(mode, hold)
         target = np.array([sum(v for _, v in p) for p in plans])
         assert np.max(np.abs(costs - target[:, None])) <= 2
         # Remove residual within-band spending differences year by year.
@@ -52,6 +47,28 @@ def observations(hold):
         rows.append(values - (costs - target[:, None]) * slope)
     rows[1] -= rows[1].mean(0) - rows[0].mean(0)
     return np.vstack(rows)
+
+
+@lru_cache(None)
+def skeleton(hold, omit=0):
+    """A fair market: how often each depth slot starts, times one value curve a v + c (1 - exp(-v / 3)).
+    a and c let a dollar buy about the same at every price on a typical roster. The scale is what one more
+    dollar of budget was worth. Both use the training seasons only.
+    """
+    years = [i for i, y in enumerate(YS) if y not in (hold, omit)]
+    use = np.mean([load(mode, hold)[3][years].mean(0) for mode in MODES], axis=0)
+    slot, price = np.array(LADDER).T
+    slopes = use[slot, None] * np.c_[np.ones(len(price)), np.exp(-price / 3) / 3]
+    a, c = np.linalg.lstsq(slopes, np.ones(len(price)), rcond=None)[0]
+    v = np.arange(61)
+    table = use[:, None] * (a * v + c * (1 - np.exp(-v / 3)))
+    depth, total = design_data()[3:]
+    worth = np.polyfit(total, observations(hold)[:, years].mean(1), 1)[0]
+    return table * worth / np.polyfit(total, table[np.arange(J), depth].sum(1), 1)[0]
+
+
+def fair(hold, omit=0):
+    return skeleton(hold, omit)[np.arange(J), design_data()[3]].sum(1)
 
 
 @lru_cache(None)
@@ -68,7 +85,7 @@ def design_data():
         & (rb >= 50)
         & (rb <= 95)
     )
-    fair = skeleton(depth).sum(1)
+    total = np.array([sum(v for _, v in p) for p in plans])
     # Same smoothness penalty as the original fit. Solve on the small
     # Cholesky factor, with nonnegative increments and free TE controls.
     width = np.diff(KN)
@@ -80,18 +97,18 @@ def design_data():
                 np.array([1, -1]) * np.sqrt(400 * width[k] * 4) / width[k : k + 2]
             )
     gram = x.T @ x + penalty.T @ penalty + 1e-6 * np.eye(x.shape[1])
-    return x, np.linalg.cholesky(gram), sane, fair
+    return x, np.linalg.cholesky(gram), sane, depth, total
 
 
 @lru_cache(None)
 def fit(hold, omit=0):
-    x, lower, _, _ = design_data()
+    x, lower = design_data()[:2]
     years = [i for i, y in enumerate(YS) if y not in (hold, omit)]
     y = observations(hold)[:, years].mean(1)
     rhs = np.linalg.solve(lower, x.T @ y)
     lb = np.zeros(x.shape[1])
     lb[J * K :] = -np.inf
-    result = lsq_linear(lower.T, rhs, bounds=(lb, np.inf), max_iter=400)
+    result = lsq_linear(lower.T, rhs, bounds=(lb, np.inf), method="bvls", max_iter=5000)
     assert result.success
     return result.x
 
@@ -104,16 +121,17 @@ def validation(hold):
     """Fix coefficient of F at one. Regress held-out (Y-F) on (A-F)
     after centering within year. In an outer test, tune only on its six
     training years, refitting the depth coefficients on five at a time.
+    Those inner seasons still share the outer fold's price curve and rank values.
     """
-    x, _, mask, fair = design_data()
-    f = centered(fair[mask])
+    x, _, mask = design_data()[:3]
     detail, residual = [], []
     stats = {}
     for i, y in enumerate(YS):
         if y == hold:
             continue
-        fold = hold or y
-        b = fit(fold, y if hold else 0)
+        fold, omit = hold or y, y if hold else 0
+        b = fit(fold, omit)
+        f = centered(fair(fold, omit)[mask])
         # The page pools WR and TE. Keep TE as a nuisance term in training only.
         a = centered(x[mask, : J * K] @ b[: J * K])
         truth = centered(observations(fold)[mask, i])
@@ -130,8 +148,7 @@ def tables(hold):
     b = fit(hold)
     raw = np.c_[np.zeros(J), np.cumsum(b[: J * K].reshape(J, K), axis=1)]
     a = np.array([np.interp(np.arange(61), KN, v) for v in raw])
-    f = skeleton(np.arange(61)[:, None]).T
-    return b, a, f
+    return b, a, skeleton(hold)
 
 
 def formula(hold):
@@ -140,7 +157,7 @@ def formula(hold):
     b, a, f = tables(hold)
     points = f + trust * (a - f)
     # Match the mean level of the fitted rosters. The intercept cancels in comparisons.
-    base = trust * b[-1] + (1 - trust) * (b @ design_data()[0].mean(0) - design_data()[3].mean())
+    base = trust * b[-1] + (1 - trust) * (b @ design_data()[0].mean(0) - fair(hold).mean())
     price = curves(hold)
     data = dict(
         points=points.round(5).tolist(),
@@ -166,10 +183,10 @@ def formula(hold):
     if hold:
         # Evaluate the proposed shrinkage against both endpoints on exactly
         # the same held-out observations, with each year's intercept removed.
-        x, _, mask, fair = design_data()
+        x, _, mask = design_data()[:3]
         truth = centered(observations(hold)[mask, YS.index(hold)])
         raw = centered(x[mask, : J * K] @ b[: J * K])
-        prior = centered(fair[mask])
+        prior = centered(fair(hold)[mask])
         estimates = dict(fair=prior, fitted=raw, blended=prior + trust * (raw - prior))
         result["mse"] = {k: float(np.mean((v - truth) ** 2)) for k, v in estimates.items()}
         result["alternatives"] = {

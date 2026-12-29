@@ -4,11 +4,11 @@ import numpy as np, numba as nb
 
 QB, RB, WR, TE, K, DEF = range(6)
 PC = {"QB": 0, "RB": 1, "WR": 2, "TE": 3, "K": 4, "DEF": 5}
-# Depth weights for the market prior, snake picks and waiver swaps.
+# Depth weights for snake picks and waiver swaps.
 DW = np.zeros((5, 12), np.float64)
 DW[0, :3] = [0.85, 0.25, 0.03]
-DW[1, :8] = [0.88, 0.82, 0.55, 0.28, 0.14, 0.07, 0.03, 0.01]
-DW[2, :10] = [0.90, 0.87, 0.80, 0.52, 0.32, 0.19, 0.11, 0.06, 0.03, 0.01]
+DW[1, :8] = [0.88, 0.77, 0.48, 0.24, 0.11, 0.07, 0.02, 0.01]
+DW[2, :10] = [0.90, 0.86, 0.85, 0.58, 0.35, 0.22, 0.12, 0.07, 0.03, 0.01]
 DW[3, :3] = [0.93, 0.12, 0.01]
 DW[4, :3] = [0.85, 0.25, 0.03]
 CLS = np.array([0, 1, 2, 2, 3, 4])  # QB RB REC REC K DEF
@@ -269,8 +269,9 @@ def options_by_position(order, pos, free, values, locked):
 
 @nb.njit(cache=True)
 def environment(owner, pos, cls, proj, act, rv, locked, seed):
-    """Common benches and waiver offers. Also collect the displaced
-    starter thresholds for the marginal-value study."""
+    """Common benches and waiver offers. Also collect the displaced starter
+    thresholds for the marginal-value study, weekly points, and how often the
+    k-th most valuable player drafted at each position started for his team."""
     np.random.seed(seed)
     nw = proj.shape[1]
     ro = np.full((12, 23), -1)
@@ -295,11 +296,21 @@ def environment(owner, pos, cls, proj, act, rv, locked, seed):
                 count[t] += 1
                 free[p] = False
     draft = ro.copy()
+    place, home = np.zeros(len(pos), np.int64), np.full(len(pos), -1)
+    starts = np.zeros((2, 5, 12))
+    for t in range(12):
+        seen = np.zeros(5, np.int64)
+        mine = ro[t, : count[t]]
+        for p in mine[np.argsort(-rv[mine, 0])]:
+            c = cls[p]
+            place[p], home[p] = min(seen[c], 11), t
+            starts[1, c, place[p]] += nw
+            seen[c] += 1
     # A rank-priced buy can overlap the simulated snake draft. Fill any
     # such vacancy from the best players still undrafted at that point.
     reserves = order[free[order]][:12]
     offers = np.full((12, 3, 24), -1)
-    totals = np.zeros(12)
+    points = np.zeros((12, nw))
     th = np.zeros((12, nw, 5, 2))
     out = np.empty(9, np.int64)
     for w in range(nw):
@@ -307,7 +318,7 @@ def environment(owner, pos, cls, proj, act, rv, locked, seed):
             k = w // 4
             v = rv[:, k].copy()
             order = np.argsort(-v)
-            priority = np.argsort(totals)
+            priority = np.argsort(points.sum(1))
             done = np.zeros(12, np.bool_)
             for rd in range(8):
                 cand = options_by_position(order, pos, free, v, locked[:, k])
@@ -328,5 +339,8 @@ def environment(owner, pos, cls, proj, act, rv, locked, seed):
             for t in range(12):
                 offers[t, k - 1, 8:] = left
         for t in range(12):
-            totals[t] += lineup(ro[t], count[t], w, proj, act, pos, out, th[t, w])
-    return snake, reserves, offers, draft, th
+            points[t, w] = lineup(ro[t], count[t], w, proj, act, pos, out, th[t, w])
+            for p in out:
+                if p >= 0 and home[p] == t:
+                    starts[0, cls[p], place[p]] += 1
+    return snake, reserves, offers, draft, th, points, starts

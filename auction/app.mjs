@@ -80,19 +80,24 @@ const chart = (id, title, key = '') => `<div class="chart"><h4>${title}</h4>${ke
 const lineKey = (names, extra = '') => `<div class="keys">${names.map((name,i) =>
   `<span><svg width="22" height="10" aria-hidden="true"><path class="series s${i}" d="M1 5H21"/></svg>${name}</span>`).join('')}${extra}</div>`;
 
+// Seasons from before the auctions on file rest on estimated prices, so their graphs say so.
+const real = year => data.sales.some(row => row[3] === year);
+const season = year => real(year) ? year : year + '*';
+const estimated = () => note(`* Estimated prices. The auctions on file start in ${Math.min(...data.sales.map(row => row[3]))}.`);
+
 function gains() {
   const {years, plan, blind} = data.seasons;
   const low = Math.floor(Math.min(0, ...plan, ...blind)), high = Math.ceil(Math.max(0, ...plan, ...blind));
   const place = v => pct((v-low)/(high-low));
   const title = 'What the best split gained each season, points a week';
-  const rows = years.map((year,i) => [year, plan[i], blind[i]]);
+  const rows = years.map((year,i) => [season(year), plan[i], blind[i]]);
   rows.push(['Average', average(plan), facts.gain.blind]);
   return `<div class="chart gains"><h4>${title}</h4>${legend('Looking back', 'Tested blind')}
     <div class="pair"><span></span><div class="scale">${signed(low)}<span style="left:${place(0)}">0</span>${signed(high)}</div>Blind</div>
     ${rows.map(([year, a, b]) => `<div class="pair" role="img" aria-label="${year}. Looking back ${signed(a,'',1)}, tested blind ${signed(b,'',1)}">
       <span>${year}</span><div class="rail" style="--zero:${place(0)}">
         <span style="left:${place(Math.min(a,b))};width:${pct(Math.abs(a-b)/(high-low))}"></span>
-        <i style="left:${place(a)}"></i><i style="left:${place(b)}"></i></div>${signed(b,'',1)}</div>`).join('')}</div>`;
+        <i style="left:${place(a)}"></i><i style="left:${place(b)}"></i></div>${signed(b,'',1)}</div>`).join('')}</div>${estimated()}`;
 }
 
 function bars(series, {highlight, key = '', format = v => signed(v,'',1), wide = false} = {}) {
@@ -111,13 +116,19 @@ function bars(series, {highlight, key = '', format = v => signed(v,'',1), wide =
   }).join('');
 }
 
-function seasonBars(tightEnd = false) {
-  const {years, mid, te} = data.seasons;
-  const title = tightEnd ? '$15+ tight end minus receiver, points a week' : '$24–35 back minus receiver, points a week';
-  const rows = years.map((year,i) => [year, tightEnd ? te[i][0] : mid[i]]);
+function tightEnds() {
+  const {years, te} = data.seasons;
   const early = years.filter((_,i) => te[i][1]);
-  const key = tightEnd ? `<div class="keys"><span><i class="swatch"></i>Travis Kelce, ${early[0]}–${String(early.at(-1)).slice(-2)}</span><span><i class="swatch other"></i>Other years</span></div>` : '';
-  return bars([[title, rows]], {key, highlight: i => !tightEnd || te[i][1]});
+  const key = `<div class="keys"><span><i class="swatch"></i>Travis Kelce, ${early[0]}–${String(early.at(-1)).slice(-2)}</span><span><i class="swatch other"></i>Other years</span></div>`;
+  return bars([['Top tight end minus the five receivers nearest in price, points a week', years.map((year,i) => [season(year), te[i][0]])]],
+    {key, highlight: i => te[i][1]}) + estimated();
+}
+
+// The replay against the league's real standings
+function reality() {
+  return `<table class="bands" aria-label="Average points a week, replayed and real">
+    ${tableHead(['Season', 'Replay', 'Real league'])}<tbody>${facts.real.map(([year, replay, real]) =>
+      `<tr><th scope="row">${year}</th><td>${replay.toFixed(1)}</td><td>${real.toFixed(1)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 function columns(title, rows, key = '') {
@@ -141,42 +152,48 @@ function story(label, claim, copy, figure = '') {
 }
 
 function plan() {
-  const { gain, trust, mid, shapes, flex, te, allenLow, allenHigh, allenStop, dollarsPerPoint } = facts;
-  const top = data.bands.at(-1);
+  const { gain, trust, gaps, versus, shapes, flex, te, allenLow, allenHigh, allenStop, dollarsPerPoint, real, wins } = facts;
   const years = data.seasons.years.length;
-  const band = data.bands[4];
-  const [low, high] = band.label.slice(1).split('–');
   const [allenPrice, allenGain] = data.allenGain[1];
-  const even = flex.filter(([, points]) => Math.abs(points) < 0.1).map(([price]) => cash(price));
-  const behind = te.map(([, points]) => -points);
+  const count = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+  const list = xs => xs.length < 2 ? xs.join('') : `${xs.slice(0,-1).join(', ')} and ${xs.at(-1)}`;
+  const lean = gaps.filter(([, points, ahead]) => points >= 0.5 && ahead > years / 2)
+    .map(([label, , ahead]) => `${escape(label).replace('–', ' to $')} (ahead in ${ahead} of ${years} seasons)`);
+  const backs = flex.filter(([, points]) => points > 0.1).map(([price]) => cash(price));
+  const cheap = Math.max(...te.map(([, points]) => Math.abs(points)));
   const firstYear = data.allen[0][0], lastYear = data.allen.at(-1)[0];
-  const saleYears = data.sales.map(row => row[3]);
+  const sales = [...new Set(data.sales.map(row => row[3]))];
+  const off = real.map(([, replay, points]) => points - replay);
   return story(`Where the $${CAP} goes`,
     'Prices are close to fair, so no split wins by much.',
-    `Looking back, this one beat a typical team by ${gain.rank} to ${gain.sales} points a week. Rebuilt without the season it was scored on, the edge was gone. The best simple split, picked the same way, kept ${gain.simple[0]}. Any one price can move within its range for less than a tenth of a point.`,
+    `Looking back, this one beat a typical team by about ${Math.round(average([gain.rank, gain.sales]))} points a week. Rebuilt without the season it was scored on, ${gain.blind > 0.1 ? `it kept ${gain.blind}` : 'the edge was gone'}. The best simple split, picked the same way, ${gain.simple[0] > 0.1 ? `kept ${gain.simple[0]}` : 'did no better'}. Any one price can move within its range for less than a tenth of a point.`,
     planTable() + gains()) +
-    story('Back or receiver?', `From $${escape(low)} to $${escape(high)}, buy the back.`,
-      `He added ${mid.rb} points a week to a typical lineup. A receiver at the same price added ${mid.wr}. The back won in all ${mid.seasons} seasons, and still leads without the two best ones. Backs also led at ${escape(top.label.slice(0,-1))} and up, but that was just ${top.n.RB/years} backs and ${top.n.WR/years} receivers a year.`,
+    story('Back or receiver?', 'Priced about evenly, with a lean to receivers.',
+      `Receivers gave more from ${list(lean)}. The other prices were close. Use it as a tiebreaker.`,
       chart('bands-chart', 'Points a week added by price in dollars', lineKey(['Backs', 'Receivers'])) +
-      `<details><summary>See the numbers</summary>${bands()}</details>` + seasonBars()) +
-    story('Stars, scrubs or balanced?', 'One star back or two strong ones, not five in the middle.',
-      'The same money, split different ways, against a typical team. The other loser was a $3 quarterback.',
-      bars([['Quarterback', shapes.qb], ['Backs', shapes.rb], ['Receivers', shapes.wr]])) +
-    story('Who plays flex?', `A back, about ${['no', 'one', 'two', 'three', 'four', 'five'][Math.round(facts.flexBack * 5)]} weeks in five.`,
-      `At the same price a back beat a receiver everywhere${even.length ? ` but ${even.join(' and ')}, where it was even` : ''}.`,
-      bars([['Back minus receiver, points a week', flex.map(([price, points]) => [cash(price), points])]])) +
-    story('Tight ends', 'No bargain here.',
-      `Up to $${te.at(-1)[0]}, a tight end gave ${Math.min(...behind)} to ${Math.max(...behind)} points a week less than a receiver at the same price. Above $15 the gain came from Travis Kelce in 2020–22.`, seasonBars(true)) +
+      `<details><summary>See the numbers</summary>${bands()}</details>` +
+      bars([['Receiver minus back, points a week (seasons ahead)', gaps.map(([label, points, ahead]) => [`${label} (${ahead} of ${years})`, points])]],
+        {wide: true, highlight: i => gaps[i][1] >= 0.5})) +
+    story('Stars, scrubs or balanced?', 'One star back, not five in the middle.',
+      `On the same money he beat five backs at $10 to $19 by ${versus.rb[0]} points a week, ahead in ${versus.rb[1]} of ${years} seasons. A $14 quarterback beat a $3 one by ${versus.qb[0]}, also ahead in ${versus.qb[1]}. No shape stood out for receivers.`,
+      bars([['Quarterback, points a week over a typical team', shapes.qb], ['Backs', shapes.rb], ['Receivers', shapes.wr]])) +
+    story('Who plays flex?', `A receiver, about ${count[Math.round((1 - facts.flexBack) * 5)]} weeks in five.`,
+      `At the same price a receiver came out ahead everywhere${backs.length ? ` but ${list(backs)}` : ''}.`,
+      bars([['Receiver minus back, points a week', flex.map(([price, points]) => [cash(price), -points])]])) +
+    story('Tight ends', 'No steady bargain.',
+      `Up to $${te.at(-1)[0]}, a tight end landed within ${cheap} points a week of a receiver at the same price, usually behind. The top one paid off in Travis Kelce's 2020–22. Since then he's been about even with the receivers around his price.`, tightEnds()) +
     story('Josh Allen', 'The one player worth chasing.',
-      `He has scored ${allenLow} to ${allenHigh} points a week for seven straight seasons. At $${allenPrice} he added about ${Math.round(allenGain)} points a week over this plan. In an off year, one fewer point a start and two more missed games, he'd still break even at $${allenStop}.`,
+      `He has scored ${allenLow} to ${allenHigh} points a week for seven straight seasons. At $${allenPrice} he added ${allenGain} points a week over this plan. In an off year, one fewer point a start and two more missed games, he'd still break even at $${allenStop}.`,
       seasons() + note('Without him, a $14 quarterback did as well as a $20 one on the same budget.')) +
     story('What a point is worth', `About $${dollarsPerPoint} a year for each point a week.`,
       'A division winner collects 15% and skips to the final four, about $900 of a $3,000 pool on average. Second place is worth $375 and a wild card $225.',
       `<div class="graph" id="prize"></div><small>Points a week above or below average</small>`) +
+    story('Does this match real life?', `Within ${Math.ceil(Math.max(...off))} points a week of the real league.`,
+      `The replay's average team against the average in the real standings, a steady ${Math.round(average(off))} points or so apart. An extra point a week brought ${wins[1]} more wins a season in real life and ${wins[0]} in the replay.`, reality()) +
     `<details><summary>How this works and what it assumes</summary><ul>
-      <li>Seven seasons, ${firstYear} to ${lastYear}, scored with the league's rules: 3 points a passing touchdown, 1 per 20 passing yards, nothing for a catch.</li>
-      <li>Thousands of $${CAP} rosters bought at the league's usual price for each rank, then played week by week with that week's expert rankings, byes, injuries and pickups only after Weeks 4, 8 and 12.</li>
-      <li>Prices come from four real auctions, ${Math.min(...saleYears)} to ${Math.max(...saleYears)}. The earlier seasons use the same price for the same rank.</li>
+      <li>Seven seasons, ${firstYear} to ${lastYear}, scored with the league's rules: 1 point a catch, 3 a passing touchdown, 1 per 20 passing yards.</li>
+      <li>Thousands of 23-player teams, 14 from a $${CAP} auction and 9 from the snake. FantasyPros' expert rankings set each week's lineup. Byes and injuries count, and pickups come only after Weeks 4, 8 and 12.</li>
+      <li>Prices come from ${count[sales.length]} real auctions, ${Math.min(...sales)} to ${Math.max(...sales)}. Earlier seasons give each rank its usual price. Estimating each real auction from the others that way misses by about $${facts.priceMiss} a player.</li>
       <li>Bids start from a fair market and count ${Math.round(100 * trust)}% of the differences the study found, the weight that best predicted seasons left out.</li>
       <li>Forecasts treat the plan as an average split, because its edge didn't survive the blind test. Only better prices, keepers and Josh Allen move them up.</li>
       <li>The blind test rebuilds everything without one season, prices included, then plays its plan in that season.</li>
@@ -319,7 +336,7 @@ function drawComparison(node) {
   const axis = plot(node.clientWidth, 0, rows.length-1, Math.ceil(Math.max(...values)), 1, ticks,
     i => risk ? rows[i][0] : rows[i][0].slice(1), Math.floor(Math.min(0,...values)), false);
   const {x, y, line, dot, svg} = axis;
-  const focus = 4;
+  const focus = 1 + facts.gaps.reduce((best, row, i, all) => row[1] > all[best][1] ? i : best, 0); // widest gap
   const wash = risk ? '' : `<rect x="${x(focus)-18}" y="6" width="36" height="137" fill="var(--brand)" opacity=".12"/>`;
   let marks = '';
   if (risk) {
@@ -331,7 +348,7 @@ function drawComparison(node) {
     marks = [1,2].map(j => {
       const v = rows[focus][j];
       return dot(focus,v,`class="point s${j-1}" r="4"`) +
-        `<text class="exact halo" text-anchor="middle" x="${x(focus)}" y="${y(v)+(j===1 ? -10 : 18)}">${v.toFixed(1)}</text>`;
+        `<text class="exact halo" text-anchor="middle" x="${x(focus)}" y="${y(v)+(v === Math.max(...rows[focus].slice(1)) ? -10 : 18)}">${v.toFixed(1)}</text>`;
     }).join('');
   }
   node.innerHTML = svg(wash + [1,2].map(j => line(rows.map((r,i) => [i,r[j]]),j-1)).join('') + marks);
@@ -768,7 +785,7 @@ try {
   facts = data.facts;
   math = model(data);
   if (!Number.isFinite(math.expected(data.typical)) || !facts?.keepers || !data.sales?.length ||
-      data.plan?.length !== SKILL || !data.prize?.length || !facts.fit || !facts.mid ||
+      data.plan?.length !== SKILL || !data.prize?.length || !facts.fit || !facts.gaps ||
       ![facts.gain?.rank, facts.gain?.sales, facts.gain?.simple?.[0], facts.trust, facts.allenBonus,
         facts.par, facts.dollarsPerPoint, facts.keepers.three].every(Number.isFinite) ||
       !positions.every(p => data.sheet[p].length && data.curves[p].length)) throw new Error();

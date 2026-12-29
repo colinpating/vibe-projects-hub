@@ -1,4 +1,8 @@
-"""Weekly points for every player and team defense under the league's rules, 2019 on."""
+"""Weekly points for every player and team defense under the league's rules, 2019 on.
+
+The written rules are from 2014 and give nothing for a catch. The league's real totals only fit a full point each,
+so catches count here. standings.py compares the replay with those totals.
+"""
 
 from paths import OUT, NFL
 import pandas as pd, numpy as np
@@ -16,20 +20,13 @@ for y in range(2019, 2027):
         + z("passing_tds") * 3
         - z("passing_interceptions")
         + z("passing_2pt_conversions")
+        + z("receptions")
         + (z("rushing_yards") + z("receiving_yards")) * 0.1
         + (z("rushing_tds") + z("receiving_tds")) * 6
         + (z("rushing_2pt_conversions") + z("receiving_2pt_conversions")) * 2
         + z("special_teams_tds") * 6 * ((z("kickoff_returns") + z("punt_returns")) > 0)
     )
     d["kpts"] = z("fg_made") * 3 + z("pat_made")
-    d["half"] = (
-        z("passing_yards") * 0.04
-        + z("passing_tds") * 4
-        - 2 * z("passing_interceptions")
-        + (z("rushing_yards") + z("receiving_yards")) * 0.1
-        + (z("rushing_tds") + z("receiving_tds")) * 6
-        + 0.5 * z("receptions")
-    )
     P.append(
         d[
             [
@@ -42,7 +39,6 @@ for y in range(2019, 2027):
                 "opponent_team",
                 "pts",
                 "kpts",
-                "half",
                 "carries",
                 "targets",
                 "receptions",

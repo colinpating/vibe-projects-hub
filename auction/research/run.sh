@@ -1,5 +1,5 @@
 #!/bin/bash
-# AUCTION_WORK contains boards/, nfl/ and ranks/. Quick output stays in quick/.
+# AUCTION_WORK contains boards/, nfl/, ranks/ and standings.csv. Quick output stays in quick/.
 set -euo pipefail
 cd "$(dirname "$0")"
 export AUCTION_WORK="${AUCTION_WORK:-$HOME/auction-work}"
@@ -21,7 +21,7 @@ both() {
     wait "$sales" || failed=1
     return "$failed"
 }
-for step in points boards ranks seasons; do run "$step.py"; done
+for step in points boards ranks seasons standings; do run "$step.py"; done
 both rosters.py
 run formula.py
 both checks.py

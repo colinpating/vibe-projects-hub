@@ -38,7 +38,7 @@ for (const row of data.points) {
 for (const field of [data.curves, data.sheet, data.facts.fit, data.priceYears]) keys(field, positions.join(' '));
 for (const pos of positions) {
   const years = data.priceYears[pos];
-  assert.deepEqual(years.map(row => row[0]), [2023, 2024, 2025, 2026]);
+  assert.deepEqual(years.map(row => row[0]), [2022, 2023, 2024, 2025, 2026]);
   for (const [year, prices, ...rest] of years) {
     assert.equal(rest.length, 0);
     const sold = data.sales.filter(([p,,,y,k]) => p === pos && y === year && !k);
@@ -108,14 +108,30 @@ for (const rows of [data.allen, data.allenGain]) {
   increasing(rows.map(r => r[0]), true);
 }
 const f = data.facts;
-keys(f, 'gain trust mid par shapes flex flexBack te allenLow allenHigh allenStop allenBonus dollarsPerPoint fit keepers');
+keys(f, 'priceMiss real wins gain trust gaps versus par shapes flex flexBack te allenLow allenHigh allenStop allenBonus dollarsPerPoint fit keepers');
 keys(f.gain, 'rank sales wins blind blindWins simple');
 tuple(f.gain.simple, 2);
 keys(f.gain.wins, 'rank sales');
-keys(f.mid, 'rb wr seasons');
+keys(f.versus, 'rb qb');
+for (const row of Object.values(f.versus)) tuple(row, 2);
+assert.equal(f.gaps.length, 6);
+for (const [i, [label, points, ahead, ...rest]] of f.gaps.entries()) {
+  const band = data.bands[i + 1];
+  assert.equal(label, band.label);
+  assert.ok(Math.abs(points - (band.WR - band.RB)) <= 0.05, label);
+  assert.ok(Number.isInteger(ahead) && ahead >= 0 && ahead <= 7 && !rest.length);
+}
+assert.ok(f.real.length);
+tuple(f.wins, 2);
+assert.ok(Math.abs(f.wins[0] - f.wins[1]) < 0.1, 'points no longer turn into wins as they do in the real standings');
+for (const [year, replay, real, ...rest] of f.real) {
+  assert.ok(Number.isInteger(year) && !rest.length);
+  number(replay, real);
+  assert.ok(Math.abs(replay - real) < 8, `the replay has drifted from the ${year} standings`);
+}
 keys(f.shapes, 'qb rb wr');
 keys(f.keepers, 'perYear saved perTeam points three rookies others');
-number(f.gain.rank, f.gain.sales, f.gain.blind, f.gain.blindWins, ...Object.values(f.gain.wins), ...Object.values(f.mid));
+number(f.gain.rank, f.gain.sales, f.gain.blind, f.gain.blindWins, ...Object.values(f.gain.wins), f.priceMiss);
 number(f.trust, f.par, f.flexBack, f.allenLow, f.allenHigh, f.allenStop, f.allenBonus, f.dollarsPerPoint);
 number(f.keepers.perYear, f.keepers.saved, f.keepers.perTeam, f.keepers.points, f.keepers.three);
 for (const key of ['rookies','others']) tuple(f.keepers[key], 2);
@@ -133,7 +149,7 @@ for (const rows of [f.flex, f.te]) {
 }
 
 const s = data.seasons;
-keys(s, 'years plan blind mid te');
+keys(s, 'years plan blind te');
 assert.deepEqual(s.years, [2020, 2021, 2022, 2023, 2024, 2025, 2026]);
 assert.deepEqual(data.allen.map(r => r[0]), s.years);
 for (const [, points, peers] of data.allen) {
@@ -150,7 +166,7 @@ assert.ok(Math.abs(lo + (hi-lo)*a/(a-b) - f.allenStop) < 1);
 assert.equal(s.te.length, s.years.length);
 for (const row of s.te) tuple(row, 2);
 assert.deepEqual(s.te.map(r => r[1]), [1, 1, 1, 0, 0, 0, 0]);
-for (const values of [s.plan, s.blind, s.mid, s.te.map(r => r[0])]) {
+for (const values of [s.plan, s.blind, s.te.map(r => r[0])]) {
   tuple(values, s.years.length);
   assert.ok(values.every(v => Math.abs(v) < 20 && +v.toFixed(3) === v));
 }
@@ -158,10 +174,7 @@ for (const values of [s.plan, s.blind, s.mid, s.te.map(r => r[0])]) {
 const avg = xs => xs.reduce((a,b) => a+b, 0) / xs.length;
 assert.ok(Math.abs(avg(s.plan) - avg([f.gain.rank, f.gain.sales])) <= 0.055);
 assert.ok(Math.abs(avg(s.blind) - f.gain.blind) <= 0.055);
-assert.ok(Math.abs(avg(s.mid) - (f.mid.rb - f.mid.wr)) <= 0.105);
-assert.ok(Math.abs(avg(s.mid) - (data.bands[4].RB - data.bands[4].WR)) <= 0.015);
 assert.equal(s.blind.filter(v => v > 0).length, f.gain.blindWins);
-assert.equal(s.mid.filter(v => v > 0).length, f.mid.seasons);
 
 // The plan's split counts as average, because its edge did not survive the blind test. The average team also
 // keeps players, so the plan bought at full price trails it by the keepers' points.

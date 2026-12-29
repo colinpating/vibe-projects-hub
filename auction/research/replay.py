@@ -16,19 +16,19 @@ def inputs():
         return pickle.load(f)
 
 
-def rooms(s, y, hold, ne, mode):
+def rooms(s, y, hold, ne, mode, allen):
     t = s["T"]
     pos = t.pos.map(PC).to_numpy(np.int64)
     cls = CLS[pos]
     ia = int(t.index[t.pid == ALLEN][0])
     pr, kept = pool(y, s, hold, mode)
-    # A late QB takes the empty seat. Allen is unavailable at every stage.
-    if np.isfinite(pr[ia]):
+    # A late QB takes the empty seat. Allen is unavailable at every stage, except when checking the real standings.
+    if np.isfinite(pr[ia]) and not allen:
         eligible = (pos == QB) & np.isnan(pr)
         pr[np.argmax(np.where(eligible, s["rv"][:, 0], -1))] = 1
         pr[ia] = np.nan
     room = np.flatnonzero(np.isfinite(pr))
-    tails, offers, drafts, thresholds = [], [], [], []
+    tails, offers, drafts, thresholds, teams, starts = [], [], [], [], [], []
     for k in range(ne):
         seed = 7 + 1000 * y + k
         own, spend, penalty = assign(
@@ -37,8 +37,9 @@ def rooms(s, y, hold, ne, mode):
         assert (own >= 0).all() and (spend <= 150).all() and penalty == 0
         owner = np.full(len(t), -1)
         owner[room] = own
-        owner[ia] = -2
-        sn, reserves, cd, dr, th = environment(
+        if not allen:
+            owner[ia] = -2
+        sn, reserves, cd, dr, th, scored, started = environment(
             owner, pos, cls, s["proj"], s["act"], s["rv"], s["locked"], seed
         )
         tail = np.empty((12, 23), int)
@@ -50,6 +51,8 @@ def rooms(s, y, hold, ne, mode):
         offers.append(cd)
         drafts.append(dr)
         thresholds.append(th)
+        teams.append(scored)
+        starts.append(started)
     return dict(
         **s,
         pos=pos,
@@ -60,6 +63,8 @@ def rooms(s, y, hold, ne, mode):
         offers=np.vstack(offers),
         draft=np.vstack(drafts),
         thresholds=np.vstack(thresholds),
+        teams=np.array(teams),
+        starts=np.divide(*np.sum(starts, axis=0).clip([[[0]], [[1]]])),
     )
 
 
@@ -208,17 +213,18 @@ def catalog(pos, prices):
 
 
 class World:
-    def __init__(self, mode, hold=0, ne=None):
+    def __init__(self, mode, hold=0, ne=None, allen=False):
         self.mode = mode
         self.hold = hold
         self.E = {}
         for y, s in calibrated(*inputs(), hold).items():
-            e = rooms(s, y, hold, ne or (1 if QUICK else 25 if not hold else 5), mode)
+            e = rooms(s, y, hold, ne or (1 if QUICK else 25 if not hold else 5), mode, allen)
             t = e["T"]
             pr = np.full(len(t), np.nan)
             if mode == "sales" and t.paid.notna().any():
-                ok = (t.paid.notna() & (t.state != "keeper")).to_numpy()
-                pr[ok] = t.paid.to_numpy()[ok]
+                # Late buys nobody wrote down go for $1, as they do in the room. Most are from 2022.
+                pr, kept = pool(y, s, hold, mode)
+                pr[kept == 1] = np.nan
             else:
                 for g, p in enumerate(POSITIONS):
                     mask = (t.pos == p) & (t.prer <= LIMIT[g])

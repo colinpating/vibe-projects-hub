@@ -1,11 +1,13 @@
 # Projects hub handoff
 
-## December 29 · Auction Desk, live
+## December 29 · Auction Desk, rescored with a point a catch
 
 A separate project for his keeper auction league, not a third league inside Dynasty Desk: it has no trades, no future picks and no KTC prices. [Findings, evidence and the August steps](auction/README.md).
 
-- **Rerun after Week 18.** The Giants and Lions had no player stats for Week 16 yet, so their projections stand in. The study needs the private workbooks and runs by hand.
-- **Open:** Colin hasn't confirmed the prize pool ($3,000 assumed) or that the regular season runs 18 weeks. Both only change the dollar figures.
+- **The first version was scored wrong.** It used the league's 2014 rules file, which gives nothing for a catch. Colin's screenshots of the real standings showed 115 to 118 points a week against about 90 in the replay, and he confirmed a full point a catch. `standings.py` now compares the two on every run, and the test fails if they drift 8 points apart.
+- The real 2022 auction is in, from two workbooks. Only 2020 and 2021 use estimated prices, starred on the page.
+- **Rerun after Week 18** with the final standings in `standings.csv`. The Giants and Lions had no player stats for Week 16 yet, so their projections stand in. The study needs the private files and runs by hand.
+- **Open:** the replay still runs about 3 points a week low. Four points a passing touchdown and more for long field goals would close most of it, if the league has changed those since 2014. Neither moves the advice much. Colin hasn't confirmed the $3,000 prize pool either, which only scales the dollars. The standings confirm 18 weeks.
 - The page is public. Keep the league, owners and teams out of it. `node tools/test_auction.mjs` runs in the checks workflow.
 
 ## December 28 · when to trade and changed teams, live
