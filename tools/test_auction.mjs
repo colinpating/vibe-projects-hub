@@ -44,7 +44,7 @@ for (const pos of positions) {
   increasing(data.sheet[pos].map(r => r[2]).reverse());
   for (const [rank, usual, bid] of data.sheet[pos]) {
     assert.ok(Number.isInteger(bid) && bid >= 0);
-    assert.ok(Math.abs(bid - math.ceiling([], start, [math.group(pos), usual])) <= 1, `${pos}${rank}`);
+    assert.ok(Math.abs(bid - Math.floor(math.ceiling([], start, [math.group(pos), usual]))) <= 1, `${pos}${rank}`);
   }
   number(data.facts.fit[pos]);
 }
@@ -117,10 +117,14 @@ for (const rows of [f.flex, f.te]) {
   for (const row of rows) tuple(row, 2);
 }
 
-// The average team keeps players, so a typical roster bought at full price trails it by the keepers' points.
-assert.ok(Math.abs(math.expected(data.typical) + f.keepers.points) < 0.02);
-assert.ok(math.expected(data.typical.map(([g, v]) => [g, v + 2])) > math.expected(data.typical) + 1);
-assert.equal(math.ceiling([], start, [0, data.top[0]], f.allenBonus), f.allenStop);
+// The plan's split counts as average, because its edge did not survive the blind test. The average team also
+// keeps players, so the plan bought at full price trails it by the keepers' points.
+const plan = data.plan.map(p => [p.g, p.v]);
+assert.ok(Math.abs(math.expected(plan) + f.keepers.points) < 0.02);
+assert.ok(math.expected(plan.map(([g, v]) => [g, v + 2])) > math.expected(plan) + 1);
+assert.equal(Math.floor(math.ceiling([], start, [0, data.top[0]], f.allenBonus)), f.allenStop);
+// The last half dollar can still buy the last player.
+assert.equal(math.ceiling(plan.slice(0, -1), 0.5, plan.at(-1)), 0.5);
 
 // Compare the solver with plain enumeration on repeatable draft states: up to three spots left, half dollars,
 // a third quarterback, a price tier that is gone.
@@ -167,7 +171,7 @@ for (let i = 0; i < 160; i++) {
   const tier = [g, Math.max(1, Math.ceil(v * 0.75) - 1), Math.floor(v * 1.33) + 1];
   const pass = every(have, cash, spots, tier) - data.slope / 2;
   let most = 0;
-  for (let bid = 1; bid <= cash - (spots - 1) / 2; bid++) {
+  for (let bid = 0.5; bid <= cash - (spots - 1) / 2; bid += 0.5) {
     const own = every([...have, [g, v]], cash - bid, spots - 1, tier);
     if (own >= pass) most = bid;
   }

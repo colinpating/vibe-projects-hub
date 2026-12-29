@@ -38,13 +38,13 @@ def quotes(data, stop):
           sheet[p]=[];
           curve.forEach((v,i)=>{
             if(v<2)return;
-            if(!bids.has(v))bids.set(v,m.ceiling([],data.budget,[m.group(p),v]));
+            if(!bids.has(v))bids.set(v,Math.floor(m.ceiling([],data.budget,[m.group(p),v])));
             sheet[p].push([i+1,v,bids.get(v)]);
           });
         }
         // Pick the midpoint of the extra-point interval that produces
         // this exact integer ceiling, including the solver's tie allowance.
-        const quote=x=>m.ceiling([],data.budget,[0,data.top[0]],x);
+        const quote=x=>Math.floor(m.ceiling([],data.budget,[0,data.top[0]],x));
         function threshold(price){
           let lo=-100,hi=100;
           for(let i=0;i<32;i++){
@@ -102,7 +102,8 @@ def export():
     k = c["keepers"]["contracts"]
     k.update(three=mean(k["three"]), points=mean(k["points"], 2))
     data.update(
-        average=round(fitted["answer"]["typical"] + k["points"], 5),
+        # The plan's edge did not survive the blind test, so its split counts as average.
+        average=round(fitted["answer"]["score"] + k["points"], 5),
         plan=c["plan"],
         bands=bands(c["bands"]),
         prize=p["rows"],

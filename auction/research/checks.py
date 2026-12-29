@@ -236,6 +236,7 @@ def contracts():
 
     return dict(
         perYear=round(len(k) / years),
+        held=len(k) / years / 12,
         saved=round(savings.mean()),
         perTeam=round(savings.sum() / years / 12),
         rookies=hits(cheap[new]),
@@ -365,7 +366,7 @@ def combine(fits):
         combined[key] = {m: r[key] for m, r in results.items()}
     k = contracts()
     three = np.mean([list(combined["keepers"][m].values()) for m in MODES])
-    k.update(three=three, points=three * k["perYear"] / 12 / 3)
+    k.update(three=three, points=three * k.pop("held") / 3)
     combined["keepers"]["contracts"] = k
     combined["weekly"] = results["rank"]["weekly"]
     bids = sorted(map(int, results["rank"]["allen"]))

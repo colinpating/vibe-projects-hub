@@ -110,13 +110,13 @@ export function model(data) {
     if (pass === -Infinity) return null;
     const own = tables([...have, [g, v]], cash, tier);
     const worth = (bid) => finish(own, cash - bid).points + extra >= pass - data.slope / 2; // half a dollar is a tie
-    let low = 0, high = Math.floor(cash - (SKILL - have.length - 1) / UNIT);
+    let low = 0, high = units(cash) - (SKILL - have.length - 1); // in half dollars, one kept for each other spot
     while (low < high) {
       const bid = Math.ceil((low + high) / 2);
-      if (worth(bid)) low = bid;
+      if (worth(bid / UNIT)) low = bid;
       else high = bid - 1;
     }
-    return low;
+    return low / UNIT;
   }
 
   // Forecast points a week over the league's average team, keepers included.

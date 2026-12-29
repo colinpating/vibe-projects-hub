@@ -110,7 +110,7 @@ function plan() {
   const saleYears = data.sales.map(row => row[3]);
   return story(`Where the $${CAP} goes`,
     'Prices are close to fair, so no split wins by much.',
-    `Looking back, this one beat a typical team by ${gain.rank} to ${gain.sales} points a week. Rebuilt without the season it was scored on, the edge was gone, and simpler splits kept ${gain.simple[0]} to ${gain.simple[1]}. Any one price can move within its range for less than a tenth of a point.`,
+    `Looking back, this one beat a typical team by ${gain.rank} to ${gain.sales} points a week. Rebuilt without the season it was scored on, the edge was gone. The best simple split, picked the same way, kept ${gain.simple[0]}. Any one price can move within its range for less than a tenth of a point.`,
     planTable()) +
     story('Back or receiver?', `From $${escape(low)} to $${escape(high)}, buy the back.`,
       `He added ${mid.rb} points a week to a typical lineup. A receiver at the same price added ${mid.wr}. The back won in all ${mid.seasons} seasons, and still leads without the two best ones.`,
@@ -133,7 +133,8 @@ function plan() {
       <li>Seven seasons, ${firstYear} to ${lastYear}, scored with the league's rules: 3 points a passing touchdown, 1 per 20 passing yards, nothing for a catch.</li>
       <li>Thousands of $${CAP} rosters bought at the league's usual price for each rank, then played week by week with that week's expert rankings, byes, injuries and pickups only after Weeks 4, 8 and 12.</li>
       <li>Prices come from four real auctions, ${Math.min(...saleYears)} to ${Math.max(...saleYears)}. The earlier seasons use the same price for the same rank.</li>
-      <li>Bids and forecasts start from a fair market. They count ${Math.round(100 * trust)}% of the differences the study found, the share that held up in seasons left out.</li>
+      <li>Bids start from a fair market and count ${Math.round(100 * trust)}% of the differences the study found, the weight that best predicted seasons left out.</li>
+      <li>Forecasts treat the plan as an average split, because its edge didn't survive the blind test. Only better prices, keepers and Josh Allen move them up.</li>
       <li>The blind test rebuilds everything without one season, prices included, then plays its plan in that season.</li>
       <li>Prize money assumes a $3,000 championship pool and playoff rounds that are coin flips, because rosters are redrafted each week.</li>
       <li>The Giants' and Lions' Week 16 stats weren't out yet, so projections stand in.</li>
@@ -206,7 +207,7 @@ function drawPrices(node, pos) {
     rank = Math.min(max, Math.max(1, rank));
     const usual = math.price(pos, rank);
     const bid = sheet.find(row => row[0] === rank)?.[2] ??
-      math.ceiling([], CAP - reserve.length, [math.group(pos), usual]);
+      Math.floor(math.ceiling([], CAP - reserve.length, [math.group(pos), usual]));
     const list = sales.filter(row => row[1] === rank).sort((a,b) => a[3]-b[3]);
     tip.innerHTML = `<strong>${pos}${rank}</strong><span>League pays $${usual}</span><span>${bid ? 'Most to bid $' + bid : 'Pass while you have money'}</span>` +
       (list.map(([,,price,year,kept]) => `<span>${year} · $${price}${kept ? ' kept' : ''}</span>`).join('') || 'No sales');
@@ -242,9 +243,13 @@ const amount = (n, max) => Number.isInteger(n / least) && n >= least && n <= max
 const playerValue = p => [math.group(p.pos), p.allen ? data.top[0] : math.price(p.pos, p.rank)];
 function budget(t) {
   const roster = t.players.map(playerValue);
-  const left = CAP - t.players.reduce((s,p) => s + p.paid, 0) - reserve.reduce((s,k) => s + (t[k] ?? 1), 0);
   const spots = SKILL - roster.length;
-  return {roster, left, spots, max: left - (spots - 1) * least};
+  const cash = CAP - t.players.reduce((s,p) => s + p.paid, 0) - reserve.reduce((s,k) => s + (t[k] ?? 0), 0);
+  const open = reserve.filter(k => t[k] === null).length;
+  const hold = cash - open >= spots * least ? 1 : least; // set aside for each open kicker or defense spot
+  const left = cash - open * hold;
+  const spare = left - spots * least;
+  return {roster, left, spots, hold, spare, max: spare + least};
 }
 
 const bonus = allen => allen ? facts.allenBonus : 0;
@@ -358,7 +363,7 @@ function openingRank() {
 
 function draft() {
   const {players} = team;
-  const {spots, max} = budget(team);
+  const {spots, max, hold, spare} = budget(team);
   if (!integer(block.rank, data.curves[block.pos].length)) block.rank = 1;
   const keepers = players.filter(p => p.keeper).length;
   return `<section class="desk-form" id="block">
@@ -384,8 +389,8 @@ function draft() {
         }).join('')}</tbody></table>` : ''}
       <div class="reserve">${reserve.map(k => `<div>
         <label class="check"><input type="checkbox" data-reserve="${k}" ${team[k] ? 'checked' : ''}>${k}</label>
-        <label>$${field(k, team[k] ?? 1, max + (team[k] ?? 1) - 1, k + ' price', least)}</label></div>`).join('')}</div>
-      <div class="count"><span>$1 reserved for each open spot at kicker and defense.</span>
+        <label>$${field(k, team[k] ?? hold, spare + (team[k] ?? hold), k + ' price', least)}</label></div>`).join('')}</div>
+      <div class="count"><span id="held"></span>
         <button class="text" id="reset">Start over</button></div>
       <div class="section" id="confirm" hidden>Clear your team?
         <button class="text" id="clear">Yes, start over</button><button class="text" id="back">Cancel</button></div>
@@ -403,8 +408,10 @@ function bindDraft() {
     $('#storage').textContent = storageNote;
     for (const k of reserve) {
       $('#' + k).disabled = !team[k];
-      $('#' + k).max = state.max + (team[k] ?? 1) - 1;
+      $('#' + k).max = state.spare + (team[k] ?? state.hold);
+      if (!team[k]) $('#' + k).value = state.hold;
     }
+    $('#held').textContent = reserve.every(k => team[k]) ? '' : `${cash(state.hold)} reserved for each open spot at kicker and defense.`;
   }
   function quote() {
     const {pos, rank} = block;
@@ -425,8 +432,9 @@ function bindDraft() {
       return;
     }
     const usual = math.price(pos, rank);
-    const bid = math.ceiling(roster, left, playerValue(p), bonus(p.allen));
-    $('#bid').innerHTML = `<strong>${bid ? 'Bid up to $' + bid : 'Pass'}</strong><span>League usually pays $${usual}</span>
+    const most = math.ceiling(roster, left, playerValue(p), bonus(p.allen));
+    const bid = most >= 1 && most < max ? Math.floor(most) : most; // whole dollars, except the last of your money
+    $('#bid').innerHTML = `<strong>${bid ? 'Bid up to ' + cash(bid) : 'Pass'}</strong><span>League usually pays $${usual}</span>
       ${p.allen ? "<small>He's worth more than his rank</small>" : ''}`;
     input.value = Math.min(bid || usual, usual, max);
   }
@@ -464,8 +472,8 @@ function bindDraft() {
     const box = main.querySelector(`[data-reserve="${k}"]`);
     const cost = $('#' + k);
     box.onchange = () => {
-      team[k] = box.checked ? 1 : null;
-      cost.value = 1;
+      team[k] = box.checked ? budget(team).hold : null;
+      cost.value = team[k] ?? 1;
       save();
       refresh();
       quote();
@@ -532,7 +540,7 @@ function bindCalculator() {
       return;
     }
     const kept = [playerValue({...state, allen: allen.checked})];
-    const price = kept[0][1];
+    const price = math.price(state.pos, state.rank);
     const cost = salary.valueAsNumber;
     const withPlayer = math.expected(kept.concat(math.best(kept, left - cost).buys), bonus(allen.checked));
     const diff = withPlayer - without;
@@ -541,7 +549,7 @@ function bindCalculator() {
       <span>League usually pays $${price}</span>${allen.checked ? "<small>He's worth more than his rank</small>" : ''}</div>
       <b class="${tone(diff)}">${signed(diff, '', 1)} points a week</b> and
       <b class="${tone(money)}">${signed(money, '$')}</b> in prize money.
-      ${diff <= 0 ? '<b class="down">Let him go.</b>' : ''}`;
+      ${diff < -data.slope / 2 ? '<b class="down">Let him go.</b>' : ''}`; // within half a dollar is a tie, as in the bids
   }
   salary.oninput = calculate;
   allen.onchange = calculate;

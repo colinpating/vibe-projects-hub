@@ -11,17 +11,17 @@ Prices are close to fair. Seven seasons, 2020 to 2026 (through Week 16), at equa
 | Claim | Evidence | Trust |
 | --- | --- | --- |
 | Rank sets the price | Explains 93% of RB prices, 92% WR, 79% TE, 76% QB | High |
-| No split of the budget wins by much | The best split gained 1.9 (rank) and 3.2 (sales) looking back. Rebuilt without the season it was scored on it lost 0.2, ahead in 4 of 7. Simple shapes kept 0.4 to 0.8 | High |
+| No split of the budget wins by much | The best split gained 1.9 (rank) and 3.2 (sales) looking back. Rebuilt without the season it was scored on it lost 0.2, ahead in 4 of 7. The best simple shape, picked the same way, kept 0.4, and the ten best averaged 0.8 | High |
 | From $24 to $35 buy the back | +2.9 against +1.6 for the receiver, 7 of 7 seasons. Without the two best backs he leads by 0.9, 5 of 7 | High on the past, medium on 2027 |
 | One star back or two strong ones beat five at $10 to $19 | +1.5 and +1.4 against 0.0 | Medium |
 | The flex is a back | About 80% of weeks. Ahead of a receiver at every price tested except $18 | Medium |
 | Don't punt quarterback | $3 and $2 lost 0.3, $14 and $2 gained 1.3, $20 and $2 gained 1.2, without Josh Allen | Medium |
 | Josh Allen is the exception | 21.7 to 25.0 points a week seven years running, +4.4 over the plan at $24. Break-even is about $45 with a point a start and two more games lost to age and injury | High on the past, medium on 2027 |
 | No tight end discount | 0.3 to 0.5 behind a receiver at the same price up to $9. The gain above $15 is Kelce, 2020–22 | Medium |
-| Three average keepers are worth 2.6 points | Real keepers against a matched buyer with none, 2023–26. The average team holds 2.67 | High |
-| A second kicker can wait | Byes start in Week 5, so the Week 4 pickups cover it. Drafting one gained 0.0 | High |
+| Three average keepers are worth 2.6 points | Real keepers against a matched buyer with none, 2023–26. The average team holds 2.65 | High |
+| A second kicker can wait | Byes began in Week 5 or later every year but 2020, so the Week 4 pickups cover them. Drafting one gained 0.0 in Codex's separate replay, not in `research/` | High |
 
-**One formula runs the page.** It starts from a fair market: how often each depth slot starts, times one value curve set so a dollar buys the same everywhere on a typical roster. Then it adds 48% of the differences fitted to 12,000 random rosters, the share that held up in seasons left out. The plan, the bids and the forecast all read that table, and `model.mjs` solves it exactly. Most to bid is the price where getting a player ties passing, if he's the last one left in his price range.
+**One formula runs the page.** It starts from a fair market: how often each depth slot starts, times one value curve set so a dollar buys the same everywhere on a typical roster. Then it adds 48% of the differences fitted to 12,000 random rosters, the weight that best predicted seasons left out. The plan, the bids and the forecast all read that table, and `model.mjs` solves it exactly. The forecast treats the plan as an average split, because its edge didn't survive the blind test. Most to bid is the price where getting a player ties passing, if he's the last one left in his price range.
 
 **Withdrawn or rejected**
 
