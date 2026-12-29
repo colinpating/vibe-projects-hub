@@ -262,7 +262,7 @@ function scoutingBoard(db, s, all) {
   if (byAge) return start + '<div class="scoutAge" aria-busy="true">' + hint('Loading college seasons…') + '</div></section>';
   const data = {
     players: top.map(({ id, n, p, rank, college }) => ({ id, n, p, rank, college })),
-    ref: gradeBands(db, s.year, s.p, count),
+    ref: gradeBands(db, s.year, s.p, top),
   };
   const chart = `<div class="gradeFigure" style="--ink:${s.p === 'All' ? 'var(--brand)' : colors(s.p)}">
     <div class="gradeKey"><span>Grade points</span><span class="currentGrade">${s.year}</span><span>Median</span><span>Top 10%</span></div>
@@ -290,7 +290,7 @@ function scoutingBoard(db, s, all) {
     '<div class="scoutRow scoutLabels"><span>#</span><span>Player</span><span>Grade</span><span>With pick</span></div>' +
     rows.map(line).join('') +
     (players.length > count ? tools(control('full', 1 - s.full, s.full ? 'Top 12' : 'Show all ' + players.length, !!s.full)) : '') +
-    hint('Five-year grade points without each player’s own NFL pick. Typical is the median position rank this grade would earn in other drafts from 2008–26. The shaded middle half, median and top 10% line compare grades at each rank in those drafts. With pick shows the rank when the model includes the pick' +
+    hint('Tap or drag across the line to inspect a rank. Five-year grade points exclude each player’s own NFL pick. Typical is the median position rank this grade would earn in other drafts from 2008–26. The shaded middle half, median and top 10% line compare grades at each rank in those drafts. With pick shows the rank when the model includes the pick' +
       (s.year === 2027 ? ' projected for 2027.' : '.') +
       (s.p === 'QB' ? '' : ' The RB, WR and TE grades include credit for teammates.') +
       (all.length === players.length ? '' : ' Missing grades for ' + (all.length - players.length) + ' players.')) +
@@ -1400,7 +1400,7 @@ export async function prepare(view, k, model) {
       reconcile();
     }
     if (mode === 'rookies' && ['p', 'year', 'detail', 'scoutView'].includes(field)) {
-      if (field !== 'scoutView') s.scoutPlayer = '';
+      s.scoutPlayer = field === 'scoutView' ? s.scoutPlayer || s.focusPlayer : '';
       if (s.p === 'All') s.scoutView = 'rank';
       delete s.focusPlayer;
       if ([2, 3].includes(s.detail) && s.year <= 2027) {

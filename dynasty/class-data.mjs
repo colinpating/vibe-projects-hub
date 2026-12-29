@@ -72,10 +72,10 @@ export function scoutingRanks(pool) {
 }
 // One observation per other completed class, at the same spot on its board.
 // A short class contributes only to the spots it actually fills.
-export function gradeBands(db, year, pos, count) {
+export function gradeBands(db, year, pos, players) {
   const boards = years.filter(y => y < 2027 && y !== year).map(y => sorted(db.pool(y, pos), 'college'));
-  return Array.from({ length: count }, (_, i) => {
-    const grades = clean(boards.map(list => list[i]?.college));
+  return players.map(({ rank }, i) => {
+    const grades = clean(boards.map(list => list[rank - 1]?.college));
     return [i + 1, grades.length, ...[.25, .5, .75, .9].map(q => quantile(grades, q))];
   }).filter(r => r[1]);
 }

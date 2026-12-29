@@ -114,6 +114,8 @@ export function comparison(list, s, chart, band, unit, order = s.order) {
     legend +
     '</div></div>' +
     hint(
+      (s.ranked && available.length < list.length ? 'No qualifying seasons for ' +
+        list.filter(p => !available.some(t => t.player.id === p.id)).map(p => esc(p.n)).join(', ') + '. ' : '') +
       (s.ranked ? 'The top grades exclude draft capital. Lines show qualifying seasons against ' +
         (s.pos === 'TE' ? 'first- and second-round' : 'first-round') + ' picks. ' : '') +
       'Tap a point or name to highlight a player. The line in the shaded middle half is the median. Dashes mark the top 10%.' +
@@ -286,7 +288,7 @@ export function mountGradePlot(panel, s, save, playerLink) {
   let focus = Math.max(0, players.findIndex(r => r.id === (s.scoutPlayer || s.focusPlayer)));
   function select(i) {
     const next = Math.min(last, Math.max(0, i));
-    if (next === focus) return;
+    if (next === focus && (!s.focusPlayer || s.scoutPlayer)) return;
     focus = next;
     s.scoutPlayer = players[focus].id;
     save();
@@ -306,7 +308,7 @@ export function mountGradePlot(panel, s, save, playerLink) {
     let svg = grid + trace(curve, ink, 3);
     for (const [spot, v] of curve) {
       svg += dot(x(spot), y(v), 4, ink, 'var(--bg)', 1);
-      svg += txt(x(spot), base + 17, spot);
+      svg += txt(x(spot), base + 17, players[spot - 1].rank);
     }
     svg += dot(x(place), y(r.college), 8, 'none', 'var(--text)', 1.6) +
       txt(w / 2, h - 3, s.p === 'All' ? 'Class rank' : s.p + ' rank');
@@ -318,8 +320,9 @@ export function mountGradePlot(panel, s, save, playerLink) {
       '<b>' + fixed(r.college) + ' pts</b></div>' +
       (band ? 'Median ' + fixed(band[3]) + ' · Middle 50% ' + fixed(band[2]) + '–' + fixed(band[4])
         : 'No other class reaches this rank.');
+    const selected = s.scoutPlayer || s.focusPlayer || r.id;
     panel.querySelectorAll('button.scoutRow').forEach(b =>
-      b.classList.toggle('pickedRow', b.dataset.do === 'college:' + r.id || b.classList.contains('pinned')));
+      b.classList.toggle('pickedRow', b.dataset.do === 'college:' + selected));
     const inspect = e => {
       const box = holder.getBoundingClientRect();
       const px = (e.clientX - box.left) * w / box.width;
