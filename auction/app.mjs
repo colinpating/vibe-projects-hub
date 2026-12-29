@@ -1,4 +1,4 @@
-import { CAP, MIXES, SKILL, model } from './model.mjs';
+import { CAP, MIXES, SKILL, model, likelyPrice, stopPrice, priceGap } from './model.mjs';
 
 const $ = selector => document.querySelector(selector);
 const main = $('main');
@@ -9,7 +9,7 @@ const keeperLimit = 3;
 const reserve = ['Kicker', 'Defense'];
 const least = 0.5; // the smallest salary and bid step
 const titles = { plan: 'Plan', prices: 'Prices', draft: 'Draft room', keepers: 'Keepers' };
-let data, facts, math, team;
+let data, facts, math, board, team, others, room;
 
 function paint() {
   const light = document.documentElement.dataset.theme === 'light';
@@ -85,19 +85,24 @@ const real = year => data.sales.some(row => row[3] === year);
 const season = year => real(year) ? year : year + '*';
 const estimated = () => note(`* Estimated prices. The auctions on file start in ${Math.min(...data.sales.map(row => row[3]))}.`);
 
-function gains() {
-  const {years, plan, blind} = data.seasons;
-  const low = Math.floor(Math.min(0, ...plan, ...blind)), high = Math.ceil(Math.max(0, ...plan, ...blind));
+function pairs(title, rows, [first, second, heading], percent = false) {
+  const values = rows.flatMap(r => r.slice(1));
+  const low = Math.floor(Math.min(-1, ...values)), high = Math.ceil(Math.max(1, ...values));
   const place = v => pct((v-low)/(high-low));
-  const title = 'What the best split gained each season, points a week';
-  const rows = years.map((year,i) => [season(year), plan[i], blind[i]]);
-  rows.push(['Average', average(plan), facts.gain.blind]);
-  return `<div class="chart gains"><h4>${title}</h4>${legend('Looking back', 'Tested blind')}
-    <div class="pair"><span></span><div class="scale">${signed(low)}<span style="left:${place(0)}">0</span>${signed(high)}</div>Blind</div>
-    ${rows.map(([year, a, b]) => `<div class="pair" role="img" aria-label="${year}. Looking back ${signed(a,'',1)}, tested blind ${signed(b,'',1)}">
+  const format = (v, digits = 1) => signed(v,'',digits) + (percent ? '%' : '');
+  return `<div class="chart gains"><h4>${title}</h4>${legend(first, second)}
+    <div class="pair"><span></span><div class="scale">${format(low,0)}<span style="left:${place(0)}">0</span>${format(high,0)}</div>${heading}</div>
+    ${rows.map(([year, a, b]) => `<div class="pair" role="img" aria-label="${year}. ${first} ${format(a)}, ${second} ${format(b)}">
       <span>${year}</span><div class="rail" style="--zero:${place(0)}">
         <span style="left:${place(Math.min(a,b))};width:${pct(Math.abs(a-b)/(high-low))}"></span>
-        <i style="left:${place(a)}"></i><i style="left:${place(b)}"></i></div>${signed(b,'',1)}</div>`).join('')}</div>${estimated()}`;
+        <i style="left:${place(a)}"></i><i class="${Math.abs(a-b) < (high-low)*.035 ? 'close' : ''}" style="left:${place(b)}"></i></div>${format(b)}</div>`).join('')}</div>`;
+}
+
+function gains() {
+  const {years, plan, blind} = data.seasons;
+  const rows = years.map((year,i) => [season(year), plan[i], blind[i]]);
+  rows.push(['Average', average(plan), facts.gain.blind]);
+  return pairs('What the best split gained each season, points a week', rows, ['Looking back', 'Tested blind', 'Blind']) + estimated();
 }
 
 function bars(series, {highlight, key = '', format = v => signed(v,'',1), wide = false} = {}) {
@@ -155,7 +160,7 @@ function plan() {
   const { gain, trust, gaps, versus, shapes, flex, te, allenLow, allenHigh, allenStop, dollarsPerPoint, real, wins } = facts;
   const years = data.seasons.years.length;
   const [allenPrice, allenGain] = data.allenGain[1];
-  const count = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+  const count = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
   const list = xs => xs.length < 2 ? xs.join('') : `${xs.slice(0,-1).join(', ')} and ${xs.at(-1)}`;
   const lean = gaps.filter(([, points, ahead]) => points >= 0.5 && ahead > years / 2)
     .map(([label, , ahead]) => `${escape(label).replace('–', ' to $')} (ahead in ${ahead} of ${years} seasons)`);
@@ -177,13 +182,16 @@ function plan() {
     story('Stars, scrubs or balanced?', 'One star back, not five in the middle.',
       `On the same money he beat five backs at $10 to $19 by ${versus.rb[0]} points a week, ahead in ${versus.rb[1]} of ${years} seasons. A $14 quarterback beat a $3 one by ${versus.qb[0]}, also ahead in ${versus.qb[1]}. No shape stood out for receivers.`,
       bars([['Quarterback, points a week over a typical team', shapes.qb], ['Backs', shapes.rb], ['Receivers', shapes.wr]])) +
+    story('Do you need a plan?', 'Not much. Let the prices decide.',
+      'These are the points a week you can expect to lose by forcing a split. The real auctions are too few to show that any plan beats another.',
+      bars([['Points a week lost by sticking to a split', facts.forced]], {wide:true, format: v => signed(v,'',2)})) +
     story('Who plays flex?', `A receiver, about ${count[Math.round((1 - facts.flexBack) * 5)]} weeks in five.`,
       `At the same price a receiver came out ahead everywhere${backs.length ? ` but ${list(backs)}` : ''}.`,
       bars([['Receiver minus back, points a week', flex.map(([price, points]) => [cash(price), -points])]])) +
     story('Tight ends', 'No steady bargain.',
       `Up to $${te.at(-1)[0]}, a tight end landed within ${cheap} points a week of a receiver at the same price, usually behind. The top one paid off in Travis Kelce's 2020–22. Since then he's been about even with the receivers around his price.`, tightEnds()) +
     story('Josh Allen', 'The one player worth chasing.',
-      `He has scored ${allenLow} to ${allenHigh} points a week for seven straight seasons. At $${allenPrice} he added ${allenGain} points a week over this plan. In an off year, one fewer point a start and two more missed games, he'd still break even at $${allenStop}.`,
+      `He has scored ${allenLow} to ${allenHigh} points a week for ${count[years]} straight seasons. At $${allenPrice} he added ${allenGain} points a week over this plan. In an off year, one fewer point a start and two more missed games, he'd still break even at $${allenStop}.`,
       seasons() + note('Without him, a $14 quarterback did as well as a $20 one on the same budget.')) +
     story('What a point is worth', `About $${dollarsPerPoint} a year for each point a week.`,
       'A division winner collects 15% and skips to the final four, about $900 of a $3,000 pool on average. Second place is worth $375 and a wild card $225.',
@@ -191,14 +199,14 @@ function plan() {
     story('Does this match real life?', `Within ${Math.ceil(Math.max(...off))} points a week of the real league.`,
       `The replay's average team against the average in the real standings, a steady ${Math.round(average(off))} points or so apart. An extra point a week brought ${wins[1]} more wins a season in real life and ${wins[0]} in the replay.`, reality()) +
     `<details><summary>How this works and what it assumes</summary><ul>
-      <li>Seven seasons, ${firstYear} to ${lastYear}, scored with the league's rules: 1 point a catch, 3 a passing touchdown, 1 per 20 passing yards.</li>
+      <li>Every season from ${firstYear} to ${lastYear}, scored with the league's rules: 1 point a catch, 3 a passing touchdown, 1 per 20 passing yards.</li>
       <li>Thousands of 23-player teams, 14 from a $${CAP} auction and 9 from the snake. FantasyPros' expert rankings set each week's lineup. Byes and injuries count, and pickups come only after Weeks 4, 8 and 12.</li>
       <li>Prices come from ${count[sales.length]} real auctions, ${Math.min(...sales)} to ${Math.max(...sales)}. Earlier seasons give each rank its usual price. Estimating each real auction from the others that way misses by about $${facts.priceMiss} a player.</li>
       <li>Bids start from a fair market and count ${Math.round(100 * trust)}% of the differences the study found, the weight that best predicted seasons left out.</li>
       <li>Forecasts treat the plan as an average split, because its edge didn't survive the blind test. Only better prices, keepers and Josh Allen move them up.</li>
       <li>The blind test rebuilds everything without one season, prices included, then plays its plan in that season.</li>
       <li>Prize money assumes a $3,000 championship pool and playoff rounds that are coin flips, because rosters are redrafted each week.</li>
-      <li>Week 16 stats were incomplete, so projections fill the gaps.</li>
+      ${data.projected ? `<li>${data.projected} game${data.projected === 1 ? '' : 's'} had no player stats yet when this ran, so projections fill in.</li>` : ''}
       <li>Two AI analysts, Claude and ChatGPT's Codex, worked separately and then checked each other.</li>
     </ul></details>`;
 }
@@ -208,6 +216,43 @@ function filters(pos) {
     `<button type="button" aria-pressed="${p === pos}" data-pos="${p}">${p}</button>`).join('')}</div>`;
 }
 
+const displayName = p => p.name || p.pos + p.rank;
+const playerLabel = p => `${badge(p.pos, p.pos + p.rank)}${p.name ? `<span class="name">${escape(p.name)}</span>` : ''}`;
+const stopLabel = bid => bid ? cash(bid) : 'Pass';
+const playerAt = ({pos,rank}) => room.all[pos][rank-1];
+
+function quotedStops(pos) {
+  const {max} = budget(team);
+  return new Map([...room.stops(pos)].map(([p,bid]) => [p, stopPrice(bid, max)]));
+}
+
+function roomNote() {
+  const kept = [...team.players, ...others].filter(p => p.keeper).length;
+  if (!kept) return "Enter the league's keepers in the Draft room. Until then this assumes an average year.";
+  const change = Math.round(100 * room.adjustment);
+  const outlook = change ? `about ${Math.abs(change)}% ${change > 0 ? 'above' : 'below'} usual` : 'close to usual';
+  return `${kept} keeper${kept === 1 ? '' : 's'} in${room.missing ? ` and ${room.missing} more assumed` : ''}. Expect prices ${outlook}.`;
+}
+
+function source() {
+  if (!board) return 'Names unavailable. Use position ranks to enter players.';
+  const date = new Date(board.asOf).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'});
+  return `Names and ranks: FantasyPros PPR, ${date}. They stand in until the ${board.season + 1} list arrives in August.`;
+}
+
+function targets(pos) {
+  const bids = quotedStops(pos);
+  const players = room.all[pos].filter(p => !p.taken);
+  return note(savedNote() || roomNote()) + (players.length ?
+    `<table class="quotes" aria-label="${pos} price targets">${tableHead(['Player', 'Usual', 'Likely', 'Stop at'])}
+    <tbody>${players.map((p,i) => `<tr ${i >= 24 ? 'hidden' : ''}>
+      <th scope="row"><a href="#draft/${pos}/${p.rank}">${playerLabel(p)}</a></th>
+      <td>${cash(p.usual)}</td><td>${cash(likelyPrice(p.likely))}</td><td><strong>${stopLabel(bids.get(p))}</strong></td></tr>`).join('')}</tbody></table>
+    ${players.length > 24 ? '<button class="text" id="more">Show all</button>' : ''}` :
+    note(`No ${pos} players left.`)) + note(source()) +
+    note('Likely uses the overall rank and the money left. Stop at is the most you can pay and still do about as well as passing. Tap a player to open the Draft room.');
+}
+
 function prices(pos) {
   const sales = data.sales.filter(([p,,,,kept]) => p === pos && !kept);
   const errors = sales.map(([,rank,paid]) => Math.abs(paid - math.price(pos,rank))).sort((a,b) => a-b);
@@ -215,21 +260,29 @@ function prices(pos) {
   const top = sales.filter(r => r[1] === 1).map(r => r[2]);
   const exception = Math.max(...top) > 2 * Math.min(...top)
     ? ` But ${pos}1 went for ${cash(Math.min(...top))} to ${cash(Math.max(...top))}.` : '';
-  return `<div class="tools">${filters(pos)}</div>
-    <section class="story"><h3>Rank sets the price: it explains ${facts.fit[pos]}% of what this league pays.</h3>
-      <div class="chart">${lineKey(['League pays', 'Most to bid'], legend('Kept', 'Bought'))}
+  const {money, priceGaps, dollar} = facts;
+  const {usual, likely} = data.room.miss;
+  const gaps = priceGaps.map(([label, points,, buys]) => [`${label} (${buys} buys)`, points]);
+  return `<div class="tools">${filters(pos)}</div>${targets(pos)}
+    <section class="story"><h3>Rank explains ${facts.fit[pos]}% of what this league pays.</h3>
+      <div class="chart">${lineKey(['Usual', 'Stop at'], legend('Kept', 'Bought'))}
         <div class="graph" id="market-chart"></div>
         <small>${pos} rank · Tap a rank or use the arrow keys for sales.</small></div>
     </section>
     <section class="story yearly">
       ${chart('years', 'The same rank costs about the same every year', lineKey(data.priceYears[pos].map(r => r[0])))}
       ${note(`Half of ${pos} sales land within ${cash(median)} of the usual price.${exception} The lines smooth auction prices and leave out keepers.`)}
-    </section>
-    <table class="quotes" aria-label="${pos} prices">${tableHead(['Rank', 'League pays', 'Most to bid', 'Difference'])}
-    <tbody>${data.sheet[pos].map(([rank, usual, bid]) =>
-      `<tr><th scope="row">${badge(pos, pos + rank)}</th><td>$${usual}</td><td><strong>$${bid}</strong></td>
-        <td class="${tone(bid - usual)}">${signed(bid - usual, '$')}</td></tr>`).join('')}</tbody></table>` +
-    note("Most to bid is the price where getting him is no better than passing, if he's the last one left in his price range. It starts from an empty team.");
+    </section>` +
+    story('What moves a price', 'Keeper money tells you which way prices will run.',
+      `Cheap keepers leave more money for everyone else. For players who usually cost $20 or more, the likely price missed by ${cash(likely[1])} on average, against ${cash(usual[1])} for the usual price.`,
+      pairs('How far prices ran above or below usual', money.map(([year,a,b]) => [year, 100*a, 100*b]),
+        ['Keeper money', 'Room paid', 'Paid'], true)) +
+    story('Overpays and discounts', "Don't go $5 over. It lost every season.",
+      "Within $5, the room's price was as good as the rankings.",
+      bars([['Points a week gained or lost', gaps]], {wide:true, format: v => signed(v,'',2), highlight: i => gaps[i][1] < 0})) +
+    story('What an extra dollar buys', 'Only a higher rank adds much.',
+      'Paying more for the same rank made little difference. Neither did a better overall ranking.',
+      bars([['Points a week per extra dollar', dollar]], {wide:true, format: v => signed(v,'',2)}));
 }
 
 // Use CSS pixels for the axes so the type stays legible at every width.
@@ -241,7 +294,8 @@ function plot(width, left, right, ceiling, step, ticks, label, floor = 0, dollar
     `<polyline points="${rows.map(([a,b]) => `${x(a)},${y(b)}`).join(' ')}" class="series s${i}"/>`;
   const dot = (a, b, attr) => `<circle cx="${x(a)}" cy="${y(b)}" ${attr}/>`;
   let axes = '';
-  for (let i = floor; i <= ceiling; i += step) {
+  step *= Math.ceil((ceiling - floor) / (8 * step));
+  for (let i = Math.ceil(floor / step) * step; i <= ceiling; i += step) {
     axes += `<path class="${i === 0 ? 'axisline' : 'gridline'}" d="M${pad} ${y(i)}H${x(right)}"/><text x="${pad-6}" y="${y(i)+4}" text-anchor="end">${dollars ? cash(i) : String(i).replace('-', '−')}</text>`;
   }
   for (const i of ticks) axes += `<text x="${x(i)}" y="162" text-anchor="middle">${escape(label(i))}</text>`;
@@ -359,10 +413,10 @@ function drawComparison(node) {
 
 function drawPrices(node, pos, linked) {
   const sales = data.sales.filter(([p]) => p === pos);
-  const curve = data.curves[pos], sheet = data.sheet[pos], years = data.priceYears[pos];
+  const curve = data.curves[pos], bids = quotedStops(pos), years = data.priceYears[pos];
   const max = curve.length;
   const step = max <= 30 ? 5 : 10;
-  const top = Math.max(...curve, ...sheet.map(r => r[2]), ...sales.map(r => r[2]));
+  const top = Math.max(...curve, ...bids.values(), ...sales.map(r => r[2]));
   const ranks = curve.map((_,i) => i+1);
   const ticks = ranks.filter(r => r === 1 || r % step === 0);
   const axis = plot(node.clientWidth, 1, max, Math.ceil(top / step) * step, step, ticks, String);
@@ -373,17 +427,25 @@ function drawPrices(node, pos, linked) {
       `${year} ${prices[rank-1] == null ? '–' : '$' + Math.round(prices[rank-1])}`)]), linked);
     return;
   }
+  // Break the bid line wherever a player has left the board.
+  let marks = '', run = [];
+  for (const p of [...room.all[pos], null]) {
+    if (p && !p.taken) run.push([p.rank, bids.get(p)]);
+    else if (run.length) {
+      marks += run.length === 1 ? dot(...run[0], 'class="point s1" r="3"') : line(run,1);
+      run = [];
+    }
+  }
   node.innerHTML = svg(sales.map(([,rank,price,,kept]) => dot(rank, price, kept ?
     'r="3.5" fill="none" stroke="var(--sub)" stroke-width="1.4"' :
     'r="3.5" fill="var(--brand)" opacity=".35"')).join('') +
-    line(curve.map((price,i) => [i+1, price])) + line(sheet.map(([rank,,bid]) => [rank,bid]),1));
-  const minimumBid = Math.floor(math.ceiling([], CAP - reserve.length, [math.group(pos), 1]));
+    line(curve.map((price,i) => [i+1, price])) + marks);
   inspect(node, axis, `${pos} rank`, ranks.map(rank => {
-    const usual = math.price(pos,rank);
-    const bid = sheet[rank-1]?.[2] ?? minimumBid;
+    const p = room.all[pos][rank-1];
     const list = sales.filter(row => row[1] === rank).sort((a,b) => a[3]-b[3])
       .map(([,,price,year,kept]) => `${year} · $${price}${kept ? ' kept' : ''}`);
-    return [rank, pos+rank, `League pays $${usual}`, bid ? 'Most to bid $' + bid : 'Pass while you have money',
+    return [rank, pos + rank, `Usual $${p.usual}`, p.taken ? 'Off the board' : `Likely ${cash(likelyPrice(p.likely))}`,
+      ...(p.taken ? [] : [bids.get(p) ? 'Stop at ' + cash(bids.get(p)) : 'Pass']),
       ...(list.length ? list : ['No sales'])];
   }), linked, i => dot(i+1, curve[i], 'class="locator" r="4"'));
 }
@@ -391,7 +453,8 @@ function drawPrices(node, pos, linked) {
 // The solver counts only skill players. Keep the two special spots out of
 // both arguments, charging their actual salaries as soon as they are known.
 const teamKey = 'auction.team.v1';
-const fresh = () => ({players: [], Kicker: null, Defense: null});
+const othersKey = 'auction.others.v1';
+const fresh = () => ({players: [], Kicker: null, Defense: null, season: board?.season});
 const integer = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
 const amount = (n, max) => Number.isInteger(n / least) && n >= least && n <= max;
 const playerValue = p => [math.group(p.pos), p.allen ? data.top[0] : math.price(p.pos, p.rank)];
@@ -414,35 +477,76 @@ function fits(roster) {
   return MIXES.some(mix => mix.every((n, g) => count[g] <= n));
 }
 
-let storageNote = '';
-function restore() {
+const validEntry = p => positions.includes(p?.pos) && integer(p.rank, 999) && typeof p.keeper === 'boolean' &&
+  ['string','undefined'].includes(typeof p.name) && (p.order === undefined || integer(p.order, Number.MAX_SAFE_INTEGER));
+const validTeam = t => Array.isArray(t?.players) && t.players.length <= SKILL &&
+  reserve.every(k => t[k] === null || amount(t[k], CAP)) &&
+  t.players.every(p => validEntry(p) && amount(p.paid, CAP) && typeof p.allen === 'boolean' && (!p.allen || p.pos === 'QB')) &&
+  t.players.filter(p => p.keeper).length <= keeperLimit && t.players.filter(p => p.allen).length <= 1;
+const validOthers = list => Array.isArray(list) && list.length <= data.room.slots - SKILL &&
+  list.every(p => validEntry(p) && (amount(p.paid, CAP) || !p.keeper && p.paid === null));
+
+let storageNote = '', seen;
+const stored = () => [teamKey, othersKey].map(key => localStorage.getItem(key)).join();
+// Saved players outlive a draft, so say when the list has moved on to another season.
+const savedNote = () => storageNote || (board && team.season !== board.season && team.players.length + others.length ?
+  `Your saved players are from ${team.season}. For a new draft, tap Start over in the Draft room.` : '');
+
+function load(key, valid, empty, what) {
   try {
-    const raw = localStorage.getItem(teamKey);
-    if (!raw) return fresh();
-    const t = JSON.parse(raw);
-    if (Array.isArray(t?.players) && t.players.length <= SKILL &&
-        reserve.every(k => t[k] === null || amount(t[k], CAP)) &&
-        t.players.every(p => positions.includes(p?.pos) && integer(p.rank, data.curves[p.pos].length) &&
-          amount(p.paid, CAP) && typeof p.keeper === 'boolean' && typeof p.allen === 'boolean' &&
-          (!p.allen || p.pos === 'QB')) &&
-        t.players.filter(p => p.keeper).length <= keeperLimit && t.players.filter(p => p.allen).length <= 1 &&
-        new Set(t.players.map(p => p.pos + p.rank)).size === t.players.length) {
-      const {roster, left, spots} = budget(t);
-      if (fits(roster) && left >= spots * least) return t;
-    }
-    storageNote = 'The saved team was invalid. Starting with an empty team.';
-  } catch {
-    storageNote = 'Could not read the saved team. Starting with an empty team.';
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved === null) return empty;
+    if (valid(saved)) return saved;
+  } catch { /* reported below */ }
+  storageNote += `Could not read ${what}. `;
+  return empty;
+}
+
+// A new list moves players, so follow each saved name to his rank today.
+function relink() {
+  const seats = new Set(), entries = [...team.players, ...others];
+  for (const p of entries) if (p.allen) p.name ??= 'Josh Allen';
+  for (const p of entries.sort((a,b) => Boolean(b.name) - Boolean(a.name))) {
+    const curve = data.curves[p.pos];
+    const row = p.name && board?.players.find(([pos,,,name]) => pos === p.pos && name === p.name);
+    if (row) p.rank = row[1];
+    // Anyone who fell off the list joins the end at $1, without taking a real player's place.
+    else if (p.name && board) p.rank = curve.length + 1;
+    // Only an entry saved without a name can clash. Move him over, and keep what was paid.
+    while (seats.has(p.pos + p.rank)) p.rank++;
+    seats.add(p.pos + p.rank);
+    while (curve.length < p.rank) board?.players.push([p.pos, curve.push(1), null, p.name]);
   }
-  return fresh();
+}
+
+function restore() {
+  storageNote = '';
+  team = load(teamKey, validTeam, fresh(), 'your saved team');
+  others = load(othersKey, validOthers, [], "the other teams' saved players");
+  team.season ??= board?.season;
+  relink();
+  const {roster, left, spots} = budget(team);
+  if (!fits(roster) || left < spots * least) {
+    team = fresh();
+    storageNote += 'Your saved team no longer fits the rules. ';
+  }
+  try { seen = stored(); } catch { /* no storage */ }
+}
+
+function snapshot(allenRank) {
+  return math.market(board, team.players, others, budget(team).left, allenRank);
 }
 
 function save() {
+  room = snapshot();
+  for (const p of [...team.players, ...others]) p.name ??= playerAt(p).name;
   try {
     localStorage.setItem(teamKey, JSON.stringify(team));
+    localStorage.setItem(othersKey, JSON.stringify(others));
+    seen = stored();
     storageNote = '';
   } catch {
-    storageNote = 'Storage is unavailable. This team will be lost on reload.';
+    storageNote = 'Storage is unavailable. Changes may be lost on reload.';
   }
 }
 
@@ -481,27 +585,23 @@ function rankControls(state, update) {
   change();
 }
 
-function outlook({roster, left, spots}) {
-  const result = math.best(roster, left);
-  const edge = math.expected(roster.concat(result.buys), bonus(team.players.some(p => p.allen)));
+function outlook({left}) {
+  const result = room.best();
+  if (!result) return note("You can't fill every spot at likely prices. Look for discounts or check the players off the board.");
+  const edge = result.points - data.average;
   const money = math.prize(edge) - math.prize(0);
   let markup = `<p class="edge"><b class="${tone(edge)}">${signed(edge, '', 1)} points a week</b> and
     <b class="${tone(money)}">${signed(money, '$')}</b> in prize money expected against the league's average team.</p>`;
   if (!team.players.some(p => p.keeper)) markup += note(`That team saves about $${facts.keepers.perTeam} on its keepers. Add yours first.`);
-  const unspent = left - result.buys.reduce((s, [, v]) => s + (v || least), 0);
-  if (unspent) markup += note(`These targets leave ${cash(unspent)} unspent.`);
-  if (!spots) return markup;
-  const rows = groups.map((pos, g) => {
-    const buys = new Map();
-    for (const [group, price] of result.buys) {
-      if (group === g) buys.set(price, (buys.get(price) || 0) + 1);
-    }
-    if (!buys.size) return '';
-    return `<tr><th scope="row">${badge(pos, g === 2 ? 'WR/TE' : pos)}</th><td><div>${[...buys].map(([price, count]) => {
-      return `<span><b>${count > 1 ? count + ' × ' : ''}${cash(price || least)}</b> ${price ? `<small>around ${pos}${nearestRank(pos, price)}</small>` : ''}</span>`;
-    }).join('')}</div></td></tr>`;
-  }).join('');
-  return markup + `<table class="targets" aria-label="Price targets and usual ranks"><tbody>${rows}</tbody></table>`;
+  const named = result.buys.filter(p => !p.filler);
+  const fillers = result.buys.length - named.length;
+  const unspent = left - result.buys.reduce((s, p) => s + p.cost, 0);
+  if (unspent >= 1) markup += note(`These targets leave ${cash(unspent)} unspent.`);
+  const cheap = fillers ? note(`${fillers} more at ${cash(least)}`) : '';
+  if (!named.length) return markup + cheap;
+  return markup + `<table class="targets" aria-label="Players to target">${tableHead(['Player', 'Likely'])}
+    <tbody>${named.map(p => `<tr><th scope="row"><a href="#draft/${p.pos}/${p.rank}">${playerLabel(p)}</a></th>
+      <td>${cash(p.cost)}</td></tr>`).join('')}</tbody></table>` + cheap;
 }
 
 const block = {pos: 'RB', rank: 1, keeper: false};
@@ -515,51 +615,70 @@ function openingRank() {
   return nearestRank('RB', target);
 }
 
+function roster(entries, off = false) {
+  if (!entries.length) return '';
+  return `<table class="roster" aria-label="${off ? 'Off the board' : 'Your team'}">
+    ${tableHead(['Player', 'Paid', off ? 'For' : 'Worth', ''])}<tbody>
+    ${entries.map(p => {
+      const mine = team.players.includes(p);
+      const player = playerAt(p);
+      const label = {...player, name: p.name ?? player.name ?? (p.allen ? 'Josh Allen' : undefined)};
+      return `<tr><th scope="row"><div>${playerLabel(label)}</div>${p.keeper ? '<small>Keeper</small>' : ''}</th>
+        <td>${p.paid == null ? `<span title="Estimated price">≈${cash(likelyPrice(player.paid))}</span>` : cash(p.paid)}</td>
+        <td>${off ? (mine ? 'You' : 'Other') : cash(playerValue(p)[1])}</td>
+        <td><button class="text" aria-label="Remove ${escape(displayName(label))}" data-remove="${p.pos + p.rank}">Remove</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+const namedPlayers = () => Object.values(room.all).flat().filter(p => p.name && !p.taken);
+
 function draft() {
   const {players} = team;
-  const {spots, max, hold, spare} = budget(team);
+  const {hold, spare} = budget(team);
   if (!integer(block.rank, data.curves[block.pos].length)) block.rank = 1;
-  const keepers = players.filter(p => p.keeper).length;
+  const taken = [...players, ...others].reverse().sort((a,b) => (b.order ?? 0) - (a.order ?? 0));
+
+  const salary = block.keeper ? 'Salary' : 'Price';
   return `<section class="desk-form" id="block">
-      ${head(block.keeper ? 'Add a keeper' : 'On the block')}
-      <form>${filters(block.pos)}${stepper(block.pos, block.rank, 'Rank')}
-        ${allenBox}
+      <div class="section"><h2 tabindex="-1">${block.keeper ? 'Enter keepers' : 'On the block'}</h2>
+        <button class="text" id="keep">${block.keeper ? 'Back to bidding' : 'Enter keepers'}</button></div>
+      <form>${filters(block.pos)}
+        ${board ? `<input id="find" type="search" list="names" autocomplete="off" aria-label="Find a player" placeholder="Find a player">
+          <datalist id="names">${namedPlayers().map(p => `<option value="${escape(p.name)}">${p.pos}${p.rank}</option>`).join('')}</datalist>` : ''}
+        ${stepper(block.pos, block.rank, 'Rank')}
+        <div id="selection" aria-live="polite"></div>${allenBox}
         <div class="result" id="bid" aria-live="polite" aria-atomic="true"></div>
-        <div class="purchase"><label for="paid">${block.keeper ? 'Salary' : 'Price'} $</label>
-          ${field('paid', '', max, block.keeper ? 'Salary' : 'Price', least)}
-          <button class="primary" type="submit">${block.keeper ? 'Save keeper' : 'I got him'}</button></div>
-        ${block.keeper ? '<button type="button" class="text" id="cancel">Cancel</button>' : ''}
+        <div class="purchase"><label for="paid">${salary} $</label>
+          ${field('paid', '', CAP, salary, least)}</div>
+        ${block.keeper ? '' : '<small id="missed">Leave it blank if you missed the price.</small>'}
+        <p id="gap" aria-live="polite"></p>
+        <div class="actions">
+          <button class="primary" id="mine" type="submit">${block.keeper ? 'My keeper' : 'I got him'}</button>
+          <button id="other" type="submit">${block.keeper ? "Another team's" : 'Someone else did'}</button></div>
       </form></section>
     <section class="team">
-      <div class="section"><h2>Your team</h2>
-      ${!block.keeper && spots && keepers < keeperLimit ? '<button class="text" id="keep">Add a keeper</button>' : ''}</div>
-      <div id="storage" role="status">${storageNote}</div>
-      ${players.length ? `<table class="roster">${tableHead(['Player', 'Paid', 'Worth', ''])}<tbody>
-        ${players.map((p,i) => {
-          const label = p.allen ? 'Josh Allen' : p.pos + ' ' + p.rank;
-          return `<tr><th scope="row">${badge(p.pos)}${label}${p.keeper ? '<small>Keeper</small>' : ''}</th>
-            <td>${cash(p.paid)}</td><td>$${playerValue(p)[1]}</td>
-            <td><button class="text" aria-label="Remove ${label}" data-remove="${i}">Remove</button></td></tr>`;
-        }).join('')}</tbody></table>` : ''}
+      <div class="section"><h2 tabindex="-1">Your team</h2></div>
+      <div id="storage" role="status">${savedNote()}</div>
+      ${roster(players)}
       <div class="reserve">${reserve.map(k => `<div>
         <label class="check"><input type="checkbox" data-reserve="${k}" ${team[k] ? 'checked' : ''}>${k}</label>
         <label>$${field(k, team[k] ?? hold, spare + (team[k] ?? hold), k + ' price', least)}</label></div>`).join('')}</div>
       <div class="count"><span id="held"></span>
         <button class="text" id="reset">Start over</button></div>
-      <div class="section" id="confirm" hidden>Clear your team?
+      <div class="section" id="confirm" hidden>Clear all teams and sales?
         <button class="text" id="clear">Yes, start over</button><button class="text" id="back">Cancel</button></div>
+      <details id="off"><summary>Off the board (${taken.length})</summary>${roster(taken,true)}</details>
     </section>
     <section>${head('Spend the rest like this')}<div id="outlook"></div></section>`;
 }
 
 function bindDraft() {
-  $('#block h2').tabIndex = -1;
   const input = $('#paid'), allen = $('#allen'), form = $('#block form');
   function refresh() {
     const state = budget(team);
     $('#balance').textContent = `${cash(state.left)} left · ${state.spots} spot${state.spots === 1 ? '' : 's'} left`;
     $('#outlook').innerHTML = outlook(state);
-    $('#storage').textContent = storageNote;
+    $('#storage').textContent = savedNote();
     for (const k of reserve) {
       $('#' + k).disabled = !team[k];
       $('#' + k).max = state.spare + (team[k] ?? state.hold);
@@ -567,61 +686,115 @@ function bindDraft() {
     }
     $('#held').textContent = reserve.every(k => team[k]) ? '' : `${cash(state.hold)} reserved for each open spot at kicker and defense.`;
   }
+  const find = $('#find'), mine = $('#mine'), other = $('#other');
+  const search = namedPlayers();
+  input.required = block.keeper;
+  if (!block.keeper) input.setAttribute('aria-describedby', 'missed');
+  let stop;
+  function advice() {
+    const {over, aboveStop, under} = priceGap(input.valueAsNumber, playerAt(block)?.usual, stop, allen.checked);
+    const words = over ? `${cash(over)} over usual. Overpays like that lost every season.` :
+      aboveStop ? `${cash(aboveStop)} over your stop price.` :
+      under ? `${cash(under)} under usual. Good price.` : '';
+    $('#gap').textContent = block.keeper || !input.validity.valid ? '' : words;
+    $('#gap').className = under ? 'up' : 'down';
+  }
   function quote() {
     const {pos, rank} = block;
-    const {roster, left, spots, max} = budget(team);
-    $('#allen-row').hidden = pos !== 'QB';
-    if (pos !== 'QB') allen.checked = false;
-    const p = {pos, rank, allen: allen.checked};
+    const {roster, spots, max} = budget(team);
+    const p = playerAt(block);
+    $('#allen-row').hidden = pos !== 'QB' || Boolean(board);
+    allen.disabled = Boolean(p?.name);
+    if (p?.name || pos !== 'QB') allen.checked = Boolean(p?.allen);
+    $('#selection').innerHTML = p ? playerLabel(p) : '';
+    input.placeholder = '';
     let reason;
-    if (!spots) reason = 'No spots left.';
-    else if (!integer(rank, data.curves[pos].length)) reason = `Enter a rank from 1 to ${data.curves[pos].length}.`;
-    else if (team.players.some(a => (a.pos === pos && a.rank === rank) || (a.allen && p.allen))) reason = 'Already on your team.';
-    else if (!fits([...roster, playerValue(p)])) reason = `No ${pos} spot available. Choose another position.`;
-    input.disabled = form.querySelector('[type=submit]').disabled = Boolean(reason);
-    input.max = max;
+    if (!p) reason = `Enter a rank from 1 to ${data.curves[pos].length}.`;
+    else if (p.taken) reason = p.mine ? 'Already on your team.' : 'Already off the board.';
+    else if (find?.value && find.value.toLowerCase() !== p.name?.toLowerCase()) reason = 'Choose a player from the list.';
     if (reason) {
       $('#bid').textContent = reason;
+      input.disabled = mine.disabled = other.disabled = true;
       input.value = '';
+      advice();
       return;
     }
-    const usual = math.price(pos, rank);
-    const most = math.ceiling(roster, left, playerValue(p), bonus(p.allen));
-    const bid = most >= 1 && most < max ? Math.floor(most) : most; // whole dollars, except the last of your money
-    $('#bid').innerHTML = `<strong>${bid ? 'Bid up to ' + cash(bid) : 'Pass'}</strong><span>League usually pays $${usual}</span>
-      ${p.allen ? "<small>He's worth more than his rank</small>" : ''}`;
-    input.value = Math.min(bid || usual, usual, max);
+    if (!spots) reason = 'No spots left.';
+    else if (!fits([...roster, playerValue(p)])) reason = `No ${pos} spot available.`;
+    else if (allen.checked && team.players.some(a => a.allen)) reason = 'Josh Allen is already on your team.';
+    else if (block.keeper && team.players.filter(a => a.keeper).length >= keeperLimit) reason = 'You already have three keepers.';
+    mine.disabled = Boolean(reason);
+    other.disabled = others.length >= data.room.slots - SKILL;
+    input.disabled = mine.disabled && other.disabled;
+    const view = allen.checked && !p.allen ? snapshot(rank) : room;
+    const bid = stopPrice(view.stops(pos).get(view.all[pos][rank-1]), max);
+    stop = reason ? undefined : bid;
+    const result = reason ? '' : `<strong>${bid ? 'Stop at ' + cash(bid) : 'Pass'}</strong>`;
+    $('#bid').innerHTML = `${result}<span>Likely ${cash(likelyPrice(p.likely))} · usual ${cash(p.usual)}</span>
+      ${reason ? `<small>${reason}</small>` : !bid && !room.best() ? '<small>Look for discounts to fill the other spots.</small>' : ''}`;
+    if (!block.keeper) input.placeholder = likelyPrice(p.likely);
+    advice();
   }
   function redraw(focus, top = false) {
+    const open = $('#off').open;
     $('.draft').innerHTML = draft();
+    $('#off').open = open;
     bindDraft();
     $(focus)?.focus({preventScroll: true});
     if (top) window.scrollTo(0, 0);
   }
   refresh();
-  rankControls(block, quote);
+  rankControls(block, () => {
+    if (find) find.value = '';
+    input.value = '';
+    allen.checked = false;
+    quote();
+  });
+  if (find) find.oninput = () => {
+    const match = search.find(p => p.name.toLowerCase() === find.value.trim().toLowerCase());
+    if (match) {
+      $('#rank').value = match.rank;
+      $(`[data-pos="${match.pos}"]`).click();
+      find.value = match.name;
+    } else quote();
+  };
   allen.onchange = quote;
+  input.oninput = advice;
   form.onsubmit = event => {
     event.preventDefault();
-    if (input.disabled || !form.checkValidity()) return;
-    team.players.push({...block, allen: allen.checked, paid: input.valueAsNumber});
+    const own = event.submitter !== other;
+    if ((own ? mine : other).disabled || input.disabled) return;
+    const paid = input.value === '' ? null : input.valueAsNumber;
+    const {max} = budget(team);
+    if (own && !amount(paid,max)) {
+      input.setCustomValidity(`Enter a price from $0.50 to ${cash(max)}.`);
+      input.reportValidity();
+      input.setCustomValidity('');
+      return;
+    }
+    const order = 1 + Math.max(0, ...[...team.players, ...others].map(p => p.order ?? 0));
+    const entry = {...block, paid, order};
+    if (own) team.players.push({...entry, allen:allen.checked});
+    else others.push(entry);
     save();
-    block.keeper = false;
-    block.rank = Math.min(block.rank + 1, data.curves[block.pos].length);
+    const ranks = room.all[block.pos].filter(p => !p.taken);
+    block.rank = (ranks.find(p => p.rank > block.rank) ?? ranks[0])?.rank ?? 1;
+    if (location.hash !== '#draft') history.replaceState(null, '', '#draft');
     redraw('#block h2', true);
   };
-  for (const id of ['keep', 'cancel']) {
-    const button = $('#' + id);
-    if (button) button.onclick = () => {
-      block.keeper = id === 'keep';
-      redraw('[aria-pressed=true]', true);
-    };
-  }
-  for (const button of main.querySelectorAll('[data-remove]')) button.onclick = () => {
-    team.players.splice(+button.dataset.remove, 1);
-    save();
-    redraw('#keep');
+  $('#keep').onclick = () => {
+    block.keeper = !block.keeper;
+    redraw(find ? '#find' : '[aria-pressed=true]', true);
   };
+  for (const button of main.querySelectorAll('[data-remove]')) button.onclick = () => {
+    const off = button.closest('details');
+    const keep = p => p.pos + p.rank !== button.dataset.remove;
+    team.players = team.players.filter(keep);
+    others = others.filter(keep);
+    save();
+    redraw(off ? '#off summary' : '.team h2');
+  };
+
   for (const k of reserve) {
     const box = main.querySelector(`[data-reserve="${k}"]`);
     const cost = $('#' + k);
@@ -645,7 +818,7 @@ function bindDraft() {
     };
     cost.onblur = () => {
       cost.value = team[k] ?? 1;
-      $('#storage').textContent = storageNote;
+      $('#storage').textContent = savedNote();
     };
   }
   $('#reset').onclick = () => {
@@ -658,6 +831,8 @@ function bindDraft() {
   };
   $('#clear').onclick = () => {
     team = fresh();
+    others = [];
+    $('#off').open = false;
     Object.assign(block, {pos: 'RB', rank: openingRank()});
     save();
     block.keeper = false;
@@ -704,6 +879,7 @@ function bindCalculator() {
   const without = math.expected(math.best([], left).buys);
   const salary = $('#salary'), allen = $('#allen');
   function calculate() {
+    // This rank is a guess at next year's list, so this year's names say nothing about who it is.
     $('#allen-row').hidden = state.pos !== 'QB';
     if (state.pos !== 'QB') allen.checked = false;
     if (!$('#rank').validity.valid || !salary.validity.valid) {
@@ -731,9 +907,10 @@ function bindCalculator() {
 let observer;
 function route() {
   observer?.disconnect();
-  const [key, filter] = location.hash.slice(1).split('/');
+  const [key, filter, rank] = location.hash.slice(1).split('/');
   const tab = Object.hasOwn(titles, key) ? key : 'plan';
   const pos = positions.includes(filter) ? filter : 'RB';
+  if (tab === 'draft' && integer(+rank, data.curves[pos].length)) Object.assign(block, {pos, rank:+rank, keeper:false});
   document.title = `${titles[tab]} | Auction Desk`;
   for (const a of document.querySelectorAll('[data-tab]')) {
     if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
@@ -747,6 +924,13 @@ function route() {
   if (tab === 'draft') bindDraft();
   if (tab === 'keepers') bindCalculator();
   if (tab === 'prices') {
+    const more = $('#more');
+    if (more) more.onclick = () => {
+      const rows = main.querySelectorAll('.quotes tr[hidden]');
+      for (const row of rows) row.hidden = false;
+      more.remove();
+      rows[0].querySelector('a').focus();
+    };
     for (const b of main.querySelectorAll('[data-pos]')) b.onclick = () => {
       location.hash = 'prices/' + b.dataset.pos;
     };
@@ -779,21 +963,43 @@ function failure() {
 }
 
 try {
-  const response = await fetch('./data.json');
+  const [response, list] = await Promise.all([
+    fetch('./data.json'),
+    fetch('./board.json').then(r => r.ok ? r.json() : null).catch(() => null)
+  ]);
   if (!response.ok) throw new Error();
   data = await response.json();
   facts = data.facts;
   math = model(data);
-  if (!Number.isFinite(math.expected(data.typical)) || !facts?.keepers || !data.sales?.length ||
+  if (!data.room?.overall || !facts?.money?.length || !facts?.forced?.length || !facts?.priceGaps?.length ||
+      !facts.dollar?.length || !Number.isFinite(math.expected(data.typical)) || !facts?.keepers || !data.sales?.length ||
       data.plan?.length !== SKILL || !data.prize?.length || !facts.fit || !facts.gaps ||
       ![facts.gain?.rank, facts.gain?.sales, facts.gain?.simple?.[0], facts.trust, facts.allenBonus,
         facts.par, facts.dollarsPerPoint, facts.keepers.three].every(Number.isFinite) ||
       !positions.every(p => data.sheet[p].length && data.curves[p].length)) throw new Error();
-  team = restore();
+  if (list?.players?.length && Number.isInteger(list.season) && Number.isFinite(Date.parse(list.asOf)) &&
+      Array.isArray(list.players) && list.players.every(row => Array.isArray(row) && positions.includes(row[0]) &&
+        integer(row[1],data.curves[row[0]].length) && (row[2] === null || integer(row[2],Number.MAX_SAFE_INTEGER)) &&
+        typeof row[3] === 'string' && /^\p{L}[\p{L} .’'-]*$/u.test(row[3]))) board = list;
+  restore();
+  room = snapshot();
   block.rank = openingRank();
   route();
-  window.addEventListener('hashchange', () => {
+  const open = () => {
     try { route(); } catch { failure(); }
+  };
+  window.addEventListener('hashchange', open);
+  // Another tab may have moved the draft on. Catch up before anything here can overwrite it.
+  const sync = () => {
+    try { if (document.hidden || stored() === seen) return; } catch { return; }
+    restore();
+    room = snapshot();
+    open();
+  };
+  for (const event of ['storage', 'pageshow', 'visibilitychange']) window.addEventListener(event, sync);
+  // The address doesn't change when a link repeats it, even if the page has moved on to another player.
+  document.addEventListener('click', event => {
+    if (event.target.closest('a[href^="#"]')?.hash === location.hash) open();
   });
 } catch {
   failure();

@@ -26,6 +26,11 @@ both rosters.py
 run formula.py
 both checks.py
 run checks.py combine
+run shapes.py &
+shapes=$!
+run targets.py
 run prize.py
+run board.py
+wait "$shapes"
 run export.py
 echo "Completed in $SECONDS seconds"

@@ -78,12 +78,14 @@
 }
 .pair > span { text-align: left; }
 .pair:nth-child(3) { color: var(--sub); font-size: 12px; }
-.pair:last-child { border-top: 1px solid var(--line); font-weight: 700; }
+.plan .pair:last-child { border-top: 1px solid var(--line); font-weight: 700; }
 .pair .scale { position: relative; }
 .pair .scale span { position: absolute; transform: translateX(-50%); color: var(--text); }
 .pair .rail span { height: 2px; }
 .pair .rail::before { content: ''; position: absolute; left: var(--zero); height: 19px; top: -9px; border-left: 1px solid var(--sub); }
 .pair .rail i:first-of-type { border-color: var(--sub); }
+.pair .rail i.close { width: 7px; height: 7px; transform: translate(-50%,-2.5px); }
+.pair .rail:has(.close) i:first-of-type { width: 14px; height: 14px; transform: translate(-50%,-6px); }
 .pair .rail i:last-child { box-shadow: 0 0 0 1px var(--bg); }
 .story summary { padding: 8px 0; }
 .story details { border-bottom: 1px solid var(--line); }
@@ -142,9 +144,44 @@
 .yearly .s4 { --level: 100%; }
 .reading { display: flex; gap: 3px 10px; justify-content: center; flex-wrap: wrap; font-size: 12px; }
 .tip { top: 0; }
-.quotes th { white-space: normal; }
-.quotes .badge { margin-right: 0; }
 .prices .tools { grid-template-columns: 1fr; }
+.filters button, .plan summary, .story summary { min-height: 40px; }
+#more, #off summary { padding: 0 var(--s); color: var(--brand); line-height: 44px; }
+#more { width: 100%; justify-content: center; border-bottom: 1px solid var(--line); }
+.prices .hint + .hint { padding-top: 0; }
+.prices .hint + .story, #off { border-top: 1px solid var(--line); }
+.quotes, .targets, .roster { table-layout: fixed; }
+.quotes th:not(:first-child), .roster th:not(:first-child) { width: 17%; }
+.quotes th:last-child, .roster th:last-child { width: 19%; }
+.targets th:last-child { width: 26%; }
+:is(.quotes,.targets) tbody th { padding-block: 0; }
+:is(.quotes,.targets) tbody tr { position: relative; }
+:is(.quotes,.targets) tbody tr:hover { background: var(--sheet); }
+:is(.quotes,.targets) a, .roster th div, #selection { display: flex; align-items: center; color: var(--text); }
+:is(.quotes,.targets) a { min-height: 44px; }
+:is(.quotes,.targets) a::after { content: ''; position: absolute; inset: 0; }
+:is(.quotes,.targets,.roster) .badge { min-width: 40px; }
+.name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roster small { font-size: 12px; margin-left: 46px; }
+#selection { margin-top: 12px; font-weight: 600; }
+#find { height: 44px; margin-top: 10px; }
+#missed { display: block; margin-top: 5px; line-height: 1.35; }
+.actions { display: grid; grid-template-columns: 1fr 1.15fr; gap: 8px; margin-top: 12px; }
+.actions button { text-align: center; }
+#other { color: var(--brand); background: var(--band); border-radius: var(--radius); }
+#gap:not(:empty) { margin-top: 10px; font-size: 14px; }
+#confirm { flex-wrap: wrap; }
+#off summary { cursor: pointer; font-size: 14px; font-weight: 500; }
+#off[open] { padding-bottom: 10px; }
+@media (max-width: 520px) {
+  .quotes :is(th,td), .roster :is(th,td) { font-size: 13px; }
+  .quotes :is(th,td):not(:first-child), .roster :is(th,td):not(:first-child) { padding-left: 1px; }
+  .quotes th:not(:first-child), .roster th:not(:first-child) { width: 55px; }
+  .quotes th:nth-child(2) { width: 45px; }
+  .quotes th:last-child, .roster th:last-child { width: 67px; }
+  .quotes a, .roster th div { min-height: 40px; }
+}
+
 
 .draft :is(button, .check), .desk-form button { min-height: 44px; min-width: 44px; }
 .draft :is(input, button, .check) { scroll-margin-top: 64px; }
@@ -172,7 +209,7 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 .result strong { font-size: 21px; font-weight: 700; }
 .result span { color: var(--sub); font-size: 13px; }
 .result small { width: 100%; }
-.purchase .primary { flex: 1; text-align: center; }
+.purchase label { white-space: nowrap; }
 .check { cursor: pointer; }
 .reserve { padding: 10px var(--s) 0; justify-content: space-between; }
 .reserve label { gap: 3px; font-size: 14px; }
@@ -184,11 +221,6 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 .roster small { display: block; }
 .roster button { font-size: 13px; }
 .edge, #storage:not(:empty) { padding: 0 var(--s) 12px; }
-.targets tr { border-block: 1px solid var(--line); }
-.targets th { width: 1%; vertical-align: top; }
-.targets td { text-align: left; }
-.targets td > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(121px, 1fr)); gap: 6px; }
-.targets td span { white-space: nowrap; }
 #value { margin-top: 12px; }
 .calculator { padding-bottom: 0; }
 @media (max-width: 380px) {
