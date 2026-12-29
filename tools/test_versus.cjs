@@ -75,7 +75,7 @@ async function run(b, league, theme, width) {
   assert(text.includes(`would have sold, ${back[6]}% fell short of KTC, but`), tag + ' backs sold');
   for (const n of doc.rounds.missed) assert(text.includes(n), tag + ' ' + n);
   for (const n of [doc.trade.WR.any[0], doc.trade.WR.late[0], doc.rounds.rest]) assert(text.includes(usd(n)), tag + ' check ' + n);
-  for (const c of trusted.filter((c) => c.side === 'sell')) assert(text.includes({ WR: 'receivers', QB: 'quarterbacks' }[c.pos]));
+  for (const c of trusted.filter((c) => c.side === 'sell')) assert(text.includes({ WR: 'receivers', QB: 'quarterbacks', 'late RB': 'later-round RBs' }[c.pos]));
 
   // Today's trades: his own sell, a back we'd buy, both reviewed, similar KTC prices and a positive lineup projection for him.
   const deals = await p.locator('.us-ktc .swaps article').evaluateAll((list) => list.map((a) => {

@@ -640,12 +640,12 @@ for key, lid in IDS.items():
     screened = audit["passed"] + [[f["asset"], f["id"]] for f in flags]
     assert sorted(screened) == [[i, identities[p["o"], p["p"], p["n"]]]
                                 for i, p in enumerate(prices["assets"]) if p["p"] != "PICK"]
-    # KTC $ minus our price, the number every shortlist sorts by.
+    # KTC $ minus our price, the number every shortlist sorts by. To the cent, like the audit, so a tie keeps the roster order there too.
     def dollars(a):
         return math.floor(3700 * (sum(a.get("t") or []) + (a.get("extra") or 0)) + .5) / 100
     pool = [a for a in prices["assets"] if a.get("t") and (a.get("k") or 0) > 0]
     rate = sum(map(dollars, pool)) / sum(a["k"] ** 1.9 for a in pool)
-    premium = {i: rate * a["k"] ** 1.9 - dollars(a) for i, a in enumerate(prices["assets"])
+    premium = {i: round(rate * a["k"] ** 1.9 - dollars(a), 2) for i, a in enumerate(prices["assets"])
                if a.get("t") and (a.get("k") or 0) > 0}
     for side,sign in (("above",1),("below",-1)):
         ordered = sorted((i for i,p in enumerate(prices["assets"]) if p["p"] != "PICK"
@@ -945,7 +945,7 @@ for key, lid in IDS.items():
     calls = {f"{c[0]} {c[1]}": c for c in versus["calls"]}
     assert set(calls) == {f"{side} {pos}" for side in ("buy", "sell") for pos in ("QB", "young QB", "RB", "late RB", "WR", "TE")}
     assert versus["seasons"] == [2020, 2024] and versus["line"] == 1.2
-    assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR", "sell QB" if key == "sf" else "buy young QB"}
+    assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR", *(["sell QB"] if key == "sf" else ["buy young QB", "sell late RB"])}
     for side, pos, n, ktc, returned, years, each, held, status in calls.values():
         assert (n < 20) == (status == "few") and min(ktc, returned) > 0 and len(years) == 5 and set(years) <= {0, 1} and 0 <= each <= 100
         assert status in {"trust", "mixed", "few", "even", "ktc"} and len(held) == 4
