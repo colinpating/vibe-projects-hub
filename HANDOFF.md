@@ -5,7 +5,7 @@
 Pairs with [MaxPF #94](https://github.com/colinpating/MaxPF/pull/94) and its [notes](https://github.com/colinpating/MaxPF/blob/master/HANDOFF.md).
 
 - **Insights / Market** gets "When to trade" (`dynasty/timing.mjs`): how KTC's price for the same players moves from January to August, and a fold on players who changed teams, naming only those the site calls a sell and the weekly review has cleared.
-- **Player pages** get one line on when players like him usually cost most and least, shown only when five of six offseasons agree. The price chart gets a step for a player off his first team, or whose team has drafted his position early since and hasn't extended him.
+- **Player pages** get one line on when players like him usually cost most and least, shown only when five of six offseasons agree. The price chart gets a step for a player off his first team, or for a back or quarterback whose team has drafted another one early since and hasn't extended him. Receivers and tight ends lost that second cut the same evening (MaxPF #95), and Die Nasty's young quarterbacks to buy left the trusted calls.
 - **WR or RB?** quotes the study rerun on today's method with those two signs in. The numbers for both cards are still `dynasty/versus-*.json`, copied by hand from MaxPF's `fit/versus_ktc/site-*.json`.
 - `tools/check_desk.py` holds the claims in the cards, and now rounds KTC gaps to the cent before ranking them, the way MaxPF's audit does. A near tie had failed it. `test_season.cjs` and the last part of `test_curves.cjs` fail on the live version too.
 

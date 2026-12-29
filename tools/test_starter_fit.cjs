@@ -35,10 +35,10 @@ async function run(browser, league, width) {
       if (Math.abs(c.mine*37 - t.gain) > .005001) throw Error('Package uses stale lineup values');
       if (![...left,...right].every(x=>(!x.s && !x.check || x.tradeIR) && !x.flag && !x.provisional && x.k > 0 && x.t)) continue;
       if (Math.min(t1,t2) < Math.round(Math.max(t1,t2)*(1-data.haircut)) || Math.min(c.mine,c.theirs)*37 < 1) continue;
-      all.push({ids:[t.out[0],t.into[0],t.out[1],t.into[1]], amount:c.mine*37, prize:t.prize});
+      all.push({ids:[t.out[0],t.into[0],t.out[1],t.into[1]], amount:c.mine*37, asset:Math.round(100*(c.r-c.g))/100, prize:t.prize});
     }
     const best = all.filter(t=>t.prize.us>=1 && t.prize.them>=1).sort((a,b)=>b.prize.us-a.prize.us)[0];
-    const shown = all.sort((a,b)=>b.amount-a.amount).slice(0,3);
+    const shown = all.sort((a,b)=>b.amount-a.amount || b.asset-a.asset).slice(0,3);
     if (best && !shown.includes(best)) shown.push(best);
     return shown;
   });
