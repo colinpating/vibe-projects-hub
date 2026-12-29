@@ -1,5 +1,5 @@
 import { ageSeries, scoutNames, scoutUnit, scoutNote, scoutIndex } from './age-series.mjs';
-import { comparison, mountComparison } from './class-chart.mjs';
+import { comparison, mountComparison, mountGradePlot } from './class-chart.mjs';
 import { slotName } from './draft.mjs';
 import {
   positions,
@@ -7,6 +7,7 @@ import {
   catalog,
   prices,
   scoutingRanks,
+  gradeBands,
   historicalRank,
   rankGaps,
   quantile,
@@ -247,43 +248,49 @@ function scoutingBoard(db, s, all) {
   const players = scoutingRanks(all);
   if (!players.length) return hint('This group has no scouting grades.');
   const count = Math.min(12, players.length);
-  const rows = s.full ? players : players.slice(0, count);
+  const top = players.slice(0, count);
+  const rows = s.full ? players : top.slice();
   const selected = players.find(r => r.id === s.focusPlayer);
   const pinned = selected && !rows.includes(selected);
   if (pinned) rows.push(selected);
-  const history = years.filter(y => y < 2027 && y !== s.year)
-    .map(y => scoutingRanks(db.pool(y, s.p)));
-  const refs = rows.map(r => quantile(history.map(group => group[r.rank - 1]?.college)));
-  const max = Math.max(1, players[0].college, ...refs.filter(present));
-  const percent = n => (100 * n / max).toFixed(2) + '%';
   const group = s.p === 'All' ? 'prospects' : s.p + 's';
-  const label = s.full || players.length <= 12 ? players.length + ' ' + group : 'Top 12 ' + group;
-  const line = (r, i) => {
-    const median = refs[i];
+  const byAge = s.scoutView === 'age' && s.p !== 'All';
+  const switches = s.p === 'All' ? '' : '<div class="scoutSwitch">' +
+    control('scoutView', 'rank', 'By rank', !byAge) + control('scoutView', 'age', 'By age', byAge) + '</div>';
+  const title = head('Top ' + count + ' ' + group, switches);
+  const start = '<section class="scoutBoard" aria-label="Grades excluding draft capital">' + title;
+  if (byAge) return start + '<div class="scoutAge" aria-busy="true">' + hint('Loading college seasons…') + '</div></section>';
+  const data = {
+    players: top.map(({ id, n, p, rank, college }) => ({ id, n, p, rank, college })),
+    ref: gradeBands(db, s.year, s.p, count),
+  };
+  const chart = `<div class="gradeFigure" style="--ink:${s.p === 'All' ? 'var(--brand)' : colors(s.p)}">
+    <div class="gradeKey"><span>Grade points</span><span class="currentGrade">${s.year}</span><span>Median</span><span>Top 10%</span></div>
+    <div class="gradePlot trackCanvas" role="slider" tabindex="0" aria-label="Scouting grade by rank"
+      aria-valuemin="1" aria-valuemax="${count}" aria-valuenow="1" data-chart="${esc(JSON.stringify(data))}"></div>
+    <div class="trackNote" aria-live="polite"></div></div>`;
+  const line = (r) => {
     const typical = historicalRank(db, r)?.median;
     const comparison = present(typical) ? 'Typical ' + r.p + typical : '';
     const rank = r.withPick == null ? '—' : (s.p === 'All' ? '#' : r.p) + r.withPick;
-    const mark = present(median) ? `<i style="left:${percent(median)}"></i>` : '';
     return `<button class="scoutRow${r === selected ? ' pickedRow' : ''}${pinned && r === selected ? ' pinned' : ''}"
-      data-do="college:${r.id}" style="--ink:${colors(r.p)}"
-      aria-label="${esc(r.n)}, ${r.p}, rank ${r.rank} excluding draft capital, ${fmt(r.college, 2)} grade points${present(median) ? ', median ' + fmt(median, 2) : ''}, with pick ${rank}. ${comparison}.${r.seasons ? '' : ' No qualifying seasons.'} Open College">
+      data-do="college:${r.id}"
+      aria-label="${esc(r.n)}, ${r.p}, rank ${r.rank} excluding draft capital, ${fmt(r.college, 2)} grade points, with pick ${rank}. ${comparison}.${r.seasons ? '' : ' No qualifying seasons.'} Open College">
       <span>${r.rank}</span>
       <span class="scoutName">${s.p === 'All' ? pos(r.p) : ''}${esc(r.n)}
         ${r.seasons ? '' : '<small>No qualifying seasons</small>'}
         <small class="typical">${comparison}</small>
-        <span class="gradeBar"><b style="width:${percent(r.college)}"></b>${mark}</span>
       </span>
       <strong>${fmt(r.college, 2)}</strong>
       <span>${rank}</span>
     </button>`;
   };
   return (
-    '<section class="scoutBoard" aria-label="Grades excluding draft capital">' +
-    head(label, '<span class="gradeKey"><i></i>Median by rank</span>') +
+    start + chart +
     '<div class="scoutRow scoutLabels"><span>#</span><span>Player</span><span>Grade</span><span>With pick</span></div>' +
     rows.map(line).join('') +
     (players.length > count ? tools(control('full', 1 - s.full, s.full ? 'Top 12' : 'Show all ' + players.length, !!s.full)) : '') +
-    hint('Five-year grade points without each player’s own NFL pick. Typical is the median position rank this grade would earn in other drafts from 2008–26. Each tick marks the median grade at the displayed rank. With pick shows the rank when the model includes the pick' +
+    hint('Five-year grade points without each player’s own NFL pick. Typical is the median position rank this grade would earn in other drafts from 2008–26. The shaded middle half, median and top 10% line compare grades at each rank in those drafts. With pick shows the rank when the model includes the pick' +
       (s.year === 2027 ? ' projected for 2027.' : '.') +
       (s.p === 'QB' ? '' : ' The RB, WR and TE grades include credit for teammates.') +
       (all.length === players.length ? '' : ' Missing grades for ' + (all.length - players.length) + ' players.')) +
@@ -1240,14 +1247,16 @@ export async function prepare(view, k, model) {
   }
   // Keep shared links on the same class across format changes and profile visits.
   if (mode === 'rookies' && ['scout', 'gaps'].includes(path)) {
-    const [, , , position, year, id] = location.hash.split('/profile/')[0].split('/');
+    const [, , , position, year, target] = location.hash.split('/profile/')[0].split('/');
+    const id = target === 'age' ? undefined : target;
+    const scoutView = target === 'age' && position !== 'All' ? 'age' : 'rank';
     if (years.includes(+year) && ['All', ...positions].includes(position)) {
       store.year = +year;
       if (position !== 'All') store.pos = position;
       const detail = path === 'scout' ? 2 : 3;
       if (s.year !== +year || s.p !== position || s.focusPlayer !== id || s.detail !== detail)
-        Object.assign(s, { full: 0, sort: '' });
-      Object.assign(s, { year: +year, p: position, detail, focusPlayer: id, round: 0, spot: 0 });
+        Object.assign(s, { full: 0, sort: '', scoutPlayer: '' });
+      Object.assign(s, { year: +year, p: position, detail, scoutView, focusPlayer: id, round: 0, spot: 0 });
     }
   }
   if (s.unit === 'points') s.unit = 'value';
@@ -1390,11 +1399,14 @@ export async function prepare(view, k, model) {
       if (field === 'p' && s.p !== 'All') store.pos = s.p;
       reconcile();
     }
-    if (mode === 'rookies' && ['p', 'year', 'detail'].includes(field)) {
+    if (mode === 'rookies' && ['p', 'year', 'detail', 'scoutView'].includes(field)) {
+      if (field !== 'scoutView') s.scoutPlayer = '';
+      if (s.p === 'All') s.scoutView = 'rank';
       delete s.focusPlayer;
       if ([2, 3].includes(s.detail) && s.year <= 2027) {
         const page = s.detail === 2 ? 'scout' : 'gaps';
-        history.replaceState(history.state, '', '#draft/rookies/' + page + '/' + s.p + '/' + s.year);
+        const suffix = page === 'scout' && s.scoutView === 'age' ? '/age' : '';
+        history.replaceState(history.state, '', '#draft/rookies/' + page + '/' + s.p + '/' + s.year + suffix);
         routed = location.href;
       } else if (/^#draft\/rookies\/(scout|gaps)\//.test(location.hash)) {
         history.replaceState(history.state, '', '#draft/rookies');
@@ -1415,8 +1427,30 @@ export async function prepare(view, k, model) {
     }
     update(selector);
   }
+  const collegeLink = (id, name) => action(esc(name), 'college:' + id, 'text');
+  async function boardAges(panel) {
+    const pos = s.p;
+    try {
+      const series = await ageSeries(pos, name => read(base + 'profiles/' + name + '.json'));
+      if (!panel.isConnected) return;
+      if (!series.scout || series.rev !== rev) throw Error('Unpaired scouting seasons');
+      const top = scoutingRanks(db.pool(s.year, pos)).slice(0, 12);
+      const state = { pos, year: s.year, count: 12, metric: scoutIndex(pos), ranked: true, focusPlayer: s.scoutPlayer };
+      panel.innerHTML = comparison(top, state, series, series.bands.r1, scoutUnit(pos, state.metric), 'college');
+      mountComparison(panel, state, () => { s.scoutPlayer = state.chosen; save(); }, update, collegeLink);
+    } catch {
+      panel.innerHTML = hint('Scouting seasons unavailable. Choose By rank to see the grades.');
+    } finally {
+      panel.removeAttribute('aria-busy');
+    }
+  }
   function bindComparison() {
-    if (mode === 'profiles') mountComparison($('#room'), s, save, update, (id, n) => launch({id, n}));
+    const root = $('#room');
+    if (mode === 'profiles') mountComparison(root, s, save, update, (id, n) => launch({id, n}));
+    const board = root.querySelector('.scoutBoard');
+    if (board?.querySelector('.gradePlot')) mountGradePlot(board, s, save, collegeLink);
+    const panel = board?.querySelector('.scoutAge');
+    if (panel) boardAges(panel);
   }
   function mount() {
     const root = $('#room');

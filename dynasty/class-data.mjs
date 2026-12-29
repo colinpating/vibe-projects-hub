@@ -70,6 +70,15 @@ export function scoutingRanks(pool) {
     ...r, rank: without.get(r.id), withPick: withPick.get(r.id), count: without.size,
   }));
 }
+// One observation per other completed class, at the same spot on its board.
+// A short class contributes only to the spots it actually fills.
+export function gradeBands(db, year, pos, count) {
+  const boards = years.filter(y => y < 2027 && y !== year).map(y => sorted(db.pool(y, pos), 'college'));
+  return Array.from({ length: count }, (_, i) => {
+    const grades = clean(boards.map(list => list[i]?.college));
+    return [i + 1, grades.length, ...[.25, .5, .75, .9].map(q => quantile(grades, q))];
+  }).filter(r => r[1]);
+}
 // Insert this grade into each other completed draft. Each class gets one vote,
 // even when more players were graded in some years than others.
 export function historicalRank(db, player) {
