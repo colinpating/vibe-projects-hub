@@ -306,6 +306,11 @@ dialog.playerResearch {
 .playerResearch .scoutSummary b {
   font-size: 19px;
 }
+.playerResearch .historicRank {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
 .playerResearch .scoutSummary span,
 .playerResearch .scoutSummary small {
   color: var(--sub);

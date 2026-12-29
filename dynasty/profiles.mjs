@@ -2,7 +2,7 @@ import { playerSheet } from './player-sheet.mjs';
 import { mountAnnual, seasonNote, evidence as seasonEvidence } from './annual.mjs';
 // On-demand player research. One dialog, one history entry per player, no offer in the URL.
 import { ageSeries, scoutIndex } from './age-series.mjs';
-import { catalog, scoutingRanks } from './class-data.mjs';
+import { catalog, historicalRank, scoutingRanks } from './class-data.mjs';
 import { college, pin, chart } from './production.mjs';
 import { loadSplits, splits, scoringDetail } from './season-splits.mjs';
 import { breakdown, nflBreakdown } from './breakdown.mjs';
@@ -171,8 +171,9 @@ async function scoutingGrade(m, league, index) {
   const doc = await read('../nfl-prospect-model/classes-' + league + '.json');
   if (doc.league !== league || doc.rev !== index.rev) throw Error('Unpaired scouting grades');
   if (!gradeCatalogs.has(doc)) gradeCatalogs.set(doc, catalog(doc, index));
-  const pool = gradeCatalogs.get(doc).pool(m.year, m.p);
-  return scoutingRanks(pool).find((row) => row.id === m.id) ?? null;
+  const db = gradeCatalogs.get(doc);
+  const grade = scoutingRanks(db.pool(m.year, m.p)).find((row) => row.id === m.id);
+  return grade ? { ...grade, history: historicalRank(db, grade) } : null;
 }
 async function record(m) {
   const c = await chunk(m.p.toLowerCase() + '-' + m.year);

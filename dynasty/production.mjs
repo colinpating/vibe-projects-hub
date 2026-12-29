@@ -257,6 +257,9 @@ function gradeSummary(m) {
     <div><strong>Excluding draft capital</strong><a href="${esc(url)}">Top ${Math.min(12, g.count)} ${m.p}s ›</a></div>
     <div><b>${fmtN(g.college, 2)} pts</b><strong>${rank(g.rank)} of ${g.count}</strong><span>With pick ${rank(g.withPick)}</span></div>
     <small>${m.year} class${format} · Five-year grade${g.seasons ? '' : ' · No qualifying seasons'}</small>
+    ${g.history ? `<div class="historicRank"><strong>Typical ${rank(g.history.median)}</strong>
+      <span>${m.p}1 in ${g.history.first} of ${g.history.count} drafts</span></div>
+      <small>Median rank if this grade entered each other ${m.p} class from 2008–26.</small>` : ''}
   </section>`;
 }
 export function college(m, v) {
