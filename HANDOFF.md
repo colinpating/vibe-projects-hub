@@ -8,6 +8,8 @@ A separate project for his keeper auction league, not a third league inside Dyna
 - The real 2022 auction is in, from two workbooks. Only 2020 and 2021 use estimated prices, starred on the page.
 - **Rerun after Week 18** with the final standings in `standings.csv`. The Giants and Lions had no player stats for Week 16 yet, so their projections stand in. The study needs the private files and runs by hand.
 - **Open:** the replay still runs about 3 points a week low. Four points a passing touchdown and more for long field goals would close most of it, if the league has changed those since 2014. Neither moves the advice much. Colin hasn't confirmed the $3,000 prize pool either, which only scales the dollars. The standings confirm 18 weeks.
+- **Player targets.** The Prices tab lists every player with a usual price, a likely price and a stop price, and the Draft room tracks keepers and sales. Names come from `board.json`, still the September 4, 2026 rankings. Colin was told the 2027 names arrive in August: rerun `ranks.py` and `board.py 2027` then (README, Before the draft). He enters the league's keepers on the page, so they never reach the repo.
+- **Settled with Codex:** the gain is in forecasting the room and not overpaying, not in out-guessing the rankings on players. No strategy can be shown to beat a typical team with five auctions, so the page doesn't promise points.
 - The page is public. Keep the league, owners and teams out of it. `node tools/test_auction.mjs` runs in the checks workflow.
 
 ## December 28 · when to trade and changed teams, live

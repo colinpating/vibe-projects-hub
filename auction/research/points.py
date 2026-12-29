@@ -4,6 +4,8 @@ The written rules are from 2014 and give nothing for a catch. The league's real 
 so catches count here. standings.py compares the replay with those totals.
 """
 
+from pathlib import Path
+
 from paths import OUT, NFL
 import pandas as pd, numpy as np
 
@@ -11,8 +13,9 @@ N = NFL
 P = []
 D = []
 g = pd.read_parquet(N + "games.parquet")
-for y in range(2019, 2027):
-    d = pd.read_parquet(N + f"stats_player_week_{y}.parquet")
+for f in sorted(Path(N).glob("stats_player_week_20??.parquet")):
+    y = int(f.stem[-4:])
+    d = pd.read_parquet(f)
     d = d[d.season_type == "REG"].copy()
     z = lambda c: d[c].fillna(0) if c in d else 0
     d["pts"] = (

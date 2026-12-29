@@ -159,6 +159,7 @@ def export():
         prize=p["rows"],
         through=c["coverage"]["through"],
         asOf=c["coverage"]["asOf"],
+        projected=sum(y["projectedGames"] for y in c["coverage"]["years"].values()),
         formula=dict(plan=fitted["answer"]["score"], typical=fitted["answer"]["typical"]),
     )
     # Receiver minus back at each price, with the seasons a receiver came out ahead
@@ -206,7 +207,10 @@ def export():
         fit=market(data),
         keepers=k,
     )
+    targets = read("targets")
+    facts.update(targets["facts"], forced=read("forced"))
     data["facts"] = facts
+    data["room"] = targets["room"]
     print("Page facts:", facts)
     save("data.json" if QUICK else HUB / "data.json", data)
 
