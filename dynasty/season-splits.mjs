@@ -1,6 +1,6 @@
 // These supplements are for display only. Never merge them into the model's
 // season records, which also drive the charts, comparisons and price history.
-import { SCOUT } from './age-series.mjs';
+import { scoutIndex } from './age-series.mjs';
 
 const missing = '—';
 const numeric = Number.isFinite;
@@ -129,7 +129,7 @@ export function splits(m, list, view, amounts) {
     const info = nfl ? amounts(m, s) : null;
     const games = nfl ? info.games : s.games ?? s.games_played;
     const year = s.season + (nfl && (s.partial || s.season === 2026) ? '*' : '');
-    const weighted = unit === 'plays' && view.metric >= SCOUT ? m.chart.scout?.weighted[m.id][m.r.college.indexOf(s)] : null;
+    const weighted = unit === 'plays' && view.metric >= scoutIndex('RB') ? m.chart.scout?.weighted[m.id][m.r.college.indexOf(s)] : null;
     const components = unit === 'plays' ? per100(s, view.metric)
       : nfl && info.total == null ? null : points(m.p, stats, catchValue, info?.total);
     return { year, stats, games, components, weighted, estimated: info?.estimated };

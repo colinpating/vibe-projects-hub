@@ -1,4 +1,4 @@
-import { ageSeries, rbNames, rbUnit, rbNote, SCOUT } from './age-series.mjs';
+import { ageSeries, scoutNames, scoutUnit, scoutNote, scoutIndex } from './age-series.mjs';
 import { comparison, mountComparison } from './class-chart.mjs';
 import { slotName } from './draft.mjs';
 import {
@@ -6,6 +6,7 @@ import {
   years,
   catalog,
   prices,
+  scoutingRanks,
   quantile,
   legacy,
   gaps,
@@ -133,7 +134,7 @@ function guide(k) {
         'Draft dollars estimate lifetime winnings at entry. Trade PAR counts projected fantasy points above the league bar over five seasons, floored at zero each season. It includes a 10% raise for rookies and a cut of up to 30% for backs taken around round 4. Early receivers move by up to 30% for whether their last college season was their best, and a sudden jump at an older age is cut by up to 40%. Tight end forecasts count the average of their best and last college seasons, where other positions average every season. Quarterback prices leave out college passing and back prices leave out draft age. Draft dollars and Trade PAR discount later seasons by 8% per year. A blank means no estimate.',
       ) +
         hint(
-          'For grades without each player’s own NFL pick, open Classes → Class strength → Excluding draft capital.',
+          'Select Excluding draft capital on the Board for player grades, or Classes → Class strength for a historical comparison.',
         ) +
         hint(
           'Grade, typical and return use the prospect model’s five-year fantasy points above its own bar. They explain the grade only. Typical is the median at that rank in other drafts since 2008. Past return averages actual five-year results at that rank and its two neighbors in held-out classes through 2021.',
@@ -240,6 +241,51 @@ function yearMenu(s, options = yearsAll) {
   );
 }
 const positionsFor = (y) => (y > 2027 ? ['WR', 'RB'] : positions);
+function scoutingBoard(db, s, all) {
+  const players = scoutingRanks(all);
+  if (!players.length) return hint('This group has no scouting grades.');
+  const count = Math.min(12, players.length);
+  const rows = s.full ? players : players.slice(0, count);
+  const selected = players.find(r => r.id === s.focusPlayer);
+  const pinned = selected && !rows.includes(selected);
+  if (pinned) rows.push(selected);
+  const history = years.filter(y => y < 2027 && y !== s.year)
+    .map(y => scoutingRanks(db.pool(y, s.p)));
+  const refs = rows.map(r => quantile(history.map(group => group[r.rank - 1]?.college)));
+  const max = Math.max(1, players[0].college, ...refs.filter(present));
+  const percent = n => (100 * n / max).toFixed(2) + '%';
+  const group = s.p === 'All' ? 'prospects' : s.p + 's';
+  const label = s.full || players.length <= 12 ? players.length + ' ' + group : 'Top 12 ' + group;
+  const line = (r, i) => {
+    const median = refs[i];
+    const rank = r.withPick == null ? '—' : (s.p === 'All' ? '#' : r.p) + r.withPick;
+    const mark = present(median) ? `<i style="left:${percent(median)}"></i>` : '';
+    return `<button class="scoutRow${r === selected ? ' pickedRow' : ''}${pinned && r === selected ? ' pinned' : ''}"
+      data-do="college:${r.id}" style="--ink:${colors(r.p)}"
+      aria-label="${esc(r.n)}, ${r.p}, rank ${r.rank} excluding draft capital, ${fmt(r.college, 2)} grade points${present(median) ? ', median ' + fmt(median, 2) : ''}, with pick ${rank}.${r.seasons ? '' : ' No qualifying seasons.'} Open College">
+      <span>${r.rank}</span>
+      <span class="scoutName">${s.p === 'All' ? pos(r.p) : ''}${esc(r.n)}
+        ${r.seasons ? '' : '<small>No qualifying seasons</small>'}
+        <span class="gradeBar"><b style="width:${percent(r.college)}"></b>${mark}</span>
+      </span>
+      <strong>${fmt(r.college, 2)}</strong>
+      <span>${rank}</span>
+    </button>`;
+  };
+  return (
+    '<section class="scoutBoard" aria-label="Grades excluding draft capital">' +
+    head(label, '<span class="gradeKey"><i></i>Median by rank</span>') +
+    '<div class="scoutRow scoutLabels"><span>#</span><span>Player</span><span>Grade</span><span>With pick</span></div>' +
+    rows.map(line).join('') +
+    (players.length > count ? tools(control('full', 1 - s.full, s.full ? 'Top 12' : 'Show all ' + players.length, !!s.full)) : '') +
+    hint('Five-year grade points without each player’s own NFL pick. Each tick marks the median at that rank in other drafts since 2008. With pick shows the rank when the model includes the pick' +
+      (s.year === 2027 ? ' projected for 2027.' : '.') +
+      (s.p === 'QB' ? '' : ' The RB, WR and TE grades include credit for teammates.') +
+      (all.length === players.length ? '' : ' Missing grades for ' + (all.length - players.length) + ' players.')) +
+    '</section>'
+  );
+}
+
 function board(db, s, k, model, blends) {
   const y = s.year,
     all = db.pool(y, s.p),
@@ -248,6 +294,7 @@ function board(db, s, k, model, blends) {
     'detail',
     [
       [0, 'Prices'],
+      [2, 'Excluding draft capital'],
       [1, 'Detailed'],
     ],
     s.detail,
@@ -263,6 +310,7 @@ function board(db, s, k, model, blends) {
     '<div class="filters">' +
     ['All', ...positionsFor(y)].map((p) => pill('rook:' + p, p, p === s.p)).join('') +
     '</div>';
+  if (s.detail === 2 && y <= 2027) return controls + style + scoutingBoard(db, s, all);
   if (!ordered.length)
     return (
       controls +
@@ -975,14 +1023,14 @@ function historyCharts(db, s, k) {
 function profilesGrid(db, s, k, chart) {
   const p = s.pos,
     passing = p === 'QB';
-  const names = passing
-    ? ['Adjusted yards per attempt', 'Rush yards per game']
-    : ['Adjusted, games played', 'Adjusted, all games', 'Raw, games played', ...(chart.scout ? rbNames : [])];
-  const unit = passing
-    ? names[s.metric]
-    : p === 'RB'
-      ? s.metric >= SCOUT ? rbUnit(s.metric) : 'Half-PPR points per 100 plays'
-      : 'Yards per team pass attempt';
+  const scout = scoutIndex(p);
+  const names = [
+    ...(passing ? ['Adjusted yards per attempt', 'Rush yards per game']
+      : ['Adjusted, games played', 'Adjusted, all games', 'Raw, games played']),
+    ...scoutNames(p, chart),
+  ];
+  const unit = s.metric >= scout ? scoutUnit(p, s.metric)
+    : passing ? names[s.metric] : p === 'RB' ? 'Half-PPR points per 100 plays' : 'Yards per team pass attempt';
   const band = chart.bands[s.band === 'r1' ? 'r1' : passing ? k : 'hit'];
   const pool = db.pool(s.year, p);
   const orders = [
@@ -1016,8 +1064,8 @@ function profilesGrid(db, s, k, chart) {
           s.band,
         ),
     ) +
-    (chart.scoutUnavailable ? hint('Weighted data unavailable for this release. Showing original production.') : '') +
-    (s.metric >= SCOUT ? hint(rbNote(s.metric)) : '') +
+    (chart.scoutUnavailable ? hint('Scouting chart unavailable for this release. Showing original production.') : '') +
+    (s.metric >= scout ? hint(scoutNote(p, s.metric, chart)) : '') +
     comparison(list, s, chart, band, unit, order) +
     head('Individual charts') +
     hint(
@@ -1038,8 +1086,9 @@ function profilesGrid(db, s, k, chart) {
           hint(
             'Age ' +
               cell(r, 'age') +
-              (s.metric === SCOUT
-                ? ' / Weighted career score ' + fmt(chart.scout.career[r.id], 2)
+              (s.metric === scout
+                ? ' / Scouting score ' + fmt(chart.scout.career[r.id], 2) +
+                  (present(r.college) ? ' / Grade excluding draft capital ' + fmt(r.college, 2) : '')
                 : ' / Score ' + fmt(r.score, 2)) +
               (present(r.projected) ? ' / Projected ' + cell(r, 'projected') : '') +
               (present(r.gain) ? ' / Added ' + delta(r.gain) : '') +
@@ -1142,16 +1191,26 @@ export async function prepare(view, k, model) {
   if (mode === 'profiles') {
     // Migrate sessions opened before pick order became the default.
     if (!s.orderChosen) s.order = 'slot';
-    const [, , , position, year, id] = location.hash.split('/profile/')[0].split('/');
+    const [, , , position, year, id, measure] = location.hash.split('/profile/')[0].split('/');
     if (yearsAll.includes(+year) && positionsFor(+year).includes(position)) {
       store.year = +year;
-      store.pos = position;
+      store.pos = s.pos = position;
       delete s.groupKey;
       s.focusPlayer = id;
-      s.metric = position === 'RB' ? SCOUT : 0;
+      s.metric = position === 'RB' || measure === 'scout' ? scoutIndex(position) : 0;
       s.count = 6;
       history.replaceState(history.state, '', '#draft/classes/profiles');
       routed = location.href;
+    }
+  }
+  // Keep shared links on the same class across format changes and profile visits.
+  if (mode === 'rookies' && path === 'scout') {
+    const [, , , position, year, id] = location.hash.split('/profile/')[0].split('/');
+    if (years.includes(+year) && ['All', ...positions].includes(position)) {
+      store.year = +year;
+      if (position !== 'All') store.pos = position;
+      if (s.year !== +year || s.p !== position || s.focusPlayer !== id) s.full = 0;
+      Object.assign(s, { year: +year, p: position, detail: 2, focusPlayer: id, round: 0, spot: 0 });
     }
   }
   if (s.unit === 'points') s.unit = 'value';
@@ -1213,7 +1272,7 @@ export async function prepare(view, k, model) {
     if (next.rev !== rev) throw Error('Wrong chart revision');
     if (path !== s.pos) return;
     chart = next;
-    if (chart.scout && !s.rbMetricChosen && s.metric === 0) s.metric = SCOUT;
+    if (chart.scout && s.pos === 'RB' && !s.rbMetricChosen && s.metric === 0) s.metric = scoutIndex(s.pos);
     if (s.metric >= chart.metrics.length) s.metric = 0;
   }
   if (mode === 'profiles') await fetchChart();
@@ -1293,6 +1352,16 @@ export async function prepare(view, k, model) {
       }
       if (field === 'p' && s.p !== 'All') store.pos = s.p;
       reconcile();
+    }
+    if (mode === 'rookies' && ['p', 'year', 'detail'].includes(field)) {
+      delete s.focusPlayer;
+      if (s.detail === 2 && s.year <= 2027) {
+        history.replaceState(history.state, '', '#draft/rookies/scout/' + s.p + '/' + s.year);
+        routed = location.href;
+      } else if (location.hash.startsWith('#draft/rookies/scout/')) {
+        history.replaceState(history.state, '', '#draft/rookies');
+        routed = location.href;
+      }
     }
     if (field === 'round') s.spot = 0;
     save();

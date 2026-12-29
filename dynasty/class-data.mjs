@@ -54,6 +54,22 @@ export function prices(list) {
     .filter((r) => present(r.price) && present(r.par))
     .sort((a, b) => b.price - a.price || a.slot - b.slot);
 }
+// Class strength and the two scouting views use the same five-year grades.
+// Rank the two fits independently. Equal grades share a rank, including zeroes.
+export function scoutingRanks(pool) {
+  function ranksFor(k) {
+    const rows = sorted(pool, k);
+    let rank;
+    return new Map(rows.map((r, i) => {
+      if (!i || r[k] !== rows[i - 1][k]) rank = i + 1;
+      return [r.id, rank];
+    }));
+  }
+  const without = ranksFor('college'), withPick = ranksFor('full');
+  return sorted(pool, 'college').map(r => ({
+    ...r, rank: without.get(r.id), withPick: withPick.get(r.id), count: without.size,
+  }));
+}
 export function catalog(doc, index) {
   if (doc.schema !== 1 || doc.rev !== index.rev) throw Error('Class and profile revisions differ');
   const all = doc.rows.map((values) => {

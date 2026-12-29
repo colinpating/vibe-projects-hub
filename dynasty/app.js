@@ -730,12 +730,12 @@ const directoryLinks = () => '<div class="section">' + action('All prospects', '
   action('Young backs', 'young', 'text') + action('Price guide', 'guide', 'text') + '</div>';
 const profiles = () => import('./profiles.mjs');
 let ticket = 0;
-function inspect(p, kind) {
+function inspect(p, kind, tab) {
   const trigger = focusRef(document.activeElement);
   if (p) (kind === 'rookie' ? rookieSheet : playerSheet)(p);
   else openSheet('Research', hint('Loading…'));
   const stamp = ++ticket;
-  profiles().then(ui => ui.open(stamp, p, kind, trigger)).catch(() => {
+  profiles().then(ui => ui.open(stamp, p, kind, trigger, tab)).catch(() => {
     if (stamp === ticket && sheet.open) sheet.insertAdjacentHTML('beforeend', hint('Research unavailable. Try reloading.'));
   });
 }
@@ -992,6 +992,8 @@ document.addEventListener('click', (e) => {
       history.replaceState(history.state, '', '#draft/' + (sub || 'mine') + '/' + id);
       routed = location.href;
       break;
+    case 'college':
+      return inspect(null, v, 'college');
     case 'record':
       return inspect(null, v);
     case 'rookie':

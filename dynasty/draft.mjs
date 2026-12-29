@@ -1,6 +1,6 @@
 // Loaded only on the board, practice, class and explorer routes.
 const css = document.createElement('link');
-css.href = new URL('draft.css', import.meta.url);
+css.href = new URL('draft.css' + new URL(import.meta.url).search, import.meta.url);
 css.rel = 'stylesheet';
 document.head.append(css);
 

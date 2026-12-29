@@ -1,5 +1,5 @@
 import { splits, scoringDetail } from './season-splits.mjs';
-import { rbNames, rbUnit, rbNote, SCOUT } from './age-series.mjs';
+import { scoutNames, scoutUnit, scoutNote, scoutIndex } from './age-series.mjs';
 // The reference band and the age-aligned comp cells come from the same public build.
 import { comparisonIndex, gradeFormat, lookup, compareTo, fmtN, stack } from './profiles.mjs';
 const ages = (s) => s.age ?? s.age_sep1;
@@ -23,15 +23,25 @@ const weight = (s, list) => {
   return !s.counted ? 0 : (s.share ?? (total ? s.career_weight / total : null));
 };
 const amount = (n) => (n == null ? '—' : fmtN(n * 100, 1) + '%');
-const modes = (m) =>
-  m.p === 'QB'
-    ? ['Passing', 'Rushing']
-    : [m.p === 'RB' ? 'Full production' : 'Games played, adjusted', 'All team games, adjusted', 'Games played, raw',
-       ...(m.chart.scout ? rbNames : [])];
-const titleFor = (m, metric) => metric >= SCOUT ? rbUnit(metric) : label[m.p][metric] || label[m.p][0];
+const modes = (m) => [
+  ...(m.p === 'QB' ? ['Passing', 'Rushing']
+    : [m.p === 'RB' ? 'Full production' : 'Games played, adjusted', 'All team games, adjusted', 'Games played, raw']),
+  ...scoutNames(m.p, m.chart),
+];
+const titleFor = (m, metric) => metric >= scoutIndex(m.p)
+  ? scoutUnit(m.p, metric) : label[m.p][metric] || label[m.p][0];
 function scoutingDetail(m, s) {
   if (!m.chart.scout) return [];
   const extra = m.chart.scout, i = m.r.college.indexOf(s);
+  if (m.p !== 'RB') {
+    const value = extra.series[m.id][i];
+    if (!Number.isFinite(value)) return [];
+    return [
+      ...(m.p === 'QB' ? [['Rushing in passing units', sign(s.rush_score * extra.rushRate, 2)]] : []),
+      ...(m.p === 'WR' ? [['Scouting teammate credit', fmtN(value - s.season_score + s.teammate_credit, 3)]] : []),
+      ['Season score excluding draft capital', sign(value, 2)],
+    ];
+  }
   const rows = [['Weighted points per 100 plays', fmtN(extra.weighted[m.id][i], 2)]];
   if (!s.counted) return rows;
   const [a, b, c] = extra.ageFit, x = Math.min(24.5, Math.max(17.5, s.age_sep1)) - 20;
@@ -143,7 +153,8 @@ function contribution(m) {
     stack([
       [qb ? 'Passing before smoothing' : 'Before smoothing', average('season_score', (s) => weight(s, rows))],
       [qb ? 'Passing after smoothing' : 'Career score', fmtN(p.career, 3)],
-      ...(m.chart.scout ? [['Weighted career score excluding draft capital', fmtN(m.chart.scout.career[m.id], 3)]] : []),
+      ...(m.chart.scout ? [['Scouting score after smoothing', fmtN(m.chart.scout.career[m.id], 3)]] : []),
+      ...(m.scouting ? [['Five-year grade excluding draft capital', fmtN(m.scouting.college, 2)]] : []),
       ...(m.p === 'TE' ? [['Best and last season average', fmtN(bestAndLast(rows), 3)]] : []),
       ...(qb
         ? [
@@ -152,8 +163,10 @@ function contribution(m) {
           ]
         : []),
     ]) +
-    (m.chart.scout ? hint('The weighted score averages counted seasons by team plays, adding ' +
+    (m.p === 'RB' && m.chart.scout ? hint('The weighted score averages counted seasons by team plays, adding ' +
       m.chart.scout.shrinkage + ' plays at zero to temper small samples. Pricing keeps full rushing and receiving. Only the extra receiving bonus fades after pick 64, reaching zero at 160.') : '') +
+    (m.p === 'WR' && m.chart.scout
+      ? hint('The scouting model estimates teammate credit separately. It can give a different career score from the one used in pricing.') : '') +
     (m.p === 'TE'
       ? hint('Tight end prices use the average of his best and last season scores, not the career score. It counts from 0.2, about typical for a drafted tight end, up to 1.4.')
       : '') +
@@ -163,19 +176,26 @@ function contribution(m) {
 function log(m, v) {
   const seasons = m.r.college;
   const col = v.logSort || 'season';
-  const metric = v.metric >= SCOUT ? 0 : v.metric;
-  const volume = s => v.metric >= SCOUT
-    ? m.chart.scout.weighted[m.id][seasons.indexOf(s)] : s[m.chart.metrics[metric]];
+  const scouting = v.metric >= scoutIndex(m.p);
+  const weighted = m.p === 'RB' && scouting;
+  const combined = m.p === 'QB' && scouting;
   const rushing = m.p === 'QB' && v.metric === 1;
-  const share = s => rushing ? s.rush_share : weight(s, seasons);
-  const score = s => v.metric >= SCOUT
+  const volume = s => weighted ? m.chart.scout.weighted[m.id][seasons.indexOf(s)]
+    : combined ? s.season_score : s[m.chart.metrics[scouting ? 0 : v.metric]];
+  const lastColumn = s => combined ? (Number.isFinite(s.rush_score) ? s.rush_score * m.chart.scout.rushRate : null)
+    : rushing ? s.rush_share : weight(s, seasons);
+  const score = s => scouting
     ? m.chart.scout.series[m.id][seasons.indexOf(s)] : rushing ? s.rush_score : s.season_score;
+  const note = combined ? 'Pass and Rush are contributions above the age average in adjusted yards per attempt. Scout combines them before rounding.'
+    : weighted ? 'Wtd/100 counts half of rushing and all receiving points per 100 plays. Scout is the age-adjusted score with teammate credit.'
+    : scouting ? 'Scout adds teammate credit to receiving yards per team attempt above the age average. Weight shows each season’s share before smoothing.'
+    : titleFor(m, v.metric) + '. Score compares him with his age group. Weight is the share of his college grade.';
   const sorters = {
     season: (s) => s.season,
     age: ages,
     games: (s) => s.games ?? s.games_played,
     score, volume,
-    weight: share,
+    weight: lastColumn,
   };
   const list = seasons.slice().sort((a, b) => {
     const x = sorters[col](a),
@@ -187,15 +207,15 @@ function log(m, v) {
     sortHeader(label, col === k && v.order, `data-profile-action="log-sort" data-key="${k}"`);
   return (
     head('College seasons') +
-    hint(v.metric >= SCOUT ? 'Wtd/100 counts half of rushing and all receiving points per 100 plays. Scout is the age-adjusted score with teammate credit.' : titleFor(m, v.metric) + '. Score compares him with his age group. Weight is the share of his college grade.') +
+    hint(note) +
     table(
       [
         heading('season', 'Year'),
         heading('age', 'Age'),
         heading('games', 'Games'),
-        heading('volume', v.metric >= SCOUT ? 'Wtd/100' : m.p === 'QB' ? (v.metric ? 'Rush/g' : 'AY/A') : m.p === 'RB' ? 'Pts/100' : 'Yds/att'),
-        heading('score', v.metric >= SCOUT ? 'Scout' : 'Score'),
-        heading('weight', 'Weight'),
+        heading('volume', combined ? 'Pass' : weighted ? 'Wtd/100' : m.p === 'QB' ? (v.metric ? 'Rush/g' : 'AY/A') : m.p === 'RB' ? 'Pts/100' : 'Yds/att'),
+        ...(combined ? [heading('weight', 'Rush'), heading('score', 'Scout')]
+          : [heading('score', scouting ? 'Scout' : 'Score'), heading('weight', 'Weight')]),
       ],
       list.map((s) =>
         row([
@@ -203,8 +223,7 @@ function log(m, v) {
           fmtN(ages(s)),
           s.games ?? s.games_played ?? '—',
           fmtN(volume(s), 2),
-          fmtN(score(s), 2),
-          amount(share(s)),
+          ...(combined ? [fmtN(lastColumn(s), 2), fmtN(score(s), 2)] : [fmtN(score(s), 2), amount(lastColumn(s))]),
         ]),
       ),
       'seasonLog',
@@ -225,11 +244,28 @@ function log(m, v) {
 function bandKey(m, v) {
   return v.band === 'r1' ? 'r1' : m.p === 'QB' ? v.qb || key : 'hit';
 }
+function gradeSummary(m) {
+  const g = m.scouting;
+  if (m.year > 2027) return hint('College watch list. A five-year scouting grade is not available yet.');
+  if (!g) return hint('No scouting grade available for this player in this release.');
+  const rank = (r) => r == null ? '—' : m.p + r;
+  const format = m.p === 'QB' || m.p === 'TE' ? (m.scoutingLeague === 'sf' ? ' · Superflex' : ' · 1QB') : '';
+  const params = new URLSearchParams(location.search);
+  params.set('league', m.scoutingLeague);
+  const url = (m.scoutingLeague === key ? '' : '?' + params) + '#draft/rookies/scout/' + m.p + '/' + m.year + '/' + m.id;
+  return `<section class="scoutSummary" aria-label="Five-year scouting grade">
+    <div><strong>Excluding draft capital</strong><a href="${esc(url)}">Top ${Math.min(12, g.count)} ${m.p}s ›</a></div>
+    <div><b>${fmtN(g.college, 2)} pts</b><strong>${rank(g.rank)} of ${g.count}</strong><span>With pick ${rank(g.withPick)}</span></div>
+    <small>${m.year} class${format} · Five-year grade${g.seasons ? '' : ' · No qualifying seasons'}</small>
+  </section>`;
+}
 export function college(m, v) {
-  if (!m.r.college.length) return hint('No recorded college seasons.');
   if (m.collegeStats?.unverified)
     return hint('The name on the college box scores conflicts with this draft record. College production is hidden pending review.');
-  if (v.metric === SCOUT && v.season == null) {
+  const summary = gradeSummary(m);
+  if (!m.r.college.length) return summary + hint('No recorded college seasons.');
+  const scout = scoutIndex(m.p);
+  if (v.metric === scout && v.season == null) {
     const last = m.r.college.findLastIndex(counted);
     if (last >= 0) v.season = last;
   }
@@ -252,9 +288,9 @@ export function college(m, v) {
         `<label><input type="checkbox" data-layer="${g}" ${v.groups.includes(g) ? 'checked' : ''}> ${l}</label>`,
     )
     .join('');
-  return `<div class="production"><div><div class="section"><h2>${unit}</h2></div>
-    <div class="switcher">${metric}<a href="#draft/classes/profiles/${m.p}/${m.year}/${m.id}">Compare class</a></div>
-    ${m.chart.scoutUnavailable ? hint('Weighted data unavailable for this release. Showing original production.') : ''}
+  return `<div class="production"><div>${summary}<div class="section"><h2>${unit}</h2></div>
+    <div class="switcher">${metric}<a href="#draft/classes/profiles/${m.p}/${m.year}/${m.id}${v.metric === scout ? '/scout' : ''}">Compare class</a></div>
+    ${m.chart.scoutUnavailable ? hint('Scouting chart unavailable for this release. Showing original production.') : ''}
     <div class="switcher"><label>Compare to ${select(
       'band',
       'Reference players',
@@ -265,7 +301,7 @@ export function college(m, v) {
       v.band,
     )}</label></div>
     <div id="agePlot"></div><div class="readout" aria-live="polite" id="pointNote"></div>
-    ${v.metric >= SCOUT ? hint(rbNote(v.metric)) : ''}
+    ${v.metric >= scout ? hint(scoutNote(m.p, v.metric, m.chart)) : ''}
     <div class="switcher">${select(
       'seasonPin',
       'Inspect a season',
@@ -285,7 +321,7 @@ export function college(m, v) {
       ),
       'seasonLog',
     )}</details>
-    ${hint('Shading covers the middle half. Solid grey marks the median, dashes the top 10%. Each half-year uses at least eight seasons within six months. Open dots are excluded seasons.')}
+    ${hint('Shading covers the middle half. Solid grey marks the median, dashes the top 10%. Each half-year uses at least eight seasons within six months. ' + (v.metric === scout ? 'Only counted seasons are shown.' : 'Open dots are excluded seasons.'))}
     ${hint((v.band === 'hit' ? '2008–21 picks who reached the top ' + cut + ' by points per game in their first five NFL seasons. ' : '2008–26 NFL picks. ') + (m.p === 'QB' ? 'At least 50 attempts. College rushing includes sacks.' : 'At least five games. Adjusted measures account for opponent strength.'))}
     ${m.p === 'QB' ? gradeFormat() : ''}</div><div>${log(m, v)}</div></div>`;
 }
@@ -323,6 +359,7 @@ export function chart(m, v) {
   );
 }
 function draw(holder, m, v) {
+  const scout = scoutIndex(m.p);
   const idx = +v.metric,
     offset = 2 + idx * 4,
     band = m.chart.bands[bandKey(m, v)];
@@ -397,8 +434,8 @@ function draw(holder, m, v) {
   holder.innerHTML = `<svg viewBox="0 0 ${w} ${height}" role="img" aria-label="${esc(m.n)} by age, ${esc(modes(m)[idx])}">${ticks.join('')}${region}${mid}${curves}${ring}${txt(w / 2, height - 5, 'Age on Sept 1')}</svg>`;
   function describe(q) {
     if (!q) {
-      if (idx === SCOUT && !m.r.college[v.season ?? m.r.college.length - 1]?.counted)
-        return 'Excluded season. Select a counted season or switch to Weighted production.';
+      if (idx === scout && !m.r.college[v.season ?? m.r.college.length - 1]?.counted)
+        return 'Excluded season. Select a counted season or switch to a production measure.';
       return 'Age or production missing. See the season log.';
     }
     const b = band.find((b) => b[0] === Math.round(2 * q.age) / 2);
@@ -424,10 +461,10 @@ function draw(holder, m, v) {
       'age ' +
       q.age +
       ' / <b>' +
-      (idx >= SCOUT ? (idx === SCOUT ? sign(q.n, 2) : fmtN(q.n, 2)) : q.n) +
+      (idx >= scout ? (idx === scout ? sign(q.n, 2) : fmtN(q.n, 2)) : q.n) +
       '</b>' +
       (q.ok ? '' : ' (excluded)') +
-      (idx === SCOUT && q.mine ? '<br>Full ' + fmtN(m.r.college[q.i].fpp_gp_adj, 2) +
+      (idx === scout && m.p === 'RB' && q.mine ? '<br>Full ' + fmtN(m.r.college[q.i].fpp_gp_adj, 2) +
         ' · weighted ' + fmtN(m.chart.scout.weighted[m.id][q.i], 2) + ' per 100 plays' : '') +
       '<br>' +
       read
