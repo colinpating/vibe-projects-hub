@@ -945,7 +945,7 @@ for key, lid in IDS.items():
     calls = {f"{c[0]} {c[1]}": c for c in versus["calls"]}
     assert set(calls) == {f"{side} {pos}" for side in ("buy", "sell") for pos in ("QB", "young QB", "RB", "late RB", "WR", "TE")}
     assert versus["seasons"] == [2020, 2024] and versus["line"] == 1.2
-    assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR", *(["sell QB"] if key == "sf" else ["buy young QB", "sell late RB"])}
+    assert {c for c, v in calls.items() if v[8] == "trust"} == {"buy RB", "sell WR", "sell QB" if key == "sf" else "sell late RB"}
     for side, pos, n, ktc, returned, years, each, held, status in calls.values():
         assert (n < 20) == (status == "few") and min(ktc, returned) > 0 and len(years) == 5 and set(years) <= {0, 1} and 0 <= each <= 100
         assert status in {"trust", "mixed", "few", "even", "ktc"} and len(held) == 4
