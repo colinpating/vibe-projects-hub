@@ -568,6 +568,12 @@
   color: var(--sub);
   margin-top: 2px;
 }
+#room .rankGaps { scroll-margin-top: calc(var(--bar) + 1px); }
+#room .rankGaps thead {
+  position: sticky;
+  top: calc(var(--bar) + 1px);
+  z-index: 2;
+}
 #room .rankGaps :is(td, th) {
   padding-inline: clamp(3px, 1.1vw, 10px);
 }

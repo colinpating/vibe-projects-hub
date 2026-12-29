@@ -5,7 +5,7 @@ import { ageSeries, scoutIndex } from './age-series.mjs';
 import { catalog, historicalRank, scoutingRanks } from './class-data.mjs';
 import { college, pin, chart } from './production.mjs';
 import { loadSplits, splits, scoringDetail } from './season-splits.mjs';
-import { breakdown, nflBreakdown } from './breakdown.mjs';
+import { breakdown, nflBreakdown, pickChart, pickValues } from './breakdown.mjs';
 import { profileCheck } from './gap-check.mjs';
 import { versus, callOf, past } from './versus.mjs';
 import { note as timing } from './timing.mjs';
@@ -358,17 +358,19 @@ async function show(t, id, tab, initial) {
     m.r = r;
     if (tab === 'college') {
       const league = (m.p === 'QB' ? view.qb : m.p === 'TE' ? view.te : null) || key;
-      const [series, stats, grade] = await Promise.all([
+      const [series, stats, grade, quotes] = await Promise.all([
         ageSeries(m.p, chunk),
         loadSplits(m, tab, context.index.weeks),
         scoutingGrade(m, league, context.index).catch(() => null),
+        pickValues(m, league, context.index.rev),
       ]);
       if (!stampOK(t) || !sheet.open) return;
-      Object.assign(m, { chart: series, collegeStats: stats, scouting: grade, scoutingLeague: league });
+      Object.assign(m, { chart: series, collegeStats: stats, scouting: grade, scoutingLeague: league, pickValues: quotes });
       if (view.metric == null)
         view.metric = series.scout?.series[m.id]?.some(Number.isFinite) ? scoutIndex(m.p) : 0;
       if (view.metric >= m.chart.metrics.length) view.metric = 0;
     }
+    if (tab === 'value') m.pickValues = await pickValues(m, key, context.index.rev);
     if (tab === 'nfl') m.proStats = await loadSplits(m, tab, context.index.weeks);
     if (tab === 'comps')
       await Promise.all(
@@ -772,6 +774,7 @@ function value(m) {
     b = context.b;
   return (
     pricePair(m) +
+    pickChart(m) +
     drafted(m) +
     (a
       ? head('What drives today’s price') +

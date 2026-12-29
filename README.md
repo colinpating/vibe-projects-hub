@@ -154,11 +154,16 @@ After a prospect build, refresh the extra college columns from the same ESPN pla
 
 ```sh
 python3 -I tools/production.py --college ../nfl-prospect-model/data/espn
+python3 -I tools/pick_values.py ../nfl-prospect-model
 python3 -I tools/check_desk.py --prospects-only
-git add -- dynasty/stats/college-*.json nfl-prospect-model/index.html nfl-prospect-model/board-sf.json nfl-prospect-model/board-1qb.json nfl-prospect-model/classes-sf.json nfl-prospect-model/classes-1qb.json nfl-prospect-model/profiles/
+git add -- dynasty/stats/college-*.json dynasty/stats/pick-values-*.json nfl-prospect-model/index.html nfl-prospect-model/board-sf.json nfl-prospect-model/board-1qb.json nfl-prospect-model/classes-sf.json nfl-prospect-model/classes-1qb.json nfl-prospect-model/profiles/
 ```
 
 The college command also builds the QB, WR and TE scouting charts. To rebuild just these charts from the installed prospect snapshot, run `python3 -I tools/scouting.py`. The prospect exporter supplies the RB series. The check compares all four against the matching profile revision. The season charts show age-adjusted inputs. Draft Board and College both use the five-year grades from the league’s class file.
+
+**Typical rank** places the scouting grade in each other completed draft at the same position, then takes the median. Tied grades share a rank. **Rank gaps** compares scouting, grade with the pick, draft price and rookie consensus within each position. Consensus is renumbered among matched graded players after excluding later classes. Missing ranks stay blank and are ignored in the spread.
+
+**Value by NFL pick** runs the prospect model at six known selections with the player's college record, age and available pre-draft rankings held fixed. Use the same offline build and working files as the public export. Pass `--work` if the intermediate directory is outside the checkout. The generator excludes scenario rows from training and checks every unmodified price against the league's class file. The profile loads only rounded scenario dollars for its selected league and revision. These are display-only draft estimates. They never enter player prices, NFL blends, trades or practice drafts. Before 2027, some WR and RB adjustments could give a later pick a higher price. The chart flags those reversals and preserves the original formulas.
 
 The NFL history comes from the same nflverse players and weekly parquet files as the annual point totals. Use `python3 -I tools/production.py --nfl "$RAW_STATS"` to rebuild it. The existing weekly `tools/earned.py --copy` step also refreshes `maxpf/data/production.json` when the week changes. A delayed file or an in-progress week leaves that split unavailable. Use `--nfl "$RAW_STATS" --current` to rebuild only the active season from local files.
 
@@ -169,6 +174,8 @@ node tools/test_profile_reference.cjs
 node tools/test_profiles.cjs
 node tools/test_profile_edges.cjs
 node tools/test_production.cjs
+node tools/test_scouting.cjs
+node tools/test_pick_values.cjs
 ```
 
 ### Trades that happened

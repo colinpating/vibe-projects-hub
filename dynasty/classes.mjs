@@ -312,10 +312,10 @@ function disagreementBoard(db, s) {
     ...columns.slice(1).map(([k]) => r[k] ?? '—'),
   ]));
   return '<section class="scoutBoard">' + head('Rank gaps', s.year + ' · ' + rows.length + ' players') +
-    hint('Position ranks by grade without the NFL pick (Scout), grade with the ' +
-      (s.year === 2027 ? 'projected ' : '') + 'pick (Pick) and draft price ($). Gap is the distance from best to worst available rank.') +
-    hint(count ? 'Cons. ranks the ' + count + ' graded players in rookie consensus by position. A dash means unranked.' :
-      'No matched rookie consensus for this group.') +
+    hint('Compare position ranks without draft capital (Scout), with the ' +
+      (s.year === 2027 ? 'projected ' : '') + 'NFL pick (Pick) and by draft price ($). Gap spans the best and worst available ranks. ' +
+      (count ? 'Rookie consensus (Cons.) covers ' + count + ' of ' + rows.length + ' graded players. A dash means unranked.' :
+        'No matched rookie consensus for this group.')) +
     table(headings, cells, 'rankGaps') + '</section>';
 }
 
@@ -1472,6 +1472,8 @@ export async function prepare(view, k, model) {
         sortColumn(s, d.sort);
         save();
         update('[data-sort="' + d.sort + '"]');
+        const table = root.querySelector('.rankGaps');
+        if (table && table.getBoundingClientRect().top < 0) table.scrollIntoView();
       }
       if (el.id === 'csv') download(db, s, k, model.boardDate);
     };

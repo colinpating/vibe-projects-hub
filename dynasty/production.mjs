@@ -1,3 +1,4 @@
+import { pickChart } from './breakdown.mjs';
 import { splits, scoringDetail } from './season-splits.mjs';
 import { scoutNames, scoutUnit, scoutNote, scoutIndex } from './age-series.mjs';
 // The reference band and the age-aligned comp cells come from the same public build.
@@ -265,7 +266,7 @@ function gradeSummary(m) {
 export function college(m, v) {
   if (m.collegeStats?.unverified)
     return hint('The name on the college box scores conflicts with this draft record. College production is hidden pending review.');
-  const summary = gradeSummary(m);
+  const summary = gradeSummary(m) + pickChart(m, true);
   if (!m.r.college.length) return summary + hint('No recorded college seasons.');
   const scout = scoutIndex(m.p);
   if (v.metric === scout && v.season == null) {

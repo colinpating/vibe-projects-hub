@@ -130,3 +130,42 @@ export function differs(list, slots) {
     })
     .sort((x, y) => y.gap - x.gap);
 }
+
+// These are isolated draft estimates. Never feed a hypothetical into a trade or veteran blend.
+const picks = [16, 32, 64, 100, 150, 200];
+export async function pickValues(m, league, rev) {
+  const field = league === '1qb' ? 'title_1qb' : m.p === 'TE' ? 'title_tep_superflex' : 'title_superflex';
+  const value = m.r.p[field];
+  if (!Number.isFinite(value)) return null;
+  const doc = await read('stats/pick-values-' + league + '.json').catch(() => null);
+  const amounts = doc?.rows?.[m.id];
+  if (doc?.schema !== 1 || doc.league !== league || doc.rev !== rev ||
+      !Array.isArray(doc.picks) || doc.picks.length !== picks.length || !picks.every((p, i) => p === doc.picks[i]) ||
+      !Array.isArray(amounts) || amounts.length !== picks.length || !amounts.every(v => Number.isInteger(v) && v >= 0))
+    return { unavailable: true };
+  return { base: Math.round(value * 3700), amounts, league };
+}
+
+export function pickChart(m, compact = false) {
+  if (!m.pickValues) return '';
+  if (m.pickValues.unavailable) return hint('Pick scenarios unavailable for this release.');
+  const { base, amounts, league } = m.pickValues;
+  const scale = Math.max(1, ...amounts);
+  const ref = m.round ? 'NFL pick ' : 'projected pick ';
+  const label = 'Value by NFL pick';
+  const rise = amounts.findIndex((v, i) => i > 0 && v > amounts[i - 1]);
+  const caveat = rise < 0 ? '' : hint(`<strong>Historical model</strong> · Pick #${picks[rise]} prices higher than #${picks[rise - 1]} because ` +
+    (m.p === 'WR' ? 'the model blends early WR picks with pre-draft rank.' :
+      'the RB receiving bonus shifts from catch share to receiving points.') +
+    ' The model smooths out these reversals starting in 2027.');
+  const body = hint((league === 'sf' ? 'Superflex' : '1QB') + ' draft price of ' + usd(base) + ' at ' + ref + m.slot + '.') +
+    table(['NFL pick', 'Draft price', 'Change'], amounts.map((v, i) => row([
+      '#' + picks[i],
+      `<span class="pickPrice"><i aria-hidden="true" style="width:${100 * v / scale}%"></i><b>${usd(v)}</b></span>`,
+      edgeCash(v - base),
+    ])), 'slotQuotes') + caveat +
+    hint('Each row assumes an actual selection at that pick. Age, college record and available pre-draft rankings stay fixed. ' +
+      (m.round ? 'Change is measured against the draft price before NFL performance.' : 'Change is measured against the projected draft price.'));
+  if (!compact) return head(label) + body;
+  return `<details class="draftCases"><summary>${label}<span>#16 ${usd(amounts[0])} · #100 ${usd(amounts[3])}</span></summary>${body}</details>`;
+}
