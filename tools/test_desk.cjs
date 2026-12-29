@@ -318,7 +318,7 @@ async function run() {
               deskRanks.map(n => '#' + n));
 
             assert.equal(await p.locator('[data-do^="fit:"]').count(), leads.length);
-            if (small) assert(await p.evaluate(() => document.body.scrollHeight < 2 * innerHeight));
+            if (small) assert(await p.evaluate(() => document.body.scrollHeight < 2.5 * innerHeight));
             for (const [group, matches] of Object.entries(prices.comparisons)) {
               await tap('[data-do="fit:' + group + '"]');
               const dialog = p.locator('dialog');

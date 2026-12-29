@@ -68,12 +68,15 @@ function chart(groups) {
       .join('')}</table>`;
 }
 
+// A player can be named as an example only when nothing about him needs a check first: health, role or a thin forecast.
+export const settled = (p) => !!p.reviewed && !p.check && p.flag !== 'high' && !p.provisional && (!p.s || p.s === 'Questionable');
+
 // Examples of the historical screen. Similar player quotes can still fail
 // the adjusted calculator or reduce what the other lineup is worth.
 function swaps(doc) {
   const who = (p) => data.evidence.find((r) => r.n === p.n && r.p === p.p && r.o === p.o);
   const ready = (p, side) => {
-    if (!p.reviewed || p.check || p.flag === 'high' || p.provisional || (p.s && p.s !== 'Questionable')) return false;
+    if (!settled(p)) return false;
     const basis = who(p);
     const c = basis && callOf(doc, p, basis);
     return c && c.side === side && c.status === 'trust' && priceCheck(data.assets, p).nfl >= 50;
@@ -156,8 +159,8 @@ export function card(doc) {
       ', ahead in ' + span(doc.held[1]) + '.') +
     hint('<b>Two backs at similar prices.</b> We compared a back taken in the first 64 NFL picks with backs outside that group. He returned ' +
       usd(two.career[0]) + ' more, ahead in ' + span(two.career[1]) + '. Removing the three biggest winners cut that to ' + usd(two.rest) + '.') +
-    hint('Among early-round backs Desk would have sold, ' + find('sell', 'RB').each + '% fell short of KTC. Misses on ' +
-      missed.slice(0, 2).join(', ') + ' and ' + missed[2] + ' outweighed those wins.') + '</details>' +
+    hint('Among early-round backs Desk would have sold, ' + find('sell', 'RB').each + '% fell short of KTC, but ' +
+      missed.slice(0, 2).join(', ') + ' and ' + missed[2] + ' returned far more than their price.') + '</details>' +
     evidence(doc.league) +
     (live ? today(swaps(doc)) + currentGaps() : hint('Roster examples paused until current prices and rosters match.')) +
     '<details class="other-calls"><summary>All other calls and study limits</summary>' + chart(rest) +

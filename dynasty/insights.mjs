@@ -2,6 +2,7 @@ import studies from './trade-evidence.mjs';
 import { categories } from './history.mjs';
 import { priceTiers, tierTable, positionPrices } from './curves.mjs';
 import { card as versusCard, past } from './versus.mjs';
+import { card as timingCard } from './timing.mjs';
 // Loaded only on Insights. Use the Desk shell's table, sheet and SVG helpers.
 const css = document.createElement('link');
 css.rel = 'stylesheet';
@@ -361,7 +362,7 @@ export function insights() {
   const watch = topics.filter(t => !main.includes(t));
   const cards = list => list.length ? '<div class="signals">' + list.map(card).join('') + '</div>' : '';
   const fresh = freshPrices();
-  return '<div class="market-insights">' + (data.record ? versusCard(data.record) : '') +
+  return '<div class="market-insights">' + (data.record ? versusCard(data.record) + timingCard(data.record) : '') +
     (fresh ? priceChart() + marketTable() + reviews(true) :
       hint('Current roster comparisons are unavailable. Historical studies remain below.')) +
     head('Earlier studies', link('trades/history', 'Trade history')) +

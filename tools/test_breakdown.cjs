@@ -126,6 +126,17 @@ const dollars = (t) => Number(t.replace('−', '-').replace(/[$+,]/g, ''));
     });
     const [label, , from, to] = benched.rows.at(-1);
     assert(/Won’t start in 20\d\d/.test(label) && Math.abs(from - benched.full) <= 2 && to === benched.cut, JSON.stringify(benched));
+    // A player his own team has moved on from gets a step that says why.
+    const signs = await p.evaluate(async () => {
+      const { nflParts } = await import('./breakdown.mjs');
+      const basis = await read('../ktc-redux/basis-' + key + '.json');
+      const x = Object.values(basis.rows).find((r) => r.p === 'WR' && r.steps && !r.steps.team),
+        a = assets.find((b) => b.n === x.n && b.p === 'WR'), cut = Math.round(a.value / 2);
+      return [['OLD', null, null], [null, 'NEW', 'Ja’Von O"Neil'], ['OLD', 'NEW', 'Early Pick']].map((why) =>
+        nflParts({ ...a, value: cut }, { ...x, steps: { ...x.steps, team: cut, why } }).rows.at(-1));
+    });
+    assert.deepEqual(signs.map((r) => r.slice(0, 2)), [['Not with his first team', 'left OLD'], ['Early pick at his position', 'NEW drafted Ja’Von O&quot;Neil'],
+      ['Not with his first team', 'left OLD, NEW drafted Early Pick']]);
     const hubbard = 'dynasty/?league=' + league + '&theme=' + theme + '#players/profile/d2021-126/overview';
     await p.goto(base + hubbard);
     await p.waitForSelector('dialog .built .builds');

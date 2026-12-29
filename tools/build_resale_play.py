@@ -36,7 +36,9 @@ def pure(row, draft, lg):
         prospect, scale = draft[row["player_id"]]
         year = YEAR + 1 - int(prospect["draft_class"])
         prior = float(row["prior_weight"]) * float(prospect[f"title_points_{lg}_{year}"])
-        # A later starter override scales both parts of the published price.
+        # Both parts carry the cut for a team that has moved on from him, and
+        # the one for a quarterback who won't start.
+        prior *= float(row.get("keep_next") or 1)
         before = float(row.get(f"before_t{YEAR}") or price)
         if before:
             prior *= price / before

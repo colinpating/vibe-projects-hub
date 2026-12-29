@@ -1,5 +1,14 @@
 # Projects hub handoff
 
+## December 28 · when to trade and changed teams, live
+
+Pairs with [MaxPF #94](https://github.com/colinpating/MaxPF/pull/94) and its [notes](https://github.com/colinpating/MaxPF/blob/master/HANDOFF.md).
+
+- **Insights / Market** gets "When to trade" (`dynasty/timing.mjs`): how KTC's price for the same players moves from January to August, and a fold on players who changed teams, naming only those the site calls a sell and the weekly review has cleared.
+- **Player pages** get one line on when players like him usually cost most and least, shown only when five of six offseasons agree. The price chart gets a step for a player off his first team, or whose team has drafted his position early since and hasn't extended him.
+- **WR or RB?** quotes the study rerun on today's method with those two signs in. The numbers for both cards are still `dynasty/versus-*.json`, copied by hand from MaxPF's `fit/versus_ktc/site-*.json`.
+- `tools/check_desk.py` holds the claims in the cards, and now rounds KTC gaps to the cent before ranking them, the way MaxPF's audit does. A near tie had failed it. `test_season.cjs` and the last part of `test_curves.cjs` fail on the live version too.
+
 ## December 28 · the weekly copy finishes itself
 
 MaxPF's `tools/copy_redux.py` now also runs `tools/build_resale_play.py` and `tools/research_study.py --copy` here, so one command leaves a hub that passes `tools/check_desk.py`. The draft multipliers come with MaxPF's prices, so the saved copy in `tools/` is gone. The first-load limit went up to 78,000 bytes because the published pages were already 94 over it. Stage `dynasty/resale-play-data.mjs`, `dynasty/index.html` and `ktc-redux/finder.js` with the usual weekly files.

@@ -21,6 +21,7 @@ function record(league) {
   return { doc, calls: doc.calls.map(([side, pos, , ktc, returned, years, , , status]) => ({ side, pos, ktc, returned, right: sum(years), status })) };
 }
 
+let examples = 0;
 async function run(b, league, theme, width) {
   const phone = width < 700, tag = `${league}-${theme}-${width}`, errors = [], { doc, calls } = record(league), classes = drafted(league);
   const p = await b.newPage({ viewport: { width, height: 900 }, isMobile: phone, hasTouch: phone });
@@ -33,6 +34,7 @@ async function run(b, league, theme, width) {
     assert(!/NaN|undefined|Infinity|null/.test(await p.innerText(scope)), tag + name);
     if (SHOTS) await p.locator(scope).first().screenshot({ path: `${SHOTS}/versus-${tag}-${name}.png` });
     if (!AXE_PATH) return;
+    await p.evaluate(() => scrollTo(0, 0));          // or the sticky header can sit on the control being measured
     if (!(await p.evaluate(() => !!window.axe))) await p.addScriptTag({ path: AXE_PATH });
     const bad = await p.evaluate(async (s) =>
       (await axe.run(s, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary]), scope);
@@ -59,7 +61,7 @@ async function run(b, league, theme, width) {
   same(await rows(0), trusted, await scale(0));
   await p.click('.market-tests > summary');
   for (const panel of ['.swaps', '.gap-table', '.gap-proof details:last-child', '.gap-scale', '.rb-comparison', '.other-calls'])
-    await p.locator('.us-ktc ' + panel + ' summary').click();
+    if (panel !== '.swaps' || (await p.locator('.us-ktc .swaps').count())) await p.locator('.us-ktc ' + panel + ' summary').click();
   const numbers = await p.locator('.gap-proof').innerText();
   for (const n of (league === 'sf' ? ['$80', '$60', '$40', '42 trades', '$6 on average', '$8, ahead'] :
     ['$75', '$56', '$38', '35 trades', '$51 on average', '$51, ahead'])) assert(numbers.includes(n), tag + n);
@@ -68,11 +70,12 @@ async function run(b, league, theme, width) {
   const text = flat(await p.innerText('.us-ktc'));
   for (const [pos, t] of Object.entries(doc.trade)) for (const n of [t.career[0], t.season[0]]) assert(text.includes(usd(n)), `${tag} ${pos} ${n}`);
   assert(text.includes(`${usd(doc.held[0])} instead of ${usd(doc.trade.WR.career[0])}`), tag + ' older split');
-  const back = calls.find((c) => c.side === 'sell' && c.pos === 'RB');
-  assert(text.includes(`He returned ${usd(doc.rounds.career[0])} more, ahead in all five years`) && doc.rounds.career[1] === 5 && back.returned > back.ktc, tag + ' two backs');
+  const back = doc.calls.find((c) => c[0] === 'sell' && c[1] === 'RB');
+  assert(text.includes(`He returned ${usd(doc.rounds.career[0])} more, ahead in all five years`) && doc.rounds.career[1] === 5, tag + ' two backs');
+  assert(text.includes(`would have sold, ${back[6]}% fell short of KTC, but`), tag + ' backs sold');
   for (const n of doc.rounds.missed) assert(text.includes(n), tag + ' ' + n);
   for (const n of [doc.trade.WR.any[0], doc.trade.WR.late[0], doc.rounds.rest]) assert(text.includes(usd(n)), tag + ' check ' + n);
-  for (const c of trusted.filter((c) => c.side === 'sell')) assert(text.includes({ WR: 'receivers', QB: 'quarterbacks' }[c.pos]));
+  for (const c of trusted.filter((c) => c.side === 'sell')) assert(text.includes({ WR: 'receivers', QB: 'quarterbacks', 'late RB': 'later-round RBs' }[c.pos]));
 
   // Today's trades: his own sell, a back we'd buy, both reviewed, similar KTC prices and a positive lineup projection for him.
   const deals = await p.locator('.us-ktc .swaps article').evaluateAll((list) => list.map((a) => {
@@ -81,7 +84,7 @@ async function run(b, league, theme, width) {
     return { text: a.innerText.replace(/\s+/g, ' '), mine: give.o === me, pos: give.p, next: yrs[0], lineup: 37 * compare([give], [get], get.o).mine, give: { value: give.value, ktc: give.value - give.edge, k: give.k, n: give.n, p: give.p, o: give.o },
       gets: [get, ...others].map((x) => ({ n: x.n, o: x.o, theirs: x.o !== me, pos: x.p, value: x.value, ktc: x.value - x.edge, k: x.k, ok: x.reviewed && !x.check && !x.provisional && x.flag !== 'high' })), ok: give.reviewed && !give.check && !give.provisional };
   }));
-  assert(deals.length, tag + ' no trades today. Fine if nobody qualifies, so check the feed by hand.');
+  examples += deals.length;
   assert.equal(new Set(deals.map((d) => d.gets[0].n)).size, deals.length);
   for (const d of deals) {
     assert(d.mine && d.ok && d.lineup >= 1 && d.give.ktc >= 1.2 * d.give.value && d.give.ktc >= 50, tag + d.text);
@@ -90,17 +93,45 @@ async function run(b, league, theme, width) {
     for (const n of [d.give.ktc, d.give.value, d.gets[0].ktc, d.gets[0].value, d.lineup]) assert(d.text.includes(usd(n)), tag + d.text + n);
   }
   const week = require(`../ktc-redux/basis-${league}.json`), closed = text.match(/Trading closed after Week (\d+)\. Recheck roles and prices when trading reopens\./);
-  assert.equal(closed ? +closed[1] : 0, week.scored >= week.deadline ? week.deadline : 0, tag + ' deadline');
+  assert.equal(closed ? +closed[1] : 0, deals.length && week.scored >= week.deadline ? week.deadline : 0, tag + ' deadline');
   await check('.us-ktc', 'card');
+  // When to trade: every cell from the file, shaded only when at least five of six years agree.
+  const when = doc.timing, signed = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x) + '%';
+  const cells = await p.locator('.when > table tbody tr').evaluateAll((list) => list.map((r) => [...r.cells].map((c) => [c.innerText.trim(), c.className])));
+  assert.deepEqual(cells.map((r) => r[0][0]), ['Backs', 'Receivers', 'Tight ends', 'Quarterbacks']);
+  ['RB', 'WR', 'TE', 'QB'].forEach((pos, i) => assert.deepEqual(cells[i].slice(1), when.change[pos].map(([x, up]) =>
+    [signed(x), up >= when.years - 1 ? 'rise' : up <= 1 ? 'fall' : 'mixed']), tag + pos));
+  await p.click('.when details:last-child > summary');
+  await p.click('.when .moved > summary');
+  const said = flat(await p.innerText('.when')), off = (c) => Math.round(100 - 100 * doc.drift[c][0]);
+  assert(said.includes(`would sell lost ${off('sell WR')}% by late August`) && said.includes(`would buy lost ${off('buy RB')}%`), tag + said);
+  for (const [x] of Object.values(when.season.rookie)) assert(said.includes(x + '%'), tag + said);
+  await check('.when', 'when');
+  // Players off their first team: the record, then his own and the rest of the league's by KTC price.
+  const left = await p.locator('.when .moved tbody tr').evaluateAll((list) => list.map((r) => [...r.cells].map((c) => c.innerText.trim())));
+  const cents = (x) => (x < 0.995 ? Math.round(100 * x) + '¢' : '$' + x.toFixed(2));
+  assert.deepEqual(left.map((r) => r.slice(1)), ['WR', 'TE', 'RB', 'QB'].map((x) => [cents(doc.moved[x][0]), cents(doc.moved[x][1]), doc.moved[x][2] + ' of 5']), tag);
+  // He's only named if he left his first team, the site calls him a sell (players-only KTC price at least 20% above ours) and nothing about him needs a check.
+  const [named, fits] = await p.evaluate(() => {
+    const price = ktcPricer(assets.filter((a) => a.p !== 'PICK'), modelDollars);
+    const row = (a) => [a.n, a.p, a.o, price(a.k) / a.value, !!a.reviewed && !a.check && !a.provisional && (!a.s || a.s === 'Questionable')];
+    const clear = assets.filter((a) => a.p !== 'PICK' && a.p !== 'QB' && data.teams[a.o] && price(a.k) > 1.25 * a.value && price(a.k) - a.value >= 60);
+    return [[...document.querySelectorAll('.when .moved [data-do^="player:"]')].map((b) => row(assets[+b.dataset.do.split(':')[1]])), clear.map(row)];
+  });
+  const gone = ([n, pos, o]) => classes.get([n, pos, o].join())?.steps?.why?.[0];
+  for (const x of named) assert(x[1] !== 'QB' && x[3] >= 1.2 && x[4] && gone(x), tag + x);
+  if (fits.some((x) => x[4] && gone(x))) assert(named.length, tag + ' nobody named');
   // Past stars or depth numbers come from the same file.
   await p.click('.stars-depth > summary');
   const stars = flat(await p.innerText('.stars-depth'));
   for (const v of doc.stars.tiers) assert(stars.includes('$' + v.toFixed(2)), tag + stars);
   assert(stars.includes(usd(doc.stars.star)) && stars.includes(usd(doc.stars.pair)));
-  await p.locator('.us-ktc .swaps h5 button').first().click();
-  await p.waitForSelector('h1:has-text("Trades")');
-  const calc = await p.innerText('main');
-  assert(calc.includes(deals[0].give.n) && calc.includes(deals[0].gets[0].n), tag + ' calculator');
+  if (deals.length) {
+    await p.locator('.us-ktc .swaps h5 button').first().click();
+    await p.waitForSelector('h1:has-text("Trades")');
+    const calc = await p.innerText('main');
+    assert(calc.includes(deals[0].give.n) && calc.includes(deals[0].gets[0].n), tag + ' calculator');
+  }
 
   // Price gaps names the record for the position in view.
   await p.goto(base + 'insights/positions');
@@ -138,6 +169,11 @@ async function run(b, league, theme, width) {
     if (side !== 'none' && !eligible(x,side)) assert(built.includes('Depends on including picks'), tag + built);
     if (c) assert(built.includes(`returned ${usd(c.returned)} on ${usd(c.ktc)}`), tag + side + built);
     else assert(!built.includes('returned $'), tag + built);
+    // When players like him usually cost most and least, if five of six offseasons agree.
+    const own = classes.get([x.n, x.p, x.o].join()), came = own?.cls || own?.entry;
+    const best = came && when.best[x.p][next - came <= 3 ? '1-3' : next - came <= 6 ? '4-6' : '7+'];
+    assert.equal(built.includes('KTC timing.'), !!best && best[3] >= when.years - 1, tag + x.n + built);
+    if (built.includes('KTC timing.')) assert(built.includes((best[0] < best[1] ? -best[2] + '% less' : Math.round(100 / (1 + best[2] / 100) - 100) + '% more')), tag + built);
     if (c && side === 'buy') await check('dialog', 'player');
     await p.evaluate(() => sheet.close());
     await p.waitForFunction(() => !location.hash.includes('/profile/') && document.querySelector('main').ariaBusy !== 'true');
@@ -171,6 +207,11 @@ async function without(b, league, blocked) {
   await p.goto(`${DESK_URL}dynasty/?league=${league}#insights`);
   await p.waitForSelector('.leads');
   const record = blocked === 'dynasty/versus';
+  // Old prices keep the history and drop the names.
+  if (!record) {
+    await p.waitForSelector('.when .moved', { state: 'attached' });
+    assert.equal(await p.locator('.when .moved [data-do^="player:"]').count(), 0);
+  }
   assert.equal(await p.locator('.us-ktc').count(), record ? 0 : 1);
   assert.equal(await p.locator('.us-ktc .swaps article').count(), 0);
   assert.equal(await p.locator('.stars-depth').count(), record ? 1 : 0);
@@ -192,5 +233,7 @@ async function without(b, league, blocked) {
     for (const blocked of ['dynasty/versus', 'ktc-redux/values']) await without(b, league, blocked);
   }
   await b.close();
+  // One league can have nobody who qualifies. If neither does, check the feed by hand.
+  assert(examples, 'no trades today in either league');
   console.log('Us or KTC ok');
 })().catch((e) => { console.error(e); process.exit(1); });
