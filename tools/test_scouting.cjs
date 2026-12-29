@@ -8,7 +8,7 @@ const chart = p => p === 'RB' ? data('profiles/rb-scout') : read('dynasty/stats/
 const positions = ['QB', 'RB', 'WR', 'TE'];
 
 async function numbers() {
-  const { catalog, scoutingRanks, strength, years } = await import('../dynasty/class-data.mjs');
+  const { catalog, gradeBands, scoutingRanks, strength, years } = await import('../dynasty/class-data.mjs');
   const { withScouting, scoutIndex } = await import('../dynasty/age-series.mjs');
   let seasons = 0;
   for (const pos of positions) {
@@ -40,6 +40,19 @@ async function numbers() {
         const pool = db.pool(y, p), ranked = scoutingRanks(pool);
         const order = historical.find(t => t.y === y)?.leaders ?? [];
         if (p !== 'All') assert.deepEqual(ranked.map(x => x.id), order.map(x => x.id));
+        const top = ranked.slice(0, 12);
+        const other = years.filter(v => v !== y && v < 2027)
+          .map(v => db.pool(v, p).map(r => r.college).filter(Number.isFinite).sort((a,b) => b - a));
+        const ref = gradeBands(db, y, p, top);
+        for (const [i, {rank}] of top.entries()) {
+          const sample = other.map(a => a[rank - 1]).filter(Number.isFinite).sort((a,b) => a - b);
+          assert.deepEqual(ref[i].slice(0,2), [i + 1, sample.length]);
+          for (const [j, q] of [.25, .50, .75, .90].entries()) {
+            const x = q * (sample.length - 1), f = x % 1;
+            const expected = (1 - f) * sample[Math.floor(x)] + f * sample[Math.ceil(x)];
+            assert(Math.abs(ref[i][j + 2] - expected) < 1e-9);
+          }
+        }
         for (const r of ranked) {
           assert.equal(r.rank, 1 + pool.filter(t => t.college > r.college).length);
           assert.equal(r.withPick, 1 + pool.filter(t => t.full > r.full).length);
@@ -67,10 +80,10 @@ async function visit(browser, league, width, theme) {
     await p.goto(url + path);
     await p.locator('main[aria-busy=false]').waitFor();
   };
-  const bars = p.locator('button.scoutRow');
-  const first = bars.first();
+  const rankedRows = p.locator('button.scoutRow');
+  const first = rankedRows.first();
   const check = async () => {
-    const issues = await p.evaluate(() => [...document.querySelectorAll('html, dialog[open], .scoutSummary, .scoutRow, .production')]
+    const issues = await p.evaluate(() => [...document.querySelectorAll('html, dialog[open], .scoutSummary, .scoutRow, .trackCanvas, .trackNote, .trackKey, .production')]
       .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => [el.tagName, el.className]));
     assert.deepEqual(issues, []);
     assert.doesNotMatch(await p.innerText('body'), /undefined|NaN|Update unavailable/);
@@ -89,22 +102,41 @@ async function visit(browser, league, width, theme) {
     const selected = rows.filter(([id]) => index.index[id][2] === year && (pos === 'All' || index.index[id][1] === pos));
     const expected = selected.filter(r => Number.isFinite(r[col])).sort((a,b) => b[col]-a[col]).slice(0,12);
     await first.waitFor();
-    const actual = await bars.evaluateAll(items => items.map(el => [
+    const line = p.locator('.gradePlot');
+    await line.locator('svg').waitFor();
+    assert.equal(await p.locator('.gradeBar').count(),0);
+    const plot = JSON.parse(await line.getAttribute('data-chart'));
+    assert.deepEqual(plot.players.map(r => [r.id, r.college]),expected.map(r => [r[0], r[col]]));
+    assert.equal(await line.locator('polygon').count(),1);
+    assert.equal(await line.locator('polyline').count(),3);
+    assert.equal(await line.locator('circle').count(),expected.length + 1);
+    assert.equal(await p.locator('[data-field=scoutView]').count(),pos === 'All' ? 0 : 2);
+    const actual = await rankedRows.evaluateAll(items => items.map(el => [
       el.dataset.do, el.querySelector('strong').textContent, el.lastElementChild.textContent
     ]));
     assert.deepEqual(actual, expected.map(r => ['college:' + r[0], r[col].toFixed(2),
       (pos === 'All' ? '#' : pos) + (1 + selected.filter(t => t[full] > r[full]).length)]));
     await check();
   };
+  const ages = p.locator('.scoutAge .trackCanvas');
+  const expectAge = async () => {
+    await ages.locator('svg').waitFor();
+    assert.equal(await p.getAttribute('[data-field=scoutView][aria-pressed=true]', 'data-val'), 'age');
+  };
+  const showRanks = () => p.click('[data-field=scoutView][data-val=rank]');
   try {
     await go('draft/rookies');
     await p.waitForSelector('table.draftRank');
     await p.selectOption('#year', '2026');
     await p.click('[data-do="rook:WR"]');
     await p.click('[data-field="detail"][data-val="2"]');
+    await expectAge();
+    await showRanks();
+    assert(p.url().endsWith('/scout/WR/2026/rank'));
+    await p.reload();
     await expectChart('WR', 2026);
     await axe();
-    await bars.nth(1).click();
+    await rankedRows.nth(1).click();
     await p.waitForSelector('dialog #agePlot svg');
     const card = await p.innerText('.scoutSummary');
     assert.match(card,/49.92 pts[\s\S]*WR2 of 35[\s\S]*With pick WR1/);
@@ -117,19 +149,57 @@ async function visit(browser, league, width, theme) {
     await p.selectOption('#metric','3');
     await p.waitForFunction(() => document.querySelector('#pointNote b')?.innerText === '+1.97');
     await p.click('.scoutSummary a');
+    await expectAge();
+    assert.equal(await p.innerText('.scoutAge .trackNote button'),'Carnell Tate');
+    await showRanks();
     await p.waitForSelector('.scoutBoard .pickedRow');
     assert.match(await p.innerText('.scoutBoard .pickedRow'),/Carnell Tate/);
     await p.click('[data-field=full]');
-    assert.equal(await bars.count(),35);
+    assert.equal(await rankedRows.count(),35);
     await p.click('[data-field=full]');
     for (const pos of ['All', 'QB', 'TE', 'RB', 'WR']) {
       await p.click('[data-do="rook:' + pos + '"]');
+      if (pos === 'QB') {
+        // After All the first single-position chart should open by age.
+        await expectAge();
+        await showRanks();
+      }
       await expectChart(pos, 2026);
     }
     await p.selectOption('#year','2027');
     await expectChart('WR', 2027);
+    const line = p.locator('.gradePlot');
+    const name = p.locator('.scoutBoard .trackNote button');
+    await line.press('Home');
+    assert.equal(await name.innerText(),'Jeremiah Smith');
+    assert.match(await p.innerText('.gradeFigure .trackNote'), /148.75 pts[\s\S]*Median 93.11/);
+    await line.press('ArrowRight');
+    assert.equal(await name.innerText(),'Ryan Coleman-Williams');
+    await line.press('End');
+    assert.equal(await line.getAttribute('aria-valuenow'),'12');
+    const third = line.locator('circle').nth(2);
+    if (width < 600) await third.tap(); else await third.click();
+    assert.equal(await name.innerText(),'Nick Marsh');
+    assert.equal(await line.getAttribute('aria-valuenow'),'3');
+    await p.click('[data-field=scoutView][data-val=age]');
+    await expectAge();
+    assert.equal(await name.innerText(),'Nick Marsh');
+    assert.equal(await ages.locator('[data-path]').count(),12);
+    assert(p.url().endsWith('/scout/WR/2027/age'));
+    await check();
+    await axe();
+    await p.click('[data-track="1"]');
+    assert.equal(await name.innerText(),'Ryan Coleman-Williams');
+    await name.click();
+    await p.waitForSelector('dialog .scoutSummary');
+    assert.match(await p.innerText('dialog .scoutSummary'),/109.73 pts/);
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('dialog',{state:'hidden'});
+    await p.click('[data-field=scoutView][data-val=rank]');
+    await line.locator('svg').waitFor();
+    assert.equal(await name.innerText(),'Ryan Coleman-Williams');
     await p.selectOption('#year','2028');
-    assert.equal(await bars.count(), 0);
+    assert.equal(await rankedRows.count(), 0);
     await p.selectOption('#year','2018');
     await expectChart('WR', 2018);
     await p.click('[data-field=detail][data-val="0"]');
@@ -153,14 +223,30 @@ async function visit(browser, league, width, theme) {
     const late = rows.filter(([id]) => index.index[id][1] === 'WR' && index.index[id][2] === 2026)
       .sort((a,b) => b[columns.indexOf('college')] - a[columns.indexOf('college')])[17][0];
     await go('draft/rookies/scout/WR/2026/' + late);
-    assert.equal(await bars.count(), 13);
+    assert.equal(await rankedRows.count(), 13);
     assert.equal(await p.locator('.scoutRow.pinned').getAttribute('data-do'), 'college:' + late);
     await p.click('.scoutRow.pinned');
     await p.waitForSelector('dialog .scoutSummary');
     await p.keyboard.press('Escape');
     await p.waitForSelector('dialog', {state:'hidden'});
     await p.waitForSelector('.scoutRow.pinned');
-    await go('draft/rookies/scout/QB/2026');
+    for (const pos of positions) {
+      await go('draft/rookies/scout/' + pos + '/2026');
+      await expectAge();
+      const plot = JSON.parse(await ages.getAttribute('data-chart'));
+      const values = chart(pos);
+      const col = columns.indexOf('college');
+      const ids = rows.filter(([id]) => index.index[id][2] === 2026 && index.index[id][1] === pos)
+        .sort((a,b) => b[col] - a[col]).slice(0,12).map(r => r[0])
+        .filter(id => values.series[id]?.some(Number.isFinite));
+      assert.deepEqual(plot.shown.map(r => r[0]), ids);
+      assert.deepEqual(plot.ref,values.bands.r1);
+      for (const [id, , path] of plot.shown)
+        assert.deepEqual(path.map(t => t.value), values.series[id].filter(Number.isFinite));
+    }
+    await go('draft/rookies/scout/QB/2026/age');
+    await expectAge();
+    await showRanks();
     await expectChart('QB', 2026);
     await p.selectOption('#league', league === 'sf' ? '1qb' : 'sf');
     await p.waitForFunction(v => document.querySelector('button.scoutRow strong')?.textContent === v,
