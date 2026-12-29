@@ -1,3 +1,4 @@
+import { pickChart } from './breakdown.mjs';
 import { splits, scoringDetail } from './season-splits.mjs';
 import { scoutNames, scoutUnit, scoutNote, scoutIndex } from './age-series.mjs';
 // The reference band and the age-aligned comp cells come from the same public build.
@@ -257,12 +258,15 @@ function gradeSummary(m) {
     <div><strong>Excluding draft capital</strong><a href="${esc(url)}">Top ${Math.min(12, g.count)} ${m.p}s ›</a></div>
     <div><b>${fmtN(g.college, 2)} pts</b><strong>${rank(g.rank)} of ${g.count}</strong><span>With pick ${rank(g.withPick)}</span></div>
     <small>${m.year} class${format} · Five-year grade${g.seasons ? '' : ' · No qualifying seasons'}</small>
+    ${g.history ? `<div class="historicRank"><strong>Typical ${rank(g.history.median)}</strong>
+      <span>${m.p}1 in ${g.history.first} of ${g.history.count} drafts</span></div>
+      <small>Median rank if this grade entered each other ${m.p} class from 2008–26.</small>` : ''}
   </section>`;
 }
 export function college(m, v) {
   if (m.collegeStats?.unverified)
     return hint('The name on the college box scores conflicts with this draft record. College production is hidden pending review.');
-  const summary = gradeSummary(m);
+  const summary = gradeSummary(m) + pickChart(m, true);
   if (!m.r.college.length) return summary + hint('No recorded college seasons.');
   const scout = scoutIndex(m.p);
   if (v.metric === scout && v.season == null) {

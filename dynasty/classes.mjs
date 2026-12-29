@@ -7,6 +7,8 @@ import {
   catalog,
   prices,
   scoutingRanks,
+  historicalRank,
+  rankGaps,
   quantile,
   legacy,
   gaps,
@@ -220,7 +222,7 @@ function sortColumn(s, k) {
   s.dir =
     s.sort === k
       ? -s.dir
-      : ['age', 'year', 'n', 'school', 'rank', 'slot', 'mock', 'posRank'].includes(k)
+      : ['age', 'year', 'n', 'school', 'rank', 'slot', 'mock', 'posRank', 'withPick', 'priceRank'].includes(k)
         ? 1
         : -1;
   s.sort = k;
@@ -258,14 +260,17 @@ function scoutingBoard(db, s, all) {
   const label = s.full || players.length <= 12 ? players.length + ' ' + group : 'Top 12 ' + group;
   const line = (r, i) => {
     const median = refs[i];
+    const typical = historicalRank(db, r)?.median;
+    const comparison = present(typical) ? 'Typical ' + r.p + typical : '';
     const rank = r.withPick == null ? '—' : (s.p === 'All' ? '#' : r.p) + r.withPick;
     const mark = present(median) ? `<i style="left:${percent(median)}"></i>` : '';
     return `<button class="scoutRow${r === selected ? ' pickedRow' : ''}${pinned && r === selected ? ' pinned' : ''}"
       data-do="college:${r.id}" style="--ink:${colors(r.p)}"
-      aria-label="${esc(r.n)}, ${r.p}, rank ${r.rank} excluding draft capital, ${fmt(r.college, 2)} grade points${present(median) ? ', median ' + fmt(median, 2) : ''}, with pick ${rank}.${r.seasons ? '' : ' No qualifying seasons.'} Open College">
+      aria-label="${esc(r.n)}, ${r.p}, rank ${r.rank} excluding draft capital, ${fmt(r.college, 2)} grade points${present(median) ? ', median ' + fmt(median, 2) : ''}, with pick ${rank}. ${comparison}.${r.seasons ? '' : ' No qualifying seasons.'} Open College">
       <span>${r.rank}</span>
       <span class="scoutName">${s.p === 'All' ? pos(r.p) : ''}${esc(r.n)}
         ${r.seasons ? '' : '<small>No qualifying seasons</small>'}
+        <small class="typical">${comparison}</small>
         <span class="gradeBar"><b style="width:${percent(r.college)}"></b>${mark}</span>
       </span>
       <strong>${fmt(r.college, 2)}</strong>
@@ -278,12 +283,40 @@ function scoutingBoard(db, s, all) {
     '<div class="scoutRow scoutLabels"><span>#</span><span>Player</span><span>Grade</span><span>With pick</span></div>' +
     rows.map(line).join('') +
     (players.length > count ? tools(control('full', 1 - s.full, s.full ? 'Top 12' : 'Show all ' + players.length, !!s.full)) : '') +
-    hint('Five-year grade points without each player’s own NFL pick. Each tick marks the median at that rank in other drafts since 2008. With pick shows the rank when the model includes the pick' +
+    hint('Five-year grade points without each player’s own NFL pick. Typical is the median position rank this grade would earn in other drafts from 2008–26. Each tick marks the median grade at the displayed rank. With pick shows the rank when the model includes the pick' +
       (s.year === 2027 ? ' projected for 2027.' : '.') +
       (s.p === 'QB' ? '' : ' The RB, WR and TE grades include credit for teammates.') +
       (all.length === players.length ? '' : ' Missing grades for ' + (all.length - players.length) + ' players.')) +
     '</section>'
   );
+}
+
+function disagreementBoard(db, s) {
+  const rows = rankGaps(db, s.year, s.p);
+  if (!rows.length) return hint('No scouting grades available.');
+  const count = rows.filter(r => present(r.mock)).length;
+  const columns = [
+    ['n', 'Player', 'Player name'],
+    ['rank', 'Scout', 'Rank excluding draft capital'],
+    ['withPick', 'Pick', 'Grade rank with draft capital'],
+    ['priceRank', '$', 'Draft dollar rank'],
+    ...(count ? [['mock', 'Cons.', 'Rookie consensus rank']] : []),
+    ['spread', 'Gap', 'Difference between best and worst available rank'],
+  ];
+  const key = s.sort || 'spread', dir = s.sort ? s.dir : -1;
+  const headings = columns.map(([k, label, meaning]) =>
+    sortHeader(label, key === k && dir, `data-sort="${k}" aria-label="${meaning}" title="${meaning}"`));
+  const list = sortRows(rows, key, dir);
+  const cells = list.map(r => row([
+    action((s.p === 'All' ? pos(r.p) : '') + esc(r.n), 'college:' + r.id, 'text'),
+    ...columns.slice(1).map(([k]) => r[k] ?? '—'),
+  ]));
+  return '<section class="scoutBoard">' + head('Rank gaps', s.year + ' · ' + rows.length + ' players') +
+    hint('Compare position ranks without draft capital (Scout), with the ' +
+      (s.year === 2027 ? 'projected ' : '') + 'NFL pick (Pick) and by draft price ($). Gap spans the best and worst available ranks. ' +
+      (count ? 'Rookie consensus (Cons.) covers ' + count + ' of ' + rows.length + ' graded players. A dash means unranked.' :
+        'No matched rookie consensus for this group.')) +
+    table(headings, cells, 'rankGaps') + '</section>';
 }
 
 function board(db, s, k, model, blends) {
@@ -295,6 +328,7 @@ function board(db, s, k, model, blends) {
     [
       [0, 'Prices'],
       [2, 'Excluding draft capital'],
+      [3, 'Rank gaps'],
       [1, 'Detailed'],
     ],
     s.detail,
@@ -310,6 +344,7 @@ function board(db, s, k, model, blends) {
     '<div class="filters">' +
     ['All', ...positionsFor(y)].map((p) => pill('rook:' + p, p, p === s.p)).join('') +
     '</div>';
+  if (s.detail === 3 && y <= 2027) return controls + style + disagreementBoard(db, s);
   if (s.detail === 2 && y <= 2027) return controls + style + scoutingBoard(db, s, all);
   if (!ordered.length)
     return (
@@ -1204,13 +1239,15 @@ export async function prepare(view, k, model) {
     }
   }
   // Keep shared links on the same class across format changes and profile visits.
-  if (mode === 'rookies' && path === 'scout') {
+  if (mode === 'rookies' && ['scout', 'gaps'].includes(path)) {
     const [, , , position, year, id] = location.hash.split('/profile/')[0].split('/');
     if (years.includes(+year) && ['All', ...positions].includes(position)) {
       store.year = +year;
       if (position !== 'All') store.pos = position;
-      if (s.year !== +year || s.p !== position || s.focusPlayer !== id) s.full = 0;
-      Object.assign(s, { year: +year, p: position, detail: 2, focusPlayer: id, round: 0, spot: 0 });
+      const detail = path === 'scout' ? 2 : 3;
+      if (s.year !== +year || s.p !== position || s.focusPlayer !== id || s.detail !== detail)
+        Object.assign(s, { full: 0, sort: '' });
+      Object.assign(s, { year: +year, p: position, detail, focusPlayer: id, round: 0, spot: 0 });
     }
   }
   if (s.unit === 'points') s.unit = 'value';
@@ -1355,10 +1392,11 @@ export async function prepare(view, k, model) {
     }
     if (mode === 'rookies' && ['p', 'year', 'detail'].includes(field)) {
       delete s.focusPlayer;
-      if (s.detail === 2 && s.year <= 2027) {
-        history.replaceState(history.state, '', '#draft/rookies/scout/' + s.p + '/' + s.year);
+      if ([2, 3].includes(s.detail) && s.year <= 2027) {
+        const page = s.detail === 2 ? 'scout' : 'gaps';
+        history.replaceState(history.state, '', '#draft/rookies/' + page + '/' + s.p + '/' + s.year);
         routed = location.href;
-      } else if (location.hash.startsWith('#draft/rookies/scout/')) {
+      } else if (/^#draft\/rookies\/(scout|gaps)\//.test(location.hash)) {
         history.replaceState(history.state, '', '#draft/rookies');
         routed = location.href;
       }
@@ -1430,9 +1468,12 @@ export async function prepare(view, k, model) {
         update('[data-sort="n"]');
       }
       if (d.sort) {
+        if (mode === 'rookies' && s.detail === 3 && !s.sort) Object.assign(s, { sort: 'spread', dir: -1 });
         sortColumn(s, d.sort);
         save();
         update('[data-sort="' + d.sort + '"]');
+        const table = root.querySelector('.rankGaps');
+        if (table && table.getBoundingClientRect().top < 0) table.scrollIntoView();
       }
       if (el.id === 'csv') download(db, s, k, model.boardDate);
     };

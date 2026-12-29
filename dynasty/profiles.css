@@ -306,6 +306,11 @@ dialog.playerResearch {
 .playerResearch .scoutSummary b {
   font-size: 19px;
 }
+.playerResearch .historicRank {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
 .playerResearch .scoutSummary span,
 .playerResearch .scoutSummary small {
   color: var(--sub);
@@ -319,3 +324,36 @@ dialog.playerResearch {
   .playerResearch .scoutSummary { font-size: 13px; }
   .playerResearch .scoutSummary b { font-size: 16px; }
 }
+
+.playerResearch .draftCases {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.playerResearch .draftCases summary {
+  color: var(--brand);
+  padding: 12px var(--s);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.playerResearch .draftCases summary span {
+  display: inline-block;
+  color: var(--sub);
+  font-size: 13px;
+  margin-left: 10px;
+  font-weight: 500;
+}
+.playerResearch .slotQuotes { table-layout: fixed; }
+.playerResearch .slotQuotes tr > :first-child { width: 74px; }
+.playerResearch .slotQuotes tr > :last-child { width: 80px; }
+.playerResearch .slotQuotes :is(th, td) { padding-block: 7px; }
+.playerResearch .pickPrice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 6px;
+}
+.playerResearch .pickPrice i { height: 10px; background: var(--brand); border-radius: 2px; }
