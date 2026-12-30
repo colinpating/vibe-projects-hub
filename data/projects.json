@@ -74,6 +74,18 @@
     "group": "Fantasy football"
   },
   {
+    "id": "table-for-two",
+    "title": "Table for Two",
+    "description": "Our family cookbook. Pick a dinner, scale the ingredients and build a grocery list.",
+    "url": "https://colinpating.github.io/vibe-projects-hub/recipes/",
+    "tags": ["food", "recipes"],
+    "status": "active",
+    "updated": "2026-12-29",
+    "repo": "colinpating/vibe-projects-hub",
+    "path": "recipes",
+    "group": "Other"
+  },
+  {
     "id": "garlic-fry-club",
     "title": "Garlic Fry Club",
     "description": "The definitive garlic fry rankings list.",
