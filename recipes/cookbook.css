@@ -85,8 +85,10 @@ button,.primary,.secondary{justify-content:center;gap:8px;font-weight:600}
 .liked svg{fill:currentColor}
 .card .heart{position:absolute;z-index:1;top:15px;right:15px;background:var(--paper);box-shadow:0 1px 5px #19122420}
 .meta{gap:0;flex-wrap:wrap;line-height:1.65;color:var(--gray);font-size:.93rem}
-.meta span{gap:7px}
+.meta span{gap:7px;min-width:0;overflow-wrap:anywhere}
 .meta span+span::before{content:'';width:3px;height:3px;border-radius:50%;background:#999da5;margin:0 7px 0 14px}
+.meta.with-timing{flex-direction:column;align-items:flex-start;gap:2px}
+.meta.with-timing span+span::before{display:none}
 .idea-list{margin-top:1.8rem}
 .divided{margin-top:38px;padding-top:34px;border-top:1px solid var(--line)}
 .idea-top{gap:16px;align-items:baseline}

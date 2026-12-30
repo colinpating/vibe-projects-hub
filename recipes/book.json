@@ -110,6 +110,34 @@
       "credit": "Family recipe"
     },
     {
+      "id": "shoyu-chicken",
+      "title": "Shoyu Chicken",
+      "collection": "Classics",
+      "image": "shoyu",
+      "servings": 4,
+      "timingStep": 4,
+      "ingredients": [
+        "6 bone-in chicken thighs",
+        "⅔ cup shoyu (soy sauce)",
+        "⅔ cup sugar",
+        "1–2 tbsp fresh ginger, finely grated, to taste",
+        "1 cup water, plus more if needed for pressure"
+      ],
+      "steps": [
+        "If the thighs are frozen together, thaw in the fridge until you can separate them. Use the frozen time for partly frozen thighs, too.",
+        "Combine the measured shoyu and water in a measuring cup. If needed, top up with water to your Instant Pot’s minimum, usually 1½ cups total for a 6-quart pot or 2 cups for an 8-quart pot. Pour into the pot.",
+        "Stir in the sugar until it dissolves. Grate in the ginger, then nestle the thighs in a single layer. Seal the lid.",
+        "High pressure · 10 min thawed or 14 min frozen",
+        "Let the pressure release naturally for 5 minutes, then carefully vent the rest. Wait for the float valve to drop before opening.",
+        "Check the thickest part of each thigh away from the bone. If any are below 165°F, simmer them in the sauce on Sauté and check again. Spoon the sauce over the cooked chicken."
+      ],
+      "note": "We eyeball the sauce. Keep the shoyu and sugar equal by volume and adjust the ginger to taste. These amounts are a starting point.\n\nThe timer starts when the pot reaches pressure. If the thighs don’t fit in one layer, cook in batches and check the liquid before each round.",
+      "credit": "Starting proportions · Foodland Hawaiʻi",
+      "source": "https://foodland.com/recipe/easy-kine-shoyu-chicken/",
+      "extraCredit": "Instant Pot timing · Preppy Kitchen",
+      "extraSource": "https://preppykitchen.com/instant-pot-chicken-thighs/"
+    },
+    {
       "id": "rack-of-lamb",
       "title": "Rack of Lamb",
       "collection": "Mix Ups",
@@ -260,7 +288,6 @@
     "Classics": [
       "B Special",
       "Yoshida Chicken",
-      "Shoyu Chicken",
       "Pork & Squash Soup",
       "Salmon Bowls",
       "Marinated Salmon",

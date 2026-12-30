@@ -32,6 +32,7 @@ function readRecipe(r, photoAllowed=false) {
     id: /^[\p{L}\p{N}-]{1,160}$/u.test(clean(r?.id,160)) ? clean(r.id,160) : newId(),
     title: clean(r?.title), collection: categories.includes(r?.collection) ? r.collection : 'Classics',
     minutes:num(r?.minutes), servings:num(r?.servings), estimated:!!r?.estimated,
+    timingStep:Number.isInteger(r?.timingStep)?num(r.timingStep):null,
     ingredients:lines(r?.ingredients), steps:lines(r?.steps), source:getUrl(r?.source),
     extraSource:getUrl(r?.extraSource), extraCredit:clean(r?.extraCredit),
     credit:clean(r?.credit), note:clean(r?.note,4000),
@@ -91,6 +92,7 @@ sheet.addEventListener('close',()=>{releaseWakeLock();sheet.innerHTML=''})
 const dishPhotos = {
   'lamb': ['Pine_nut_%26_Rosemary_crusted_rack_of_lamb_(3542533355).jpg','Dennis Wong'],
   'sukiyaki': ['Sukiyaki_01.jpg','ajari'],
+  'shoyu': ['Soy_Sauce_Chicken.jpg','Dennis Wong'],
   'yellow-curry': ['Thaiyellowcurry.jpg','yoppy'],
   'kofte': ['Izgara_k%C3%B6fte.jpg','E4024','by-sa/4.0','CC BY-SA 4.0']
 }
@@ -105,8 +107,10 @@ function cover(r){
 }
 function meta(r){
   const count=r.ingredients.filter(line=>!isHeading(line)).length
-  return `<div class="meta">
-    ${r.minutes?`<span>${i('clock',17)}${r.estimated?'~':''}${niceTime(r.minutes)}</span>`:''}
+  const timing=r.timingStep && !r.minutes ? r.steps[r.timingStep-1] : ''
+  const time=r.minutes?(r.estimated?'~':'')+niceTime(r.minutes):timing
+  return `<div class="meta${timing?' with-timing':''}">
+    ${time?`<span>${i('clock',17)}${esc(time)}</span>`:''}
     <span>${i('carrot',17)}${count} ingredient${count===1?'':'s'}</span>
     ${r.steps.length?"":'<span>Ingredients only</span>'}
   </div>`
@@ -378,7 +382,9 @@ function editor(r={}){
     if(ingredients.length>250||steps.length>250||[...ingredients,...steps].some(s=>s.length>4000)){notify('Use up to 250 lines per section and 4,000 characters per line.');return}
     const match=catalog().find(d=>norm(d.title)===norm(title)&&d.id!==editId)
     if(match && (hasRecipe(match)||editId)){notify('That dish already exists. Edit it or give this version a different name.');return}
+    const timingStep=r.timingStep ? steps.indexOf(r.steps[r.timingStep-1])+1 || (steps.length===r.steps.length?r.timingStep:null) : null
     const recipe=readRecipe({...fields,id:editId||match?.id||newId(),title,ingredients,steps,minutes:Number(fields.minutes),servings:Number(fields.servings),
+      timingStep,
       collection:match?.collection||fields.collection,photo:pendingPhoto,image:r.image,credit:r.source===fields.source?r.credit:'',
       extraCredit:r.extraSource===fields.extraSource?r.extraCredit:'',
       estimated:r.estimated&&Number(fields.minutes)===r.minutes},true)
