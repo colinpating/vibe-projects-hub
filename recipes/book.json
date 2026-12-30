@@ -127,6 +127,49 @@
       "note": "Choose the largest rack at Costco, usually around 2 lb. We remember the oven setting as 400°F, but check the label. The 25 minutes is roasting time only.",
       "credit": "Safe internal temperature · FoodSafety.gov",
       "source": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures"
+    },
+    {
+      "id": "sukiyaki",
+      "title": "Sukiyaki",
+      "collection": "Mix Ups",
+      "image": "sukiyaki",
+      "minutes": 30,
+      "servings": 2,
+      "ingredients": [
+        "2 cups water",
+        "5 g kombu",
+        "½ cup sake",
+        "½ cup mirin",
+        "3 tbsp sugar",
+        "½ cup soy sauce",
+        "½ lb paper-thin ribeye",
+        "1 tbsp neutral oil",
+        "12 oz napa cabbage",
+        "3½ oz shungiku greens",
+        "1 Tokyo negi (white part)",
+        "45 g burdock root",
+        "100 g yellow onion",
+        "50 g enoki mushrooms",
+        "50 g maitake mushrooms",
+        "2 shiitake mushrooms",
+        "4½ oz broiled tofu",
+        "1½ inches carrot (optional)",
+        "100 g shirataki noodles",
+        "2 pasteurized eggs (optional dip)",
+        "1 serving cooked udon"
+      ],
+      "steps": [
+        "Steep kombu in water at least 30 minutes. Reserve this dashi for thinning.",
+        "Boil sake and mirin. Simmer a minute. Add sugar and soy, boil until dissolved, then set aside.",
+        "Shave burdock, soak 5 minutes, changing water once, then drain. Chop vegetables, trim mushrooms and cube tofu.",
+        "Rinse and halve shirataki. Boil 2 minutes and drain.",
+        "Oil a hot pan. Coat the bottom with sauce and sear beef on both sides.",
+        "Simmer vegetables, tofu, mushrooms and shirataki in shallow sauce. Cook in rounds, adding beef last. Thin with dashi.",
+        "Dip cooked bites in beaten pasteurized egg if desired. Finish by warming udon in the broth."
+      ],
+      "note": "Start the kombu ahead of the 30-minute prep and cook time.",
+      "credit": "Namiko Hirasawa Chen · Just One Cookbook",
+      "source": "https://www.justonecookbook.com/sukiyaki/"
     }
   ],
   "ideas": {
@@ -143,7 +186,6 @@
       "Yellow Curry",
       "Corned Beef",
       "Steak",
-      "Sukiyaki",
       "Tacos",
       "Fried Tofu",
       "Rosemary Chicken",

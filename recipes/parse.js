@@ -53,7 +53,7 @@ export function parseRecipe(text) {
     }
     // Skip introductory copy before a named ingredient section.
     if (!section && hasIngredients && !h) continue
-    if (!hasSteps && (ordered || (gap && !item && draft.ingredients.length))) section = 'steps'
+    if (!hasSteps && ((ordered && !hasIngredients) || (gap && !item && draft.ingredients.length))) section = 'steps'
     section ||= 'ingredients'
     line = line.replace(bullet, '').replace(numbered, '').trim()
     if (line) draft[section].push(line)

@@ -33,7 +33,7 @@ function readRecipe(r, photoAllowed=false) {
     minutes:num(r?.minutes), servings:num(r?.servings), estimated:!!r?.estimated,
     ingredients:lines(r?.ingredients), steps:lines(r?.steps), source:getUrl(r?.source),
     credit:clean(r?.credit), note:clean(r?.note,4000),
-    image: ['fish','stew','louie','curry','lamb'].includes(r?.image) ? r.image : ''
+    image: ['fish','stew','louie','curry','lamb','sukiyaki'].includes(r?.image) ? r.image : ''
   }
   if (photoAllowed && typeof r?.photo==='string' && r.photo.length<550000 && /^data:image\/(?:jpeg|webp);base64,[a-z0-9+/=]+$/i.test(r.photo)) recipe.photo=r.photo
   if(!recipe.title || !hasRecipe(recipe)) throw Error('Incomplete recipe')
@@ -185,11 +185,11 @@ function detail(){
     </div>
     <div class="detail-head">
       <div><div class="crop">${cover(r)}</div>
-      ${r.image==="lamb"&&!r.photo?'<small class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Pine_nut_%26_Rosemary_crusted_rack_of_lamb_(3542533355).jpg">Photo by Dennis Wong</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></small>':""}</div>
+      ${r.image==='sukiyaki'&&!r.photo?'<small class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Sukiyaki_01.jpg">Photo by ajari</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></small>':r.image==="lamb"&&!r.photo?'<small class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Pine_nut_%26_Rosemary_crusted_rack_of_lamb_(3542533355).jpg">Photo by Dennis Wong</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></small>':""}</div>
       <div><div class="kicker">${esc(r.collection)}${shared?' · Shared recipe':local?' · On this device':''}</div>
       <h1>${esc(r.title)}</h1>
       ${meta(r)}
-      ${r.source?`<a class="credit" href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">${i('link',16)}${esc(r.credit||new URL(r.source).hostname)}</a>`:r.credit?`<p class="credit">${esc(r.credit)}</p>`:''}
+      ${r.source?`<a class="credit" href="${esc(r.source)}" rel="noopener noreferrer">${i('link',16)}${esc(r.credit||new URL(r.source).hostname)}</a>`:r.credit?`<p class="credit">${esc(r.credit)}</p>`:''}
       ${r.steps.length?`<button class="primary" data-do="cook">${i('cooking-pot')}Start cooking</button>`:shared?'':'<button class="secondary" data-do="edit">Add cooking steps</button>'}
       </div>
     </div>
