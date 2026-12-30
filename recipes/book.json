@@ -170,6 +170,37 @@
       "note": "Start the kombu ahead of the 30-minute prep and cook time.",
       "credit": "Namiko Hirasawa Chen · Just One Cookbook",
       "source": "https://www.justonecookbook.com/sukiyaki/"
+    },
+    {
+      "id": "yellow-curry",
+      "title": "Yellow Curry",
+      "collection": "Mix Ups",
+      "image": "yellow-curry",
+      "ingredients": [
+        "Oil, for sautéing",
+        "½ white onion, sliced",
+        "½–1 potato, sliced",
+        "1 head of broccoli, cut into florets",
+        "1 tbsp curry paste",
+        "1½–2 chicken breasts, sliced",
+        "1 can full-fat Chaokoh coconut milk",
+        "½ cup chicken broth",
+        "2 tsp fish sauce, plus more to taste",
+        "2 tsp sugar, plus more to taste",
+        "Extra vegetables of your choice (optional)",
+        "Jasmine rice, for serving"
+      ],
+      "steps": [
+        "Start with the potato. Boil the slices until a fork slides in easily, then drain.",
+        "While the potato cooks, steam the broccoli until soft or as tender as you like. Set both vegetables aside.",
+        "Heat the oil in a large pot. Sauté the sliced onion with the curry paste for 1–2 minutes.",
+        "Add the sliced chicken and cook until the thickest pieces reach 165°F.",
+        "Pour in the coconut milk and chicken broth and bring to a boil.",
+        "Stir in the fish sauce and sugar. Taste and add a little more fish sauce for saltiness or sugar for sweetness.",
+        "Fold in the cooked potato and broccoli last. Serve over jasmine rice."
+      ],
+      "note": "The amounts are approximate. Use a full tablespoon of curry paste per can of coconut milk. Add any extra vegetables you like and cook them until tender before folding in the potato and broccoli.",
+      "credit": "Monica’s family recipe"
     }
   ],
   "ideas": {
@@ -183,7 +214,6 @@
       "Mapo Tofu"
     ],
     "Mix Ups": [
-      "Yellow Curry",
       "Corned Beef",
       "Steak",
       "Tacos",

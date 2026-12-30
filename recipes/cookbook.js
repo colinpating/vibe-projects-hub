@@ -33,7 +33,7 @@ function readRecipe(r, photoAllowed=false) {
     minutes:num(r?.minutes), servings:num(r?.servings), estimated:!!r?.estimated,
     ingredients:lines(r?.ingredients), steps:lines(r?.steps), source:getUrl(r?.source),
     credit:clean(r?.credit), note:clean(r?.note,4000),
-    image: ['fish','stew','louie','curry','lamb','sukiyaki'].includes(r?.image) ? r.image : ''
+    image: ['fish','stew','louie','curry',...Object.keys(dishPhotos)].includes(r?.image) ? r.image : ''
   }
   if (photoAllowed && typeof r?.photo==='string' && r.photo.length<550000 && /^data:image\/(?:jpeg|webp);base64,[a-z0-9+/=]+$/i.test(r.photo)) recipe.photo=r.photo
   if(!recipe.title || !hasRecipe(recipe)) throw Error('Incomplete recipe')
@@ -86,6 +86,16 @@ sheet.addEventListener('click', e=>{
   if(e.target===sheet && !sheet.classList.contains('editor') && (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)) sheet.close()
 })
 sheet.addEventListener('close',()=>{releaseWakeLock();sheet.innerHTML=''})
+const dishPhotos = {
+  'lamb': ['Pine_nut_%26_Rosemary_crusted_rack_of_lamb_(3542533355).jpg','Dennis Wong'],
+  'sukiyaki': ['Sukiyaki_01.jpg','ajari'],
+  'yellow-curry': ['Thaiyellowcurry.jpg','yoppy']
+}
+function photoCredit(r){
+  if(r.photo || !Object.hasOwn(dishPhotos,r.image)) return ''
+  const [file,author]=dishPhotos[r.image]
+  return `<small class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:${file}">Photo by ${author}</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></small>`
+}
 function cover(r){
   if(r.photo || r.image) return `<img alt="" src="${r.photo || `./assets/${r.image}.webp`}">`
   return `<div class="no-photo">${i('cooking-pot',66)}<span>Table for Two</span></div>`
@@ -185,7 +195,7 @@ function detail(){
     </div>
     <div class="detail-head">
       <div><div class="crop">${cover(r)}</div>
-      ${r.image==='sukiyaki'&&!r.photo?'<small class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Sukiyaki_01.jpg">Photo by ajari</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></small>':r.image==="lamb"&&!r.photo?'<small class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Pine_nut_%26_Rosemary_crusted_rack_of_lamb_(3542533355).jpg">Photo by Dennis Wong</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></small>':""}</div>
+      ${photoCredit(r)}</div>
       <div><div class="kicker">${esc(r.collection)}${shared?' · Shared recipe':local?' · On this device':''}</div>
       <h1>${esc(r.title)}</h1>
       ${meta(r)}

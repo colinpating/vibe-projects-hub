@@ -49,10 +49,12 @@ export function scaleLine(text, factor) {
 export function scaledIngredient(line, batch, id){
   if(id==="chicken-curry" && line==="5 cups water" && batch===0.5)return "2¾ cups water (half-box directions)"
   const text=scaleLine(line,batch)
-  return text.replace(/^([0-9¼-¾⅐-⅞. /–-]+) ((?:(?:swai|garlic|medium|small|large|pasteurized|shiitake) )?)(cups?|mushrooms?|servings?|blocks?|packs?|boxes|box|fillets?|cloves?|cans?|eggs?|potatoes|potato|onions?|carrots?|racks?|stalks?)\b/i, (s,n,descriptor,unit)=>{
+  return text.replace(/^([0-9¼-¾⅐-⅞. /–-]+) ((?:(?:swai|garlic|medium|small|large|pasteurized|shiitake|white|chicken) )?)(cups?|heads?|breasts?|mushrooms?|servings?|blocks?|packs?|boxes|box|fillets?|cloves?|cans?|eggs?|potatoes|potato|onions?|carrots?|racks?|stalks?)\b/i, (s,n,descriptor,unit)=>{
     if(batch===1)return s
     const singular=unit.replace(/s$/,'').replace('potatoe','potato').replace('boxe','box')
     const plural=singular==='box'?'boxes':singular==='potato'?'potatoes':singular+'s'
-    return n+' '+descriptor+(n==='1'||/^[¼½¾⅐-⅞]$/.test(n)?singular:plural)
+    const upper = n.split(/[–-]/).at(-1).trim()
+    const amount = valueOf(upper)
+    return n+' '+descriptor+(amount>0 && amount<=1 ? singular : plural)
   })
 }
