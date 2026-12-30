@@ -9,7 +9,8 @@ const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/
 const storageKey = 'table-for-two:1'
 const categories = ['Classics','Mix Ups']
 const filters = ['All dishes', ...categories]
-const hasRecipe = d => Boolean(d?.ingredients?.length)
+const isHeading = line => /^#\s+\S/.test(line)
+const hasRecipe = d => d?.ingredients?.some(line=>!isHeading(line)) || false
 const slug = title => norm(title).replaceAll(' ','-')
 const newId = () => crypto.randomUUID()
 const getUrl = text => {
@@ -32,6 +33,7 @@ function readRecipe(r, photoAllowed=false) {
     title: clean(r?.title), collection: categories.includes(r?.collection) ? r.collection : 'Classics',
     minutes:num(r?.minutes), servings:num(r?.servings), estimated:!!r?.estimated,
     ingredients:lines(r?.ingredients), steps:lines(r?.steps), source:getUrl(r?.source),
+    extraSource:getUrl(r?.extraSource), extraCredit:clean(r?.extraCredit),
     credit:clean(r?.credit), note:clean(r?.note,4000),
     image: ['fish','stew','louie','curry',...Object.keys(dishPhotos)].includes(r?.image) ? r.image : ''
   }
@@ -102,9 +104,10 @@ function cover(r){
   return `<div class="no-photo">${i('cooking-pot',66)}<span>Table for Two</span></div>`
 }
 function meta(r){
+  const count=r.ingredients.filter(line=>!isHeading(line)).length
   return `<div class="meta">
     ${r.minutes?`<span>${i('clock',17)}${r.estimated?'~':''}${niceTime(r.minutes)}</span>`:''}
-    <span>${i('carrot',17)}${r.ingredients.length} ingredient${r.ingredients.length===1?'':'s'}</span>
+    <span>${i('carrot',17)}${count} ingredient${count===1?'':'s'}</span>
     ${r.steps.length?"":'<span>Ingredients only</span>'}
   </div>`
 }
@@ -123,7 +126,7 @@ function idea(r){
 function matched(){
   const terms=norm(query).split(' ')
   return catalog().filter(d=>(page!=='favorites'||data.hearts.includes(d.id)) &&
-    terms.every(term=>norm([d.title,...(d.ingredients||[]),d.credit,d.note].join(' ')).includes(term)))
+    terms.every(term=>norm([d.title,...(d.ingredients||[]),d.credit,d.extraCredit,d.note].join(' ')).includes(term)))
 }
 function subset(){return matched().filter(d=>!category || d.collection===filters[category])}
 function drawCards(){
@@ -171,8 +174,17 @@ const pct=()=> Number((batch*100).toFixed(2))
 const multiplier=()=>`${Number(batch.toFixed(4))}×`
 const options=[.5,1,1.5,2,3]
 const quantity=line=>scaledIngredient(line,batch,current.id)
-function checklist(){
-  return current.ingredients.map((line,k)=>`<li><label><input type="checkbox" data-tick="${k}" ${checked.has(k)?'checked':''}><span>${esc(quantity(line))}</span></label></li>`).join('')
+function checklist(shopping=false){
+  return current.ingredients.map((line,k)=>{
+    if(isHeading(line))return `<li class="ingredient-group"><h3>${esc(line.slice(1).trim())}</h3></li>`
+    const attrs=shopping?`name="item" value="${k}"`:`data-tick="${k}"`
+    const tick=shopping?!checked.has(k):checked.has(k)
+    return `<li><label><input type="checkbox" ${attrs} ${tick?'checked':''}><span>${esc(quantity(line))}</span></label></li>`
+  }).join('')
+}
+function sourceCredit(url,label){
+  if(!url)return label?`<p class="credit">${esc(label)}</p>`:''
+  return `<a class="credit" href="${esc(url)}" rel="noopener noreferrer">${i('link',16)}${esc(label||new URL(url).hostname)}</a>`
 }
 function updateScale(){
   for(const btn of document.querySelectorAll('[data-do="batch"]')) btn.setAttribute('aria-pressed',Number(btn.dataset.id)===batch)
@@ -200,7 +212,8 @@ function detail(){
       <div><div class="kicker">${esc(r.collection)}${shared?' · Shared recipe':local?' · On this device':''}</div>
       <h1>${esc(r.title)}</h1>
       ${meta(r)}
-      ${r.source?`<a class="credit" href="${esc(r.source)}" rel="noopener noreferrer">${i('link',16)}${esc(r.credit||new URL(r.source).hostname)}</a>`:r.credit?`<p class="credit">${esc(r.credit)}</p>`:''}
+      ${sourceCredit(r.source,r.credit)}
+      ${sourceCredit(r.extraSource,r.extraCredit)}
       ${r.steps.length?`<button class="primary" data-do="cook">${i('cooking-pot')}Start cooking</button>`:shared?'':'<button class="secondary" data-do="edit">Add cooking steps</button>'}
       </div>
     </div>
@@ -269,7 +282,7 @@ function shop(){
   const items=current.ingredients.map(quantity)
   modal(`<h2 id="sheet-title">Add groceries</h2><p class="hint">${esc(current.title)} · ${multiplier()}</p>
   <div class="row"><button data-do="select-all">Select all</button><button data-do="select-none">Clear</button></div>
-  <form id="shopping"><ul class="checks">${items.map((s,k)=>`<li><label><input type="checkbox" name="item" value="${k}" ${checked.has(k)?'':'checked'}><span>${esc(s)}</span></label></li>`).join('')}</ul>
+  <form id="shopping"><ul class="checks">${checklist(true)}</ul>
   <div class="actions sticky"><button class="primary">${i('shopping-basket')}Add selected</button></div></form>`, 'shopping')
   $('#shopping').onsubmit=e=>{
     e.preventDefault()
@@ -334,10 +347,11 @@ function editor(r={}){
       <div class="fields"><label>Collection<select name="collection">${categories.map(c=>`<option ${c===(r.collection || filters[category])?'selected':''}>${c}</option>`).join('')}</select></label>
       <label>Minutes<input type="number" inputmode="numeric" min="1" max="9999" placeholder="Total" name="minutes" value="${r.minutes||''}"></label>
       <label>Servings<input type="number" inputmode="decimal" min=".25" step=".25" max="9999" placeholder="Yield" name="servings" value="${r.servings||''}"></label></div>
-      <label>Ingredients <small>One per line. Put the quantity first to scale it.</small><textarea rows="5" name="ingredients" required placeholder="1½ cups rice&#10;2 eggs&#10;Salt to taste">${esc(r.ingredients?.join('\n'))}</textarea></label>
+      <label>Ingredients <small>One per line, quantity first. Use # Sauce for a heading.</small><textarea rows="5" name="ingredients" required placeholder="1½ cups rice&#10;2 eggs&#10;Salt to taste">${esc(r.ingredients?.join('\n'))}</textarea></label>
       <label>Steps <small>One per line. You can add these later.</small><textarea rows="5" name="steps" placeholder="How do you make it?">${esc(r.steps?.join('\n'))}</textarea></label>
       <label>Kitchen notes<textarea name="note" maxlength="4000" rows="2" placeholder="Swaps, serving suggestions, things to remember…">${esc(r.note)}</textarea></label>
       <label>Source link<input type="url" name="source" value="${esc(r.source)}" placeholder="https://" pattern="https?://.+" maxlength="3000"></label>
+      <label>Second source (optional)<input type="url" name="extraSource" value="${esc(r.extraSource)}" placeholder="https://" pattern="https?://.+" maxlength="3000"></label>
       <div class="photo-row"><label class="secondary">${i('camera',18)}${r.photo||r.image?'Change':'Add'} photo<input type="file" id="photo" accept="image/*" class="hidden-input"></label><span id="photo-name" class="hint">${r.photo?'Photo attached':'Optional'}</span></div>
       <div class="actions sticky"><button type="button" class="secondary" data-do="close">Cancel</button><button class="primary" id="save">Save recipe</button></div>
     </form>`,'editor')
@@ -360,12 +374,13 @@ function editor(r={}){
     const title=fields.title.trim()
     const lines=(s,steps=false)=>s.split(/\r?\n/).map(line=>line.trim().replace(/^[•*-]\s+/,'').replace(steps?/^\d+[.)]\s+/:/^$/,'')).filter(Boolean)
     const ingredients=lines(fields.ingredients), steps=lines(fields.steps,true)
-    if(!title||!ingredients.length){notify('Add a title and at least one ingredient.');return}
+    if(!title||!hasRecipe({ingredients})){notify('Add a title and at least one ingredient.');return}
     if(ingredients.length>250||steps.length>250||[...ingredients,...steps].some(s=>s.length>4000)){notify('Use up to 250 lines per section and 4,000 characters per line.');return}
     const match=catalog().find(d=>norm(d.title)===norm(title)&&d.id!==editId)
     if(match && (hasRecipe(match)||editId)){notify('That dish already exists. Edit it or give this version a different name.');return}
     const recipe=readRecipe({...fields,id:editId||match?.id||newId(),title,ingredients,steps,minutes:Number(fields.minutes),servings:Number(fields.servings),
       collection:match?.collection||fields.collection,photo:pendingPhoto,image:r.image,credit:r.source===fields.source?r.credit:'',
+      extraCredit:r.extraSource===fields.extraSource?r.extraCredit:'',
       estimated:r.estimated&&Number(fields.minutes)===r.minutes},true)
     saveRecipe(recipe)
   }
@@ -422,7 +437,8 @@ async function send(text,title,url=''){
 }
 function shareRecipe(){
   const r=current, url=shareUrl(r)
-  const text=[r.title+' · '+multiplier(),...r.ingredients.map(quantity),'',...r.steps.map((t,k)=>(k+1)+'. '+t),r.note||'',r.source||''].join('\n').trim()
+  const lines=r.ingredients.map(line=>isHeading(line)?'\n'+line.slice(1).trim():quantity(line))
+  const text=[r.title+' · '+multiplier(),...lines,'',...r.steps.map((t,k)=>(k+1)+'. '+t),r.note||'',r.source||'',r.extraSource||''].join('\n').trim()
   modal(`<h2 id="sheet-title">Share recipe</h2>
     <p>${esc(r.title)} · ${multiplier()}</p>
     <p class="hint">${url?'The link opens at this batch size.':'This recipe is too long for a link. Share the text instead.'} ${r.photo?'Your photo stays on this device.':''}</p>

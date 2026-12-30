@@ -203,41 +203,57 @@
       "credit": "Family recipe"
     },
     {
-      "id": "adana-meatballs",
-      "title": "Adana Meatballs",
+      "id": "mediterranean-bowls",
+      "title": "Mediterranean Bowls",
       "collection": "Mix Ups",
       "image": "kofte",
       "minutes": 60,
       "servings": 4,
       "ingredients": [
+        "# Adana meatballs",
         "1 small red bell pepper, seeded and chopped",
-        "1 medium white onion, thinly sliced",
-        "4 garlic cloves for the meatballs",
+        "½ medium white onion, sliced",
+        "4 garlic cloves",
         "½ lb ground lamb",
         "½ lb ground beef",
-        "2 tsp cumin, ground",
+        "2 tsp ground cumin",
         "1 tsp red pepper flakes",
-        "2 tsp kosher salt, plus more to taste",
-        "1 tsp black pepper, freshly ground",
-        "4 tbsp olive oil, plus extra for shaping",
-        "1 cup Greek yogurt",
-        "1 garlic clove for the yogurt, grated",
-        "2 tbsp lemon juice",
-        "2 cups parsley leaves and soft stems",
-        "1 cup mint leaves",
-        "2 tsp sumac"
+        "2 tsp kosher salt",
+        "1 tsp freshly ground black pepper",
+        "2 tbsp olive oil, plus extra for shaping",
+        "# Tzatziki",
+        "½ cup coarsely grated English or Persian cucumber",
+        "½ tsp lemon zest",
+        "1 tbsp lemon juice",
+        "½ cup plain full-fat Greek yogurt",
+        "1 tsp minced garlic",
+        "1½ tbsp olive oil",
+        "1½ tsp red wine vinegar",
+        "¼ tsp salt",
+        "⅛ tsp black pepper",
+        "1 tbsp chopped mint, dill or parsley (optional)",
+        "# For the bowls",
+        "Cooked rice",
+        "Romaine, thinly sliced",
+        "Tomatoes, diced for the salad",
+        "Cucumber, diced for the salad",
+        "Crispy pita chips"
       ],
       "steps": [
-        "Heat the oven to 375°F. Pulse the bell pepper, half the onion and the meatball garlic in a food processor. Stop at a fine chop.",
-        "Knead the chopped vegetables into both meats with cumin, chile flakes, salt and black pepper until sticky.",
-        "Line a rimmed baking sheet with parchment. Brush with half the oil. Oil your hands and roll heaping tablespoonfuls into balls. Leave an inch between them. Bake for 25–30 minutes, until the centers reach 160°F.",
-        "Soak the remaining onion in cold water for 10 minutes. Meanwhile, stir the grated garlic, half the lemon juice and a pinch of salt into the yogurt.",
-        "Drain the onion and pat dry. Toss with parsley, mint, sumac, the remaining oil and lemon juice. Salt to taste.",
-        "Serve the meatballs with the yogurt and herb salad alongside rice or warm pita."
+        "Start the rice and heat the oven to 375°F. In a food processor, pulse the bell pepper, onion and garlic cloves to a fine chop.",
+        "Knead the vegetables into the lamb and beef with the cumin, chile flakes, kosher salt and black pepper until the mixture feels sticky.",
+        "Line a rimmed baking sheet with parchment and brush with the olive oil listed for the meatballs. Oil your hands and roll heaping tablespoonfuls into balls. Leave an inch between them. Bake for 25–30 minutes, until the centers reach 160°F.",
+        "While the meatballs bake, make the tzatziki. Grate the cucumber with its skin on. Measure it, then squeeze it dry in a clean towel.",
+        "Zest the lemon before juicing it. Mix the measured zest and juice with the grated cucumber, yogurt, minced garlic, olive oil, vinegar, salt and pepper. Stir in herbs if you like.",
+        "Slice the romaine. Toss the diced tomatoes and cucumber together for the salad.",
+        "Divide the rice and romaine among bowls. Add the meatballs, tomato-cucumber salad and tzatziki. Tuck in the pita chips just before serving so they stay crisp."
       ],
-      "note": "One batch makes about 24 meatballs, enough for four mains or six appetizers. You can swap the lamb for an equal amount of beef.",
-      "credit": "Adapted from Sue Li · NYT Cooking",
-      "source": "https://cooking.nytimes.com/recipes/1026328-adana-meatballs"
+      "note": "One batch makes about 24 meatballs. All beef works too. One large lemon should cover the zest and juice for a batch of tzatziki. Add as much rice, romaine, salad and pita as you like.",
+      "credit": "Adana meatballs · Sue Li, NYT Cooking",
+      "source": "https://cooking.nytimes.com/recipes/1026328-adana-meatballs",
+      "extraCredit": "Tzatziki · Chelsea’s Messy Apron",
+      "extraSource": "https://www.chelseasmessyapron.com/tzatziki-sauce/",
+      "estimated": true
     }
   ],
   "ideas": {
@@ -263,7 +279,6 @@
       "Ferris pasta",
       "Egg shrimp",
       "Miso cod",
-      "Mediterranean bowls",
       "Chili"
     ]
   }
