@@ -89,12 +89,13 @@ sheet.addEventListener('close',()=>{releaseWakeLock();sheet.innerHTML=''})
 const dishPhotos = {
   'lamb': ['Pine_nut_%26_Rosemary_crusted_rack_of_lamb_(3542533355).jpg','Dennis Wong'],
   'sukiyaki': ['Sukiyaki_01.jpg','ajari'],
-  'yellow-curry': ['Thaiyellowcurry.jpg','yoppy']
+  'yellow-curry': ['Thaiyellowcurry.jpg','yoppy'],
+  'kofte': ['Izgara_k%C3%B6fte.jpg','E4024','by-sa/4.0','CC BY-SA 4.0']
 }
 function photoCredit(r){
   if(r.photo || !Object.hasOwn(dishPhotos,r.image)) return ''
-  const [file,author]=dishPhotos[r.image]
-  return `<small class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:${file}">Photo by ${author}</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></small>`
+  const [file,author,license='by/2.0',label='CC BY 2.0']=dishPhotos[r.image]
+  return `<small class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:${file}">Photo by ${author}</a> · <a href="https://creativecommons.org/licenses/${license}/">${label}</a></small>`
 }
 function cover(r){
   if(r.photo || r.image) return `<img alt="" src="${r.photo || `./assets/${r.image}.webp`}">`

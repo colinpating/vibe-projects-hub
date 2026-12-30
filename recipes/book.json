@@ -182,7 +182,7 @@
         "½–1 potato, sliced",
         "1 head of broccoli, cut into florets",
         "1 tbsp curry paste",
-        "1½–2 chicken breasts, sliced",
+        "1½–2 boneless, skinless chicken thighs, sliced",
         "1 can full-fat Chaokoh coconut milk",
         "½ cup chicken broth",
         "2 tsp fish sauce, plus more to taste",
@@ -194,13 +194,50 @@
         "Start with the potato. Boil the slices until a fork slides in easily, then drain.",
         "While the potato cooks, steam the broccoli until soft or as tender as you like. Set both vegetables aside.",
         "Heat the oil in a large pot. Sauté the sliced onion with the curry paste for 1–2 minutes.",
-        "Add the sliced chicken and cook until the thickest pieces reach 165°F.",
+        "Stir in the sliced chicken thighs and cook until the thickest pieces reach 165°F.",
         "Pour in the coconut milk and chicken broth and bring to a boil.",
         "Stir in the fish sauce and sugar. Taste and add a little more fish sauce for saltiness or sugar for sweetness.",
         "Fold in the cooked potato and broccoli last. Serve over jasmine rice."
       ],
       "note": "The amounts are approximate. Use a full tablespoon of curry paste per can of coconut milk. Add any extra vegetables you like and cook them until tender before folding in the potato and broccoli.",
-      "credit": "Monica’s family recipe"
+      "credit": "Family recipe"
+    },
+    {
+      "id": "adana-meatballs",
+      "title": "Adana Meatballs",
+      "collection": "Mix Ups",
+      "image": "kofte",
+      "minutes": 60,
+      "servings": 4,
+      "ingredients": [
+        "1 small red bell pepper, seeded and chopped",
+        "1 medium white onion, thinly sliced",
+        "4 garlic cloves for the meatballs",
+        "½ lb ground lamb",
+        "½ lb ground beef",
+        "2 tsp cumin, ground",
+        "1 tsp red pepper flakes",
+        "2 tsp kosher salt, plus more to taste",
+        "1 tsp black pepper, freshly ground",
+        "4 tbsp olive oil, plus extra for shaping",
+        "1 cup Greek yogurt",
+        "1 garlic clove for the yogurt, grated",
+        "2 tbsp lemon juice",
+        "2 cups parsley leaves and soft stems",
+        "1 cup mint leaves",
+        "2 tsp sumac"
+      ],
+      "steps": [
+        "Heat the oven to 375°F. Pulse the bell pepper, half the onion and the meatball garlic in a food processor. Stop at a fine chop.",
+        "Knead the chopped vegetables into both meats with cumin, chile flakes, salt and black pepper until sticky.",
+        "Line a rimmed baking sheet with parchment. Brush with half the oil. Oil your hands and roll heaping tablespoonfuls into balls. Leave an inch between them. Bake for 25–30 minutes, until the centers reach 160°F.",
+        "Soak the remaining onion in cold water for 10 minutes. Meanwhile, stir the grated garlic, half the lemon juice and a pinch of salt into the yogurt.",
+        "Drain the onion and pat dry. Toss with parsley, mint, sumac, the remaining oil and lemon juice. Salt to taste.",
+        "Serve the meatballs with the yogurt and herb salad alongside rice or warm pita."
+      ],
+      "note": "One batch makes about 24 meatballs, enough for four mains or six appetizers. You can swap the lamb for an equal amount of beef.",
+      "credit": "Adapted from Sue Li · NYT Cooking",
+      "source": "https://cooking.nytimes.com/recipes/1026328-adana-meatballs"
     }
   ],
   "ideas": {
