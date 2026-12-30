@@ -1,5 +1,5 @@
 import {icon as i} from './icons.js'
-import {scaleLine, scaledIngredient} from './scale.js'
+import {scaleLine, scaledIngredient} from './scale.js?v=9e72fae1'
 import {parseRecipe} from './parse.js'
 const $ = (q, node=document) => node.querySelector(q)
 const main = $('#main'), sheet = $('#sheet'), mast = $('#mast')
