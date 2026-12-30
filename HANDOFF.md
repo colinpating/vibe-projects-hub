@@ -1,8 +1,12 @@
 # Projects hub handoff
 
+## December 30 · weekly refresh and combined release
+
+Rookie data and trade prices go live together, because `tools/draft_sync.py` rejects a mismatched pair. The Wednesday prospect task updates the private model and the standalone dashboard. The Wednesday trade task then builds both halves here and pushes one commit. The build needs `tools/production.py --college ../nfl-prospect-model/data/espn` and `tools/pick_values.py ../nfl-prospect-model` before `tools/check_desk.py`. The chart library is the official d3 7.9.0 file, sha256 starting `f2094bbf`, since December 27. Colin approved one calendar exception for this release, recorded in MaxPF's `fit/ktc/calendar_reviews.json`.
+
 ## December 30 · tight end grade excluding draft capital
 
-Pairs with [prospect #44](https://github.com/colinpating/NFL-prospect-model/pull/44). The grade now averages a tight end's best and last seasons, as his price does. Built on the December 27 prospect data already live, so prices and both boards don't move. The December 30 prospect and trade refreshes hadn't reached this repository. A prospect build now also needs `tools/scouting.py`, `tools/pick_values.py ../nfl-prospect-model` and `tools/research_study.py --copy`, or `tools/check_desk.py --prospects-only` stops it. The full check still fails on the MaxPF and Redux run dates until the trade refresh lands, as it did before this change.
+Pairs with [prospect #44](https://github.com/colinpating/NFL-prospect-model/pull/44). The grade now averages a tight end's best and last seasons, as his price does.
 
 ## December 29 · Auction Desk, rescored with a point a catch
 
