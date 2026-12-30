@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "recipes": [
+    {
+      "id": "panya-fish",
+      "title": "Panya Fish",
+      "collection": "Classics",
+      "image": "fish",
+      "minutes": 25,
+      "servings": 2,
+      "estimated": true,
+      "ingredients": [
+        "2 swai fillets (or cod or tilapia)",
+        "1 block silken tofu (optional)",
+        "1–2 tbsp ginger, cut into thin matchsticks",
+        "2–3 green onions, sliced",
+        "Small handful of cilantro",
+        "4 tbsp soy sauce",
+        "⅔ tbsp sugar",
+        "2 tbsp water",
+        "2 tbsp neutral oil (vegetable or avocado)",
+        "Rice, for serving",
+        "Chili oil (optional)"
+      ],
+      "steps": [
+        "Set up a steamer. Put the fish on a heat-safe plate and steam until just cooked, 8–10 minutes for swai or 10–12 minutes for thicker cod.",
+        "If using tofu, slice it and arrange it on a plate. Microwave for 2–2½ minutes, then drain.",
+        "Heat the neutral oil, soy sauce, water, ginger and sugar in a small pan. Simmer for 3–4 minutes, until the sugar dissolves.",
+        "Set the fish on the tofu or directly on a plate. Scatter the green onions and cilantro on top and pour the hot sauce over everything.",
+        "Serve with rice and add chili oil if you want some heat."
+      ],
+      "note": "",
+      "credit": "Family recipe"
+    },
+    {
+      "id": "beef-stew",
+      "title": "Sam Choy’s Beef Stew",
+      "collection": "Classics",
+      "image": "stew",
+      "minutes": 105,
+      "estimated": true,
+      "ingredients": [
+        "4 lb beef chuck, cubed",
+        "Salt and black pepper",
+        "1 cup flour, approximately, for coating",
+        "½ cup salad oil",
+        "2 garlic cloves, crushed",
+        "1 small onion, minced",
+        "½ cup celery leaves",
+        "5 cups beef stock",
+        "2 cups chicken broth",
+        "1½ cups tomato paste",
+        "3 medium carrots, in chunks",
+        "4 potatoes, in chunks",
+        "2 medium onions, in chunks",
+        "4 celery stalks, in chunks",
+        "2 tbsp mochiko (sweet rice flour), optional",
+        "2 tbsp water, for the optional slurry"
+      ],
+      "steps": [
+        "Season the chuck with salt and pepper. Coat lightly in flour.",
+        "Brown in oil with the garlic, minced onion and celery leaves over medium-low to medium heat. Stir often for about 10 minutes. Pour off excess oil.",
+        "Stir in both broths and the tomato paste. Once boiling, turn down to a simmer. Cover and cook until tender, about an hour.",
+        "Give the potatoes and carrots a 5-minute head start. Add the remaining onion and celery and simmer about 10 minutes more, until tender.",
+        "Taste for seasoning. For a thicker stew, whisk the mochiko with water and stir it into the simmering pot."
+      ],
+      "credit": "Sam Choy, Cooking from the Heart · Food.com",
+      "source": "https://www.food.com/recipe/the-best-beef-stew-sam-choy-378913"
+    },
+    {
+      "id": "chicken-curry",
+      "title": "Chicken Curry",
+      "collection": "Classics",
+      "image": "curry",
+      "minutes": 35,
+      "estimated": true,
+      "servings": 12,
+      "ingredients": [
+        "1 box S&B Golden Curry (7.8 oz / 220 g)",
+        "2½–3 lb boneless, skinless chicken thighs, cut into bite-size pieces",
+        "2 lb carrots, chopped",
+        "1 lb potatoes, chopped",
+        "2 tbsp cooking oil",
+        "5 cups water",
+        "Rice, for serving"
+      ],
+      "steps": [
+        "Warm the oil in a large pot over medium heat. Stir-fry the chicken, carrots and potatoes for about 5 minutes.",
+        "Pour in the water and bring to a boil. Reduce the heat, cover and simmer for about 15 minutes, until the vegetables are tender and the chicken reaches 165°F internally.",
+        "Turn off the heat. Break up the curry roux and stir it into the pot until fully dissolved.",
+        "Return to a gentle simmer for about 5 minutes, stirring continuously. Spoon the curry over rice."
+      ],
+      "note": "We use the whole box, extra chicken thighs and no onions. Serving count follows the package.",
+      "credit": "Adapted from the S&B Golden Curry box",
+      "source": "https://directionsforme.org/product/122375"
+    },
+    {
+      "id": "louie-spaghetti",
+      "title": "Louie Spaghetti",
+      "collection": "Classics",
+      "image": "louie",
+      "ingredients": [
+        "1 lb ground turkey or beef",
+        "1 lb Italian sausage",
+        "1 pack of mushrooms",
+        "3–4 zucchini, sliced and cut into quarters",
+        "Spaghetti sauce"
+      ],
+      "steps": [],
+      "credit": "Family recipe"
+    },
+    {
+      "id": "rack-of-lamb",
+      "title": "Rack of Lamb",
+      "collection": "Mix Ups",
+      "image": "lamb",
+      "minutes": 25,
+      "estimated": true,
+      "ingredients": [
+        "1 rack of lamb from Costco (about 2 lb per rack)"
+      ],
+      "steps": [
+        "Preheat the oven to the temperature printed on the package.",
+        "Roast according to the package directions. Our usual rack takes about 25 minutes. Check the thickest part with a thermometer.",
+        "Once the lamb reaches at least 145°F internally, take it out and rest it for at least 3 minutes before slicing."
+      ],
+      "note": "Choose the largest rack at Costco, usually around 2 lb. We remember the oven setting as 400°F, but check the label. The 25 minutes is roasting time only.",
+      "credit": "Safe internal temperature · FoodSafety.gov",
+      "source": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures"
+    }
+  ],
+  "ideas": {
+    "Classics": [
+      "B Special",
+      "Yoshida Chicken",
+      "Shoyu Chicken",
+      "Pork & Squash Soup",
+      "Salmon Bowls",
+      "Marinated Salmon",
+      "Mapo Tofu"
+    ],
+    "Mix Ups": [
+      "Yellow Curry",
+      "Corned Beef",
+      "Steak",
+      "Sukiyaki",
+      "Tacos",
+      "Fried Tofu",
+      "Rosemary Chicken",
+      "Fried Rice",
+      "Ham Gai",
+      "Oxtail Stew/Soup",
+      "Chipotle bowls",
+      "Ferris pasta",
+      "Egg shrimp",
+      "Miso cod",
+      "Mediterranean bowls",
+      "Chili"
+    ]
+  }
+}
