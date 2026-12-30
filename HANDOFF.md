@@ -1,5 +1,9 @@
 # Projects hub handoff
 
+## December 30 · tight end grade excluding draft capital
+
+Pairs with [prospect #44](https://github.com/colinpating/NFL-prospect-model/pull/44). The grade now averages a tight end's best and last seasons, as his price does. Built on the December 27 prospect data already live, so prices and both boards don't move. The December 30 prospect and trade refreshes hadn't reached this repository. A prospect build now also needs `tools/scouting.py`, `tools/pick_values.py ../nfl-prospect-model` and `tools/research_study.py --copy`, or `tools/check_desk.py --prospects-only` stops it. The full check still fails on the MaxPF and Redux run dates until the trade refresh lands, as it did before this change.
+
 ## December 29 · Auction Desk, rescored with a point a catch
 
 A separate project for his keeper auction league, not a third league inside Dynasty Desk: it has no trades, no future picks and no KTC prices. [Findings, evidence and the August steps](auction/README.md).

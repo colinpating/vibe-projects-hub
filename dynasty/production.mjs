@@ -154,7 +154,7 @@ function contribution(m) {
     stack([
       [qb ? 'Passing before smoothing' : 'Before smoothing', average('season_score', (s) => weight(s, rows))],
       [qb ? 'Passing after smoothing' : 'Career score', fmtN(p.career, 3)],
-      ...(m.chart.scout ? [['Scouting score after smoothing', fmtN(m.chart.scout.career[m.id], 3)]] : []),
+      ...(m.chart.scout && m.p !== 'TE' ? [['Scouting score after smoothing', fmtN(m.chart.scout.career[m.id], 3)]] : []),
       ...(m.scouting ? [['Five-year grade excluding draft capital', fmtN(m.scouting.college, 2)]] : []),
       ...(m.p === 'TE' ? [['Best and last season average', fmtN(bestAndLast(rows), 3)]] : []),
       ...(qb
@@ -169,7 +169,7 @@ function contribution(m) {
     (m.p === 'WR' && m.chart.scout
       ? hint('The scouting model estimates teammate credit separately. It can give a different career score from the one used in pricing.') : '') +
     (m.p === 'TE'
-      ? hint('Tight end prices use the average of his best and last season scores, not the career score. It counts from 0.2, about typical for a drafted tight end, up to 1.4.')
+      ? hint('Tight end prices and the grade excluding draft capital use the average of his best and last season scores, not the career score. It counts from 0.2, about typical for a drafted tight end, up to 1.4.')
       : '') +
     '</details>'
   );
@@ -189,7 +189,7 @@ function log(m, v) {
     ? m.chart.scout.series[m.id][seasons.indexOf(s)] : rushing ? s.rush_score : s.season_score;
   const note = combined ? 'Pass and Rush are contributions above the age average in adjusted yards per attempt. Scout combines them before rounding.'
     : weighted ? 'Wtd/100 counts half of rushing and all receiving points per 100 plays. Scout is the age-adjusted score with teammate credit.'
-    : scouting ? 'Scout adds teammate credit to receiving yards per team attempt above the age average. Weight shows each season’s share before smoothing.'
+    : scouting ? 'Scout adds teammate credit to receiving yards per team attempt above the age average. ' + (m.p === 'TE' ? 'The grade averages his best and last seasons. Weight applies to the career score only.' : 'Weight shows each season’s share before smoothing.')
     : titleFor(m, v.metric) + '. Score compares him with his age group. Weight is the share of his college grade.';
   const sorters = {
     season: (s) => s.season,

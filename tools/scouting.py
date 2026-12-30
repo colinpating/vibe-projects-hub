@@ -42,7 +42,7 @@ def chart_data(pos, tables, index, base):
     for name, p in players.items():
         pid = ids[name]
         rows = logs[name]
-        career[pid] = p[{"wr": "scout_score", "qb": "college_score", "te": "career"}[pos]]
+        career[pid] = p[{"wr": "scout_score", "qb": "college_score", "te": "scout_score"}[pos]]
         numerator = denominator = 0
         for i, (s, point) in enumerate(zip(rows, base["series"].get(pid, []), strict=True)):
             age = s.get("age", s.get("age_sep1"))

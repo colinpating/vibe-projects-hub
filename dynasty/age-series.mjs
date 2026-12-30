@@ -12,7 +12,8 @@ export function scoutNote(pos, metric, chart) {
     return 'Passing and rushing relative to QBs the same age. Each 10 rushing yards per game adds ' +
       (chart.scout.rushRate * 10).toFixed(2) + ' adjusted yards per attempt. The career grade weights passing and rushing separately.';
   if (pos !== 'RB')
-    return 'Yards per team pass attempt above the age average, adjusted for opponents and competition from teammates. The career grade also uses draft age.';
+    return 'Yards per team pass attempt above the age average, adjusted for opponents and competition from teammates. ' +
+      (pos === 'TE' ? 'The career grade averages his best and last counted seasons.' : 'The career grade also uses draft age.');
   return metric === scoutIndex(pos)
     ? 'Points per 100 plays vs. age average. Half weight on rushing, full receiving and teammate credit. Counted seasons only.'
     : 'Half the rushing points plus all receiving points per 100 plays in games played. Adjusted for schedule, before age and teammate credit.';
