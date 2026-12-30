@@ -170,6 +170,90 @@
       "note": "Start the kombu ahead of the 30-minute prep and cook time.",
       "credit": "Namiko Hirasawa Chen · Just One Cookbook",
       "source": "https://www.justonecookbook.com/sukiyaki/"
+    },
+    {
+      "id": "yellow-curry",
+      "title": "Yellow Curry",
+      "collection": "Mix Ups",
+      "image": "yellow-curry",
+      "ingredients": [
+        "Oil, for sautéing",
+        "½ white onion, sliced",
+        "½–1 potato, sliced",
+        "1 head of broccoli, cut into florets",
+        "1 tbsp curry paste",
+        "1½–2 boneless, skinless chicken thighs, sliced",
+        "1 can full-fat Chaokoh coconut milk",
+        "½ cup chicken broth",
+        "2 tsp fish sauce, plus more to taste",
+        "2 tsp sugar, plus more to taste",
+        "Extra vegetables of your choice (optional)",
+        "Jasmine rice, for serving"
+      ],
+      "steps": [
+        "Start with the potato. Boil the slices until a fork slides in easily, then drain.",
+        "While the potato cooks, steam the broccoli until soft or as tender as you like. Set both vegetables aside.",
+        "Heat the oil in a large pot. Sauté the sliced onion with the curry paste for 1–2 minutes.",
+        "Stir in the sliced chicken thighs and cook until the thickest pieces reach 165°F.",
+        "Pour in the coconut milk and chicken broth and bring to a boil.",
+        "Stir in the fish sauce and sugar. Taste and add a little more fish sauce for saltiness or sugar for sweetness.",
+        "Fold in the cooked potato and broccoli last. Serve over jasmine rice."
+      ],
+      "note": "The amounts are approximate. Use a full tablespoon of curry paste per can of coconut milk. Add any extra vegetables you like and cook them until tender before folding in the potato and broccoli.",
+      "credit": "Family recipe"
+    },
+    {
+      "id": "mediterranean-bowls",
+      "title": "Mediterranean Bowls",
+      "collection": "Mix Ups",
+      "image": "kofte",
+      "minutes": 60,
+      "servings": 4,
+      "ingredients": [
+        "# Adana meatballs",
+        "1 small red bell pepper, seeded and chopped",
+        "½ medium white onion, sliced",
+        "4 garlic cloves",
+        "½ lb ground lamb",
+        "½ lb ground beef",
+        "2 tsp ground cumin",
+        "1 tsp red pepper flakes",
+        "2 tsp kosher salt",
+        "1 tsp freshly ground black pepper",
+        "2 tbsp olive oil, plus extra for shaping",
+        "# Tzatziki",
+        "½ cup coarsely grated English or Persian cucumber",
+        "½ tsp lemon zest",
+        "1 tbsp lemon juice",
+        "½ cup plain full-fat Greek yogurt",
+        "1 tsp minced garlic",
+        "1½ tbsp olive oil",
+        "1½ tsp red wine vinegar",
+        "¼ tsp salt",
+        "⅛ tsp black pepper",
+        "1 tbsp chopped mint, dill or parsley (optional)",
+        "# For the bowls",
+        "Cooked rice",
+        "Romaine, thinly sliced",
+        "Tomatoes, diced for the salad",
+        "Cucumber, diced for the salad",
+        "Crispy pita chips"
+      ],
+      "steps": [
+        "Start the rice and heat the oven to 375°F. In a food processor, pulse the bell pepper, onion and garlic cloves to a fine chop.",
+        "Knead the vegetables into the lamb and beef with the cumin, chile flakes, kosher salt and black pepper until the mixture feels sticky.",
+        "Line a rimmed baking sheet with parchment and brush with the olive oil listed for the meatballs. Oil your hands and roll heaping tablespoonfuls into balls. Leave an inch between them. Bake for 25–30 minutes, until the centers reach 160°F.",
+        "While the meatballs bake, make the tzatziki. Grate the cucumber with its skin on. Measure it, then squeeze it dry in a clean towel.",
+        "Zest the lemon before juicing it. Mix the measured zest and juice with the grated cucumber, yogurt, minced garlic, olive oil, vinegar, salt and pepper. Stir in herbs if you like.",
+        "Slice the romaine. Toss the diced tomatoes and cucumber together for the salad.",
+        "Divide the rice and romaine among bowls. Add the meatballs, tomato-cucumber salad and tzatziki. Tuck in the pita chips just before serving so they stay crisp."
+      ],
+      "note": "One batch makes about 24 meatballs. All beef works too. One large lemon should cover the zest and juice for a batch of tzatziki. Add as much rice, romaine, salad and pita as you like.",
+      "credit": "Adana meatballs · Sue Li, NYT Cooking",
+      "source": "https://cooking.nytimes.com/recipes/1026328-adana-meatballs",
+      "extraCredit": "Tzatziki · Chelsea’s Messy Apron",
+      "extraSource": "https://www.chelseasmessyapron.com/tzatziki-sauce/",
+      "estimated": true
     }
   ],
   "ideas": {
@@ -183,7 +267,6 @@
       "Mapo Tofu"
     ],
     "Mix Ups": [
-      "Yellow Curry",
       "Corned Beef",
       "Steak",
       "Tacos",
@@ -196,7 +279,6 @@
       "Ferris pasta",
       "Egg shrimp",
       "Miso cod",
-      "Mediterranean bowls",
       "Chili"
     ]
   }
