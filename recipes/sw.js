@@ -1,10 +1,11 @@
 // Restrict both the request handler and cache cleanup to this cookbook.
 const scope = self.registration.scope
 const prefix = 'table-for-two:' + scope + ':'
-const cacheName = prefix + '1'
+const cacheName = prefix + '2'
 const absolute = path => new URL(path, scope).href
 const files = [
   './', 'manifest.webmanifest', 'cookbook.css', 'cookbook.js', 'parse.js',
+  'household.js', 'sync.js', 'merge.js',
   'icons.js', 'scale.js', 'book.json', 'assets/pot.svg', 'assets/licenses.txt',
   'assets/caveat.woff2', 'assets/dm-sans.woff2', 'assets/fraunces.woff2',
   'assets/sf.webp', 'assets/honolulu.webp', 'assets/app-180.png',

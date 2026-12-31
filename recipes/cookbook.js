@@ -1,3 +1,4 @@
+import {household} from './household.js'
 import {icon as i} from './icons.js'
 import {scaleLine, scaledIngredient} from './scale.js?v=6d8f029e'
 import {parseRecipe} from './parse.js'
@@ -43,12 +44,13 @@ function readRecipe(r, photoAllowed=false) {
   return recipe
 }
 let data
-const blank = ()=>({changes:[], hearts:[], groceries:[]})
-try { data=JSON.parse(localStorage.getItem(storageKey)) || blank() } catch { data=blank() }
-function save(next){
+const blank = ()=>({changes:[], hearts:[], groceries:[], cooking:{}})
+try { data={...blank(),...JSON.parse(localStorage.getItem(storageKey))} } catch { data=blank() }
+function save(next,upload=true){
   try {localStorage.setItem(storageKey,JSON.stringify(next))}
   catch { notify('Couldn’t save on this browser. Check free space or remove the photo.'); return false }
   data=next
+  if(upload)changedHere()
   return true
 }
 let base=[], current=null, shared=null, batch=1, checked=new Set(), progress=new Set()
@@ -75,7 +77,8 @@ function header(){
   mast.innerHTML=`<div class="head wrap">
     <a class="brand" href="#recipes"><img src="./assets/pot.svg" alt="">Table for Two</a>
     <nav aria-label="Cookbook">${[['recipes','book-open','Recipes'],['favorites','heart','Favorites'],['groceries','shopping-basket','Grocery list']].map(([id,icon,label])=>`<a href="#${id}" ${page===id?'aria-current="page"':''}>${i(icon,19)}${label}${id==='groceries' && count?`<span class="badge">${count}</span>`:''}</a>`).join('')}</nav>
-    <button class="primary add" data-do="add">${i('plus',20)} Add recipe</button>
+    <div class="head-actions"><button id="sync" data-do="sync" data-state="${syncState}" title="Sync between phones">${i('link-2',19)}<span id="sync-name">${syncLabel()}</span></button>
+    <button class="primary add" data-do="add" aria-label="Add recipe">${i('plus',20)}<span>Add recipe</span></button></div>
   </div>`
 }
 function modal(content, type='') {
@@ -179,6 +182,45 @@ const pct=()=> Number((batch*100).toFixed(2))
 const multiplier=()=>`${Number(batch.toFixed(4))}×`
 const options=[.5,1,1.5,2,3]
 const quantity=line=>scaledIngredient(line,batch,current.id)
+function cleanCooking(input, recipes=catalog()){
+  if(!input || typeof input!=='object' || Array.isArray(input))return {}
+  const result={}
+  for(const r of recipes){
+    if(!hasRecipe(r) || Object.hasOwn(result,r.id) || !Object.hasOwn(input,r.id))continue
+    const saved=input[r.id]
+    if(!saved || typeof saved!=='object' || Array.isArray(saved))continue
+    const indexes=(values,lines,ingredients=false)=>{
+      const keys=new Set(Array.isArray(values)?values.slice(0,250):[])
+      return lines.flatMap((line,k)=>keys.has(k)&&(!ingredients||!isHeading(line))?[k]:[])
+    }
+    result[r.id]={
+      batch:Number.isFinite(saved.batch)&&saved.batch>=.0001&&saved.batch<=100?saved.batch:1,
+      checked:indexes(saved.checked,r.ingredients,true),
+      progress:indexes(saved.progress,r.steps)
+    }
+  }
+  return result
+}
+function restoreCooking(){
+  if(!current || shared)return
+  const state=cleanCooking(data.cooking,[current])[current.id]
+  batch=state?.batch??1
+  checked=new Set(state?.checked)
+  progress=new Set(state?.progress)
+}
+function saveCooking(){
+  const label=$('#cook-label')
+  if(label)label.textContent=progress.size?'Resume cooking':'Start cooking'
+  $('#reset-option').hidden=!checked.size&&!progress.size
+  if(shared)return
+  const state={batch,checked:[...checked].sort((a,b)=>a-b),progress:[...progress].sort((a,b)=>a-b)}
+  save({...data,cooking:{...data.cooking,[current.id]:state}})
+}
+function withoutCooking(id){
+  const cooking={...data.cooking}
+  delete cooking[id]
+  return cooking
+}
 function checklist(shopping=false){
   return current.ingredients.map((line,k)=>{
     if(isHeading(line))return `<li class="ingredient-group"><h3>${esc(line.slice(1).trim())}</h3></li>`
@@ -214,12 +256,15 @@ function detail(){
     <div class="detail-head">
       <div><div class="crop">${cover(r)}</div>
       ${photoCredit(r)}</div>
-      <div><div class="kicker">${esc(r.collection)}${shared?' · Shared recipe':local?' · On this device':''}</div>
+      <div><div class="kicker">${esc(r.collection)}${shared?' · Shared recipe':local?(linked?' · Shared cookbook':' · On this device'):''}</div>
       <h1>${esc(r.title)}</h1>
       ${meta(r)}
       ${sourceCredit(r.source,r.credit)}
       ${sourceCredit(r.extraSource,r.extraCredit)}
-      ${r.steps.length?`<button class="primary" data-do="cook">${i('cooking-pot')}Start cooking</button>`:shared?'':'<button class="secondary" data-do="edit">Add cooking steps</button>'}
+      <div class="actions">
+        ${r.steps.length?`<button class="primary" data-do="cook">${i('cooking-pot')}<span id="cook-label">${progress.size?'Resume cooking':'Start cooking'}</span></button>`:shared?'':'<button class="secondary" data-do="edit">Add cooking steps</button>'}
+        <span id="reset-option" ${checked.size||progress.size?'':'hidden'}><button class="secondary" data-do="reset-progress">${i('rotate-ccw',16)}Reset progress</button></span>
+      </div>
       </div>
     </div>
     <div class="columns">
@@ -239,7 +284,7 @@ function detail(){
       <p class="hint">Scaling changes ingredient amounts only. Check the timing as you cook.</p>
       </section>
     </div>
-    ${local&&!shared?`<button class="remove" data-do="reset-recipe">${i('rotate-ccw',16)}${base.some(x=>x.id===r.id)?'Restore published version':'Delete local recipe'}</button>`:''}
+    ${local&&!shared?`<button class="remove" data-do="reset-recipe">${i('rotate-ccw',16)}${base.some(x=>x.id===r.id)?'Restore published version':linked?'Delete recipe':'Delete local recipe'}</button>`:''}
   </div>`
   updateScale()
   const field=$('#percent')
@@ -248,7 +293,7 @@ function detail(){
     const v=Number(field.value)
     const valid=Number.isFinite(v)&&v>=.01&&v<=10000 && field.validity.valid
     $('#scale-note').textContent=valid?'Pick a multiplier or enter a percentage.':'Enter 0.01% to 10,000% (up to two decimals).'
-    if(valid){ batch=v/100;updateScale() }
+    if(valid){ batch=v/100;updateScale();saveCooking() }
   }
   field.onblur=()=>{field.value=pct();$('#scale-note').textContent='Pick a multiplier or enter a percentage.'}
 }
@@ -263,11 +308,24 @@ async function stayOn(){
   }catch {}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')stayOn()})
+function refreshCookView(){
+  if(!current?.steps.length){sheet.close();return}
+  const first=current.steps.findIndex((_,k)=>!progress.has(k))
+  const expanded=sheet.open && $('details',sheet)?.open
+  const scroll=sheet.scrollTop
+  cook(first<0?current.steps.length-1:first)
+  if(expanded){
+    $('details',sheet).open=true
+    sheet.scrollTop=scroll
+  }
+}
 function cook(n){
   const r=current
   if(n>=r.steps.length){
     sheet.close()
     progress.clear()
+    checked.clear()
+    saveCooking()
     detail()
     notify('All done. Enjoy!')
     return
@@ -318,7 +376,7 @@ function groceriesPage(){
   $('#extra').onsubmit=e=>{
     e.preventDefault()
     const text=$('input',e.target).value.trim()
-    if(text&&save({...data,groceries:[...data.groceries,{text,id:newId(),group:'Other items',checked:false}]})){
+    if(text&&save({...data,groceries:[...data.groceries,{text,id:newId(),group:'Other items',checked:false,recipe:''}]})){
       header();groceriesPage();$('#extra input').focus()
     }
   }
@@ -342,7 +400,7 @@ function editor(r={}){
   pendingPhoto=r.photo||''
   const existing=hasRecipe(r)
   modal(`<h2 id="sheet-title">${existing?'Edit recipe':'Add a recipe'}</h2>
-    <p class="hint">Saved only in this app or browser. Share a recipe link to send someone a copy.</p>
+    <p class="hint">${linked?'Changes will sync with your shared cookbook.':'Saved only here. Open Sync to share your cookbook between phones.'}</p>
     <details class="paste"><summary>${i('clipboard-paste',18)}Paste recipe text${editId?'':' or link'} ${i('chevron-down',16)}</summary>
       <textarea id="raw" aria-label="Paste recipe text${editId?'':' or link'}" rows="7" placeholder="Paste ${editId?'':'a Table for Two link or '}a title, ingredients and steps."></textarea>
       <button data-do="parse" class="secondary">${editId?'Fill in the form':'Review recipe'}</button>
@@ -392,14 +450,20 @@ function editor(r={}){
     saveRecipe(recipe)
   }
 }
+function sameInstructions(recipe){
+  const before=find(recipe.id)
+  return ['ingredients','steps'].every(key=>JSON.stringify(before?.[key])===JSON.stringify(recipe[key]))
+}
 function saveRecipe(recipe){
-  if(!save({...data,changes:[recipe,...data.changes.filter(x=>x.id!==recipe.id)]}))return
+  const cooking=sameInstructions(recipe)?{...data.cooking}:withoutCooking(recipe.id)
+  if(recipe===shared)cooking[recipe.id]={batch,checked:[],progress:[]}
+  if(!save({...data,cooking,changes:[recipe,...data.changes.filter(x=>x.id!==recipe.id)]}))return
   sheet.close()
   query='';category=0
   const dest='#recipe/'+encodeURIComponent(recipe.id)
   if(location.hash===dest)route()
   else location.hash=dest
-  notify('Saved on this device')
+  notify(linked?'Recipe saved':'Saved on this device')
 }
 function parse(){
   const raw=$('#raw').value.trim()
@@ -439,7 +503,7 @@ function unpack(str){
   return readRecipe(JSON.parse(new TextDecoder().decode(bytes)))
 }
 function shareUrl(r){
-  if(!shared&&!data.changes.some(c=>c.id===r.id))return location.href
+  if(!shared&&!data.changes.some(c=>c.id===r.id))return `${location.href.split('#')[0]}#recipe/${encodeURIComponent(r.id)}?scale=${pct()}`
   const {photo,...recipe}=r
   const payload=pack(recipe)
   if(payload.length>7500)return ''
@@ -462,7 +526,7 @@ function shareRecipe(){
   const text=[r.title+' · '+multiplier(),...lines,'',...r.steps.map((t,k)=>(k+1)+'. '+t),r.note||'',r.source||'',r.extraSource||''].join('\n').trim()
   modal(`<h2 id="sheet-title">Share recipe</h2>
     <p>${esc(r.title)} · ${multiplier()}</p>
-    <p class="hint">${url.includes('#shared/')?'Anyone with the link can save a copy. In the Home Screen app, paste it under Add recipe.':url?'The link opens at this batch size.':'This recipe is too long for a link. Share the text instead.'} ${r.photo?'Your photo stays on this device.':''}</p>
+    <p class="hint">${url.includes('#shared/')?'Anyone with the link can save a copy. In the Home Screen app, paste it under Add recipe.':url?'The link opens at this batch size.':'This recipe is too long for a link. Share the text instead.'} ${r.photo?'The link leaves out your photo.':''}</p>
     <div class="actions"><button class="secondary" id="astext">Share text</button>${url?`<button class="primary" id="aslink">${i('link')}Share link</button>`:''}</div>`)
   $('#astext').onclick=()=>send(text,r.title)
   if(url)$('#aslink').onclick=()=>send('',r.title,url)
@@ -498,8 +562,220 @@ async function installApp(){
     <p class="hint">Already saved recipes here? On iPhone, download a backup here first, then restore it in the Home Screen app.</p>
     <div class="actions"><button class="secondary" data-do="data">Backup &amp; restore</button><button class="primary" data-do="close">Done</button></div>`)
 }
+// Only the cookbook content syncs. Navigation, open forms and credentials stay here.
+let kitchen, linked=null, syncing=false, syncTimer, lastSync=0, syncMessage='', syncState='off'
+const pairingChange='table-for-two:link-change'
+function readSnapshot(raw){
+  const validId=id=>typeof id==='string' && /^[\p{L}\p{N}-]{1,160}$/u.test(id) && id!=='prototype' && !Object.hasOwn(Object.prototype,id)
+  if(!Array.isArray(raw?.changes)||!Array.isArray(raw.hearts)||!Array.isArray(raw.groceries)||
+      !raw.hearts.every(validId)||![...raw.changes,...raw.groceries].every(r=>validId(r?.id)))throw Error()
+  const changes=raw.changes.map(r=>readRecipe(r,true))
+  const groceries=raw.groceries.map(g=>({
+    id:g.id,text:clean(g.text,4100),group:clean(g.group,180)||'Other items',
+    checked:!!g.checked,recipe:clean(g.recipe,160)
+  }))
+  return {changes,hearts:raw.hearts,groceries,cooking:cleanCooking(raw.cooking,[...changes,...base])}
+}
+function redraw(previous){
+  header()
+  if(shared)return
+  if(current){
+    const id=current.id, updated=find(id)
+    if(!hasRecipe(updated)){location.hash='recipes';return}
+    const changed=JSON.stringify(current)!==JSON.stringify(updated) ||
+        JSON.stringify(previous.cooking?.[id])!==JSON.stringify(data.cooking?.[id])
+    if(changed || previous.hearts.includes(id)!==data.hearts.includes(id)){
+      current=updated
+      if(changed)restoreCooking()
+      document.title=current.title+' · Table for Two'
+      detail()
+      if(changed && sheet.open && sheet.classList.contains('cooking'))refreshCookView()
+    }
+  }else if(page==='groceries'){
+    const field=$('#extra input'), value=field?.value, focus=field===document.activeElement
+    groceriesPage()
+    if(value)$('#extra input').value=value
+    if(focus)$('#extra input').focus({preventScroll:true})
+  }else drawCards()
+}
+function syncBlocked(){
+  return (sheet.open && !sheet.classList.contains('cooking') && !sheet.classList.contains('pairing')) ||
+    document.activeElement?.id==='percent'
+}
+function syncError(error){
+  return ({
+    invalid:'That code looks incomplete. Copy the full code from the other phone.',
+    missing:'No cookbook found for this code. Copy it again from the other phone.',
+    conflict:'Another edit just arrived. Trying again shortly.',
+    storage:'Storage is full or unavailable. Download a backup and check free space.',
+    large:'This cookbook is too large to sync. Back it up before reducing photo sizes.',
+    damaged:'Couldn’t verify the shared cookbook. Your local copy is unchanged.',
+    limit:'The sync service has reached its storage limit.',
+    linked:'This browser is already paired. Reopen Sync to see its status.'
+  })[error?.code]||'Couldn’t reach the cookbook. Check your connection and try again.'
+}
+function syncLabel(){return syncState==='warning'?'Retry':linked?(syncState==='waiting'?'Syncing':'Synced'):'Sync'}
+function paintSync(){
+  const el=$('#sync')
+  if(el?.dataset){
+    el.dataset.state=syncState
+    el.title=syncMessage||'Sync between phones'
+    $('#sync-name').textContent=syncLabel()
+  }
+  const label=$('#sync-info')
+  if(label)label.textContent=syncMessage
+  for(const button of document.querySelectorAll('[data-sync]'))button.disabled=syncing
+}
+function statusSync(state,message){
+  syncState=state;syncMessage=message
+  paintSync()
+}
+function scheduleSync(ms=12000){
+  clearTimeout(syncTimer)
+  if(linked && (!document.hidden || ms===0))syncTimer=setTimeout(syncNow,ms)
+}
+function changedHere(){
+  if(!linked)return
+  statusSync('waiting','Saved here. Waiting to sync…')
+  scheduleSync(500)
+}
+async function syncNow(){
+  if(!linked || syncing)return
+  if(syncBlocked()){scheduleSync(3000);return}
+  syncing=true
+  let next=12000
+  if(syncState!=='ok')statusSync('waiting','Syncing changes…')
+  try{
+    linked=await kitchen.sync()
+    if(!linked){statusSync('off','');return}
+    if(JSON.stringify(data)!==JSON.stringify(linked.base)){
+      next=500
+      statusSync('waiting','Saved here. Waiting to sync…')
+    }else{
+      lastSync=Date.now()
+      statusSync('ok','Last synced at '+new Date(lastSync).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.')
+    }
+  }catch(e){
+    if(e.code==='busy')next=3000
+    else{
+      next=30000
+      statusSync('warning',navigator.onLine===false?'Offline. Changes are saved here and will sync when you reconnect.':syncError(e))
+    }
+  }finally{
+    syncing=false;paintSync();scheduleSync(next)
+  }
+}
+async function loadPair(){
+  try{
+    linked=await kitchen.load()||null
+    if(linked){statusSync('waiting','Checking for changes…');scheduleSync(0)}
+    else statusSync('off','')
+  }catch{statusSync('warning',syncError({code:'storage'}))}
+}
+function setupHousehold(){
+  kitchen=household({
+    get:()=>data,
+    validate:readSnapshot,
+    paused:syncBlocked,
+    apply:next=>{
+      const previous=data
+      if(!save(next,false))return false
+      redraw(previous)
+      return true
+    }
+  })
+  loadPair()
+  window.addEventListener('online',()=>scheduleSync(0))
+  window.addEventListener('pageshow',()=>scheduleSync(0))
+  document.addEventListener('visibilitychange',()=>{
+    if(!linked)return
+    if(!document.hidden || syncState==='waiting')scheduleSync(0)
+    else clearTimeout(syncTimer)
+  })
+}
+function syncPanel(){
+  if(!linked){
+    modal(`<h2 id="sheet-title">Sync your cookbook</h2>
+      <p>Pair your phones once to share recipes, photos, favorites, groceries, batch sizes and cooking progress.</p>
+      <div class="pair-choices">
+        <button data-sync class="primary" data-do="create-code">${i('link-2',19)}Create a code</button>
+        <button data-sync class="secondary" data-do="join-code">Join with a code</button>
+      </div>
+      <p class="hint">Create a code on one phone only. Joining combines both cookbooks. If you’ve edited the same dish differently, we’ll keep both versions.</p>
+      <p class="hint">Your phones encrypt the cookbook before sharing it. Anyone with the code can read and change it.</p>
+      <p id="sync-info" role="status" class="hint"></p>`,'pairing')
+  }else{
+    modal(`<h2 id="sheet-title">Shared cookbook</h2>
+      <p id="sync-info" role="status" class="hint"></p>
+      <p>On the other phone, open <b>Sync</b>, tap <b>Join with a code</b> and paste this phone’s code.</p>
+      <div class="pair-choices">
+        <button class="primary" data-do="copy-code">${i('copy',18)}Copy code</button>
+        <button class="secondary" data-sync data-do="sync-now">${i('rotate-ccw',18)}Sync now</button>
+      </div>
+      <details class="code"><summary>Show private code</summary><input id="pair-secret" aria-label="Private code" autocomplete="off" readonly></details>
+      <p class="hint">Save this code somewhere private. Anyone with it can read and edit your cookbook. It’s separate from your backup.</p>
+      <div class="pair-footer"><button data-do="data">Backup &amp; restore</button><button data-sync data-do="unlink">Disconnect</button></div>`,'pairing')
+    $('.code').ontoggle=e=>{if(e.target.isConnected && linked)$('#pair-secret').value=e.target.open?linked.code:''}
+  }
+  paintSync()
+}
+function showJoin(){
+  modal(`<h2 id="sheet-title">Join a cookbook</h2>
+    <p>Paste the code from the other phone to combine your recipes, photos, favorites, groceries and cooking progress.</p>
+    <form id="pair-form">
+      <input aria-label="Pairing code" id="pair-input" type="text" placeholder="Paste private code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="90" required>
+      <p id="sync-info" class="hint" role="status"></p>
+      <div class="actions"><button class="secondary" type="button" data-do="sync">Back</button><button class="primary" data-sync>Join cookbook</button></div>
+    </form>`,'pairing')
+  $('#pair-form').onsubmit=e=>{e.preventDefault();pairPhones($('#pair-input').value.trim())}
+}
+function announcePair(){
+  try{localStorage.setItem(pairingChange,newId())}catch{}
+}
+async function pairPhones(code){
+  if(syncing || linked)return
+  syncing=true
+  statusSync('waiting',code?'Combining cookbooks…':'Creating a private code…')
+  try{
+    linked=await kitchen.pair(code)
+    announcePair()
+    header()
+    if(current&&!shared)detail()
+    statusSync('waiting',code?'Sending changes…':'Code ready. Pair the other phone with this code.')
+    if(sheet.open && sheet.classList.contains('pairing'))syncPanel()
+    else notify('Cookbook connected. Open Sync to see your code.')
+    scheduleSync(0)
+  }catch(e){
+    statusSync('off',syncError(e))
+  }finally{syncing=false;paintSync()}
+}
+async function copyCode(){
+  if(!linked)return
+  try{await navigator.clipboard.writeText(linked.code);notify('Code copied. Send it privately.')}
+  catch{$('.code').open=true;$('#pair-secret').value=linked.code;$('#pair-secret').select()}
+}
+function unlink(){
+  modal(`<h2 id="sheet-title">Disconnect this phone?</h2>
+    <p>This copy will keep all saved dishes and lists. Changes will stop syncing. Other devices and the shared copy will stay connected.</p>
+    <p class="hint">Save your code before disconnecting. You’ll need it to rejoin.</p>
+    <div class="actions"><button class="secondary" data-do="sync">Cancel</button><button class="primary" data-sync data-do="unlink-confirm">Disconnect</button></div>`,'pairing')
+}
+async function disconnectPhone(){
+  if(syncing)return
+  clearTimeout(syncTimer)
+  syncing=true;paintSync()
+  try{
+    await kitchen.disconnect()
+    linked=null;announcePair();statusSync('off','');sheet.close()
+    header()
+    if(current&&!shared)detail()
+    notify('Disconnected. Your recipes are still here.')
+  }catch{notify('Couldn’t disconnect. Try again.')}
+  finally{syncing=false;paintSync();scheduleSync()}
+}
+
 function manage(){
-  modal(`<h2 id="sheet-title">Backup &amp; restore</h2><p>Your recipes, edits, photos, favorites and groceries stay in this app or browser. They don’t sync between phones.</p>
+  modal(`<h2 id="sheet-title">Backup &amp; restore</h2><p>${linked?'Your paired devices share recipes, photos, favorites, groceries and cooking progress. Restored changes will sync too.':'Recipes, photos, favorites, groceries and cooking progress stay here until you pair this device.'} Your pairing code is never included in a backup.</p>
     <p>Download a backup here, then choose Restore in the other app or browser. On iPhone, Safari and the Home Screen app have separate storage.</p>
     <div class="actions"><button class="primary" id="backup">${i('download')}Download</button><label class="secondary">${i('upload')}Restore<input class="hidden-input" type="file" id="restore" accept=".json,application/json"></label></div>
     <p class="hint">Restoring adds recipes and favorites. You’ll review any matching dishes before replacing them.</p>`)
@@ -521,21 +797,26 @@ function manage(){
       const clashes=data.changes.filter(c=>entries.some(d=>d.id===c.id))
       const changes=[...entries,...data.changes.filter(c=>!clashes.includes(c))]
       const hearts=[...new Set([...data.hearts,...parsed.hearts.filter(h=>[...base,...changes].some(r=>r.id===h))])]
+      const restored=cleanCooking(parsed.cooking,[...changes,...base])
+      const cooking=cleanCooking(data.cooking,[...changes,...base])
+      for(const r of entries)if(!sameInstructions(r))delete cooking[r.id]
+      Object.assign(cooking,restored)
       const groceries=[...data.groceries]
       for(const g of parsed.groceries){
         if(clean(g.text,4000)&&!groceries.some(l=>l.group===g.group&&l.text===g.text))groceries.push({id:newId(),text:clean(g.text,4000),group:clean(g.group,160)||'Other items',checked:!!g.checked,recipe:clean(g.recipe,160)})
       }
       modal(`<h2 id="sheet-title">Restore this backup?</h2>
         <p>${entries.length} saved recipes and ${groceries.length-data.groceries.length} new grocery items. Favorites will be combined.</p>
+        ${Object.keys(restored).length?'<p>Saved batch sizes and cooking progress will replace matching entries.</p>':''}
         ${clashes.length?`<p>Replace these local versions? ${esc(clashes.map(c=>c.title).join(', '))}</p>`:''}
         <div class="actions"><button class="secondary" data-do="close">Cancel</button><button id="apply" class="primary">Restore backup</button></div>`)
       $('#apply').onclick=()=>{
-        if(save({changes,hearts,groceries})){sheet.close();route();notify('Backup restored')}
+        if(save({changes,hearts,groceries,cooking})){sheet.close();route(false);notify('Backup restored')}
       }
     }catch{notify('Choose a Table for Two JSON backup.')}
   }
 }
-function route(){
+function route(useLinkScale=true){
   sheet.close()
   const [path,params]=location.hash.slice(1).split('?')
   const [view,id]=path.split('/')
@@ -544,12 +825,13 @@ function route(){
   current=null;shared=null
   if(['recipe','shared'].includes(view)){
     const value=Number(new URLSearchParams(params).get('scale'))
-    if(value>=.01&&value<=10000)batch=value/100
     try{
       if(view==='shared'){shared=unpack(id);current=shared}
       else current=find(decodeURIComponent(id))
     }catch{current=null}
     if(!hasRecipe(current)){notify('This recipe link is unavailable.');current=null}
+    restoreCooking()
+    if((shared||useLinkScale)&&value>=.01&&value<=10000)batch=value/100
   }
   const nextPage=current?(page==='favorites'?'favorites':'recipes'):['groceries','favorites'].includes(view)?view:'recipes'
   if(page!==nextPage){category=0;query=''}
@@ -564,10 +846,10 @@ function route(){
 function resetRecipe(){
   const old=base.find(d=>d.id===current.id)
   const message=old?'Remove your changes?':'Delete this recipe?'
-  modal(`<h2 id="sheet-title">${message}</h2><p>${esc(current.title)} ${old?'will return to its published version.':'will be removed from this device.'}</p><div class="actions"><button class="secondary" data-do="close">Cancel</button><button id="yes" class="primary">${old?'Restore':'Delete'}</button></div>`)
+  modal(`<h2 id="sheet-title">${message}</h2><p>${esc(current.title)} ${old?'will return to its published version.':linked?'will be removed from the shared cookbook.':'will be removed from this device.'}${old&&linked?' This affects both phones.':''}</p><div class="actions"><button class="secondary" data-do="close">Cancel</button><button id="yes" class="primary">${old?'Restore':'Delete'}</button></div>`)
   $('#yes').onclick=()=>{
-    if(save({...data,changes:data.changes.filter(x=>x.id!==current.id),hearts:data.hearts.filter(id=>old||id!==current.id)})){
-      if(hasRecipe(old))route()
+    if(save({...data,changes:data.changes.filter(x=>x.id!==current.id),hearts:data.hearts.filter(id=>old||id!==current.id),cooking:withoutCooking(current.id)})){
+      if(hasRecipe(old))route(false)
       else location.hash='recipes'
     }
   }
@@ -592,20 +874,31 @@ document.addEventListener('click',e=>{
       }
       break
     }
-    case 'batch':batch=Number(id);$('#percent').value=pct();updateScale();break
+    case 'batch':batch=Number(id);$('#percent').value=pct();updateScale();saveCooking();break
+    case 'reset-progress':{
+      checked.clear();progress.clear()
+      saveCooking();detail()
+      break
+    }
     case 'step':{
       const key=Number(id)
       if(progress.has(key))progress.delete(key);else progress.add(key)
       button.setAttribute('aria-pressed',progress.has(key))
       button.firstElementChild.innerHTML=progress.has(key)?i('check',18):key+1
+      saveCooking()
       break
     }
-    case 'cook':cook(Math.max(0,current.steps.findIndex((_,k)=>!progress.has(k))));break
+    case 'cook':refreshCookView();break
     case 'cook-step':{
       const n=Number(id)
-      progress=new Set(Array.from({length:n},(_,k)=>k))
+      if(n>=current.steps.length){cook(n);break}
+      // Keep independently checked steps when advancing or going back.
+      const first=current.steps.findIndex((_,k)=>!progress.has(k))
+      if(first<0 || n<first)progress.delete(n)
+      else progress.add(n-1)
+      saveCooking()
       detail()
-      cook(n)
+      refreshCookView()
       break
     }
     case 'print':window.print();break
@@ -626,12 +919,19 @@ document.addEventListener('click',e=>{
     case 'parse':parse();break
     case 'import-recipe':{
       if(find(shared.id)){
-        modal(`<h2 id="sheet-title">Save this version?</h2><p>This will replace ${esc(find(shared.id).title)} on this device.</p><div class="actions"><button class="secondary" data-do="close">Cancel</button><button class="primary" data-do="replace">Save version</button></div>`)
+        modal(`<h2 id="sheet-title">Save this version?</h2><p>This will replace ${esc(find(shared.id).title)} ${linked?'in the shared cookbook':'on this device'}.</p><div class="actions"><button class="secondary" data-do="close">Cancel</button><button class="primary" data-do="replace">Save version</button></div>`)
       }else saveRecipe(shared)
       break
     }
     case 'replace':saveRecipe(shared);break
     case 'reset-recipe':resetRecipe();break
+    case 'sync':syncPanel();break
+    case 'join-code':showJoin();break
+    case 'create-code':pairPhones();break
+    case 'copy-code':copyCode();break
+    case 'sync-now':syncNow();break
+    case 'unlink':unlink();break
+    case 'unlink-confirm':disconnectPhone();break
     case 'data':manage();break
     case 'install':installApp();break
   }
@@ -641,6 +941,7 @@ document.addEventListener('change',e=>{
   if(tick!==undefined) {
     if(e.target.checked)checked.add(Number(tick));else checked.delete(Number(tick))
     document.querySelectorAll(`[data-tick="${tick}"]`).forEach(el=>el.checked=e.target.checked)
+    saveCooking()
   }
   if(grocery){
     if(save({...data,groceries:data.groceries.map(g=>g.id===grocery?{...g,checked:e.target.checked}:g)})){
@@ -655,12 +956,14 @@ async function init(){
     if(!res.ok)throw Error()
     base=makeModel(await res.json())
     route()
+    setupHousehold()
     window.addEventListener('hashchange',route)
     window.addEventListener('storage',e=>{
+      if(e.key===pairingChange){sheet.close();loadPair();return}
       if(e.key!==storageKey || !e.newValue)return
-      try{data=JSON.parse(e.newValue)}catch{return}
-      header()
-      if(!current)page==='groceries'?groceriesPage():drawCards()
+      const previous=data
+      try{data=readSnapshot(JSON.parse(e.newValue))}catch{return}
+      redraw(previous)
     })
   }catch(e){
     console.error(e)
