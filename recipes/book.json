@@ -138,6 +138,44 @@
       "extraSource": "https://preppykitchen.com/instant-pot-chicken-thighs/"
     },
     {
+      "id": "salmon-bowls",
+      "title": "Salmon Bowls",
+      "collection": "Classics",
+      "image": "salmon-bowls",
+      "minutes": 30,
+      "servings": 2,
+      "estimated": true,
+      "ingredients": [
+        "# Roasted broccoli",
+        "12 oz broccoli, cut into bite-size florets",
+        "2 tsp avocado oil",
+        "Garlic salt, to taste",
+        "# Salmon rice",
+        "8 oz cooked salmon, skin removed",
+        "2 cups cooked white rice",
+        "2 tsp shoyu (soy sauce)",
+        "2 tsp Kewpie mayo",
+        "2 tsp sriracha, to taste",
+        "# To serve",
+        "1 pack roasted seaweed snacks (nori)",
+        "Sliced avocado (optional)",
+        "Kimchi (optional)"
+      ],
+      "steps": [
+        "Heat the oven to 400°F. Toss the broccoli with a little avocado oil and a light sprinkle of garlic salt. Spread it out on a sheet pan, cut sides down.",
+        "Roast for 15–22 minutes, until the stems are tender and the edges are browned.",
+        "While the broccoli roasts, flake the salmon into individual bowls with a fork. Spoon the rice over the fish.",
+        "If the salmon and rice are already hot, skip this step. For leftovers, tuck an ice cube into the rice and cover each microwave-safe bowl with parchment. Microwave one bowl at a time for 1–2 minutes. Remove any remaining ice, stir and heat in short bursts until the leftovers reach 165°F throughout.",
+        "Mix the shoyu, Kewpie mayo and sriracha into the salmon and rice. Taste and adjust.",
+        "Pile the roasted broccoli on top. Add avocado or kimchi if you like, then scoop up bites of salmon rice with the nori."
+      ],
+      "note": "Our twist on Emily Mariko’s salmon rice bowl is the roasted broccoli. Add it at the last minute so the edges stay crisp. The amounts are a starting point for two bowls.",
+      "credit": "Emily Mariko’s bowl · Seafood Nutrition Partnership",
+      "source": "https://www.seafoodnutrition.org/project/salmon-rice-bowl/",
+      "extraCredit": "Broccoli roasting time · Love and Lemons",
+      "extraSource": "https://www.loveandlemons.com/roasted-broccoli/"
+    },
+    {
       "id": "rack-of-lamb",
       "title": "Rack of Lamb",
       "collection": "Mix Ups",
@@ -356,7 +394,6 @@
       "B Special",
       "Yoshida Chicken",
       "Pork & Squash Soup",
-      "Salmon Bowls",
       "Marinated Salmon",
       "Mapo Tofu"
     ],
