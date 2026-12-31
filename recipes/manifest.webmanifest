@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Table for Two",
+  "short_name": "Table for Two",
+  "description": "Our family cookbook with recipe scaling, cooking steps and a grocery list.",
+  "lang": "en-US",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffdf7",
+  "theme_color": "#fffdf7",
+  "icons": [
+    { "src": "./assets/app-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "./assets/app-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "./assets/app-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}

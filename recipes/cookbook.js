@@ -342,10 +342,10 @@ function editor(r={}){
   pendingPhoto=r.photo||''
   const existing=hasRecipe(r)
   modal(`<h2 id="sheet-title">${existing?'Edit recipe':'Add a recipe'}</h2>
-    <p class="hint">Saved on this device. Share a link to send your version to someone else.</p>
-    <details class="paste"><summary>${i('clipboard-paste',18)}Paste recipe text ${i('chevron-down',16)}</summary>
-      <textarea id="raw" aria-label="Paste recipe text" rows="7" placeholder="Paste a title, ingredients and steps from a note or website."></textarea>
-      <button data-do="parse" class="secondary">Fill in the form</button>
+    <p class="hint">Saved only in this app or browser. Share a recipe link to send someone a copy.</p>
+    <details class="paste"><summary>${i('clipboard-paste',18)}Paste recipe text${editId?'':' or link'} ${i('chevron-down',16)}</summary>
+      <textarea id="raw" aria-label="Paste recipe text${editId?'':' or link'}" rows="7" placeholder="Paste ${editId?'':'a Table for Two link or '}a title, ingredients and steps."></textarea>
+      <button data-do="parse" class="secondary">${editId?'Fill in the form':'Review recipe'}</button>
     </details>
     <form id="editor">
       <label>Dish name<input name="title" placeholder="Recipe title" maxlength="120" required value="${esc(r.title)}"></label>
@@ -402,7 +402,21 @@ function saveRecipe(recipe){
   notify('Saved on this device')
 }
 function parse(){
-  const draft=parseRecipe($('#raw').value)
+  const raw=$('#raw').value.trim()
+  if(/^https?:\/\/\S+$/i.test(raw)){
+    if(editId)return notify('Use Add recipe to open a shared link.')
+    try {
+      const link=new URL(raw), home=new URL('./',location.href)
+      if(link.origin!==home.origin || ![home.pathname,home.pathname+'index.html'].includes(link.pathname))throw Error()
+      const match=link.hash.match(/^#(shared|recipe)\/([^/?]+)(?:\?.*)?$/)
+      if(!match || !hasRecipe(match[1]==='shared'?unpack(match[2]):find(decodeURIComponent(match[2]))))throw Error()
+      sheet.close()
+      if(location.hash===link.hash)route()
+      else location.hash=link.hash
+    }catch{notify('Paste a valid Table for Two link or the full recipe text.')}
+    return
+  }
+  const draft=parseRecipe(raw)
   if(!draft.ingredients.length){notify('Paste the recipe text, including the ingredient list.');return}
   const f=$('#editor').elements
   for(const [key,value] of Object.entries(draft)){
@@ -448,13 +462,45 @@ function shareRecipe(){
   const text=[r.title+' · '+multiplier(),...lines,'',...r.steps.map((t,k)=>(k+1)+'. '+t),r.note||'',r.source||'',r.extraSource||''].join('\n').trim()
   modal(`<h2 id="sheet-title">Share recipe</h2>
     <p>${esc(r.title)} · ${multiplier()}</p>
-    <p class="hint">${url?'The link opens at this batch size.':'This recipe is too long for a link. Share the text instead.'} ${r.photo?'Your photo stays on this device.':''}</p>
+    <p class="hint">${url.includes('#shared/')?'Anyone with the link can save a copy. In the Home Screen app, paste it under Add recipe.':url?'The link opens at this batch size.':'This recipe is too long for a link. Share the text instead.'} ${r.photo?'Your photo stays on this device.':''}</p>
     <div class="actions"><button class="secondary" id="astext">Share text</button>${url?`<button class="primary" id="aslink">${i('link')}Share link</button>`:''}</div>`)
   $('#astext').onclick=()=>send(text,r.title)
   if(url)$('#aslink').onclick=()=>send('',r.title,url)
 }
+let installPrompt
+function setupApp(){
+  const button=$('#install')
+  button.hidden=navigator.standalone || window.matchMedia('(display-mode: standalone)').matches
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault()
+    installPrompt=event
+  })
+  window.addEventListener('appinstalled',()=>{button.hidden=true})
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+      .then(()=>navigator.serviceWorker.ready)
+      .then(registration=>{
+        if(registration.scope===new URL('./',location.href).href)$('#offline').hidden=false
+      })
+      .catch(()=>{/* The online cookbook still works without offline storage. */})
+  }
+}
+async function installApp(){
+  if(installPrompt){
+    const prompt=installPrompt
+    installPrompt=null
+    try{await prompt.prompt();return}catch{}
+  }
+  modal(`<h2 id="sheet-title">Add Table for Two</h2>
+    <p>On iPhone, open this page in Safari. Tap <b>Share</b>, then <b>Add to Home Screen</b>. Leave <b>Open as Web App</b> on if shown, then tap <b>Add</b>.</p>
+    <p>On Android, open the Chrome menu and choose <b>Add to Home screen</b> or <b>Install app</b>.</p>
+    <p class="hint">Open the pot icon online once. Look for “Ready offline” at the bottom of the cookbook.</p>
+    <p class="hint">Already saved recipes here? On iPhone, download a backup here first, then restore it in the Home Screen app.</p>
+    <div class="actions"><button class="secondary" data-do="data">Backup &amp; restore</button><button class="primary" data-do="close">Done</button></div>`)
+}
 function manage(){
-  modal(`<h2 id="sheet-title">Backup &amp; restore</h2><p>Recipes you add or edit, favorites and groceries stay in this browser. Download a backup to move them to another device.</p>
+  modal(`<h2 id="sheet-title">Backup &amp; restore</h2><p>Your recipes, edits, photos, favorites and groceries stay in this app or browser. They don’t sync between phones.</p>
+    <p>Download a backup here, then choose Restore in the other app or browser. On iPhone, Safari and the Home Screen app have separate storage.</p>
     <div class="actions"><button class="primary" id="backup">${i('download')}Download</button><label class="secondary">${i('upload')}Restore<input class="hidden-input" type="file" id="restore" accept=".json,application/json"></label></div>
     <p class="hint">Restoring adds recipes and favorites. You’ll review any matching dishes before replacing them.</p>`)
   $('#backup').onclick=()=>{
@@ -587,6 +633,7 @@ document.addEventListener('click',e=>{
     case 'replace':saveRecipe(shared);break
     case 'reset-recipe':resetRecipe();break
     case 'data':manage();break
+    case 'install':installApp();break
   }
 })
 document.addEventListener('change',e=>{
@@ -602,6 +649,7 @@ document.addEventListener('change',e=>{
   }
 })
 async function init(){
+  setupApp()
   try{
     const res=await fetch('./book.json?v=bc77e9b1',{cache:'no-cache'})
     if(!res.ok)throw Error()
