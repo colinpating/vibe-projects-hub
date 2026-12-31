@@ -314,6 +314,41 @@
       "extraCredit": "Tzatziki · Chelsea’s Messy Apron",
       "extraSource": "https://www.chelseasmessyapron.com/tzatziki-sauce/",
       "estimated": true
+    },
+    {
+      "id": "3077b2b7-bd12-427f-8235-a958c3c4c568",
+      "title": "Laloma Delight",
+      "collection": "Desserts",
+      "image": "laloma",
+      "minutes": null,
+      "servings": null,
+      "ingredients": [
+        "# Nut crust",
+        "1½ blocks butter, softened",
+        "⅓ cup brown sugar",
+        "1½ cups flour",
+        "½ cup chopped walnuts or macadamia nuts",
+        "# Lemon cream cheese layer",
+        "1 block (8 oz) cream cheese, softened",
+        "¾ cup granulated sugar",
+        "8 oz whipping cream",
+        "1 package (3 oz) lemon Jell-O",
+        "1 cup hot water",
+        "# Lime layer",
+        "3 packages (3 oz each) lime Jell-O",
+        "3 cups hot water"
+      ],
+      "steps": [
+        "Heat the oven to 375°F. Cream the softened butter and brown sugar together. Mix in the flour in three additions, then stir in the chopped nuts until evenly combined.",
+        "Lightly flour your hands and press the dough evenly into a 9 × 13-inch pan. Bake until golden brown, checking after 15–20 minutes. Let the crust cool.",
+        "In a large bowl, beat the softened cream cheese and granulated sugar until creamy. Add the whipping cream and mix thoroughly.",
+        "Dissolve the lemon Jell-O in the hot water for the middle layer. Let it cool completely, then mix it into the cream cheese mixture.",
+        "Spread the filling over the cooled crust. Refrigerate until set, about 3 hours or longer.",
+        "Dissolve the lime Jell-O in the hot water for the top layer. Let it cool completely while it’s still liquid.",
+        "Gently pour the cooled lime Jell-O over the set lemon layer. Refrigerate until the top is firm, then cut into squares."
+      ],
+      "note": "One batch fills a 9 × 13-inch pan. The original recipe lists ½ for the chopped nuts without a unit. We’ve assumed ½ cup.",
+      "credit": "Brittany’s recipe"
     }
   ],
   "ideas": {
@@ -338,6 +373,7 @@
       "Egg shrimp",
       "Miso cod",
       "Chili"
-    ]
+    ],
+    "Desserts": []
   }
 }
