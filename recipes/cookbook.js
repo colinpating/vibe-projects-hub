@@ -603,7 +603,7 @@ document.addEventListener('change',e=>{
 })
 async function init(){
   try{
-    const res=await fetch('./book.json?v=34026025',{cache:'no-cache'})
+    const res=await fetch('./book.json?v=bc77e9b1',{cache:'no-cache'})
     if(!res.ok)throw Error()
     base=makeModel(await res.json())
     route()
