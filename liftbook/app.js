@@ -547,6 +547,7 @@ document.addEventListener('click',ev=>{
     case 'saveBar':
       try{db.prefs.bar=num('barWeight');save();sheet.close();render();}catch(e){error(e.message);}break;
     case 'import':$('#file').value='';$('#file').click();break;
+    case 'applyImport':applyImport();break;
     case 'export':exportFile();break;
     case 'csv':exportFile(true);break;
   }

@@ -84,4 +84,11 @@ for (const change of [
   change(invalid);
   assert.throws(() => validate(invalid), /valid Liftbook/);
 }
+// A rendered action must have a click handler, including the import confirmation.
+const client = fs.readFileSync(path.join(__dirname, '../liftbook/app.js'), 'utf8');
+const handled = new Set(['workout','history','progress','settings']);
+for (const [,action] of client.matchAll(/case '(\w+)'/g)) handled.add(action);
+for (const [,action] of client.matchAll(/(?:button|icoBtn)\('(\w+)'/g)) {
+  assert.ok(handled.has(action), 'Missing click handler for '+action);
+}
 console.log('Liftbook program tests passed.');
