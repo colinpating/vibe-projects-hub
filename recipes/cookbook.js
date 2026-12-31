@@ -1,5 +1,5 @@
 import {icon as i} from './icons.js'
-import {scaleLine, scaledIngredient} from './scale.js?v=9e72fae1'
+import {scaleLine, scaledIngredient} from './scale.js?v=6d8f029e'
 import {parseRecipe} from './parse.js'
 const $ = (q, node=document) => node.querySelector(q)
 const main = $('#main'), sheet = $('#sheet'), mast = $('#mast')
@@ -93,6 +93,7 @@ const dishPhotos = {
   'lamb': ['Pine_nut_%26_Rosemary_crusted_rack_of_lamb_(3542533355).jpg','Dennis Wong'],
   'sukiyaki': ['Sukiyaki_01.jpg','ajari'],
   'shoyu': ['Soy_Sauce_Chicken.jpg','Dennis Wong'],
+  'steak': ['2019-10-04_%E2%80%93_45_Day_Dry_Aged_Reverse_Seared_Bone_In_Rib_Eye.jpg','Cayobo'],
   'yellow-curry': ['Thaiyellowcurry.jpg','yoppy'],
   'kofte': ['Izgara_k%C3%B6fte.jpg','E4024','by-sa/4.0','CC BY-SA 4.0']
 }
@@ -602,7 +603,7 @@ document.addEventListener('change',e=>{
 })
 async function init(){
   try{
-    const res=await fetch('./book.json',{cache:'no-cache'})
+    const res=await fetch('./book.json?v=36c0bfed',{cache:'no-cache'})
     if(!res.ok)throw Error()
     base=makeModel(await res.json())
     route()
