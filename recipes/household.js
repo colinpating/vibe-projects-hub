@@ -1,4 +1,4 @@
-import {connect,createCode} from './sync.js'
+import {connect,createCode} from './sync.js?v=8bfee052'
 import {emptyState,mergeState} from './merge.js'
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
@@ -25,7 +25,7 @@ const vault={get:()=>records(false),set:pair=>records(true,pair)}
 const exclusive=fn=>globalThis.navigator?.locks?.request
   ? navigator.locks.request('table-for-two-household',fn) : fn()
 
-export function household({get,apply,validate,store=vault,paused=()=>false}){
+export function household({get,apply,validate,publicRecipe,store=vault,paused=()=>false}){
   async function pull(link,client){
     const response=await client.read(link.rev)
     if(response.data===null)return link
@@ -55,6 +55,13 @@ export function household({get,apply,validate,store=vault,paused=()=>false}){
     }
     throw fail('conflict')
   }
+  async function details(link,client){
+    const publishing=await client.info()
+    if(link.publishing?.id===publishing.id && link.publishing?.enabled===publishing.enabled)return link
+    const updated={...link,publishing}
+    await store.set(updated)
+    return updated
+  }
   return {
     load:()=>store.get(),
     pair:code=>exclusive(async()=>{
@@ -64,19 +71,25 @@ export function household({get,apply,validate,store=vault,paused=()=>false}){
         const client=await connect(code,{create:true})
         const base=get()
         const rev=await client.write('',base)
-        const link={code,base,rev}
+        const link={code,base,rev,publishing:await client.info()}
         await store.set(link)
         return link
       }
       const client=await connect(code)
-      return pull({code,base:emptyState(),rev:''},client)
+      return details(await pull({code,base:emptyState(),rev:''},client),client)
     }),
     sync:()=>exclusive(async()=>{
       let link=await store.get()
       if(!link)return null
       const client=await connect(link.code)
       if(same(get(),link.base))link=await pull(link,client)
-      return send(link,client)
+      link=await details(await send(link,client),client)
+      try{await client.publish(link.rev,link.base.changes,publicRecipe)}
+      catch(error){
+        if(error.code==='conflict')throw error
+        return {...link,publicationPending:true}
+      }
+      return link
     }),
     disconnect:()=>exclusive(()=>store.set(null))
   }

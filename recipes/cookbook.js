@@ -1,6 +1,6 @@
-import {household} from './household.js'
+import {household} from './household.js?v=63da3eb0'
 import {icon as i} from './icons.js'
-import {scaleLine, scaledIngredient} from './scale.js?v=6d8f029e'
+import {scaleLine, scaledIngredient} from './scale.js?v=5c9e3f76'
 import {parseRecipe} from './parse.js'
 const $ = (q, node=document) => node.querySelector(q)
 const main = $('#main'), sheet = $('#sheet'), mast = $('#mast')
@@ -8,7 +8,7 @@ const escapeMap = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c=>escapeMap[c])
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const storageKey = 'table-for-two:1'
-const categories = ['Classics','Mix Ups']
+const categories = ['Classics','Mix Ups','Desserts']
 const filters = ['All dishes', ...categories]
 const isHeading = line => /^#\s+\S/.test(line)
 const hasRecipe = d => d?.ingredients?.some(line=>!isHeading(line)) || false
@@ -21,7 +21,7 @@ const niceTime = t=> t<60 ? `${t} min` : `${Math.floor(t/60)} hr`+(t%60 ? ` ${t%
 function makeModel(data) {
   const list = data.recipes.map(r=>({...r}))
   for(const collection of categories) {
-    for (const title of data.ideas[collection]) list.push({id:slug(title),title,collection})
+    for (const title of data.ideas[collection]||[]) list.push({id:slug(title),title,collection})
   }
   return list
 }
@@ -37,7 +37,7 @@ function readRecipe(r, photoAllowed=false) {
     ingredients:lines(r?.ingredients), steps:lines(r?.steps), source:getUrl(r?.source),
     extraSource:getUrl(r?.extraSource), extraCredit:clean(r?.extraCredit),
     credit:clean(r?.credit), note:clean(r?.note,4000),
-    image: ['fish','stew','louie','curry',...Object.keys(dishPhotos)].includes(r?.image) ? r.image : ''
+    image: ['fish','stew','louie','curry','laloma',...Object.keys(dishPhotos)].includes(r?.image) ? r.image : ''
   }
   if (photoAllowed && typeof r?.photo==='string' && r.photo.length<550000 && /^data:image\/(?:jpeg|webp);base64,[a-z0-9+/=]+$/i.test(r.photo)) recipe.photo=r.photo
   if(!recipe.title || !hasRecipe(recipe)) throw Error('Incomplete recipe')
@@ -64,8 +64,34 @@ function notify(message){
   el.classList.add('show')
   msgTimer=setTimeout(()=>el.classList.remove('show'),3300)
 }
+const lalomaId='3077b2b7-bd12-427f-8235-a958c3c4c568'
+// Identify unchanged fields from the first, line-wrapped share without storing a
+// second copy of that recipe. FNV-1a over the serialized lines is a version tag.
+function originalLines(lines,length,tag){
+  const text=JSON.stringify(lines)
+  if(text?.length!==length)return false
+  let value=2166136261
+  for(let k=0;k<text.length;k++)value=Math.imul(value^text.charCodeAt(k),16777619)
+  return (value>>>0)===tag
+}
+function publishedVersion(r){
+  if(r.id!==lalomaId || r.image==='laloma')return r
+  const published=base.find(d=>d.id===r.id)
+  if(!published)return r
+  // Display the cleaned-up original without writing over either phone's edits.
+  return {
+    ...r,
+    title:r.title==='Laloma Delight Recipe'?published.title:r.title,
+    collection:r.collection==='Classics'?published.collection:r.collection,
+    image:r.image||published.image,
+    ingredients:originalLines(r.ingredients,329,0x7382160b)?published.ingredients:r.ingredients,
+    steps:originalLines(r.steps,776,0x10b13f03)?published.steps:r.steps,
+    credit:r.credit||(r.source?'':published.credit||''),
+    note:r.note||published.note||''
+  }
+}
 function catalog(){
-  return [...data.changes,...base.filter(d=>!data.changes.some(c=>c.id===d.id))]
+  return [...data.changes.map(publishedVersion),...base.filter(d=>!data.changes.some(c=>c.id===d.id))]
 }
 const find=id=>catalog().find(r=>r.id===id)
 function heart(d){
@@ -137,10 +163,19 @@ function matched(){
     terms.every(term=>norm([d.title,...(d.ingredients||[]),d.credit,d.extraCredit,d.note].join(' ')).includes(term)))
 }
 function subset(){return matched().filter(d=>!category || d.collection===filters[category])}
+function libraryHash(){
+  return '#'+page+(category?'?collection='+encodeURIComponent(filters[category]):'')
+}
+function setCategory(index){
+  category=index
+  const url=new URL(location.href)
+  url.hash=libraryHash()
+  history.replaceState(history.state,'',url.href)
+}
 function drawCards(){
   const all=matched(), dishes=subset(), ready=dishes.filter(hasRecipe), ideas=dishes.filter(d=>!hasRecipe(d))
   const group=categories.filter(c=>ideas.some(d=>d.collection===c))
-  $('#controls').innerHTML=`<div class="filters" aria-label="Filter dishes">${filters.map((f,index)=>`<button data-do="filter" data-id="${index}" aria-pressed="${category===index}">${f} <span>${index?all.filter(d=>d.collection===f).length:all.length}</span></button>`).join('')}</div>
+  $('#controls').innerHTML=`<div class="filters" aria-label="Filter dishes">${filters.map((f,index)=>`<button data-do="filter" data-id="${index}" aria-pressed="${category===index}">${index?f:'<span>All<span class="dishes"> dishes</span></span>'} <span class="total">${index?all.filter(d=>d.collection===f).length:all.length}</span></button>`).join('')}</div>
     <button class="pick" aria-label="Pick for me" data-do="choose" ${dishes.length?'':'disabled'}>${i('dices',21)}Pick for me</button>`
   const none=page==='favorites' && !data.hearts.length
   $('#results').innerHTML=`${ready.length?`<div class="cards ${ready.length===1?'single':''}">${ready.map(card).join('')}</div>`:''}
@@ -247,7 +282,7 @@ function detail(){
   const r=current, local=data.changes.some(x=>x.id===r.id)
   main.innerHTML=`<div class="detail">
     <div class="bar">
-      <a class="back" href="#${page}">${i('book-open',19)} ${page==='favorites'?'Favorites':'All recipes'}</a>
+      <a class="back" href="${libraryHash()}">${i('book-open',19)} ${page==='favorites'?'Favorites':category?filters[category]:'All recipes'}</a>
       <div class="actions">${!shared?heart(r):''}
       <button data-do="print" aria-label="Print recipe" class="icon-btn print">${i('printer')}</button>
       <button data-do="share" class="icon-btn" aria-label="Share recipe">${i('share')}</button>
@@ -363,13 +398,31 @@ function shop(){
   const already=data.groceries.find(g=>g.recipe===current.id)
   if(already)$('#shopping .sticky').insertAdjacentHTML('afterbegin','<p class="hint">Replaces the previous list for this dish.</p>')
 }
+function clearGroceries(){
+  // Keep items added on another phone or tab after this prompt opened.
+  const items=new Set(data.groceries.map(g=>g.id))
+  if(!items.size)return
+  modal(`<h2 id="sheet-title">Clear the grocery list?</h2>
+    <p>Remove ${items.size===1?'1 item':'all '+items.size+' items'} from ${linked?'the shared list on all paired devices':'this list'}?</p>
+    <div class="actions"><button class="secondary" data-do="close">Cancel</button><button class="primary" id="confirm-clear">Clear all</button></div>`)
+  $('#confirm-clear').onclick=()=>{
+    const previous=data
+    const groceries=data.groceries.filter(g=>!items.has(g.id))
+    if(!save({...data,groceries}))return
+    sheet.close()
+    redraw(previous)
+    notify(groceries.length?'New items kept':'Grocery list cleared')
+  }
+}
 function groceriesPage(){
   const list=data.groceries, count=list.filter(x=>x.checked).length
   const groups=Array.from(new Set(list.map(g=>g.group)))
   main.innerHTML=`<section class="shopping-list"><div class="bar"><h1>Grocery list</h1>
     ${list.length?`<button class="secondary" data-do="share-list">${i('share',18)}Share</button>`:''}</div>
     <form id="extra"><input name="item" autocomplete="off" placeholder="Add an item" aria-label="New item" required maxlength="180"><button class="primary">${i('plus',18)}Add</button></form>
-    ${list.length?`<div class="bar hint"><span>${count} of ${list.length} checked</span><button data-do="clear-done" ${count?'':'disabled'}>Clear checked</button></div>
+    ${list.length?`<div class="bar hint grocery-tools"><span>${count} of ${list.length} checked</span>
+      <div><button data-do="clear-done" ${count?'':'disabled'}>Clear checked</button><button data-do="clear-all">Clear all</button></div>
+    </div>
     ${groups.map(group=>`<h2>${esc(group)}</h2><ul class="checks">${list.filter(x=>x.group===group).map(x=>`<li><label><input type="checkbox" data-grocery="${x.id}" ${x.checked?'checked':''}><span>${esc(x.text)}</span></label><button class="icon-btn" aria-label="Remove ${esc(x.text)}" data-do="remove-item" data-id="${x.id}">${i('x',17)}</button></li>`).join('')}</ul>`).join('')}`:
     `<div class="empty">${i('shopping-basket',38)}<h2>Your list is empty</h2><p>Add ingredients from a recipe or type an item above.</p><a href="#recipes" class="secondary">Browse recipes</a></div>`}
   </section>`
@@ -400,7 +453,7 @@ function editor(r={}){
   pendingPhoto=r.photo||''
   const existing=hasRecipe(r)
   modal(`<h2 id="sheet-title">${existing?'Edit recipe':'Add a recipe'}</h2>
-    <p class="hint">${linked?'Changes will sync with your shared cookbook.':'Saved only here. Open Sync to share your cookbook between phones.'}</p>
+    <p class="hint">${linked?.publishing?.enabled?'Saving publishes the recipe, notes and source links to the public cookbook. Your photo stays private.':linked?'Changes will sync with your shared cookbook.':'Saved only here. Open Sync to share your cookbook between phones.'}</p>
     <details class="paste"><summary>${i('clipboard-paste',18)}Paste recipe text${editId?'':' or link'} ${i('chevron-down',16)}</summary>
       <textarea id="raw" aria-label="Paste recipe text${editId?'':' or link'}" rows="7" placeholder="Paste ${editId?'':'a Table for Two link or '}a title, ingredients and steps."></textarea>
       <button data-do="parse" class="secondary">${editId?'Fill in the form':'Review recipe'}</button>
@@ -624,6 +677,12 @@ function paintSync(){
   }
   const label=$('#sync-info')
   if(label)label.textContent=syncMessage
+  const publisher=$('#publisher')
+  if(publisher && linked?.publishing){
+    const {id,enabled,url}=linked.publishing
+    publisher.innerHTML=`<a rel="noreferrer" target="_blank" href="${esc(url)}">${enabled?'Auto-publish is on':'Auto-publish'}${i('link',16)}</a>
+      <p class="hint">${enabled?'Recipe text and notes are public. GitHub checks for updates hourly.':'Connect this cookbook once to publish recipes and notes to GitHub.'} Cookbook <b>${esc(id.slice(0,8))}</b>.</p>`
+  }
   for(const button of document.querySelectorAll('[data-sync]'))button.disabled=syncing
 }
 function statusSync(state,message){
@@ -652,6 +711,11 @@ async function syncNow(){
       next=500
       statusSync('waiting','Saved here. Waiting to sync…')
     }else{
+      if(linked.publicationPending){
+        next=30000
+        statusSync('warning','Private sync is complete. Public updates are waiting to retry.')
+        return
+      }
       lastSync=Date.now()
       statusSync('ok','Last synced at '+new Date(lastSync).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.')
     }
@@ -676,6 +740,8 @@ function setupHousehold(){
   kitchen=household({
     get:()=>data,
     validate:readSnapshot,
+    // Rebuild from our allowlist. The default reader deliberately drops photo data.
+    publicRecipe:r=>readRecipe(publishedVersion(r)),
     paused:syncBlocked,
     apply:next=>{
       const previous=data
@@ -702,7 +768,7 @@ function syncPanel(){
         <button data-sync class="secondary" data-do="join-code">Join with a code</button>
       </div>
       <p class="hint">Create a code on one phone only. Joining combines both cookbooks. If you’ve edited the same dish differently, we’ll keep both versions.</p>
-      <p class="hint">Your phones encrypt the cookbook before sharing it. Anyone with the code can read and change it.</p>
+      <p class="hint">Your phones encrypt the cookbook before sharing it. Anyone with the code can read and change it. When auto-publish is on, saved recipes and notes become public.</p>
       <p id="sync-info" role="status" class="hint"></p>`,'pairing')
   }else{
     modal(`<h2 id="sheet-title">Shared cookbook</h2>
@@ -712,6 +778,7 @@ function syncPanel(){
         <button class="primary" data-do="copy-code">${i('copy',18)}Copy code</button>
         <button class="secondary" data-sync data-do="sync-now">${i('rotate-ccw',18)}Sync now</button>
       </div>
+      <div id="publisher"></div>
       <details class="code"><summary>Show private code</summary><input id="pair-secret" aria-label="Private code" autocomplete="off" readonly></details>
       <p class="hint">Save this code somewhere private. Anyone with it can read and edit your cookbook. It’s separate from your backup.</p>
       <div class="pair-footer"><button data-do="data">Backup &amp; restore</button><button data-sync data-do="unlink">Disconnect</button></div>`,'pairing')
@@ -721,7 +788,7 @@ function syncPanel(){
 }
 function showJoin(){
   modal(`<h2 id="sheet-title">Join a cookbook</h2>
-    <p>Paste the code from the other phone to combine your recipes, photos, favorites, groceries and cooking progress.</p>
+    <p>Paste the code from the other phone to combine your recipes, photos, favorites, groceries and cooking progress. If the owner enabled auto-publishing, your saved recipes and notes will be public.</p>
     <form id="pair-form">
       <input aria-label="Pairing code" id="pair-input" type="text" placeholder="Paste private code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="90" required>
       <p id="sync-info" class="hint" role="status"></p>
@@ -775,7 +842,7 @@ async function disconnectPhone(){
 }
 
 function manage(){
-  modal(`<h2 id="sheet-title">Backup &amp; restore</h2><p>${linked?'Your paired devices share recipes, photos, favorites, groceries and cooking progress. Restored changes will sync too.':'Recipes, photos, favorites, groceries and cooking progress stay here until you pair this device.'} Your pairing code is never included in a backup.</p>
+  modal(`<h2 id="sheet-title">Backup &amp; restore</h2><p>${linked?`Your paired devices share recipes, photos, favorites, groceries and cooking progress. Restored changes will sync too.${linked?.publishing?.enabled?' Restored recipes and notes will be public.':''}`:'Recipes, photos, favorites, groceries and cooking progress stay here until you pair this device.'} Your pairing code is never included in a backup.</p>
     <p>Download a backup here, then choose Restore in the other app or browser. On iPhone, Safari and the Home Screen app have separate storage.</p>
     <div class="actions"><button class="primary" id="backup">${i('download')}Download</button><label class="secondary">${i('upload')}Restore<input class="hidden-input" type="file" id="restore" accept=".json,application/json"></label></div>
     <p class="hint">Restoring adds recipes and favorites. You’ll review any matching dishes before replacing them.</p>`)
@@ -826,7 +893,7 @@ function route(useLinkScale=true){
   if(['recipe','shared'].includes(view)){
     const value=Number(new URLSearchParams(params).get('scale'))
     try{
-      if(view==='shared'){shared=unpack(id);current=shared}
+      if(view==='shared'){shared=publishedVersion(unpack(id));current=shared}
       else current=find(decodeURIComponent(id))
     }catch{current=null}
     if(!hasRecipe(current)){notify('This recipe link is unavailable.');current=null}
@@ -836,6 +903,9 @@ function route(useLinkScale=true){
   const nextPage=current?(page==='favorites'?'favorites':'recipes'):['groceries','favorites'].includes(view)?view:'recipes'
   if(page!==nextPage){category=0;query=''}
   page=nextPage
+  if(view==='recipes'||view==='favorites'){
+    category=Math.max(0,filters.indexOf(new URLSearchParams(params).get('collection')))
+  }
   header()
   if(current)detail()
   else if(page==='groceries')groceriesPage()
@@ -863,8 +933,8 @@ document.addEventListener('click',e=>{
     case 'fill':editor(find(id));break
     case 'edit':editor(current);break
     case 'close':sheet.close();break
-    case 'filter':category=Number(id);drawCards();break
-    case 'clear':category=0;query='';library();break
+    case 'filter':setCategory(Number(id));drawCards();break
+    case 'clear':setCategory(0);query='';library();break
     case 'choose':choose();break
     case 'heart':{
       const hearts=data.hearts.includes(id)?data.hearts.filter(n=>n!==id):[...data.hearts,id]
@@ -906,6 +976,7 @@ document.addEventListener('click',e=>{
     case 'shop':shop();break
     case 'select-all':case 'select-none':
       sheet.querySelectorAll('input[name="item"]').forEach(c=>c.checked=action==='select-all');break
+    case 'clear-all':clearGroceries();break
     case 'clear-done':case 'remove-item':{
       const groceries=data.groceries.filter(g=>action==='clear-done'?!g.checked:g.id!==id)
       if(save({...data,groceries})){header();groceriesPage()}
@@ -949,12 +1020,33 @@ document.addEventListener('change',e=>{
     }
   }
 })
+// Pin an offline copy of the public recipe list without touching private saves.
+async function publicEdits(){
+  const url='https://table-for-two-pantry-sync.cpdodger.chatgpt.site/v1/recipes'
+  const backup='https://raw.githubusercontent.com/colinpating/Recipes/main/published.json'
+  const cache=await globalThis.caches?.open('table-for-two-public-v1').catch(()=>null)
+  for(const source of [url,'offline',backup]){
+    try{
+      const res=source==='offline'?await cache?.match(url):await fetch(source,{
+        signal:AbortSignal.timeout(2300),cache:'no-store',referrerPolicy:'no-referrer',credentials:'omit'
+      })
+      if(!res?.ok)continue
+      const feed=await res.json()
+      if(feed?.version!==1||!Array.isArray(feed.recipes))continue
+      const entries=feed.recipes.map(r=>readRecipe(r))
+      if(cache && source!=='offline')await cache.put(url,Response.json(feed)).catch(()=>{})
+      return entries
+    }catch{}
+  }
+  return []
+}
 async function init(){
   setupApp()
   try{
-    const res=await fetch('./book.json?v=bc77e9b1',{cache:'no-cache'})
+    const [res,edits]=await Promise.all([fetch('./book.json?v=fe004c5f',{cache:'no-cache'}),publicEdits()])
     if(!res.ok)throw Error()
-    base=makeModel(await res.json())
+    const published=makeModel(await res.json())
+    base=[...new Map([...published,...edits].map(dish=>[dish.id,dish])).values()]
     route()
     setupHousehold()
     window.addEventListener('hashchange',route)

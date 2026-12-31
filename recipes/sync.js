@@ -1,4 +1,5 @@
-// The service receives a separate access token and an authenticated, encrypted file.
+// Private sync sends an access token and an encrypted file. Only the owner-enabled
+// publication path can separately send recipe text to the public feed.
 // The pairing code and encryption key never go over the wire.
 const endpoint='https://table-for-two-pantry-sync.cpdodger.chatgpt.site/v1/book'
 const utf8=new TextEncoder()
@@ -18,6 +19,11 @@ function failure(code){
 }
 export const createCode=()=>encode(crypto.getRandomValues(new Uint8Array(32)))
 
+async function digest(input){
+  const sum=await crypto.subtle.digest('SHA-256',utf8.encode(input))
+  return Array.from(new Uint8Array(sum),v=>v.toString(16).padStart(2,'0')).join('')
+}
+
 export async function connect(code,options={}){
   if(!/^[\w-]{43}$/.test(code)||encode(decode(code))!==code)throw failure('invalid')
   const subtle=crypto.subtle
@@ -26,20 +32,36 @@ export async function connect(code,options={}){
   const token=encode(new Uint8Array(await subtle.deriveBits(params('access'),seed,256)))
   const key=await subtle.deriveKey(params('encryption'),seed,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
   const gcm=iv=>({name:'AES-GCM',iv,additionalData:label})
-  async function request(op,rev,box){
+  let enabled=false,posted=''
+  async function request(op,rev,box,feed){
     const controller=new AbortController()
     const timer=setTimeout(()=>controller.abort(),22000)
     try{
       const res=await fetch(endpoint,{method:'POST',credentials:'omit',redirect:'error',
         cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal,
-        headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({op,token,rev,box})})
+        headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({op,token,rev,box,feed})})
       if(!res.ok)throw failure(({404:'missing',409:'conflict',413:'large',429:'limit'})[res.status]||'offline')
       const result=await res.json()
       if(typeof result?.rev!=='string'||!result.rev)throw failure('invalid-response')
+      enabled=result.publishing===true
+      posted=result.posted||''
       return result
     }finally{clearTimeout(timer)}
   }
   return {
+    async info(){
+      // The public fingerprint can identify the room but cannot read or write it.
+      const id=await digest(token)
+      return {id,enabled,url:new URL('/publish?book='+id,endpoint).href}
+    },
+    async publish(rev,changes,project){
+      if(!enabled || !changes.length || !project)return
+      const recipes=changes.map(project)
+      const signature=await digest(JSON.stringify(recipes))
+      if(posted===signature)return
+      const ack=await request('publish',rev,undefined,{version:1,recipes})
+      if(ack.posted!==signature)throw failure('not-published')
+    },
     async read(rev=''){
       const result=await request('read',rev)
       if(!result.box && result.rev===rev)return {rev,data:null}
