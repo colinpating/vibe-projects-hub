@@ -157,6 +157,38 @@
       "source": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures"
     },
     {
+      "id": "steak",
+      "title": "Reverse Seared Cap Steaks and Crispy Rice",
+      "collection": "Mix Ups",
+      "image": "steak",
+      "servings": 2,
+      "timingStep": 2,
+      "ingredients": [
+        "# Cap steaks",
+        "2 rolled ribeye cap steaks (spinalis), 1½ inches thick",
+        "Salt and black pepper, to taste",
+        "2 tsp avocado or canola oil for searing",
+        "# Crispy rice",
+        "2 cups cooked rice, chilled",
+        "2 tbsp neutral oil for the rice",
+        "Salt for the rice, to taste"
+      ],
+      "steps": [
+        "Heat the oven to 275°F. Leave the butcher’s twine on. Pat the steaks dry, season with salt and pepper and set them on a wire rack over a rimmed sheet pan.",
+        "Roast at 275°F for about 25–40 min. Check at 20 min.",
+        "Insert a thermometer from the side into the center of each roll, avoiding fat seams. Check every few minutes. For medium-rare, take each steak out of the oven at about 120°F. USDA recommends a higher final temperature for rolled beef.",
+        "Let the steaks rest for 5 minutes while you heat a cast-iron skillet for searing. Toss the rice with its oil and a little salt. Press it into a thin layer in a separate nonstick skillet over medium heat.",
+        "Leave the rice undisturbed for 4–5 minutes, then lift an edge. Once the bottom is golden and crisp and the rice is hot through (165°F for leftovers), turn off the heat. Leave uncovered.",
+        "Add the searing oil to the hot cast iron. Sear the steaks for 45–60 seconds per side. Hold them with tongs to brown the edges. Check each center again. The medium-rare target is 130–135°F.",
+        "For the USDA minimum, cook to 145°F before taking the steaks off the heat, then rest for at least 3 minutes. Snip off the twine, slice the steaks and serve with the rice, crisp side up."
+      ],
+      "note": "The oven time is an estimate for 1½-inch rolls. Use the temperature of each steak to decide when to sear. For more rice, use a wider pan or cook in batches so you get more crust.",
+      "credit": "Reverse sear · Kansas City Steaks",
+      "source": "https://www.kansascitysteaks.com/all-about-steaks/cook-and-grill-steaks-and-roasts/the-reverse-searing-technique-for-steaks",
+      "extraCredit": "Skillet rice · Inquiring Chef",
+      "extraSource": "https://inquiringchef.com/skillet-crispy-rice/"
+    },
+    {
       "id": "sukiyaki",
       "title": "Sukiyaki",
       "collection": "Mix Ups",
@@ -295,7 +327,6 @@
     ],
     "Mix Ups": [
       "Corned Beef",
-      "Steak",
       "Tacos",
       "Fried Tofu",
       "Rosemary Chicken",
