@@ -680,7 +680,7 @@ function paintSync(){
   const publisher=$('#publisher')
   if(publisher && linked?.publishing){
     const {id,enabled,url}=linked.publishing
-    publisher.innerHTML=`<a rel="noreferrer" target="_blank" href="${esc(url)}">${enabled?'Auto-publish is on':'Auto-publish'}${i('link',16)}</a>
+    publisher.innerHTML=`<a rel="noreferrer" href="${esc(url)}">${enabled?'Auto-publish is on':'Auto-publish'}${i('link',16)}</a>
       <p class="hint">${enabled?'Recipe text and notes are public. GitHub checks for updates hourly.':'Connect this cookbook once to publish recipes and notes to GitHub.'} Cookbook <b>${esc(id.slice(0,8))}</b>.</p>`
   }
   for(const button of document.querySelectorAll('[data-sync]'))button.disabled=syncing
