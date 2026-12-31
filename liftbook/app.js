@@ -290,7 +290,7 @@ function showForm(i){
   modal(d.name,'<div class="guide">'+(pic?'<img alt="Exercise positions" src="'+pic+'">':pose(r.id==='inclstack'?'incline':r.id))+'</div>'+
     '<p class="eyebrow">'+esc(d.muscles)+' · '+r.n+' × '+r.lo+'–'+r.hi+' · '+r.rest+'s rest</p>'+
     (d.cues.length?'<ol>'+d.cues.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>':'<p>Use Notes to record your own cues.</p>')+
-    (d.demo?'<a class="btn lite" rel="noreferrer noopener" target="_blank" href="'+d.demo+'">Technique guide ↗</a>':'')+
+    (d.demo?'<a class="btn lite" rel="noreferrer" href="'+d.demo+'">Technique guide ↗</a>':'')+
     button('notes','Edit reminder','secondary',idx(i))+button('close','Back to workout','primary'));
 }
 function showNotes(i){
