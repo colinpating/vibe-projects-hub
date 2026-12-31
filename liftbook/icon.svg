@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+  <title>Liftbook</title>
+  <path fill="#0c382f" d="M0 0h64v64H0z"/>
+  <g fill="#adf4c6" transform="rotate(-37 32 32)">
+    <rect x="6.75" y="29.5" width="4" height="5" rx="1.5"/>
+    <rect x="9.75" y="22.5" width="5.5" height="19" rx="2.5"/>
+    <rect x="16.75" y="17.5" width="6.5" height="29" rx="3"/>
+    <path d="M22 29h20v6H22z"/>
+    <rect x="40.75" y="17.5" width="6.5" height="29" rx="3"/>
+    <rect x="48.75" y="22.5" width="5.5" height="19" rx="2.5"/>
+    <rect x="53.25" y="29.5" width="4" height="5" rx="1.5"/>
+  </g>
+</svg>

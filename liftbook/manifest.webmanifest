@@ -1,0 +1,15 @@
+{
+  "name": "Liftbook",
+  "short_name": "Liftbook",
+  "description": "Plan workouts, log sets and follow your progress on this device.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0c382f",
+  "background_color": "#0c382f",
+  "icons": [
+    { "src": "./icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" },
+    { "src": "./apple-touch-icon.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+  ]
+}
