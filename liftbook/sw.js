@@ -1,7 +1,7 @@
 // The projects hub shares one origin. Only manage this directory's own cache.
 const base = self.registration.scope;
 const prefix = 'liftbook:' + base + ':';
-const shell = prefix + '1';
+const shell = prefix + '2';
 const assets = new Set([
   './', './index.html', './styles.css', './poses.js', './program.js', './app.js',
   './manifest.webmanifest', './icon.svg', './apple-touch-icon.png'

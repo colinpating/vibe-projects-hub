@@ -94,6 +94,20 @@ main{padding:32px 0 calc(125px + var(--safe))}
 .step input{min-width:26px;flex:1;height:42px;min-height:42px;border:none;border-radius:6px}
 .step button{min-width:33px;width:33px;font-size:21px;color:var(--green);font-weight:500}
 .checked .step{background:var(--pale)}
+.modes{margin:12px 0 14px;background:#edf2ed}
+.modes button{font-size:13px;min-height:35px}
+.setgrid.together{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.together .step button{width:clamp(33px,10vw,48px);min-height:50px}
+.together .step input{font-size:21px;font-weight:720;padding:0;min-width:0}
+.together.labels{margin-bottom:4px}
+.quickActions{display:flex;gap:9px;margin:11px 0 10px}
+.quickActions button{font-size:15px;padding:10px 14px;min-height:48px}
+.quickActions .secondary{min-width:32%}
+.logged{font-size:13px;color:var(--green);margin:5px 0 11px}
+@media(max-width:370px){
+ .together .step input{font-size:18px}
+ .quickActions button{padding:8px 9px;font-size:14px}
+}
 input,textarea,select{display:block;border:1px solid #cddad2;background:white;padding:10px;width:100%;max-width:100%;border-radius:10px;min-height:44px;font-size:16px}
 input[type=checkbox]{min-height:auto;width:23px;height:23px;accent-color:var(--green)}
 textarea{resize:vertical;min-height:75px}

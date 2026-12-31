@@ -3,7 +3,8 @@
 A dependency-free two-day strength log at [Liftbook](https://colinpating.github.io/vibe-projects-hub/liftbook/).
 
 - Open the app once online. For an iPhone Home Screen installation, start from Safari and open the new icon before importing data.
-- Pick a day, tap Start workout, and check each set as you finish it. Unchecked weights and reps are suggestions. Tapping a paired set opens its partner. The rest timer can be disabled in Settings.
+- Pick a day and tap Start workout. Each exercise starts with the weight and reps from the first logged set of its most recent session. Weight-only entries use the programmed rep target. A new weighted exercise uses its starting weight or the adjustable 10 lb fallback under Settings → Default weight. An explicit zero is preserved.
+- Same for all lets you edit the weight and reps once and log the remaining sets together. Log 1 set starts the rest timer and opens the paired exercise when applicable. Edits to the shared fields only change unlogged sets. Choose Per set to make exceptions. Finish and save the session to update history.
 - Tap Form for a movement guide and Notes for recurring setup cues or a session note. Use Swap before starting to change the routine or during a workout to change that session. Edit routine also supports custom exercises.
 - History lets you correct a session. Progress charts the heaviest weight per session for a selected movement. A weight with unknown reps is kept as a weight-only record.
 - Use Settings → Save full backup regularly, including before clearing browsing data, installing on another device, or changing browser. The JSON file contains your routines, notes, history, draft and any imported pictures. Import replaces that browser's log after confirmation. CSV is a separate spreadsheet export.

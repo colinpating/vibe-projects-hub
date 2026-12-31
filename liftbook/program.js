@@ -97,7 +97,7 @@ function emptyLog(){
       [[3,6,10,150],[3,6,10,90],[3,8,12,90],[3,8,12,90],[2,12,20,60],[2,10,15,60],[2,10,15,60]]),
     B:routine(['rdl','incline','row','legpress','dblat','triceps','calf'],
       [[3,6,10,150],[3,8,12,90],[3,8,12,90],[3,10,15,120],[2,12,20,60],[2,10,15,60],[2,10,15,60]])
-  },sessions:[], draft:null,prefs:{timer:true,bar:45}, reminders:{}};
+  },sessions:[], draft:null,prefs:{timer:true,bar:45,fallback:'10'}, reminders:{}};
 }
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const weightOK=v=>typeof v==='string'&&/^\d{1,4}(\.\d{1,3})?$/.test(v);
@@ -123,11 +123,13 @@ function validate(data){
   }
   for(const [id,v] of Object.entries(data.reminders))assert(known(id)&&str(v));
   assert(typeof data.prefs.timer==='boolean'&&Number.isFinite(data.prefs.bar)&&data.prefs.bar>=0&&data.prefs.bar<=200);
+  assert(data.prefs.fallback===undefined||weightOK(data.prefs.fallback));
   const validRows=(rows,session)=>{
     assert(Array.isArray(rows)&&int(rows.length,1,40));
     for(const r of rows){
       assert(record(r)&&known(r.id)&&int(r.n,1,20)&&int(r.lo,1,999)&&int(r.hi,r.lo,999)&&int(r.rest,0,600)&&str(r.tag,8));
       if(!session){assert(!own(r,'sets')&&!own(r,'note'));continue;}
+      assert(r.individual===undefined||typeof r.individual==='boolean');
       assert(str(r.note)&&Array.isArray(r.sets)&&int(r.sets.length,1,40));
       for(const s of r.sets){
         assert(record(s)&&str(s.w,9)&&str(s.r,3)&&typeof s.done==='boolean');
@@ -162,13 +164,47 @@ function previous(db,id,before,exclude){
     if(row)return {date:s.date,sets:row.sets.filter(x=>x.done),note:row.note};
   }
 }
+// This is an input convenience for unfamiliar lifts, never a completed set.
+function fallbackWeight(db,id){
+  const movement=movements[id]||db.custom[id];
+  return movement.unit==='body'?'0':(db.prefs.fallback??'10');
+}
 function fillRow(db,spec,date){
-  const prev=previous(db,spec.id,date)?.sets||[];
-  const sets=Array.from({length:spec.n},(_,i)=>{
-    const last=prev[i]||prev.at(-1);
-    const initial=db.startReps?.[spec.id];
-    const reps=initial>=spec.lo&&initial<=spec.hi?initial:String(spec.lo);
-    return {w:last?.w??db.targets[spec.id]??'',r:last?.r||reps,done:false};
-  });
+  const prior=previous(db,spec.id,date)?.sets[0];
+  const initial=db.startReps?.[spec.id];
+  const reps=initial>=spec.lo&&initial<=spec.hi?initial:String(spec.lo);
+  const w=prior?.w??db.targets[spec.id]??fallbackWeight(db,spec.id);
+  const sets=Array.from({length:spec.n},()=>({w,r:prior?.r||reps,done:false}));
   return {...spec,sets,note:''};
+}
+// Leave edits, explicit zeroes and checked records in older drafts alone.
+function prepareDraft(db){
+  if(!db.draft)return;
+  for(const row of db.draft.items){
+    const example=row.sets.find(s=>s.done&&weightOK(s.w));
+    for(const set of row.sets){
+      if(!set.done&&!set.touched&&set.w===''){
+        set.w=example?.w??db.targets[row.id]??fallbackWeight(db,row.id);
+      }
+    }
+  }
+}
+function matchingPending(row){
+  const pending=row.sets.filter(s=>!s.done);
+  return pending.every(s=>s.w===pending[0].w&&s.r===pending[0].r);
+}
+function setPending(row,field,value){
+  for(const s of row.sets){
+    if(s.done)continue;
+    s[field]=value;
+    s.touched=true;
+  }
+}
+function logPending(row,all){
+  const pending=row.sets.filter(s=>!s.done);
+  const first=pending[0];
+  if(!first||!matchingPending(row)||!weightOK(first.w)||!repOK(first.r))return 0;
+  const selected=all?pending:[first];
+  for(const s of selected){s.done=true;s.loadOnly=false;}
+  return selected.length;
 }
