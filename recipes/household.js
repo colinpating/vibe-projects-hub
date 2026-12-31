@@ -1,4 +1,4 @@
-import {connect,createCode} from './sync.js?v=8bfee052'
+import {connect,createCode} from './sync.js?v=a6f46be6'
 import {emptyState,mergeState} from './merge.js'
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)

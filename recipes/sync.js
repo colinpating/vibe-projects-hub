@@ -55,6 +55,8 @@ export async function connect(code,options={}){
       return {id,enabled,url:new URL('/publish?book='+id,endpoint).href}
     },
     async publish(rev,changes,project){
+      // Publication adds or updates recipes by ID. Clearing local edits never
+      // authorizes removing the public copy from the feed or repository.
       if(!enabled || !changes.length || !project)return
       const recipes=changes.map(project)
       const signature=await digest(JSON.stringify(recipes))

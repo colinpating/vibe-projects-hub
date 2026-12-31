@@ -1,4 +1,4 @@
-import {household} from './household.js?v=63da3eb0'
+import {household} from './household.js?v=8f7bbe4d'
 import {icon as i} from './icons.js'
 import {scaleLine, scaledIngredient} from './scale.js?v=5c9e3f76'
 import {parseRecipe} from './parse.js'
@@ -916,7 +916,8 @@ function route(useLinkScale=true){
 function resetRecipe(){
   const old=base.find(d=>d.id===current.id)
   const message=old?'Remove your changes?':'Delete this recipe?'
-  modal(`<h2 id="sheet-title">${message}</h2><p>${esc(current.title)} ${old?'will return to its published version.':linked?'will be removed from the shared cookbook.':'will be removed from this device.'}${old&&linked?' This affects both phones.':''}</p><div class="actions"><button class="secondary" data-do="close">Cancel</button><button id="yes" class="primary">${old?'Restore':'Delete'}</button></div>`)
+  const notice=linked?.publishing?.enabled?' Any version already published stays public on the web and GitHub.':''
+  modal(`<h2 id="sheet-title">${message}</h2><p>${esc(current.title)} ${old?'will return to its published version.':linked?'will be removed from the shared cookbook.':'will be removed from this device.'}${old&&linked?' This affects both phones.':''}${notice}</p><div class="actions"><button class="secondary" data-do="close">Cancel</button><button id="yes" class="primary">${old?'Restore':'Delete'}</button></div>`)
   $('#yes').onclick=()=>{
     if(save({...data,changes:data.changes.filter(x=>x.id!==current.id),hearts:data.hearts.filter(id=>old||id!==current.id),cooking:withoutCooking(current.id)})){
       if(hasRecipe(old))route(false)
@@ -1025,7 +1026,7 @@ async function publicEdits(){
   const url='https://table-for-two-pantry-sync.cpdodger.chatgpt.site/v1/recipes'
   const backup='https://raw.githubusercontent.com/colinpating/Recipes/main/published.json'
   const cache=await globalThis.caches?.open('table-for-two-public-v1').catch(()=>null)
-  for(const source of [url,'offline',backup]){
+  for(const source of [url,backup,'offline']){
     try{
       const res=source==='offline'?await cache?.match(url):await fetch(source,{
         signal:AbortSignal.timeout(2300),cache:'no-store',referrerPolicy:'no-referrer',credentials:'omit'
