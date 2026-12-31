@@ -32,7 +32,7 @@ let db=emptyLog(),pictures={},raw=null,blocked=false,stale=false;
 function warning(message){$('#warning').hidden=false;$('#warning').textContent=message;}
 try{
   raw=localStorage.getItem(key);
-  if(raw) db=validate(JSON.parse(raw));
+  if(raw){db=validate(JSON.parse(raw));prepareDraft(db);}
   localStorage.setItem(key+':test','ok');localStorage.removeItem(key+':test');
 }catch(e){blocked=true;warning('Storage is unavailable or an earlier save could not be read. Export before closing this page.');}
 if(!blocked)try{
@@ -141,16 +141,39 @@ function card(r,i){
   (done?'<span class="complete">'+(done===r.sets.length?ico('check'):done+'/'+r.sets.length)+'</span>':'')+ico(open?'up':'down')+'</button>'+
   (open?panel(r,i,last):'')+'</article>';
 }
-function setRow(r,i,x,j){
+function setInputs(r,i,j,shared=false){
+  const x=r.sets[j];
   const unit=def(r.id).unit;
-  const attr=idx(i)+'data-j="'+j+'" ';
+  const attr=idx(i)+'data-j="'+j+'" '+(shared?'data-shared="true" ':'');
+  const scope=shared?' for unlogged sets':' for set '+(j+1);
   const field=(type,val,caption,amount)=>'<div class="step">'+button('step','−','',attr+'data-field="'+type+'" data-delta="-'+amount+'" aria-label="Decrease '+caption+'"')+
-   '<input inputmode="'+(type==='w'?'decimal':'numeric')+'" autocomplete="off" aria-label="'+esc(caption)+' for set '+(j+1)+'" maxlength="'+(type==='w'?8:3)+'" data-field="'+type+'" '+attr+'value="'+esc(val)+'" placeholder="–">'+
+   '<input inputmode="'+(type==='w'?'decimal':'numeric')+'" autocomplete="off" aria-label="'+esc(caption)+scope+'" maxlength="'+(type==='w'?8:3)+'" data-field="'+type+'" '+attr+'value="'+esc(val)+'" placeholder="–">'+
    button('step','+','',attr+'data-field="'+type+'" data-delta="'+amount+'" aria-label="Increase '+caption+'"')+'</div>';
+  return field('w',x.w,'Weight',unit==='hand'||unit==='bar'?2.5:5)+field('r',x.r,'Reps',1);
+}
+function setRow(r,i,x,j){
+  const attr=idx(i)+'data-j="'+j+'" ';
   return '<div class="setgrid '+(x.done?'checked':'')+'"><strong>'+(j+1)+'</strong>'+
-    field('w',x.w,'Weight',unit==='hand'||unit==='bar'?2.5:5)+field('r',x.r,'Reps',1)+
+    setInputs(r,i,j)+
     button('check',ico('check'),'check',attr+'aria-label="Complete set '+(j+1)+'" aria-pressed="'+x.done+'"')+'</div>'+
     (x.loadOnly&&!x.r?'<p class="sub missing">Weight logged · reps unrecorded</p>':'');
+}
+function entryControls(r,i){
+  const pending=r.sets.filter(x=>!x.done).length;
+  const shared=!review&&pending>0&&!r.individual&&matchingPending(r);
+  const labels='<span>'+esc(units[def(r.id).unit])+'</span><span>Reps</span>';
+  const mode=(!review&&pending>0&&r.sets.length>1)?
+    '<div class="seg modes">'+button('shared',pending===r.sets.length?'Same for all':'Remaining sets',shared?'on':'',idx(i)+'aria-pressed="'+shared+'"')+
+    button('individual','Per set',shared?'':'on',idx(i)+'aria-pressed="'+(!shared)+'"')+'</div>':'';
+  if(!shared)return mode+'<div class="setgrid labels"><span>Set</span>'+labels+'<span>Done</span></div>'+
+    r.sets.map((x,j)=>setRow(r,i,x,j)).join('');
+  const j=r.sets.findIndex(x=>!x.done);
+  const logLabel=pending===r.sets.length?'Log all '+pending+' sets':'Log '+pending+' remaining';
+  const logged=pending===r.sets.length?'':'<div class="logged break">Logged · '+esc(summarySets(r))+'</div>';
+  return mode+logged+'<div class="setgrid together labels">'+labels+'</div>'+
+    '<div class="setgrid together">'+setInputs(r,i,j,true)+'</div>'+
+    '<div class="quickActions">'+(pending>1?button('logAll',ico('check')+logLabel,'primary grow',idx(i)):'')+
+    button('logOne',pending>1?'Log 1 set':ico('check')+'Log set',pending>1?'secondary':'primary grow',idx(i))+'</div>';
 }
 function panel(r,i,last){
   const d=def(r.id),s=session(),tip=db.reminders[r.id];
@@ -163,10 +186,9 @@ function panel(r,i,last){
     body='<p class="sub">'+esc(d.cues[0]||d.muscles)+'</p>'+lastText+
       button('start','Start here '+ico('next'),'primary fill',idx(i)+'style="margin-top:10px"');
   }else{
-    body=lastText+(review?'<p class="sub">Edit the numbers directly. Keep sets checked to save them.</p>':'')+'<div class="setgrid labels"><span>Set</span><span>'+esc(units[d.unit])+'</span><span>Reps</span><span>Done</span></div>'+
-     r.sets.map((x,j)=>setRow(r,i,x,j)).join('')+
+    body=lastText+(review?'<p class="sub">Edit the numbers directly. Keep sets checked to save them.</p>':'')+entryControls(r,i)+
      (d.unit==='bar'?'<p class="sub" id="totalWeight">'+barNote(r)+'</p>':'')+
-     (['side','cable'].includes(d.unit)?'<p class="sub">'+(d.unit==='cable'?'Use 0 for cable only. Check after both arms.':'Exclude the machine. Use 0 when unloaded.')+'</p>':'')+
+     (['side','cable'].includes(d.unit)?'<p class="sub">'+(d.unit==='cable'?'Use 0 for cable only. Log after both arms.':'Exclude the machine. Use 0 when unloaded.')+'</p>':'')+
      '<div class="rowbtn">'+button('addSet','+ Set','',idx(i))+
      (r.sets.length>1?button('removeSet','− Set','',idx(i)):'')+
      (i<working().length-1?button('expand','Next '+ico('next'),'',idx(i+1)+'style="margin-left:auto"'):'')+'</div>'+
@@ -175,6 +197,10 @@ function panel(r,i,last){
   return '<div class="panel">'+info+(tip?'<p class="hint">'+esc(tip)+'</p>':'')+body+'</div>';
 }
 function barNote(r){
+  if(!review&&!r.individual&&r.sets.some(s=>!s.done)&&matchingPending(r)){
+    const value=r.sets.find(s=>!s.done).w;
+    return db.prefs.bar+' lb bar · '+(weightOK(value)?(2*Number(value)+db.prefs.bar)+' lb total':'Enter plates per side');
+  }
   return db.prefs.bar+' lb bar · Totals '+r.sets.map(s=>weightOK(s.w)?(2*Number(s.w)+db.prefs.bar)+' lb':'–').join(' / ');
 }
 function sessionOverview(s){
@@ -223,7 +249,9 @@ function progressPage(){
 function settingsPage(){
   return '<section class="narrow flow"><h1>Settings</h1><div class="mini flow"><h3>Workout</h3>'+button('plan',ico('edit')+'Edit routines')+
     '<label class="between">Start rest timer after each set<input type="checkbox" id="timer" '+(db.prefs.timer?'checked':'')+'></label>'+
-    button('bar','Bar weight · '+db.prefs.bar+' lb','lite')+'</div>'+
+    button('bar','Bar weight · '+db.prefs.bar+' lb','lite')+
+    button('fallback','Default weight · '+(db.prefs.fallback??'10')+' lb','lite')+
+    '<p class="sub">Each lift starts with the first set you logged last time. New lifts use their starting weight, then the default if none is set.</p></div>'+
     '<div class="mini flow"><h3>Backups & transfers</h3><p class="sub">Your log is stored in this browser. There is no account or automatic sync. Clearing site data or switching devices can lose it. Save a backup to Files regularly.</p>'+
     button('export',ico('import')+'Save full backup','primary')+button('import','Import starter or backup')+button('csv','Export sets as CSV','lite')+
     '<p class="sub">Backups include your plans, history, notes and any active session. Keep them somewhere private. CSV is for spreadsheets only.</p></div>'+
@@ -265,7 +293,7 @@ function movementChanged(){
   const id=$('#chooseMove').value;
   $('#customFields').hidden=id!=='custom';
   $('#startWeight').value=db.targets[id]??'';
-  $('#seedHelp').textContent=(id==='custom'?'':units[def(id).unit]+'. ')+'Your last completed set for this exercise takes priority over a starting weight.';
+  $('#seedHelp').textContent=(id==='custom'?'':units[def(id).unit]+'. ')+'The first set from your latest workout takes priority over a starting weight.';
 }
 function saveRow(i,live){
   try{
@@ -325,6 +353,11 @@ function allowed(set){
 function saveSetValue(el,val){
   const i=Number(el.dataset.i),j=Number(el.dataset.j),field=el.dataset.field;
   const row=working()[i],s=row.sets[j];
+  if(el.dataset.shared){
+    setPending(row,field,val.replace(',','.'));
+    if($('#totalWeight'))$('#totalWeight').textContent=barNote(row);
+    save();return;
+  }
   const counted=Boolean(s.done&&s.r);
   if(!s.done)s.touched=true;
   s[field]=val.replace(',','.');
@@ -335,6 +368,7 @@ function saveSetValue(el,val){
   }
   if(s.done&&!allowed(s)){
     s.done=false;
+    row.individual=true;
     const line=el.closest('.setgrid');line.classList.remove('checked');
     line.querySelector('.check').setAttribute('aria-pressed','false');
     flash('Check the set again after editing.');
@@ -361,11 +395,26 @@ function checkSet(i,j){
     for(const next of row.sets.slice(j+1)){
       if(!next.done&&!next.touched&&next.w==='')next.w=x.w;
     }
-    if(!review&&db.prefs.timer&&row.rest)restUntil=Date.now()+row.rest*1000;
-  }else restUntil=0;
+  }else row.individual=true;
+  afterLog(i,x.done);
+}
+function quickLog(i,all){
+  const row=working()[i];
+  if(review||row.individual)return;
+  if(!logPending(row,all)){
+    flash('Enter the weight and reps. Use 0 for no added weight.');
+    const next=row.sets.find(s=>!s.done);
+    if(next)$('#lift'+i+' input[data-field="'+(weightOK(next.w)?'r':'w')+'"]')?.focus();
+    return;
+  }
+  afterLog(i,true);
+}
+function afterLog(i,logged){
+  const row=working()[i];
+  if(!review)restUntil=logged&&db.prefs.timer&&row.rest?Date.now()+row.rest*1000:0;
   save();
   const last=row.sets.every(x=>x.done);
-  if(x.done&&!review){
+  if(logged&&!review){
     const a=working(),pair=row.tag.match(/^(\d+)([AB])$/);
     const same=pair?a.findIndex(r=>r.tag===pair[1]+(pair[2]==='A'?'B':'A')&&r.sets.some(q=>!q.done)):-1;
     if(!last&&same<0)return render();
@@ -425,6 +474,7 @@ async function readFile(file){
   try{
     if(file.size>12000000)throw Error();
     const data=validate(JSON.parse(await file.text()));
+    prepareDraft(data);
     incoming=data;
     const old=db.sessions.length||db.draft||raw;
     modal('Import to this device?', '<div class="mini"><h3>'+esc(file.name)+'</h3><p class="sub">'+data.sessions.length+' saved session(s) · '+(total(data.plan.A)+total(data.plan.B))+' planned weekly sets</p></div>'+
@@ -492,6 +542,21 @@ document.addEventListener('click',ev=>{
       working()[i]=s?fillRow(db,spec,s.date):spec;
       save();sheet.close();focusRow(i);break;
     }
+    case 'individual':r.individual=true;save();focusRow(i);break;
+    case 'shared':
+      if(!matchingPending(r)){
+        const first=r.sets.find(x=>!x.done);
+        if(!weightOK(first.w)||!repOK(first.r))return flash('Fill in the first unchecked set to use it for the others.');
+        modal('Match the unchecked sets?', '<p>Use '+esc(performance(r.id,first))+' for every unchecked set? Logged sets will stay as they are.</p>'+
+          button('matchPending','Match sets','primary',idx(i))+button('close','Cancel'));
+      }else{r.individual=false;save();focusRow(i);}
+      break;
+    case 'matchPending':{
+      const first=r.sets.find(x=>!x.done);
+      setPending(r,'w',first.w);setPending(r,'r',first.r);
+      r.individual=false;sheet.close();save();focusRow(i);break;
+    }
+    case 'logAll':case 'logOne':quickLog(i,a==='logAll');break;
     case 'check':checkSet(i,j);break;
     case 'step':{
       const inp=btn.parentElement.querySelector('input'),min=btn.dataset.field==='w'?0:1;
@@ -546,6 +611,12 @@ document.addEventListener('click',ev=>{
       modal('Bar weight',numeric('barWeight','Empty bar (lb)',db.prefs.bar,0,200,.25)+'<p>Changes the displayed total for barbell lifts. Logged plates per side stay the same.</p>'+button('saveBar','Save','primary'));break;
     case 'saveBar':
       try{db.prefs.bar=num('barWeight');save();sheet.close();render();}catch(e){error(e.message);}break;
+    case 'fallback':
+      modal('Default weight',numeric('fallbackWeight','Weight (lb)',db.prefs.fallback??'10',0,9999,.001)+
+        '<p>Used for weighted exercises with no history or starting weight. Changes apply to future workouts.</p>'+
+        button('saveFallback','Save','primary'));break;
+    case 'saveFallback':
+      try{db.prefs.fallback=String(num('fallbackWeight'));save();sheet.close();render();}catch(e){error(e.message);}break;
     case 'import':$('#file').value='';$('#file').click();break;
     case 'applyImport':applyImport();break;
     case 'export':exportFile();break;
