@@ -126,13 +126,19 @@ const dishPhotos = {
   'yellow-curry': ['Thaiyellowcurry.jpg','yoppy'],
   'kofte': ['Izgara_k%C3%B6fte.jpg','E4024','by-sa/4.0','CC BY-SA 4.0']
 }
+// A phone or publisher with an older image list may send an empty image key.
+// Keep the bundled artwork available without putting it in a private save.
+let bundledImages=new Map()
+const coverImage=r=>r.image || bundledImages.get(r.id)
 function photoCredit(r){
-  if(r.photo || !Object.hasOwn(dishPhotos,r.image)) return ''
-  const [file,author,license='by/2.0',label='CC BY 2.0']=dishPhotos[r.image]
+  const image=coverImage(r)
+  if(r.photo || !Object.hasOwn(dishPhotos,image)) return ''
+  const [file,author,license='by/2.0',label='CC BY 2.0']=dishPhotos[image]
   return `<small class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:${file}">Photo by ${author}</a> · <a href="https://creativecommons.org/licenses/${license}/">${label}</a></small>`
 }
 function cover(r){
-  if(r.photo || r.image) return `<img alt="" src="${r.photo || `./assets/${r.image}.webp`}">`
+  const image=coverImage(r)
+  if(r.photo || image) return `<img alt="" src="${r.photo || `./assets/${image}.webp`}">`
   return `<div class="no-photo">${i('cooking-pot',66)}<span>Table for Two</span></div>`
 }
 function meta(r){
@@ -468,7 +474,7 @@ function editor(r={}){
       <label>Kitchen notes<textarea name="note" maxlength="4000" rows="2" placeholder="Swaps, serving suggestions, things to remember…">${esc(r.note)}</textarea></label>
       <label>Source link<input type="url" name="source" value="${esc(r.source)}" placeholder="https://" pattern="https?://.+" maxlength="3000"></label>
       <label>Second source (optional)<input type="url" name="extraSource" value="${esc(r.extraSource)}" placeholder="https://" pattern="https?://.+" maxlength="3000"></label>
-      <div class="photo-row"><label class="secondary">${i('camera',18)}${r.photo||r.image?'Change':'Add'} photo<input type="file" id="photo" accept="image/*" class="hidden-input"></label><span id="photo-name" class="hint">${r.photo?'Photo attached':'Optional'}</span></div>
+      <div class="photo-row"><label class="secondary">${i('camera',18)}${r.photo||coverImage(r)?'Change':'Add'} photo<input type="file" id="photo" accept="image/*" class="hidden-input"></label><span id="photo-name" class="hint">${r.photo?'Photo attached':'Optional'}</span></div>
       <div class="actions sticky"><button type="button" class="secondary" data-do="close">Cancel</button><button class="primary" id="save">Save recipe</button></div>
     </form>`,'editor')
   const form=$('#editor')
@@ -1044,9 +1050,10 @@ async function publicEdits(){
 async function init(){
   setupApp()
   try{
-    const [res,edits]=await Promise.all([fetch('./book.json?v=fe004c5f',{cache:'no-cache'}),publicEdits()])
+    const [res,edits]=await Promise.all([fetch('./book.json?v=074b06f6',{cache:'no-cache'}),publicEdits()])
     if(!res.ok)throw Error()
     const published=makeModel(await res.json())
+    bundledImages=new Map(published.filter(r=>r.image).map(r=>[r.id,r.image]))
     base=[...new Map([...published,...edits].map(dish=>[dish.id,dish])).values()]
     route()
     setupHousehold()
