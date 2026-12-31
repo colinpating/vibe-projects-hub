@@ -74,6 +74,18 @@
     "group": "Fantasy football"
   },
   {
+    "id": "liftbook",
+    "title": "Liftbook",
+    "description": "Log sets, adjust two full-body workouts, and see how each lift changes over time. Workouts stay in your browser.",
+    "url": "https://colinpating.github.io/vibe-projects-hub/liftbook/",
+    "tags": ["fitness", "strength"],
+    "status": "active",
+    "updated": "2026-12-31",
+    "repo": "colinpating/vibe-projects-hub",
+    "path": "liftbook",
+    "group": "Other"
+  },
+  {
     "id": "table-for-two",
     "title": "Table for Two",
     "description": "Our family cookbook. Pick a dinner, scale the ingredients and build a grocery list.",

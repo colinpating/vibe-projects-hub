@@ -113,20 +113,25 @@ function validate(data){
   for(const key of ['plan','custom','targets','prefs','reminders'])assert(record(data[key]));
   const known=id=>idOK(id)&&(own(movements,id)||own(data.custom,id));
   for(const [id,d] of Object.entries(data.custom)){
-    assert(idOK(id)&&!own(movements,id)&&record(d)&&str(d.name,55)&&d.name.trim()&&own(units,d.unit));
+    assert(idOK(id)&&id!=='custom'&&!own(movements,id)&&record(d)&&str(d.name,55)&&d.name.trim()&&typeof d.unit==='string'&&own(units,d.unit));
     assert(str(d.muscles,60)&&Array.isArray(d.cues)&&d.cues.length<=10&&d.cues.every(c=>str(c))&&Array.isArray(d.swaps)&&!d.swaps.length&&!d.demo);
   }
   for(const [id,v] of Object.entries(data.targets))assert(known(id)&&weightOK(v));
+  if(data.startReps!==undefined){
+    assert(record(data.startReps));
+    for(const [id,v] of Object.entries(data.startReps))assert(known(id)&&repOK(v));
+  }
   for(const [id,v] of Object.entries(data.reminders))assert(known(id)&&str(v));
   assert(typeof data.prefs.timer==='boolean'&&Number.isFinite(data.prefs.bar)&&data.prefs.bar>=0&&data.prefs.bar<=200);
   const validRows=(rows,session)=>{
     assert(Array.isArray(rows)&&int(rows.length,1,40));
     for(const r of rows){
       assert(record(r)&&known(r.id)&&int(r.n,1,20)&&int(r.lo,1,999)&&int(r.hi,r.lo,999)&&int(r.rest,0,600)&&str(r.tag,8));
-      if(!session)continue;
+      if(!session){assert(!own(r,'sets')&&!own(r,'note'));continue;}
       assert(str(r.note)&&Array.isArray(r.sets)&&int(r.sets.length,1,40));
       for(const s of r.sets){
         assert(record(s)&&str(s.w,9)&&str(s.r,3)&&typeof s.done==='boolean');
+        assert(s.loadOnly===undefined||typeof s.loadOnly==='boolean');
         if(s.done)assert(weightOK(s.w)&&(repOK(s.r)||(s.r===''&&s.loadOnly===true)));
       }
     }
@@ -161,7 +166,9 @@ function fillRow(db,spec,date){
   const prev=previous(db,spec.id,date)?.sets||[];
   const sets=Array.from({length:spec.n},(_,i)=>{
     const last=prev[i]||prev.at(-1);
-    return {w:last?.w??db.targets[spec.id]??'',r:last?.r||String(spec.lo),done:false};
+    const initial=db.startReps?.[spec.id];
+    const reps=initial>=spec.lo&&initial<=spec.hi?initial:String(spec.lo);
+    return {w:last?.w??db.targets[spec.id]??'',r:last?.r||reps,done:false};
   });
   return {...spec,sets,note:''};
 }
