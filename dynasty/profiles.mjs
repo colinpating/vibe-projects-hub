@@ -629,8 +629,7 @@ function projection(m) {
   );
 }
 function linkModel(m) {
-  const anchor = (m.p === 'WR' ? '' : m.p.toLowerCase() + '-') + 'model-notes';
-  return hint(`<a href="${office.link('prospects')}#${anchor}">${m.p} model and validation</a>`);
+  return hint(link('draft/research/' + m.p, m.p + ' model and validation'));
 }
 const gradePoints = (n) => n == null ? empty : fmtN(n, 2) + ' model pts';
 const prize = (v) => v == null ? empty : (v < 0 ? '−' : '') + cash(Math.abs(v));
@@ -823,7 +822,7 @@ function guide() {
         ' / ' +
         shortDate(b.built) +
         ' / ' +
-        fullLink('prospects', 'Full prospect methods'),
+        link('draft/research', 'Prospect methods and validation'),
     )
   );
 }

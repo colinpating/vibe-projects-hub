@@ -33,7 +33,12 @@ async function journey(b, key, width, theme) {
   };
   const edge = (dollars, k) => {
     if (!(k > 0)) return '—';
-    const n = Math.round(dollars - rate * k ** 1.9);
+    const raw = dollars - rate * k ** 1.9;
+    if (raw && Math.abs(raw) < 1) {
+      const cents = Math.abs(raw).toFixed(2);
+      return (raw < 0 ? '−' : '+') + (cents === '0.00' ? '<$0.01' : cents === '1.00' ? '<$1' : '$' + cents);
+    }
+    const n = Math.round(raw);
     return (n < 0 ? '−' : n > 0 ? '+' : '') + '$' + Math.abs(n).toLocaleString('en-US');
   };
   const suffix = '/?league=' + key + '&theme=' + theme;
@@ -201,6 +206,7 @@ async function journey(b, key, width, theme) {
     const projected = owned.findIndex((a) => a.lo !== a.hi);
     if (projected >= 0) {
       await p.locator('.picks tbody button').nth(projected).click();
+      await p.waitForSelector('dialog[open] .facts');
       assert((await p.innerText('dialog')).includes(owned[projected].lo + ' to ' + owned[projected].hi));
       await p.keyboard.press('Escape');
     }

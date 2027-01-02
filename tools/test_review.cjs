@@ -60,8 +60,15 @@ async function fullTools(p, league, theme, width) {
       assert.equal(await p.locator('#tfWrap, #as, #exportTrade').count(), 0);
     }
     if (tool === 'maxpf') {
+      for (const [id, target] of [['rookies','rookies'], ['reach','odds'], ['fit','odds/fit']]) {
+        const to = new URL(await p.getAttribute('#' + id,'href'), p.url());
+        assert(to.pathname.endsWith('/dynasty/'));
+        assert.equal(to.hash, '#draft/' + target);
+        assert.equal(to.searchParams.get('league'),league);
+      }
       const snapshot = require('../maxpf/data/latest.json').leagues.find(l => l.slots.includes('superflex') === (league === 'sf'));
       if (snapshot.board_unit === 'payout37' && snapshot.next.for_me?.rows?.length) {
+        assert.equal(await p.locator('#forme-table thead th').nth(2).textContent(),'Run $');
         const displayed = await p.locator('#forme-table tbody tr').evaluateAll(rows =>
           rows.map(tr => [tr.cells[0].textContent,tr.cells[2].textContent]));
         const board = snapshot.next.for_me.rows;

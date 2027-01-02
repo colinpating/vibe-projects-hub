@@ -101,7 +101,7 @@ async function check(page, dest, key) {
       await page.goto(root);
       await checkProjects(page);
       await page.waitForLoadState('networkidle');
-      for (const path of ['dynasty', 'maxpf', 'ktc-redux', 'nfl-prospect-model'])
+      for (const path of ['dynasty', 'maxpf/data', 'ktc-redux', 'nfl-prospect-model'])
         assert(queries.includes(path));
       await page.click('.project[href*="/dynasty/"]');
       await check(page, 'desk', 'sf');
@@ -121,7 +121,10 @@ async function check(page, dest, key) {
           season: 'maxpf',
           desk: 'dynasty',
         }[dest];
-        await page.click('.project[href*="/' + path + '/"]');
+        const card = page.locator('.project[href*="/' + path + '/"]');
+        assert.equal(await card.count(), dest === 'desk' ? 1 : 0);
+        if (dest === 'desk') await card.click();
+        else await page.goto(root + path + '/'); // Existing bookmarks remain usable.
         // Project links have no Desk params. With storage disabled these
         // default to SF. Check explicit links independently in both cases.
         await check(page, dest, width === 390 ? 'sf' : '1qb');

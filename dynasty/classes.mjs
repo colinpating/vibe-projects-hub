@@ -1161,7 +1161,7 @@ function profilesGrid(db, s, k, chart) {
 
 // Each league remembers its own filters. Never reuse them across a public profile revision.
 const sessions = new Map();
-async function context(k, model) {
+export async function context(k, model) {
   if (!sessions.has(k)) {
     const [doc, index] = await Promise.all([
       read(base + 'classes-' + k + '.json'),

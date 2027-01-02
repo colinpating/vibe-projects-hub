@@ -12,10 +12,12 @@ export function draft() {
     tabs([
       ['', 'My picks'],
       ['rookies', 'Board'],
+      ['odds', 'At my pick'],
       ['practice', 'Practice'],
       ['classes', 'Classes'],
       ['values', 'Pick values'],
-    ]);
+      ['research', 'Research'],
+    ], ' draft-tabs');
   if (data.room) return nav + '<div id="room">' + data.room.html() + '</div>';
   if (sub === 'values') {
     const tiers = data.tiers
@@ -120,7 +122,7 @@ function shortlist(my) {
     .slice(0, 3);
   return (
     head(
-      'At my pick',
+      'By consensus',
       select(
         'projected',
         'Pick for rookie preview',
@@ -128,7 +130,8 @@ function shortlist(my) {
         assetRef(target),
       ) + link('draft/rookies/current', 'All rankings'),
     ) +
-    hint(link('draft/practice/' + slot, 'Practice at ' + target.x + ' and change who’s taken')) +
+    hint(link('draft/odds/' + target.rd + '-' + target.frm, 'Who reaches ' + target.x + '?') + ' · ' +
+      link('draft/practice/' + slot, 'Practice this pick')) +
     hint(
       'Best among ranked players if earlier picks follow ' +
         shortDate(data.consensus) +

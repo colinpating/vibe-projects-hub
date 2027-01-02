@@ -1,8 +1,10 @@
 # Projects hub handoff
 
-## December 30 · weekly refresh and combined release
+## January 2, 2027 · Dynasty Desk consolidation, prepared for review
 
-Rookie data and trade prices go live together, because `tools/draft_sync.py` rejects a mismatched pair. The Wednesday prospect task updates the private model and the standalone dashboard. The Wednesday trade task then builds both halves here and pushes one commit. The build needs `tools/production.py --college ../nfl-prospect-model/data/espn` and `tools/pick_values.py ../nfl-prospect-model` before `tools/check_desk.py`. The chart library is the official d3 7.9.0 file, sha256 starting `f2094bbf`, since December 27. Colin approved one calendar exception for this release, recorded in MaxPF's `fit/ktc/calendar_reviews.json`.
+Use [Dynasty Desk](dynasty/index.html) for the two dynasty leagues. Both original URLs stay available. Draft includes pick availability, single-rookie effects and position studies. League includes player, group and waiver scenarios. Use the [combined release procedure](README.md#refresh-ownership) for the next refresh. It supersedes the old separate publication steps. The rebuilt December 30 dashboard embeds the corresponding Week 16 prices. During the Tuesday gap, Draft labels historical prices Run $ and pauses current player links until the roster dates match. No forecast, schedule, season or league settings changed.
+
+Before a league rollover, confirm both new IDs and scoring, roster order, current and next draft years, and history continuity. Check the two-league allowlist, current simulation and pick rights in both formats before promoting any changed setup. Keep this work separate from the pending rollover.
 
 ## December 30 · tight end grade excluding draft capital
 

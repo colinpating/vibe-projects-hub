@@ -251,7 +251,8 @@ async function practice(k, model) {
             )
             .join('') +
           '</div>' +
-          hint('Your picks. * Projected. Each slot keeps its own edits.')
+          hint('Your picks. * Projected. Each slot keeps its own edits. ' +
+            link('draft/odds' + (own(slot).length === 1 ? '/' + own(slot)[0].a.rd + '-' + own(slot)[0].a.frm : ''), 'See availability odds'))
         : hint('Choose any slot, even if you own no picks.')) +
       (record.reset ? hint('The source changed. Practice has been reset.') : '') +
       '<div id="answer" aria-live="polite">' +
@@ -325,6 +326,11 @@ async function practice(k, model) {
 }
 export async function prepare(view, k, model) {
   if (view === 'practice') return practice(k, model);
+  if (view === 'odds') return (await import('./draft-odds.mjs')).prepare(k, model);
   const ui = await import('./classes.mjs');
+  if (view === 'research') {
+    const { db } = await ui.context(k, model);
+    return (await import('./research.mjs')).prepare(db);
+  }
   return ui.prepare(view, k, model);
 }

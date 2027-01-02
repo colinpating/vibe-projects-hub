@@ -636,3 +636,119 @@
   #room .scoutRow { grid-template-columns: 18px minmax(0, 1fr) 45px 57px; column-gap: 5px; font-size: 13px; }
   #room .scoutRow.scoutLabels { font-size: 12px; }
 }
+.study-switch, .odds-rights, .trade-back {
+  display: flex;
+  gap: 6px;
+  padding: 12px var(--s);
+}
+.study-switch a, .odds-rights a {
+  flex: 1;
+  text-align: center;
+  color: var(--sub);
+  font-weight: 600;
+  padding: 10px 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.study-switch [aria-current], .odds-rights [aria-current] {
+  color: var(--brand);
+  border-color: currentColor;
+  background: var(--accentbg);
+}
+.odds-rights {
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+.odds-rights a {
+  min-width: 58px;
+}
+.trade-back > div {
+  flex: 1;
+  padding: 12px;
+  background: var(--band);
+  border-radius: 6px;
+}
+.trade-back strong {
+  display: block;
+  color: var(--brand);
+  font-size: 21px;
+}
+.odds-lead {
+  margin: 0;
+  padding: 14px var(--s);
+  line-height: 1.4;
+  font-size: 16px;
+}
+.at-pick td:nth-child(3) {
+  width: 23%;
+}
+.at-pick th {
+  overflow-wrap: anywhere;
+}
+.reach {
+  display: block;
+  margin-left: 12%;
+}
+.reach i, .grade-plot i {
+  display: block;
+  border-radius: 2px;
+  background: var(--brand);
+  height: 5px;
+  margin: 4px 0;
+}
+#room .grade-group summary, .grade-key {
+  display: grid;
+  grid-template-columns: auto 1fr 72px 64px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: right;
+}
+#room .grade-group summary {
+  grid-template-columns: 12px 91px minmax(0,1fr) 72px 64px;
+  text-align: left;
+}
+.grade-group summary span {
+  text-align: right;
+}
+.grade-group summary::before {
+  content: '+';
+  color: var(--sub);
+}
+.grade-group[open] summary::before {
+  content: '−';
+}
+.grade-plot i:first-child {
+  background: var(--sub);
+}
+.grade-key {
+  background: var(--band);
+  padding: 6px var(--s);
+  color: var(--sub);
+}
+.grade-key span:first-child {
+  grid-column: 3;
+}
+.grade-group summary span:last-child, .grade-key span:last-child {
+  color: var(--brand);
+  font-weight: 600;
+}
+#full-study iframe {
+  border: none;
+  width: 100%;
+  display: block;
+}
+#full-study [role=status]:not(:empty) {
+  padding: 16px var(--s);
+}
+@media (max-width: 540px) {
+  .at-pick thead th {
+    font-size: 12px;
+  }
+  .at-pick tr > :is(:nth-child(2), :nth-child(3)) {
+    padding-inline: 3px;
+  }
+  .odds-rights a {
+    min-width: 22%;
+  }
+}

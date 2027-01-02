@@ -1,6 +1,6 @@
 # Projects hub work instructions
 
-For the fantasy football pages (`dynasty/`, `ktc-redux/`, `maxpf/`, `nfl-prospect-model/`), read [Colin’s football principles](https://github.com/colinpating/MaxPF/blob/master/PRINCIPLES.md) first. In sibling worktrees use `../maxpf/PRINCIPLES.md`.
+For the fantasy football pages (`dynasty/`, `ktc-redux/`, `maxpf/`, `nfl-prospect-model/`), read [Colin’s football principles](https://github.com/colinpating/MaxPF/blob/master/PRINCIPLES.md) first. In sibling worktrees use `../MaxPF/PRINCIPLES.md` or the lowercase checkout.
 
 ## Start or resume
 

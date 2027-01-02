@@ -1,20 +1,11 @@
-// MaxPF draft order: renders the numbers the weekly GitHub Action writes to maxpf/data (latest.json, history.json).
-// Data is read from raw.githubusercontent.com first (it updates as soon as the Action commits, without waiting for
-// a Pages rebuild), then from the copy served next to this page.
-const RAW = 'https://raw.githubusercontent.com/colinpating/vibe-projects-hub/main/maxpf/data/';
-
+// Read the same deployed run and history as Dynasty Desk.
 const state = { latest: null, history: {}, idx: 0, trend: 'now', weeks: 'week', po: {} };
 const $ = (id) => document.getElementById(id);
 
 async function getJSON(name) {
-  const bust = `?v=${Math.floor(Date.now() / 300000)}`;
-  for (const base of (location.hostname === 'colinpating.github.io' ? [RAW, 'data/'] : ['data/'])) {
-    try {
-      const r = await fetch(base + name + bust, { cache: 'no-store' });
-      if (r.ok) return await r.json();
-    } catch (e) { /* try the next copy */ }
-  }
-  throw new Error(`${name} didn't load`);
+  const response = await fetch('data/' + name, { cache: 'no-store' });
+  if (!response.ok) throw new Error(name + " didn't load");
+  return response.json();
 }
 
 const odds = (p) => p == null ? '—' : (100 * p).toFixed(1) + '%';
@@ -83,7 +74,9 @@ function render() {
   const L = state.latest.leagues[state.idx];
   const key = L.slots?.includes('superflex') ? 'sf' : '1qb';
   office.sync(key);
-  $('rookies').href = office.link('prospects');
+  $('rookies').href = office.link('desk', 'draft/rookies');
+  $('reach').href = office.link('desk', 'draft/odds');
+  $('fit').href = office.link('desk', 'draft/odds/fit');
   $('meta').textContent = L.updated ? `Week ${L.last_scored} results. Data from ${when(L.updated)}.${state.latest.recomputed ? ' Recalculated ' + state.latest.recomputed + ' using that snapshot.' : ''}` : '';
   const err = $('league-error');
   err.hidden = !L.error;
@@ -169,9 +162,9 @@ function render() {
   $('forme-sub').textContent = FM.length
     ? `What each rookie would add to ${L.teams[L.me]}'s ${L.season + 1} title odds and MaxPF if you drafted him, given your roster `
       + `(with no rookie: ${pct(F.title0)} and ${num(F.maxpf0)}). His first season comes from his position and projected NFL draft `
-      + 'range, so players in the same range tie. '
+      + `range, so players in the same range tie. Small title differences in ${num(Math.min(L.sims, 2000))} paired seasons can be noise. `
       + (L.board_unit === 'payout37'
-        ? 'Sorted by estimated lifetime draft dollars on an average roster. The saved board rounds prices, so the last dollar can differ from Draft. We discount each year after the first at 8%. The title and MaxPF changes cover next season only. Title change is in percentage points.'
+        ? 'Sorted by lifetime prices saved with this simulation. Run $ can differ from current Dynasty Desk prices. We discount each year after the first at 8%. The title and MaxPF changes cover next season only. Title change is in percentage points.'
         : 'The five-year column shows the earlier title estimate on an average '
       + 'team over his first five seasons, each after the first counting 8% less (10% is a tenth of a title), for comparison.')
     : '';
@@ -179,11 +172,11 @@ function render() {
     table($('forme-table'), [
       { h: 'Player', f: (r) => esc(r.player) },
       { h: 'Pos', f: (r) => esc(r.pos) },
-      { h: L.board_unit === 'payout37' ? 'Draft $' : 'Title odds, 5 yrs', f: (r) => (r.model_title != null ? boardValue(L, r.model_title) : '—') },
+      { h: L.board_unit === 'payout37' ? 'Run $' : 'Title odds, 5 yrs', f: (r) => (r.model_title != null ? boardValue(L, r.model_title) : '—') },
       { h: 'Consensus', f: (r) => r.board },
       { h: 'Proj NFL pick', f: (r) => Math.round(r.nfl_pick) },
       { h: 'Title change (pp)', f: (r) => (tiny(r.title) ? '<span class="muted">≈0</span>'
-        : `${r.title < 0 ? '−' : '+'}${Math.abs(r.title * 100).toFixed(1)} pp`) },
+        : `${r.title < 0 ? '−' : '+'}${Math.abs(r.title * 100).toFixed(2)} pp`) },
       { h: 'MaxPF change', f: (r) => signed(r.maxpf) },
     ], FM, -1);
   } else {
@@ -222,7 +215,7 @@ function board(L) {
   const T = L.teams.length;
   const hasTradeBack = B.picks.some((p) => p.fav_if_available);
   $('board-sub').textContent = `In ${B.n.toLocaleString('en-US')} simulations of the ${B.season} draft, you take the highest remaining player by `
-    + (L.board_unit === 'payout37' ? 'lifetime draft dollars for your league, discounted 8% annually after entry. Saved prices are approximate. ' : 'five-year title value for your league. ')
+    + (L.board_unit === 'payout37' ? 'lifetime draft dollars for your league, discounted 8% annually after entry. Run $ shows the saved price. Check Dynasty Desk for current prices. ' : 'five-year title value for your league. ')
     + "Ranks here cover players with a consensus rank. Other teams follow public rankings with some variation. "
     + "Usually goes and 80% there by assume everyone follows those rankings."
     + (hasTradeBack ? " Trade-back odds keep the picks already made and assume the intervening picks follow public rankings." : '');
@@ -247,7 +240,7 @@ function board(L) {
       + `<td>No. ${r.consensus}</td><td>${esc(r.goes)}</td><td>${esc(r.sure)}</td><td>${pct(r.avail)}</td><td>${pct(r.took)}</td></tr>`).join('');
     const head = `<div class="pk-head"><b>${overall(P.exp, T)}</b><span>${P.own ? 'Your own' : `${esc(P.from)}&rsquo;s`} ${ROUND[P.round] || `${P.round}th`}</span>`
       + `<span class="muted">lands ${esc(P.range[0])}${P.range[1] !== P.range[0] ? `&ndash;${esc(P.range[1])}` : ''}</span></div>`;
-    const tbl = '<div class="tablewrap"><table><thead><tr><th scope="col">Player</th><th scope="col">Rank</th><th scope="col">' + (L.board_unit === 'payout37' ? 'Draft $' : 'Title odds') + '</th>'
+    const tbl = '<div class="tablewrap"><table><thead><tr><th scope="col">Player</th><th scope="col">Rank</th><th scope="col">' + (L.board_unit === 'payout37' ? 'Run $' : 'Title odds') + '</th>'
       + '<th scope="col">Consensus</th><th scope="col">Usually goes</th><th scope="col">80% there by</th><th scope="col">At your pick</th>'
       + `<th scope="col">You take him</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     const inner = `${head}<p class="sub">${bits.join(' ')}</p>${tbl}`;

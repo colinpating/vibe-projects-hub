@@ -13,12 +13,12 @@ A one-page index of Colin's projects, served by GitHub Pages at https://colinpat
 
 These apply only to the fantasy football pages, never to this front page. Edit only `office/office.css` and `office/office.js` here. The brand links back to this projects page. All destinations open in the current tab. Desk sections use a hash. All pages accept `?league=sf` or `?league=1qb`. Explicit links take priority over saved preferences. Scoped GitHub dates still fall back to the cached or catalog date.
 
-For a design change, use sibling checkouts and run these commands from the hub. Substitute the real snapshot date, keeping the data date independent of styling changes.
+For a design change, set `PROSPECT_ROOT` to the absolute path of the prospect checkout and run these commands from the hub. Substitute the real snapshot date, keeping the data date independent of styling changes.
 
 ```sh
-python3 tools/office.py --sync
-python3 -I ../nfl-prospect-model/tools/build_public.py "$D3" "$PWD/nfl-prospect-model/index.html" "$SNAPSHOT"
-python3 tools/office.py
+python3 tools/office.py --sync --prospect-root "$PROSPECT_ROOT"
+python3 -I "$PROSPECT_ROOT/tools/build_public.py" "$D3" "$PWD/nfl-prospect-model/index.html" "$SNAPSHOT"
+python3 tools/office.py --prospect-root "$PROSPECT_ROOT"
 python3 tools/check_desk.py
 ```
 
@@ -74,6 +74,8 @@ Then open `http://localhost:8000`.
 
 ## Dynasty Desk
 
+Dynasty Desk is the single project entry for these two leagues. Use it for current prices and decisions. MaxPF supplies simulations and the trade engine. The prospect model supplies the rookie board and studies. Both original reports stay available from Desk and through existing bookmarks.
+
 Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobile header links to Insights above five bottom tabs. All six sections share the desktop navigation. The league and theme persist when storage is available. The former Redux trade URL opens Desk. Everything on Pages is public, including cpdodger's strategy. Colin approved Sleeper team and owner display names for Super Dynasty and Die Nasty only. Team names follow roster order, including historical odds. All other leagues in the trade study remain anonymous.
 
 | View | Data loaded as needed |
@@ -81,8 +83,8 @@ Open `dynasty/?league=sf#desk` or `dynasty/?league=1qb#draft/rookies`. The mobil
 | Desk | One league's MaxPF summary, trade values and insights. The watchlist uses reviewed price gaps, no listed status and at least $37 of model value. A player to check must add at least one gross lineup point. This is a display filter. |
 | Players | The same files, including unresolved price reviews, the RB cautions and up to four prior KTC quotes. Current model estimates include the years-six-and-later adjustment. |
 | Trades | Calculator and one-for-ones share the lineup and pricing engine with [Packages](dynasty/index.html#trades/packages). [Recent](dynasty/index.html#trades/recent) reprices each league’s trades. Research uses its separate anonymous study. |
-| Draft | Owned picks and prices, editable practice through 5.12, historical and projected boards, class depth, consensus and player profiles. |
-| League | Full MaxPF snapshot on demand. History loads separately for pick, playoff and title trends. Desk and League rank all 12 lineups for each season. A team sheet compares that lineup with its sixth-best rival. MaxPF simulates odds separately. |
+| Draft | Owned picks, availability and trade-back odds, rookie roster effects, model validation, editable practice through 5.12, historical and projected boards, class depth, consensus and player profiles. |
+| League | Full MaxPF snapshot on demand, including removal scenarios and waiver effects. History loads separately for pick, playoff and title trends. Desk and League rank all 12 lineups for each season. A team sheet compares that lineup with its sixth-best rival. MaxPF simulates odds separately. |
 | Insights | [Market](dynasty/index.html#insights) keeps the dated league evidence and [Position prices](dynasty/index.html#insights/positions). [Your team](dynasty/index.html#insights/team) uses the weekly finder and portfolio, including model-risk exclusions. |
 
 Use the weekly review in MaxPF before calling a market gap a trading opportunity. Suspected model flaws and missing information appear under “Check model” on the Desk. Manual comparisons stay available. Suggested trades and roster matches omit both flagged names and flagged alternatives. Player identity and the same review digest must match across files. Run `node tools/test_flags.cjs` on the loopback preview with DESK_URL, AXE_PATH and optionally SHOTS.
@@ -100,29 +102,43 @@ Recent keeps current rosters fixed except for the assets in the selected trade. 
 | `maxpf/data/{desk-sf,desk-1qb,latest,history}.json` | The existing Tuesday Action runs MaxPF's publisher. Keep the two-league allowlist in `maxpf/desk.json` alongside the unchanged config. |
 | `maxpf/data/season-{sf,1qb}.json` and `dynasty/earned-{sf,1qb}.json` | Tuesday MaxPF supplies the display-only split and optional manager evidence. The same job runs `tools/earned.py` for typical-team history through 2025. Keep these separate from Insights outcomes. |
 | `ktc-redux/{lineup.js,finder.js}` and `{values,basis,insights,needs,trades,flags}-{sf,1qb}.json` | Wednesday MaxPF trade refresh and copy. Needs also supplies replacement levels, blend prices and draft keys for hidden RB warnings to Prospects. |
-| `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json,classes-sf.json,classes-1qb.json,profiles/}` | Wednesday prospect public builder. Commit the full set together after the scoped check. |
+| `nfl-prospect-model/{index.html,board-sf.json,board-1qb.json,classes-sf.json,classes-1qb.json,profiles/}` | Wednesday prospect public builder. Release the full set with the matching prices and stats below. |
 | `dynasty/resale-play-data.mjs` | The same Wednesday copy, from the prices it just wrote. |
 | `dynasty/positional-*.json` | Reviewed aggregate studies from MaxPF. Copy and verify as described below. |
 | `dynasty/trades-*.json`, `dynasty/research-*.json` | Separate reviewed studies. Keep their own dates. |
 
-The MaxPF update can land before the trade refresh. Show the new rights and dated odds, keep comparisons explicitly dated and pause the watchlist and finder when runs differ or the roster and market dates differ by a week. Check the public prospect build independently with `python3 -I tools/check_desk.py --prospects-only` in the hub.
+A Tuesday simulation can arrive before Wednesday prices. Keep the League results dated. Pause links and comparisons that require matching rosters. The finder and watchlist also require roster and market dates less than a week apart. The original MaxPF report shows the prices at simulation time as **Run $**. Draft uses current verified prices.
 
-After the normal Wednesday trade export, run the following in the MaxPF checkout with HUB set to the absolute hub path. Use Bash and stop on errors. Keep the same commit and refresh schedule.
+#### Wednesday release
+
+1. Rebuild the prospect data and keep its intermediate files. In MaxPF follow the [rookie refresh and weekly review](https://github.com/colinpating/MaxPF/blob/master/tools/ROOKIE_SYNC.md). Confirm the source lists, annual values, 60 slot prices per league and roster run before copying anything.
+2. From the hub, use Bash with the paths below. Set `D3` to the full D3 7.9.0 bundle (SHA-256 starts with `f2094bbf`) and `SNAPSHOT` to the actual prospect data date. The prospect builder reads the **new** MaxPF reports directly, so the embedded prices match the release even offline. Build the boards before the copier checks them. The college command includes scouting. If intermediate files live elsewhere pass `--work` to the pick value command.
+3. Review the complete diff and release it together. The copy also rebuilds the resale scenarios and stamps the Desk page. The scoped check verifies the boards, slot prices and embedded quotes even during the Tuesday roster gap. It cannot approve a new board with stale prices.
 
 ```bash
-python3 -I tools/copy_redux.py "$HUB"
-(
-  cd "$HUB"
-  python3 -I tools/check_desk.py
-  git add -- dynasty/{index.html,resale-play-data.mjs} ktc-redux/{lineup,finder}.js ktc-redux/{flags,insights,needs,trades,values,basis}-{sf,1qb}.json maxpf/data/latest.json
-)
+set -euo pipefail
+HUB="$PWD"
+export MAXPF_ROOT="${MAXPF_ROOT:-$HUB/../MaxPF}"
+export PROSPECT_ROOT="${PROSPECT_ROOT:-$HUB/../NFL-prospect-model}"
+python3 -I "$PROSPECT_ROOT/tools/build_public.py" "$D3" "$HUB/nfl-prospect-model/index.html" "$SNAPSHOT" \
+  --reports "$MAXPF_ROOT/fit/ktc/current/desk"
+python3 -I tools/production.py --college "$PROSPECT_ROOT/data/espn"
+python3 -I tools/pick_values.py "$PROSPECT_ROOT"
+python3 -I "$MAXPF_ROOT/tools/copy_redux.py" "$HUB"
+python3 -I tools/check_desk.py --prospects-only
+python3 -I tools/check_desk.py
+git add -- nfl-prospect-model/{index.html,board-{sf,1qb}.json,classes-{sf,1qb}.json,profiles/} \
+  dynasty/stats/{college-*,pick-values-*}.json dynasty/{index.html,resale-play-data.mjs} \
+  ktc-redux/{lineup,finder}.js ktc-redux/{flags,insights,needs,trades,values,basis}-{sf,1qb}.json maxpf/data/latest.json
 ```
 
-The copy also rebuilds next season's play (`tools/build_resale_play.py`) and stamps the page (`tools/research_study.py --copy`).
+For a trade-only refresh, build the dashboard with the unchanged prospect date and new reports, then copy and check. The college and pick scenario steps can be skipped when their inputs are unchanged. Keep model inputs and history in their source repositories.
 
 The full check compares the release digests, public field selections, rosters, rights, timestamps and calculations. Budgets include 185 KB raw for the shell with the D3 subset and 78 KB gzip for its files plus the three first-view data files. No bundler runs on Pages. The vendored charts use D3 7.9. Regenerate the subset and its licenses with `node tools/chart_vendor.cjs` where D3 and esbuild are installed. Serve the hub over loopback for browser checks. Also run `node tools/test_review.cjs` for history, full-tool links, archived deals, mobile tables and navigation hit tests. Set `DESK_THEME=light` for the second pass of `node tools/test_desk.cjs`. Set AXE_PATH to a local axe-core script for automated accessibility checks and DESK_SHOTS to an external directory for captures.
 
 ### Season and draft order
+
+Open `#league/removals` to compare the prize and pick effects of one removal, a group or skipping waivers. Results are paired against keeping the roster in the same simulated seasons. Run `node tools/test_removals.cjs` for both leagues.
 
 Open `#league` for next season or `#league/standings` for the current season. The original slot follows the team's finish even when it sold its first. `#league/order/now/grid` and `#league/order/next/grid` show the two draft distributions. Use the team selector for exact odds or arrow across a row. Read `#league/about` for roster dates, rules and the model's historical checks. The League module reads the saved results only. A missed release disables links to mismatched lineups and prices.
 
@@ -131,6 +147,10 @@ The weekly publisher appends playoff and title probabilities to the existing fou
 Serve the hub locally. Set `DESK_URL` to the root with a trailing slash, `AXE_PATH` to a local axe-core script and optionally `SEASON_SHOTS` to a directory outside this repo. Run `node tools/test_season.cjs` for both formats, themes and widths. Run `node tools/test_season_edges.cjs` from a clone containing 994103e, 8f6f310 and 1baf201 for the archived live races and missing-data cases. Neither test starts a simulation.
 
 ### Draft room
+
+Open `#draft/odds` for every owned pick. Availability and selection are shares of all simulated drafts. Trade-back odds condition on the favorite reaching that pick. `#draft/odds/fit` adds each rookie alone to a league without rookies. Current prices come from the verified board by player and position. A missing match shows a dash. When fresh odds precede the next trade refresh, both tables use only the simulation’s saved Run $ and omit player links. Failed or conflicting runs link to the original report.
+
+`#draft/research` compares held-out position grades with NFL results and links each group to individual profiles. Expand the full studies to load the existing public dashboard on demand. Run `node tools/test_desk_integration.cjs` for these routes, including failed refreshes, league switching and historical charts.
 
 Open `#draft/practice` or follow a pick from My picks. Each slot starts at consensus. Edit the checkboxes until the count matches. Practice edits are per league and slot in this tab, with an in-memory fallback. A new board, mock date or roster run invalidates the edits. Owned slots require matching season and roster files. A projected slot can move.
 
@@ -150,14 +170,7 @@ Prices come straight from the existing annual values, approved board estimates a
 
 In the College and NFL tabs, **Season totals** shows the box scores. **Points by source** switches among season points, points per game and share of scoring. RB college rates also follow the chart’s schedule and games setting per 100 plays. Expand a year for the points from each stat. The college points use half-PPR on FBS vs. FBS games. The NFL tables use the selected league’s published points. Other includes two-point plays, fumbles, occasional passes, weekly floors and differences between nflverse and the league log. Missing values stay blank or show a dash.
 
-After a prospect build, refresh the extra college columns from the same ESPN player boxes and team information used for that build. The generator needs pandas and pyarrow. It checks name, school, season, shared stats and athlete identity and reports conflicts for review. Keep the source files outside the hub. Run these commands from the hub.
-
-```sh
-python3 -I tools/production.py --college ../nfl-prospect-model/data/espn
-python3 -I tools/pick_values.py ../nfl-prospect-model
-python3 -I tools/check_desk.py --prospects-only
-git add -- dynasty/stats/college-*.json dynasty/stats/pick-values-*.json nfl-prospect-model/index.html nfl-prospect-model/board-sf.json nfl-prospect-model/board-1qb.json nfl-prospect-model/classes-sf.json nfl-prospect-model/classes-1qb.json nfl-prospect-model/profiles/
-```
+The [paired release](#refresh-ownership) refreshes the extra college columns from the same ESPN player boxes and team information used for the prospect build. The generator needs pandas and pyarrow. It checks name, school, season, shared stats and athlete identity and reports conflicts for review. Keep the source boxes outside the hub.
 
 The college command also builds the QB, WR and TE scouting charts. To rebuild just these charts from the installed prospect snapshot, run `python3 -I tools/scouting.py`. The prospect exporter supplies the RB series. The check compares all four against the matching profile revision. The season charts show age-adjusted inputs. Draft Board and College both use the five-year grades from the league’s class file.
 

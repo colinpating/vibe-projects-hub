@@ -1,47 +1,24 @@
 // League and owned-pick sheets read the full public MaxPF run. Never combine a retained run
 // with another roster, even when the order of the displayed names matches.
 import { teams, breakdown } from './teams.mjs';
+import { seasonData } from './season-data.mjs';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
-css.href = new URL('./season.css', import.meta.url);
+css.href = new URL('./season.css' + new URL(import.meta.url).search, import.meta.url);
 document.head.append(css);
-const ids = { sf: '1312929287795400704', '1qb': '1312235232723730432' };
 const format = { sf: 'Super Dynasty', '1qb': 'Die Nasty' };
 export async function loadSeason(k, view) {
-  const [latest, archive] = await Promise.all([
+  const [latest, archive, scenarios] = await Promise.all([
     read('../maxpf/data/latest.json').catch(() => null),
     view === 'history' ? read('../maxpf/data/history.json').catch(() => null) : null,
+    view === 'removals' ? import('./removals.mjs') : null,
   ]);
-  const l = latest?.leagues?.find((x) => x.id === ids[k]);
+
   return {
     attach(model, s) {
-      model.seasonUI = { html, mount, team };
-      model.attempt = l?.error_at || s?.attempted || latest?.generated;
-      model.recomputed = latest?.recomputed;
-      if (
-        !l?.now?.rows ||
-        l.teams?.length !== 12 ||
-        l.me == null ||
-        !l.updated ||
-        !l.teams.every((t, i) => l.now.rows[i]?.i === i && l.now.rows[i].team === t) ||
-        l.slots?.includes('superflex') !== (k === 'sf')
-      )
-        return;
-      model.snapshot = l;
-      model.retained = !!(l.error || s?.failed);
-      model.paired = !!(
-        !model.retained &&
-        model.matched &&
-        l.season === s.season &&
-        l.updated === s.run &&
-        l.updated === latest.generated &&
-        l.me === model.me &&
-        l.teams.every((t, i) => model.teams[i] === t)
-      );
-      model.forecast =
-        !l.next?.error && l.teams.every((t, i) => l.next?.rows?.[i]?.team === t && l.next.rows[i].i === i)
-          ? l.next
-          : null;
+      const l = seasonData(k, latest, model, s);
+      model.seasonUI = { html, mount, team, removals: scenarios?.removals };
+      if (!model.snapshot) return;
       model.archive = (archive?.[l.id] || []).filter(
         (x) => x.at <= l.updated && (x.season ?? Number(x.at.slice(0, 4))) === l.season,
       );
@@ -73,7 +50,7 @@ const block = () => (second() ? data.forecast : data.snapshot.now);
 const season = () => data.snapshot.season + Number(second());
 const selectPath = (id, title, items, value) =>
   select(id, title, items, value).replace('<select ', '<select data-jump ');
-function choices(items, value) {
+export function choices(items, value) {
   return (
     '<div class="s-switch">' +
     items
@@ -128,6 +105,7 @@ function html() {
         ['paths', 'Race'],
         ['window', 'Windows'],
         ['order', 'Draft order'],
+        ['removals', 'Removals'],
         ['weeks', 'Weeks'],
         ['history', 'History'],
         ['about', 'Run details'],
@@ -168,6 +146,7 @@ function html() {
     window: outlook,
     standings,
     order,
+    removals: data.seasonUI.removals,
     weeks,
     paths,
     history: movement,
@@ -403,7 +382,7 @@ function showTeam(i) {
 }
 
 // Every grid uses the original roster index, never the sorted row number.
-function scroller(t, content) {
+export function scroller(t, content) {
   return `<div class="s-scroll" role="region" aria-label="${t}" tabindex="0">${content}</div>`;
 }
 function shade(x) {
@@ -531,6 +510,9 @@ function order(l) {
   return (
     years() +
     myRights(l, b) +
+    hint((second() ? '' : link('draft/odds', 'Who reaches my picks?') + ' · ') +
+      link('league/removals/' + (second() || !l.now.tank ? 'next' : 'now'),
+        !second() && !l.now.tank ? 'Test removals next season' : 'What if I remove players?')) +
     (data.paired && assets.some(p => p.generic)
       ? hint(link('draft/mine/' + (l.season + 3), (l.season + 3) + ' rights and prices') + ' · Generic class, no slot odds yet.')
       : '') +
@@ -955,6 +937,7 @@ function about(l) {
   const more = 'https://github.com/colinpating/MaxPF';
   return (
     head(format[key], num(l.sims) + ' simulations') +
+    hint(link('draft/odds', 'Rookie simulations') + ' · ' + fullLink('season', 'Original MaxPF report')) +
     hint(
       stamp(l.updated) +
         '. ' +

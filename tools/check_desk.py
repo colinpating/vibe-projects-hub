@@ -203,7 +203,10 @@ print("Public assets scanned", len(files), sum(p.stat().st_size for p in files),
 
 projects = read("data/projects.json")
 assert len(projects) == len({p["id"] for p in projects})
-assert sum(p.get("path") == "dynasty" for p in projects) == 1
+desk, = [p for p in projects if p.get("path") == "dynasty"]
+assert desk["id"] == "dynasty-desk" and desk["url"].endswith("/vibe-projects-hub/dynasty/")
+assert {"dynasty", "ktc-redux", "maxpf/data", "nfl-prospect-model"} <= set(desk["paths"])
+assert not any(p.get("path") in ("maxpf", "nfl-prospect-model", "ktc-redux") for p in projects)
 html = (ROOT / "nfl-prospect-model/index.html").read_text()
 for folder in ["nfl-prospect-model"]:
     built = (ROOT / folder / "index.html").read_bytes()
@@ -263,7 +266,15 @@ for key in IDS:
         assert (p["cons"] or 99) > 24 or abs(p["steps"][key][-1]-p["value"]) < .06, p["n"]
         assert (p["value"],p["par"],p["school"],p["age"],p["est"],p["cons"],p["nfl"])==expected.pop((p["n"],p["p"]))
     check_draft_sync(board, chunk("ktc-redux/values", key, 100000))
-    assert board["snapshot"] in html
+    assert f'<span id="snapshot"> from {board["snapshot"]}</span>' in html
+    # The offline report must carry the reviewed prices, even if a hosted
+    # browser can fetch a newer copy. This also runs in the scoped check.
+    report = read(f"ktc-redux/needs-{key}.json")
+    assert (extra["built"], extra["week"]) == (report["built"], report["week"]), (
+        key, "Rebuild the prospect dashboard with the paired --reports directory")
+    assert extra["levels"] == report["levels"]
+    assert extra["hiddenRB"] == [k for k in report["hiddenRB"] if k in drafted]
+    assert extra["blends"] == {k: v for k, v in report["blends"].items() if k in drafted}
     print(key, "public consensus rows", len(mocks))
 # Reconcile every public profile with the standalone source, not just a sample.
 def check_rb_scout(chart, plot, rows, index, reference):
@@ -620,6 +631,17 @@ for key, lid in IDS.items():
     rights = {(p["round"], p["from"]) for p in lg["pick_owners"]
               if p["owner"] == lg["me"] and p["season"] == lg["season"] + 1}
     assert {(p["round"], p["origin"]) for p in season["picks"]} == rights
+    board = lg["now"].get("board")
+    if rights:
+        assert board and board["season"] == lg["season"] + 1 and board["n"] > 0
+        assert len(board["picks"]) == len(rights)
+        assert {(p["round"], p["from"]) for p in board["picks"]} == {
+            (rd, names[origin]) for rd, origin in rights}
+        for pick in board["picks"]:
+            assert all(0 <= row["took"] <= row["avail"] <= 1 for row in pick["rows"])
+            for estimate in pick.get("fav_if_available", {}).values():
+                assert 0 <= estimate["n"] <= board["n"]
+                assert not estimate["n"] or 0 <= estimate["p"] <= 1
     for p in season["picks"]:
         assert p["from"] == names[p["origin"]] and 1 <= p["exp"] <= 12
         if p["fixed"]:
@@ -768,13 +790,8 @@ for key, lid in IDS.items():
 
     assert cards["rbFlags"] == needs["rbFlags"] == trades["rbFlags"]
     assert prices["roles"]=={y:v["roles"] for y,v in needs["needs"].items()}
-    assert needs["levels"] == display[key]["levels"]
     assert all(re.fullmatch(r"20[0-9]{2}-[0-9]{1,3}", k) and math.isfinite(v) and v >= 0
                for k, v in needs["blends"].items())
-    # The scheduled prospect build can briefly predate the latest Redux copy.
-    if needs["built"] == display[key]["built"] and needs["week"] == display[key]["week"]:
-        assert display[key]["hiddenRB"] == [k for k in needs["hiddenRB"] if k in drafted]
-        assert {k:v for k,v in needs["blends"].items() if k in drafted} == display[key]["blends"]
     for r in players_full:
         if r.get("src") == "blend":
             assert needs["blends"][f"{r['cls']}-{r['pick']}"] == round(sum(r["t"]), 2)
