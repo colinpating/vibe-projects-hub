@@ -51,7 +51,7 @@ function tradeBack(p) {
       return '<div><strong>' + odds(probability) + '</strong> after ' + d + ' picks' +
         '<small>Based on ' + num(n) + ' drafts</small></div>';
     }).join('') + '</div>' +
-    hint('Earlier picks stay fixed. The manager taking your pick and those picking next follow public rankings with some variation.');
+    hint('Earlier picks stay fixed. The manager taking your pick and those picking next use the same draft rules as your opponents.');
 }
 function atPick(model, id) {
   const board = model.snapshot.now.board;
@@ -81,10 +81,13 @@ function atPick(model, id) {
     table(['Player', column(model), 'Available', 'Selected'], rows.map(r =>
       row([player(r), price(r.dollars), reach(r), odds(r.took)])), 'at-pick') +
     hint('Available means still on the board. Selected means your team drafted him, across all simulations. ' +
-      'Your team took the highest price available at the time of the run. The list shows up to eight candidates who reached this pick at least 5% of the time.') +
+      'Your team took the highest price available at the time of the run. ' +
+      (board.nfl_adjusted ? 'Opponents used shuffled public rankings adjusted for projected NFL draft position. ' :
+        'Opponents used shuffled public rankings. ') +
+      'The list shows up to eight candidates who reached this pick at least 5% of the time.') +
     tradeBack(p) +
     '<details><summary>Draft ranges and rankings at the run</summary>' +
-    hint('Model ranks cover only players in the consensus. If everyone follows public rankings with some variation, Usually is the median pick. The last column is the latest pick with about an 80% chance he is still available.') +
+    hint('Model ranks cover only players in the consensus. If everyone drafts like your opponents, Usually is the median pick. The last column is the latest pick with about an 80% chance he is still available.') +
     '<div class="gridRoll" tabindex="0" role="region" aria-label="Draft ranges">' +
     table(['Player', 'Model rank', 'Consensus', 'Usually', '80% by'], rows.map(r =>
       row([player(r), r.model_rank ?? '—', r.consensus, esc(r.goes), esc(r.sure)]))) + '</div></details>';

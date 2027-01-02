@@ -33,6 +33,12 @@ const labelTeam = (i) => esc(data.snapshot.teams[i]);
 const teamBtn = (i) => action(labelTeam(i), 'team:' + i, 'teamname');
 const below = (t) => '<span class="s-note">' + t + '</span>';
 const mid = (r) => (r.lo == null || r.hi == null ? '—' : points(r.lo) + '–' + points(r.hi));
+// Older snapshots have only MaxPF. The tank report uses a different sample.
+const hasStarters = (b) => b.rows.some((r) => Number.isFinite(r.starter_pf));
+// Divide in tenths to keep exact ties consistent with the original report.
+const total = (n, weeks) =>
+  points(n) + (n != null && weeks > 0 ? below(points(Math.round(n * 10 / weeks) / 10) + '/wk') : '');
+const scoring = (r, weeks) => [total(r.starter_pf, weeks), total(r.proj, weeks)];
 const first = (r) => esc(r.owner_1st || r.team);
 const line = (r, cells, cls = '') =>
   row(cells).replace(
@@ -176,11 +182,12 @@ function odds(l) {
   const b = data.forecast;
   if (!b) return unavailable() + hint(link('league/standings', 'This season’s standings'));
   const rook = b.rows.some((r) => r.rookies != null);
+  const starters = hasStarters(b);
   const forecast = [
     ['name', 'Team'],
     ['playoffs', 'Playoffs'],
     ['title', 'Title'],
-    ['proj', 'Proj. MaxPF'],
+    ...(starters ? [['starter_pf', 'Starter PF'], ['proj', 'MaxPF']] : [['proj', 'Proj. MaxPF']]),
   ];
   const changes = [['name', 'Team'], ['vs_league', 'Change'], ...(rook ? [['rookies', 'Rookies']] : [])];
   // Keep legacy odds/title, odds/rookies, etc. readable. "team" is reserved for detail routes.
@@ -219,19 +226,23 @@ function odds(l) {
   return (
     head(l.season + 1 + ' before trades') +
     hint(
-      num(l.sims) +
-        ' simulations. Tap a team for its range, picks and history. ' +
+      (starters ? 'Starter PF uses the lineup set before games. MaxPF uses the best lineup in hindsight. ' : '') +
+        num(l.sims) + ' simulations. ' +
         link('league/about', 'How it works'),
     ) +
     table(
-      headers(forecast, primary, dir),
+      [...headers(forecast, primary, dir), ...(starters ? ['MaxPF 80% range'] : [])],
       sorted(primary, dir).map((r) =>
-        line(r, [teamBtn(r.i), pct(r.playoffs), pct(r.title), points(r.proj) + below(mid(r))]),
+        line(r, [
+          teamBtn(r.i), pct(r.playoffs), pct(r.title),
+          ...(starters ? [...scoring(r, l.reg_end), mid(r)] : [points(r.proj) + below(mid(r))]),
+        ]),
       ),
-      'league forecast',
+      'league forecast' + (starters ? ' scoring' : ''),
     ) +
     hint(
-      'Each range covers the middle 80% of simulated MaxPF totals. ' +
+      (starters && l.reg_end > 0 ? 'Totals cover ' + l.reg_end + ' regular-season weeks. ' : '') +
+        'Tap a team for its middle 80% MaxPF range, picks and history. ' +
         link('league/history/next/playoffs/' + l.me, 'Track your playoff odds'),
     ) +
     head('Change from ' + l.season) +
@@ -311,6 +322,7 @@ function showTeam(i) {
   if (!l?.teams[i]) return;
   const current = l.now.rows[i],
     next = data.forecast?.rows[i],
+    starters = Number.isFinite(next?.starter_pf),
     rows = [current, next].filter(Boolean);
   const roster = data.paired
     ? windowPlot(i) +
@@ -341,15 +353,23 @@ function showTeam(i) {
         ),
       ) +
       table(
-        ['Season', 'Playoffs', 'Title', 'Proj. MaxPF'],
+        ['Season', 'Playoffs', 'Title', ...(starters ? ['Starter PF', 'MaxPF'] : ['Proj. MaxPF'])],
         rows.map((r, j) =>
-          row([l.season + j, pct(r.playoffs), pct(r.title), points(r.proj) + below(mid(r))]),
+          row([
+            l.season + j, pct(r.playoffs), pct(r.title),
+            ...(starters ? scoring(r, l.reg_end) : [points(r.proj) + below(mid(r))]),
+          ]),
         ),
+        starters ? 'scoring' : '',
       ) +
       hint(
         'Sleeper bank ' +
           points(current.banked) +
-          '. Ranges cover the middle 80%.' +
+          (starters
+            ? '. Middle 80% of MaxPF totals' +
+              (current.lo !== current.hi ? ' · ' + l.season + ' season ' + mid(current) : '') +
+              ' · ' + (l.season + 1) + ' season ' + mid(next) + '.'
+            : '. Ranges cover the middle 80%.') +
           (next
             ? ' Next season’s change vs league: ' +
               delta(next.vs_league) +
@@ -494,6 +514,7 @@ function order(l) {
   const b = block();
   if (!b) return years() + unavailable();
   const rows = b.rows.slice().sort((a, b) => a.exp_pick - b.exp_pick);
+  const starters = second() && hasStarters(b);
   const grid = at()[1] === 'grid',
     base = 'order/' + (second() ? 'next' : 'now');
   const labels = [
@@ -504,6 +525,7 @@ function order(l) {
     'First held by',
     ...(second() ? [] : ['Record', 'Bank']),
     'Playoffs',
+    ...(starters ? ['Starter PF'] : []),
     'Proj. MaxPF',
     '80% range',
   ];
@@ -545,6 +567,7 @@ function order(l) {
                 first(r),
                 ...(second() ? [] : [rec(r.record), points(r.banked)]),
                 pct(r.playoffs),
+                ...(starters ? [points(r.starter_pf)] : []),
                 points(r.proj),
                 mid(r),
               ]),
@@ -977,7 +1000,7 @@ function about(l) {
           ? hint(
               l.season +
                 1 +
-                ' assumes today’s rosters age a year. No trades or pickups. ' +
+                ' assumes today’s rosters age a year. No trades. ' +
                 esc(data.forecast.note || ''),
             )
           : unavailable()),
@@ -1020,7 +1043,7 @@ function about(l) {
     fold(
       'How accurate was it?',
       hint(
-        'In 2012–25 testing, the middle 80% MaxPF range covered 76–82% of outcomes and 80% a year ahead. Next-year estimates were within about 1% on average outside 2018. Top-three pick error after Week 6 was 0.09 versus 0.19 for a blind guess (Brier score, lower is better).',
+        'In 2012–25 testing of earlier model versions, the middle 80% MaxPF range covered 76–82% of outcomes and 80% a year ahead. Next-year estimates were within about 1% on average outside 2018. Top-three pick error after Week 6 was 0.09 versus 0.19 for a blind guess (Brier score, lower is better).',
       ) +
         hint(
           'Die Nasty 2023–25 and Super Dynasty 2025 replays beat blind pick and playoff guesses. For frozen rosters, the average scoring gap was about 12 points per team before the season and 15 after Week 6. These are historical checks under earlier settings, not a retest of current TE scoring.',

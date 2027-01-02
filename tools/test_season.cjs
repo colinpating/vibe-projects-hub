@@ -8,6 +8,7 @@ const errors = [],
   shots = process.env.SEASON_SHOTS;
 const n = (x) =>
   x == null ? '—' : x.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const total = (x, weeks) => n(x) + (x != null && weeks > 0 ? n(x / weeks) + '/wk' : '');
 const pct = (x) => (x == null ? '—' : (x * 100).toFixed(1) + '%');
 const sign = (x) => (x > 0 ? '+' + n(x) : n(x).replace('-', '−'));
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
@@ -17,6 +18,47 @@ const cells = (p, selector) =>
     .locator(selector + ' tbody tr')
     .evaluateAll((rs) => rs.map((r) => Array.from(r.cells, (d) => d.textContent.trim())));
 const ready = (p) => p.waitForSelector('main[aria-busy=false] h1');
+// Exercise both sides of the snapshot upgrade even after the first refresh.
+async function scoring(b) {
+  const snapshot = structuredClone(latest);
+  const l = snapshot.leagues.find(x => x.slots.includes('superflex'));
+  l.reg_end = 12;
+  const rows = l.next.rows;
+  // Weekly scores land exactly between two tenths. The two reports
+  // should handle ties alike even when binary rounding goes down.
+  for (const r of rows) r.starter_pf = 1200.6 + r.i * 12;
+  const mine = rows[l.me];
+  const high = rows.at(-1).team;
+  const expected = [n(mine.starter_pf) + n(100.1 + l.me) + '/wk', total(mine.proj, l.reg_end)];
+  const p = await b.newPage({ viewport: {width: 320, height: 700}, isMobile: true, hasTouch: true });
+  p.setDefaultTimeout(5000);
+  p.on('pageerror', e => errors.push(e.message));
+  await p.route('**/maxpf/data/latest.json*', route => route.fulfill({ json: snapshot }));
+  await p.goto(root + 'dynasty/?league=sf#league');
+  await p.tap('#odds-starter_pf');
+  await p.waitForSelector('[aria-sort=descending] #odds-starter_pf');
+  assert.equal((await cells(p, '.forecast'))[0][0], high);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 320);
+  await p.tap('.forecast .own button');
+  await p.waitForSelector('dialog[open] .scoring');
+  assert.deepEqual((await cells(p, 'dialog .scoring'))[1].slice(-2), expected);
+  assert((await p.innerText('dialog')).includes(n(mine.lo) + '–' + n(mine.hi)));
+  await p.goto(root + 'maxpf/?league=sf#next');
+  await p.tap('#next-table button:has-text("Starter PF")');
+  const original = await cells(p, '#next-table');
+  assert.equal(original[0][0], high);
+  assert.deepEqual(original.find(r => r[0] === mine.team).slice(1, 3), expected);
+  await p.tap('#next-table button:has-text("MaxPF")');
+  assert.equal((await cells(p, '#next-table'))[0][0], [...rows].sort((a,b) => b.proj-a.proj)[0].team);
+  for (const r of rows) delete r.starter_pf;
+  await p.reload();
+  await p.waitForSelector('#next-table tbody tr');
+  assert.doesNotMatch(await p.innerText('#next-table'), /Starter PF/);
+  await p.goto(root + 'dynasty/?league=sf#league/odds/starter_pf/desc');
+  await p.waitForSelector('[aria-sort=descending] #odds-playoffs');
+  assert.equal(await p.locator('#odds-starter_pf').count(), 0);
+  await p.close();
+}
 async function journey(b, key, width, theme) {
   const small = width === 390;
   const tag = [key, theme, width].join('-');
@@ -108,9 +150,14 @@ async function journey(b, key, width, theme) {
     assert(personal.includes(t), t);
   await go('league', 'odds');
   const projections = await cells(p, '.forecast');
+  const starters = L.next.rows.some(r => Number.isFinite(r.starter_pf));
   for (const r of L.next.rows) {
     const shown = projections.find((a) => a[0] === r.team);
-    assert.deepEqual(shown, [r.team, pct(r.playoffs), pct(r.title), n(r.proj) + n(r.lo) + '–' + n(r.hi)]);
+    const range = n(r.lo) + '–' + n(r.hi);
+    const scores = [total(r.starter_pf, L.reg_end), total(r.proj, L.reg_end)];
+    assert.deepEqual(shown, [r.team, pct(r.playoffs), pct(r.title),
+      ...(starters ? [...scores, range] : [n(r.proj) + range])]);
+    if (starters) assert.deepEqual(old['next-table'].find(a => a[0] === r.team).slice(1, 3), scores);
   }
   const changes = await cells(p, '.changes');
   for (const r of L.next.rows)
@@ -167,10 +214,12 @@ async function journey(b, key, width, theme) {
         r.owner_1st || r.team,
         ...(period === 'now' ? [r.record.replaceAll('-', '–'), n(r.banked)] : []),
         pct(r.playoffs),
+        ...(period === 'next' && starters ? [n(r.starter_pf)] : []),
         n(r.proj),
         n(r.lo) + '–' + n(r.hi),
       ]);
-      assert.deepEqual(order[idx].slice(0, 2), old[period + '-table'][idx].slice(0, 2));
+      const original = old[period + '-table'][idx];
+      assert.deepEqual(order[idx].slice(0, 2), [original[0], original[period === 'next' && starters ? 3 : 1]]);
       const first = L.pick_owners.find((a) => a.season === draft && a.from === r.i && a.round === 1);
       assert.equal(order[idx][4], L.teams[first.owner]);
     }
@@ -351,6 +400,7 @@ async function journey(b, key, width, theme) {
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   try {
+    await scoring(b);
     for (const theme of process.env.DESK_THEME ? [process.env.DESK_THEME] : ['dark', 'light'])
       for (const width of [390, 1280]) for (const k of ['sf', '1qb']) await journey(b, k, width, theme);
   } finally {

@@ -634,6 +634,7 @@ for key, lid in IDS.items():
     board = lg["now"].get("board")
     if rights:
         assert board and board["season"] == lg["season"] + 1 and board["n"] > 0
+        assert isinstance(board.get("nfl_adjusted", False), bool)
         assert len(board["picks"]) == len(rights)
         assert {(p["round"], p["from"]) for p in board["picks"]} == {
             (rd, names[origin]) for rd, origin in rights}
@@ -653,6 +654,9 @@ for key, lid in IDS.items():
     assert history[lid][-1]["season"] == lg["season"]
     for period in ("now", "next"):
         rows = lg[period]["rows"]
+        if period == "next" and any("starter_pf" in r for r in rows):
+            # A legal pregame lineup cannot beat the hindsight optimum on the same draws.
+            assert lg["reg_end"] > 0 and all(0 <= r["starter_pf"] <= r["proj"] for r in rows)
         fields = ("exp_pick", "top3", "p1", "proj", "playoffs", "title")
         for field in ("exp_pick", "owner_1st", "proj", "record", "top3"):
             assert season[period].get(field) == rows[origin].get(field)

@@ -11,14 +11,34 @@ async function getJSON(name) {
 const odds = (p) => p == null ? '—' : (100 * p).toFixed(1) + '%';
 const pct = (p) => (p == null ? '—' : p >= 0.995 ? '>99%' : p >= 0.005 ? `${Math.round(p * 100)}%` : p > 0 ? '<1%' : '0%');
 const num = (x) => (x == null ? '—' : Math.round(x).toLocaleString('en-US'));
+const points = (n) => n == null ? '—' : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const total = (n, weeks) => points(n) + (n != null && weeks > 0 ? `<small>${points(Math.round(n * 10 / weeks) / 10)}/wk</small>` : '');
 const signed = (x) => (x == null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x)).toLocaleString('en-US')}`);
 const when = (iso) => (iso ? new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function table(el, cols, rows, me) {
-  const head = `<thead><tr>${cols.map((c) => `<th scope="col">${c.h}</th>`).join('')}</tr></thead>`;
+  const head = `<thead><tr>${cols.map((c) => `<th scope="col">${c.key ? `<button type="button">${c.h}</button>` : c.h}</th>`).join('')}</tr></thead>`;
   const body = rows.map((r) => `<tr class="${r.i === me ? 'me' : ''}">${cols.map((c) => `<td>${c.f(r)}</td>`).join('')}</tr>`).join('');
   el.innerHTML = `${head}<tbody>${body}</tbody>`;
+  if (!cols.some(c => c.key)) return;
+  const headers = el.tHead.rows[0].cells;
+  const items = rows.map((r, i) => ({ r, tr: el.tBodies[0].rows[i] }));
+  cols.forEach(({ key }, i) => {
+    if (!key) return;
+    const th = headers[i];
+    if (key === 'exp_pick') th.setAttribute('aria-sort', 'ascending');
+    th.firstElementChild.onclick = () => {
+      const asc = th.getAttribute('aria-sort') === 'descending' ||
+        (!th.hasAttribute('aria-sort') && key === 'exp_pick');
+      el.querySelector('[aria-sort]')?.removeAttribute('aria-sort');
+      th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+      items.sort(({ r: a }, { r: b }) =>
+        a[key] == null || b[key] == null ? Number(a[key] == null) - Number(b[key] == null)
+          : (asc ? 1 : -1) * (a[key] - b[key]));
+      el.tBodies[0].append(...items.map(({ tr }) => tr));
+    };
+  });
 }
 
 function grid(el, L, block) {
@@ -124,8 +144,11 @@ function render() {
     $('next-sub').textContent = `Next season couldn't be projected${N.error ? `: ${N.error}` : ''}.`;
     ['next-you', 'next-table', 'next-grid'].forEach((id) => { $(id).innerHTML = ''; });
   } else {
-    $('next-sub').textContent = `${L.season + 1} projected: rosters as they stand (no trades or pickups), a year older; ${N.note} `
-      + 'A year out the order is very uncertain, so read these as leans.';
+    const starters = N.rows.some((r) => Number.isFinite(r.starter_pf));
+    $('next-sub').textContent = `${L.season + 1} before trades. ${N.note || ''} `
+      + (starters ? 'Starter PF uses the lineup set before games. MaxPF uses the best lineup in hindsight. ' +
+        (L.reg_end > 0 ? `Totals cover ${L.reg_end} regular-season weeks. ` : '') : '')
+      + 'The order can still change.';
     you($('next-you'), N, L.me, L.season + 1);
     const far = L.season + 3;
     const rights = L.pick_owners?.filter(p => p.season === far);
@@ -138,12 +161,16 @@ function render() {
     const owned2 = N.rows.some((r) => r.owner_1st);
     table($('next-table'), [
       { h: 'Team', f: (r) => esc(r.team) },
-      { h: 'Avg pick', f: (r) => r.exp_pick.toFixed(1) },
+      ...(starters ? [
+        { h: 'Starter PF', key: 'starter_pf', f: (r) => total(r.starter_pf, L.reg_end) },
+        { h: 'MaxPF', key: 'proj', f: (r) => total(r.proj, L.reg_end) },
+      ] : []),
+      { h: 'Avg pick', key: 'exp_pick', f: (r) => r.exp_pick.toFixed(1) },
       { h: 'Pick 1', f: (r) => pct(r.p1) },
       { h: 'Top 3', f: (r) => pct(r.top3) },
       { h: 'Playoffs', f: (r) => odds(r.playoffs) },
-      { h: 'Projected MaxPF', f: (r) => num(r.proj) },
-      { h: '80% range', f: (r) => `<span class="muted">${num(r.lo)}–${num(r.hi)}</span>` },
+      ...(!starters ? [{ h: 'Projected MaxPF', key: 'proj', f: (r) => num(r.proj) }] : []),
+      { h: 'MaxPF 80% range', f: (r) => `<span class="muted">${num(r.lo)}–${num(r.hi)}</span>` },
       { h: 'vs league', f: (r) => signed(r.vs_league) },
       ...(N.rows.some((r) => r.rookies != null) ? [{ h: 'From rookies', f: (r) => signed(r.rookies) }] : []),
       ...(owned2 ? [{ h: '1st owned by', f: (r) => esc(r.owner_1st || '') }] : []),
@@ -216,9 +243,10 @@ function board(L) {
   const hasTradeBack = B.picks.some((p) => p.fav_if_available);
   $('board-sub').textContent = `In ${B.n.toLocaleString('en-US')} simulations of the ${B.season} draft, you take the highest remaining player by `
     + (L.board_unit === 'payout37' ? 'lifetime draft dollars for your league, discounted 8% annually after entry. Run $ shows the saved price. Check Dynasty Desk for current prices. ' : 'five-year title value for your league. ')
-    + "Ranks here cover players with a consensus rank. Other teams follow public rankings with some variation. "
-    + "Usually goes and 80% there by assume everyone follows those rankings."
-    + (hasTradeBack ? " Trade-back odds keep the picks already made and assume the intervening picks follow public rankings." : '');
+    + 'Ranks here cover players with a consensus rank. Other teams use shuffled public rankings'
+    + (B.nfl_adjusted ? ' adjusted for projected NFL draft position. ' : '. ')
+    + 'Usually goes and 80% there by assume everyone drafts like your opponents.'
+    + (hasTradeBack ? ' Trade-back odds keep the picks already made and use the same opponent rules for intervening picks.' : '');
   $('board-picks').innerHTML = B.picks.map((P) => {
     const fav = P.rows.find((r) => r.player === P.fav) || null;
     const bits = [];
