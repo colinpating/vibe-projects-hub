@@ -2,6 +2,7 @@
 // with another roster, even when the order of the displayed names matches.
 import { teams, breakdown } from './teams.mjs';
 import { seasonData } from './season-data.mjs';
+import { starterNote, hasDraftImpact, draftImpact, draftNote } from './scoring.mjs';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
 css.href = new URL('./season.css' + new URL(import.meta.url).search, import.meta.url);
@@ -226,7 +227,7 @@ function odds(l) {
   return (
     head(l.season + 1 + ' before trades') +
     hint(
-      (starters ? 'Starter PF uses the lineup set before games. MaxPF uses the best lineup in hindsight. ' : '') +
+      (starters ? starterNote(b) : '') +
         num(l.sims) + ' simulations. ' +
         link('league/about', 'How it works'),
     ) +
@@ -242,7 +243,8 @@ function odds(l) {
     ) +
     hint(
       (starters && l.reg_end > 0 ? 'Totals cover ' + l.reg_end + ' regular-season weeks. ' : '') +
-        'Tap a team for its middle 80% MaxPF range, picks and history. ' +
+        'Tap a team for its middle 80% MaxPF range, ' +
+        (b.rows.some(hasDraftImpact) ? 'draft impact, ' : '') + 'picks and history. ' +
         link('league/history/next/playoffs/' + l.me, 'Track your playoff odds'),
     ) +
     head('Change from ' + l.season) +
@@ -255,7 +257,7 @@ function odds(l) {
     ) +
     hint(
       'Change is the gain or loss in MaxPF after subtracting the league’s average change.' +
-        (rook ? ' Rookies compares the same team with and without its incoming draft class.' : '') +
+        (rook ? ' Rookies shows the net change in MaxPF from the incoming draft class.' : '') +
         ' ' +
         esc(b.note || ''),
     )
@@ -323,6 +325,7 @@ function showTeam(i) {
   const current = l.now.rows[i],
     next = data.forecast?.rows[i],
     starters = Number.isFinite(next?.starter_pf),
+    split = hasDraftImpact(next),
     rows = [current, next].filter(Boolean);
   const roster = data.paired
     ? windowPlot(i) +
@@ -371,12 +374,13 @@ function showTeam(i) {
               ' · ' + (l.season + 1) + ' season ' + mid(next) + '.'
             : '. Ranges cover the middle 80%.') +
           (next
-            ? ' Next season’s change vs league: ' +
+            ? ' Next season’s MaxPF change vs league: ' +
               delta(next.vs_league) +
-              (next.rookies == null ? '' : '. From rookies: ' + delta(next.rookies)) +
+              (split || next.rookies == null ? '' : '. MaxPF from rookies: ' + delta(next.rookies)) +
               '.'
             : ' Next season unavailable.'),
       ) +
+      (split ? head(l.season + 1 + ' draft impact') + draftImpact(next) + hint(draftNote) : '') +
       head('Original picks') +
       table(
         ['Draft', 'Avg.', 'First', 'Top 3', 'First held by'],

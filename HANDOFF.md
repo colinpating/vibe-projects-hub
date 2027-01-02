@@ -1,8 +1,8 @@
 # Projects hub handoff
 
-## January 2, 2027 · starter points, draft
+## January 2, 2027 · starter points and draft impact
 
-The paired `codex/roster-forecast` branches add [starter scoring and draft notes](README.md#season-and-draft-order) to Dynasty Desk and the original MaxPF page. This reader can land before the MaxPF producer. Both pages keep the existing output for older snapshots. No published data changed. Before a new release, compare both leagues' regular-season totals and weekly averages with MaxPF, verify the saved draft and roster assumptions, and run the [combined checks](README.md#refresh-ownership). The [historical comparison](https://github.com/colinpating/MaxPF/blob/codex/roster-forecast/fit/ROSTER_REPLAY.md) found mixed results.
+The paired `codex/roster-forecast` branches add [starter scoring and draft impact](README.md#season-and-draft-order) to Dynasty Desk and the original MaxPF page. This reader can land before the MaxPF producer. Existing forecasts still display, and published data is unchanged. Both reports matched the paired fixture totals and weekly averages for both leagues at 320, 390 and 1280 px. Before release, verify the saved assumptions and repeat the [combined checks](README.md#refresh-ownership) on the full refresh. See MaxPF’s [lineup and rookie replay](https://github.com/colinpating/MaxPF/blob/codex/roster-forecast/fit/ROOKIE_LIFT.md) for the evidence.
 
 ## January 2, 2027 · Dynasty Desk consolidation and five-class rankings
 

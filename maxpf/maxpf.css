@@ -132,9 +132,15 @@ a {
   font-weight: 400;
 }
 @media (max-width: 390px) {
-  #next-table :is(td, th) {
+  :is(#next-table, .draft-impact) :is(td, th) {
     padding-inline: 4px;
   }
+}
+#draft-impact {
+  max-width: 480px;
+}
+#impact-team {
+  max-width: calc(100% - 4em);
 }
 table {
   border-collapse: collapse;

@@ -1,4 +1,5 @@
 // Read the same deployed run and history as Dynasty Desk.
+import { starterNote, hasDraftImpact, draftImpact, draftNote, points, gain } from '../dynasty/scoring.mjs';
 const state = { latest: null, history: {}, idx: 0, trend: 'now', weeks: 'week', po: {} };
 const $ = (id) => document.getElementById(id);
 
@@ -11,7 +12,6 @@ async function getJSON(name) {
 const odds = (p) => p == null ? '—' : (100 * p).toFixed(1) + '%';
 const pct = (p) => (p == null ? '—' : p >= 0.995 ? '>99%' : p >= 0.005 ? `${Math.round(p * 100)}%` : p > 0 ? '<1%' : '0%');
 const num = (x) => (x == null ? '—' : Math.round(x).toLocaleString('en-US'));
-const points = (n) => n == null ? '—' : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const total = (n, weeks) => points(n) + (n != null && weeks > 0 ? `<small>${points(Math.round(n * 10 / weeks) / 10)}/wk</small>` : '');
 const signed = (x) => (x == null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x)).toLocaleString('en-US')}`);
 const when = (iso) => (iso ? new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
@@ -33,9 +33,10 @@ function table(el, cols, rows, me) {
         (!th.hasAttribute('aria-sort') && key === 'exp_pick');
       el.querySelector('[aria-sort]')?.removeAttribute('aria-sort');
       th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+      // Match Dynasty Desk's original team order on ties, even after another sort.
       items.sort(({ r: a }, { r: b }) =>
         a[key] == null || b[key] == null ? Number(a[key] == null) - Number(b[key] == null)
-          : (asc ? 1 : -1) * (a[key] - b[key]));
+          : (asc ? 1 : -1) * (a[key] - b[key]) || a.i - b.i);
       el.tBodies[0].append(...items.map(({ tr }) => tr));
     };
   });
@@ -90,6 +91,19 @@ function boardValue(L, x) {
   return L.board_unit === 'payout37' ? '$' + Math.round(3700 * x).toLocaleString('en-US') : (100 * x).toFixed(1) + '%';
 }
 
+function impact(L) {
+  const rows = !L.next?.error && L.next?.rows?.filter(hasDraftImpact);
+  $('draft-impact').hidden = !rows?.length;
+  if (!rows?.length) return;
+  $('impact-heading').textContent = `${L.season + 1} draft impact`;
+  $('impact-note').textContent = draftNote;
+  const team = $('impact-team');
+  team.replaceChildren(...rows.map((r) => new Option(r.team, r.i, false, r.i === L.me)));
+  const show = () => { $('impact-scores').innerHTML = draftImpact(rows[team.selectedIndex]); };
+  team.onchange = show;
+  show();
+}
+
 function render() {
   const L = state.latest.leagues[state.idx];
   const key = L.slots?.includes('superflex') ? 'sf' : '1qb';
@@ -140,13 +154,14 @@ function render() {
   // next season
   const N = L.next || {};
   $('next-h').textContent = `${L.season + 2} rookie draft`;
+  impact(L);
   if (N.error || !N.rows) {
     $('next-sub').textContent = `Next season couldn't be projected${N.error ? `: ${N.error}` : ''}.`;
     ['next-you', 'next-table', 'next-grid'].forEach((id) => { $(id).innerHTML = ''; });
   } else {
     const starters = N.rows.some((r) => Number.isFinite(r.starter_pf));
     $('next-sub').textContent = `${L.season + 1} before trades. ${N.note || ''} `
-      + (starters ? 'Starter PF uses the lineup set before games. MaxPF uses the best lineup in hindsight. ' +
+      + (starters ? starterNote(N) +
         (L.reg_end > 0 ? `Totals cover ${L.reg_end} regular-season weeks. ` : '') : '')
       + 'The order can still change.';
     you($('next-you'), N, L.me, L.season + 1);
@@ -172,7 +187,7 @@ function render() {
       ...(!starters ? [{ h: 'Projected MaxPF', key: 'proj', f: (r) => num(r.proj) }] : []),
       { h: 'MaxPF 80% range', f: (r) => `<span class="muted">${num(r.lo)}–${num(r.hi)}</span>` },
       { h: 'vs league', f: (r) => signed(r.vs_league) },
-      ...(N.rows.some((r) => r.rookies != null) ? [{ h: 'From rookies', f: (r) => signed(r.rookies) }] : []),
+      ...(N.rows.some((r) => r.rookies != null) ? [{ h: 'MaxPF from rookies', f: (r) => gain(r.rookies) }] : []),
       ...(owned2 ? [{ h: '1st owned by', f: (r) => esc(r.owner_1st || '') }] : []),
     ], [...N.rows].sort((a, b) => a.exp_pick - b.exp_pick), L.me);
     grid($('next-grid'), L, N);
