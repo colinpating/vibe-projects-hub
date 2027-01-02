@@ -8,8 +8,14 @@ const errors = [],
   shots = process.env.SEASON_SHOTS;
 const n = (x) =>
   x == null ? '—' : x.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const total = (x, weeks) => n(x) + (x != null && weeks > 0 ? n(x / weeks) + '/wk' : '');
 const pct = (x) => (x == null ? '—' : (x * 100).toFixed(1) + '%');
 const sign = (x) => (x > 0 ? '+' + n(x) : n(x).replace('-', '−'));
+const impact = (r) => [
+  ['Without picks', n(r.starter_pf_no_rookies), n(r.maxpf_no_rookies)],
+  ['From picks', sign(r.rookie_starter_pf), sign(r.rookies)],
+  ['Total', n(r.starter_pf), n(r.proj)],
+];
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 const near = (a, b, t = 0.00001) => assert(Math.abs(a - b) <= t, `${a} vs ${b} within ${t}`);
 const cells = (p, selector) =>
@@ -17,6 +23,96 @@ const cells = (p, selector) =>
     .locator(selector + ' tbody tr')
     .evaluateAll((rs) => rs.map((r) => Array.from(r.cells, (d) => d.textContent.trim())));
 const ready = (p) => p.waitForSelector('main[aria-busy=false] h1');
+// Exercise both sides of the snapshot upgrade even after the first refresh.
+async function scoring(b) {
+  const snapshot = structuredClone(latest);
+  const l = snapshot.leagues.find(x => x.slots.includes('superflex'));
+  l.reg_end = 12;
+  l.next.learn_starters = true;
+  const rows = l.next.rows;
+  // Weekly scores land exactly between two tenths. The two reports
+  // should handle ties alike even when binary rounding goes down.
+  for (const r of rows) {
+    r.starter_pf = 1200.6 + r.i * 12;
+    r.rookie_starter_pf = r.i === l.me ? -3.5 : 0;
+    r.rookies = r.i === l.me ? 71.3 : 0;
+    r.starter_pf_no_rookies = r.starter_pf - r.rookie_starter_pf;
+    r.maxpf_no_rookies = r.proj - r.rookies;
+  }
+  // Tied scores keep roster order even when the original report starts in pick order.
+  const [first, second] = rows.filter(r => r.i !== l.me);
+  first.exp_pick = 8;
+  second.exp_pick = 3;
+  second.starter_pf = second.starter_pf_no_rookies = first.starter_pf;
+  const mine = rows[l.me];
+  const order = [...rows].sort((a, b) => b.starter_pf - a.starter_pf).map(r => r.team);
+  const expected = [n(mine.starter_pf) + n(100.1 + l.me) + '/wk', total(mine.proj, l.reg_end)];
+  const p = await b.newPage({ viewport: {width: 320, height: 700}, isMobile: true, hasTouch: true });
+  p.setDefaultTimeout(5000);
+  p.on('pageerror', e => errors.push(e.message));
+  await p.route('**/maxpf/data/latest.json*', route => route.fulfill({ json: snapshot }));
+  await p.goto(root + 'dynasty/?league=sf#league');
+  await p.tap('#odds-starter_pf');
+  await p.waitForSelector('[aria-sort=descending] #odds-starter_pf');
+  assert.deepEqual((await cells(p, '.forecast')).map(r => r[0]), order);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 320);
+  assert.match(await p.innerText('.season'), /earlier games in each simulated season/);
+  await p.tap('.forecast .own button');
+  await p.waitForSelector('dialog[open] .scoring');
+  assert.deepEqual((await cells(p, 'dialog .scoring'))[1].slice(-2), expected);
+  assert.deepEqual(await cells(p, 'dialog .draft-impact'), impact(mine));
+  assert.match(await p.innerText('dialog'), /waiver options/);
+  assert(await p.locator('dialog').evaluate(d => d.scrollWidth <= d.clientWidth));
+  assert((await p.innerText('dialog')).includes(n(mine.lo) + '–' + n(mine.hi)));
+  await p.goto(root + 'maxpf/?league=sf#next');
+  await p.tap('#next-table button:has-text("Starter PF")');
+  const original = await cells(p, '#next-table');
+  assert.deepEqual(original.map(r => r[0]), order);
+  assert.deepEqual(original.find(r => r[0] === mine.team).slice(1, 3), expected);
+  await p.tap('#next-table button:has-text("MaxPF")');
+  assert.equal((await cells(p, '#next-table'))[0][0], [...rows].sort((a,b) => b.proj-a.proj)[0].team);
+  assert.match(await p.innerText('#next-sub'), /earlier games in each simulated season/);
+  assert.deepEqual(await cells(p, '.draft-impact'), impact(mine));
+  assert(await p.locator('#impact-scores').evaluate(d => d.scrollWidth <= d.clientWidth));
+  await p.selectOption('#impact-team', String(first.i));
+  assert.deepEqual(await cells(p, '.draft-impact'), impact(first));
+
+  // A run without a board still has both scores. Don't carry over a stale split.
+  const split = ['starter_pf_no_rookies', 'maxpf_no_rookies', 'rookie_starter_pf'];
+  const noBoard = snapshot.leagues.find(x => !x.slots.includes('superflex')).next;
+  noBoard.learn_starters = false;
+  noBoard.board = null;
+  for (const r of noBoard.rows) {
+    r.starter_pf = r.proj - 150;
+    for (const k of [...split, 'rookies']) r[k] = null;
+  }
+  await p.reload();
+  await p.waitForSelector('#impact-team');
+  await p.selectOption('#league', '1qb');
+  await p.waitForSelector('#draft-impact', { state: 'hidden' });
+  assert.match(await p.innerText('#next-table'), /Starter PF/);
+  assert.doesNotMatch(await p.innerText('#next-sub'), /earlier games/);
+  await p.goto(root + 'dynasty/?league=1qb#league');
+  await p.tap('.forecast .own button');
+  await p.waitForSelector('dialog[open] .scoring');
+  assert.equal(await p.locator('dialog .draft-impact').count(), 0);
+  assert.equal(await p.locator('#change-rookies').count(), 0);
+
+  delete l.next.learn_starters;
+  for (const r of rows) for (const k of [...split, 'starter_pf']) delete r[k];
+  await p.goto(root + 'maxpf/?league=sf#next');
+  await p.waitForSelector('#next-table tbody tr');
+  assert.doesNotMatch(await p.innerText('#next-table'), /Starter PF/);
+  assert.equal(await p.locator('#draft-impact').isVisible(), false);
+  await p.goto(root + 'dynasty/?league=sf#league/odds/starter_pf/desc');
+  await p.waitForSelector('[aria-sort=descending] #odds-playoffs');
+  assert.equal(await p.locator('#odds-starter_pf').count(), 0);
+  await p.tap('.forecast .own button');
+  await p.waitForSelector('dialog[open] .rights');
+  assert.equal(await p.locator('dialog .draft-impact').count(), 0);
+  assert.match(await p.innerText('dialog'), /MaxPF from rookies/);
+  await p.close();
+}
 async function journey(b, key, width, theme) {
   const small = width === 390;
   const tag = [key, theme, width].join('-');
@@ -108,9 +204,14 @@ async function journey(b, key, width, theme) {
     assert(personal.includes(t), t);
   await go('league', 'odds');
   const projections = await cells(p, '.forecast');
+  const starters = L.next.rows.some(r => Number.isFinite(r.starter_pf));
   for (const r of L.next.rows) {
     const shown = projections.find((a) => a[0] === r.team);
-    assert.deepEqual(shown, [r.team, pct(r.playoffs), pct(r.title), n(r.proj) + n(r.lo) + '–' + n(r.hi)]);
+    const range = n(r.lo) + '–' + n(r.hi);
+    const scores = [total(r.starter_pf, L.reg_end), total(r.proj, L.reg_end)];
+    assert.deepEqual(shown, [r.team, pct(r.playoffs), pct(r.title),
+      ...(starters ? [...scores, range] : [n(r.proj) + range])]);
+    if (starters) assert.deepEqual(old['next-table'].find(a => a[0] === r.team).slice(1, 3), scores);
   }
   const changes = await cells(p, '.changes');
   for (const r of L.next.rows)
@@ -127,6 +228,8 @@ async function journey(b, key, width, theme) {
   await p.click('.forecast .own button');
   await p.waitForSelector('dialog[open] .rights');
   assert((await p.innerText('dialog')).includes(pct(L.next.rows[L.me].title)));
+  if (L.next.rows[L.me].starter_pf_no_rookies != null)
+    assert.deepEqual(await cells(p, 'dialog .draft-impact'), impact(L.next.rows[L.me]));
   await audit('team');
   await p.goBack();
   await ready(p);
@@ -167,10 +270,12 @@ async function journey(b, key, width, theme) {
         r.owner_1st || r.team,
         ...(period === 'now' ? [r.record.replaceAll('-', '–'), n(r.banked)] : []),
         pct(r.playoffs),
+        ...(period === 'next' && starters ? [n(r.starter_pf)] : []),
         n(r.proj),
         n(r.lo) + '–' + n(r.hi),
       ]);
-      assert.deepEqual(order[idx].slice(0, 2), old[period + '-table'][idx].slice(0, 2));
+      const original = old[period + '-table'][idx];
+      assert.deepEqual(order[idx].slice(0, 2), [original[0], original[period === 'next' && starters ? 3 : 1]]);
       const first = L.pick_owners.find((a) => a.season === draft && a.from === r.i && a.round === 1);
       assert.equal(order[idx][4], L.teams[first.owner]);
     }
@@ -351,6 +456,7 @@ async function journey(b, key, width, theme) {
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   try {
+    await scoring(b);
     for (const theme of process.env.DESK_THEME ? [process.env.DESK_THEME] : ['dark', 'light'])
       for (const width of [390, 1280]) for (const k of ['sf', '1qb']) await journey(b, k, width, theme);
   } finally {

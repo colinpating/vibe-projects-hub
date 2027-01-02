@@ -22,6 +22,39 @@
 .season .league.changes tbody th {
   padding-block: 9px;
 }
+.season .forecast.scoring tr > :last-child {
+  color: var(--sub);
+}
+/* System fonts vary in their coverage of the direction glyphs. */
+.season .scoring .sort-key span {
+  display: inline-block;
+  margin-inline-start: 4px;
+  font-size: 0;
+  border-inline: 4px solid transparent;
+  border-bottom: 6px solid currentColor;
+}
+.season .scoring [aria-sort="descending"] .sort-key span {
+  transform: rotate(180deg);
+}
+@media (max-width: 600px) {
+  /* The same interval stays in the team sheet at phone width. */
+  .season .forecast.scoring tr > :last-child {
+    display: none;
+  }
+  .season .forecast.scoring tr > :nth-last-child(2) {
+    padding-right: 8px;
+  }
+  .season .scoring thead th {
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+  .season .scoring .sort-key {
+    min-height: 44px;
+  }
+  .season .scoring .sort-key:not(#odds-starter_pf) {
+    white-space: nowrap;
+  }
+}
 .s-note {
   display: block;
   font-size: 12px;
@@ -253,7 +286,7 @@
   .s-scroll {
     scroll-padding-inline-start: 190px;
   }
-  .season .forecast .s-note {
+  .season .forecast:not(.scoring) .s-note {
     display: inline-block;
     margin-left: 14px;
     width: 130px;

@@ -48,6 +48,28 @@ def chunk(prefix, key, budget, schema=1):
     return doc
 
 
+def check_scoring(lg):
+    forecast = lg["next"]
+    rows = forecast["rows"]
+    fields = {"starter_pf_no_rookies", "maxpf_no_rookies", "rookie_starter_pf"}
+    paired = "learn_starters" in forecast or any(fields.intersection(r) for r in rows)
+    if not paired and not any("starter_pf" in r for r in rows):
+        return
+    # A legal pregame lineup cannot beat the hindsight optimum on the same draws.
+    assert lg["reg_end"] > 0 and all(0 <= r["starter_pf"] <= r["proj"] for r in rows)
+    if not paired:
+        return
+    assert isinstance(forecast["learn_starters"], bool)
+    for r in rows:
+        if not forecast["board"]:
+            assert all(r[k] is None for k in fields | {"rookies"})
+            continue
+        assert 0 <= r["starter_pf_no_rookies"] <= r["maxpf_no_rookies"]
+        # The producer subtracts rounded endpoints. A starter gain may be negative.
+        assert math.isclose(r["starter_pf_no_rookies"] + r["rookie_starter_pf"], r["starter_pf"], abs_tol=1e-7)
+        assert math.isclose(r["maxpf_no_rookies"] + r["rookies"], r["proj"], abs_tol=1e-7)
+
+
 def check_starters(prices, plan):
     """Rebuild lineups from the public annual paths, independently of the JS exporter."""
     assert plan["method"] == "starters-v1"
@@ -634,6 +656,7 @@ for key, lid in IDS.items():
     board = lg["now"].get("board")
     if rights:
         assert board and board["season"] == lg["season"] + 1 and board["n"] > 0
+        assert isinstance(board.get("nfl_adjusted", False), bool)
         assert len(board["picks"]) == len(rights)
         assert {(p["round"], p["from"]) for p in board["picks"]} == {
             (rd, names[origin]) for rd, origin in rights}
@@ -651,6 +674,7 @@ for key, lid in IDS.items():
              and max(lg["now"]["probs"][origin]) == 1)
     assert season["originalFixed"] == fixed
     assert history[lid][-1]["season"] == lg["season"]
+    check_scoring(lg)
     for period in ("now", "next"):
         rows = lg[period]["rows"]
         fields = ("exp_pick", "top3", "p1", "proj", "playoffs", "title")

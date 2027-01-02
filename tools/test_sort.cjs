@@ -65,10 +65,11 @@ async function journey(browser, league, theme, width) {
   };
   await open('league');
   assert.equal(await p.locator('#odds-sort').count(), 0);
-  assert.equal(await p.locator('.forecast thead button').count(), 4);
+  const starters = rows.some(r => Number.isFinite(r.starter_pf));
+  assert.equal(await p.locator('.forecast thead button').count(), starters ? 5 : 4);
   await matches('.forecast', 'playoffs', -1);
   await check('odds');
-  for (const k of ['playoffs', 'name', 'proj', 'title']) {
+  for (const k of ['playoffs', 'name', ...(starters ? ['starter_pf'] : []), 'proj', 'title']) {
     const first = ['playoffs', 'name'].includes(k) ? 1 : -1;
     await tap('#odds-' + k);
     await matches('.forecast', k, first);
