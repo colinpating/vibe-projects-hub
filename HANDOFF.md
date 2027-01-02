@@ -1,8 +1,12 @@
 # Projects hub handoff
 
-## December 30 · weekly refresh and combined release
+## January 2, 2027 · Dynasty Desk consolidation and five-class rankings
 
-Rookie data and trade prices go live together, because `tools/draft_sync.py` rejects a mismatched pair. The Wednesday prospect task updates the private model and the standalone dashboard. The Wednesday trade task then builds both halves here and pushes one commit. The build needs `tools/production.py --college ../nfl-prospect-model/data/espn` and `tools/pick_values.py ../nfl-prospect-model` before `tools/check_desk.py`. The chart library is the official d3 7.9.0 file, sha256 starting `f2094bbf`, since December 27. Colin approved one calendar exception for this release, recorded in MaxPF's `fit/ktc/calendar_reviews.json`.
+Use [Dynasty Desk](dynasty/index.html) for the two dynasty leagues. Both original URLs stay available. Draft includes pick availability, single-rookie effects and position studies. League includes player, group and waiver scenarios. Use the [combined release procedure](README.md#refresh-ownership) for the next refresh. It supersedes the old separate publication steps. The rebuilt December 30 dashboard embeds the corresponding Week 16 prices. During the Tuesday gap, Draft labels historical prices Run $ and pauses current player links until the roster dates match. No forecast, schedule, season or league settings changed.
+
+The [stacked board](README.md#draft-room) uses NFL draft capital by default with an optional scouting comparison. Practice is retired. Old links open My picks. The paired MaxPF source change is [#96](https://github.com/colinpating/MaxPF/pull/96). The original pick pricing method is unchanged.
+
+Before a league rollover, confirm both new IDs and scoring, roster order, current and next draft years, and history continuity. Check the two-league allowlist, current simulation and pick rights in both formats before promoting any changed setup. Keep this work separate from the pending rollover.
 
 ## December 30 · tight end grade excluding draft capital
 
@@ -80,7 +84,7 @@ Draft → Classes → Class strength opens on **Excluding draft capital**. Both 
 
 ## December 26 · tight ends priced on college production, published
 
-Tight end prices now come from the pick and college production, like the other positions. They average the best and last seasons. Trey'Dez Green moves $293 → $321 in Super Dynasty and $199 → $219 in Die Nasty, Jamari Johnson $230 → $148 and $156 → $90. A tight end's College tab shows the average his price uses. The grade and top-12 odds still use the pick alone. The method and evidence are in the prospect model. `test_practice.cjs` now reads the top rookie's price from the board.
+Tight end prices now come from the pick and college production, like the other positions. They average the best and last seasons. Trey'Dez Green moves $293 → $321 in Super Dynasty and $199 → $219 in Die Nasty, Jamari Johnson $230 → $148 and $156 → $90. A tight end's College tab shows the average his price uses. The grade and top-12 odds still use the pick alone. The method and evidence are in the prospect model.
 
 ## December 26 · a receiver's last college season, published
 
@@ -158,9 +162,9 @@ Run `tools/test_future_picks.cjs` against the hub root with DESK_URL, AXE_PATH a
 
 ### Saved selections on #38
 
-Asset numbers can shift even with the same build date. Use the roster join key (owner, position, name) or the pick's year, round and original team for saved selections. Profile URLs already use public IDs. Old comparisons and pins with only row numbers reset. Older offers can reopen when the release, identity, ownership and prices still match. Practice can recover old ranks against an identical board.
+Asset numbers can shift even with the same build date. Use the roster join key (owner, position, name) or the pick's year, round and original team for saved selections. Profile URLs already use public IDs. Old comparisons and pins with only row numbers reset. Older offers can reopen when the release, identity, ownership and prices still match.
 
-Run `tools/test_asset_state.cjs` at DESK_URL to move the 2029 rights through the list without changing dates, reopen a comparison and counter, and check Back, pins and practice. The price guide now loads on demand to keep the Desk within its first-load budget.
+Run `tools/test_asset_state.cjs` at DESK_URL to move the 2029 rights through the list without changing dates, reopen a comparison and counter, and check Back and pins. The price guide now loads on demand to keep the Desk within its first-load budget.
 
 ## December 20 · #37 follow-up
 

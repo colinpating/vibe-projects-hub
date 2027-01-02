@@ -5,7 +5,6 @@ const assert = require('node:assert/strict'),
 const theme = process.env.DESK_THEME || 'dark',
   shots = process.env.DRAFT_SHOTS,
   errors = [];
-const read = (f) => JSON.parse(fs.readFileSync(f + '.json'));
 async function journey(browser, k, width) {
   const mobile = width <= 390;
   const page = await browser.newPage({
@@ -20,7 +19,6 @@ async function journey(browser, k, width) {
   page.on('console', (m) => {
     if (['warning', 'error'].includes(m.type())) errors.push([tag, m.text()]);
   });
-  const wait = async () => page.waitForSelector('main[aria-busy=false] #room');
   async function audit(id) {
     // Audit the exact screenshot position. A partly scrolled-away date control
     // must also be reachable by keyboard under the pinned navigation.
@@ -88,46 +86,22 @@ async function journey(browser, k, width) {
     await page.waitForURL(before);
     await page.waitForSelector('dialog', { state: 'hidden' });
   }
-  const board = read('nfl-prospect-model/board-' + k);
-  // Historical 78accf6 draft board logic, including missing prices and stable ties.
-  const expected = (removed) =>
-    board.board
-      .map(([n, p, v], i) => ({ n, p, v, i }))
-      .filter((r) => r.v !== null && !removed.has(r.i))
-      .sort((a, b) => b.v - a.v)
-      .slice(0, 3);
-  async function check(taken) {
-    const list = await page.locator('#answer tbody tr').allInnerTexts();
-    const best = expected(taken);
-    assert.equal(list.length, best.length);
-    best.forEach((r, i) => assert(list[i].includes(r.n) && list[i].includes('$' + Math.round(r.v * 37).toLocaleString('en-US')), list));
-  }
-  const slot = k === 'sf' ? 10 : 6;
   try {
-    await page.goto(process.env.DESK_URL + 'dynasty/?league=' + k + '&theme=' + theme + '#draft/practice');
-    await wait();
-    assert.equal(+(await page.inputValue('#slot')), slot);
-    const taken = new Set(Array.from({ length: slot - 1 }, (_, i) => i));
-    await check(taken);
-    await audit('practice');
-    await page.uncheck('[data-taken="1"]');
-    assert.match(await page.innerText('#answer'), /Mark 1/);
-    await page.check('[data-taken="' + slot + '"]');
-    taken.delete(0);
-    taken.add(slot - 1);
-    await check(taken);
-    await sheet('#answer [data-do]');
-    await page.reload();
-    await wait();
-    await check(taken);
-    await page.selectOption('#slot', '60');
-    await check(new Set(Array.from({ length: 59 }, (_, i) => i)));
-    await page.click('[data-slot="' + slot + '"]');
-    await check(taken);
-    await page.click('#consensus');
-    assert(await page.isChecked('[data-taken="1"]'));
-    await page.fill('#practiceSearch', 'Smith');
-    assert((await page.innerText('#takenList')).includes('Jeremiah Smith'));
+    const draft = process.env.DESK_URL + 'dynasty/?league=' + k + '&theme=' + theme + '#draft/';
+    // Editor bookmarks lead back to the right draft year, never an unrelated right at the same slot.
+    for (const [old, year] of [['practice/10/from2028', 2028], ['practice', 2027]]) {
+      await page.goto(draft + old);
+      await page.waitForURL(draft + 'mine/' + year);
+      await page.waitForSelector('main[aria-busy=false] .picks');
+      assert.equal(await page.innerText('.year [aria-pressed=true]'), String(year));
+      assert.equal(await page.locator('a[href*="practice"], [data-taken]').count(), 0);
+    }
+    await audit('my-picks');
+    await page.goto(draft + 'practice/10/profile/b2027-wr-jeremiahsmith/overview');
+    await page.waitForSelector('dialog #owned-pick');
+    assert.equal(new URL(page.url()).hash, '#draft/mine/2027/profile/b2027-wr-jeremiahsmith/overview');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog', { state: 'hidden' });
     await page.click('a[href="#draft/rookies"]');
     await page.waitForSelector('.draftRank');
     assert.equal(await page.innerText('[data-field=detail][aria-pressed=true]'), 'Prices');

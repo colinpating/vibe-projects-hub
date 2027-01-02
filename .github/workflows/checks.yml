@@ -31,5 +31,7 @@ jobs:
           done
       - run: python3 -m json.tool data/projects.json > /dev/null
       - run: node tools/test_auction.mjs
+      - run: node tools/test_draft_sync.cjs
+      - run: python3 -I tools/test_office_paths.py
       - name: Check Desk privacy and consistency
         run: python3 -I tools/check_desk.py

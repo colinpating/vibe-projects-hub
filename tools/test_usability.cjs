@@ -227,7 +227,8 @@ tests.finder = async ({ p, lg, check, open }) => {
   if (lg === '1qb') assert.doesNotMatch(await p.innerText('.deals'), /McCaffrey/);
   await p.selectOption('#horizon', '0');
   await p.click('[data-do=target]');
-  const player = lg === 'sf' ? 'Isaiah Likely' : 'Brock Purdy';
+  // One player with only one-sided offers and one with a mutual offer.
+  const player = lg === 'sf' ? 'Dak Prescott' : 'Colston Loveland';
   await p.fill('#target', player);
   await p.locator('[data-pin]').first().click();
   if (lg === 'sf') {
@@ -298,6 +299,7 @@ tests.odds = async ({ p, lg, open, check }) => {
 };
 
 tests.slots = async ({ p, lg, open, check }) => {
+  const rights = require('../maxpf/data/desk-' + lg + '.json').picks;
   const v = require('../ktc-redux/values-' + lg + '.json');
   const l = require('../maxpf/data/latest.json').leagues.find(
     (l) =>
@@ -316,7 +318,10 @@ tests.slots = async ({ p, lg, open, check }) => {
       await clickPick(a.id);
       const chance = b.probs[a.frm];
       assert((await p.innerText('dialog')).includes(l.teams[a.frm]));
-      if (chance.includes(1)) {
+      // All simulated drafts can agree on a slot before it is officially fixed.
+      const fixed = yr === 2027 && rights.find(r => r.origin === a.frm && r.round === a.rd).fixed;
+      if (fixed) {
+        assert.equal(chance[Number(a.x.split('.')[1]) - 1], 1);
         assert.match(await p.innerText('#pick-odds'), /Confirmed/);
         assert.equal(await p.locator('#pick-odds details').count(), 0);
       } else {
@@ -327,12 +332,14 @@ tests.slots = async ({ p, lg, open, check }) => {
         );
       }
       const n = (a.rd - 1) * 12 + Number(a.x.split('.')[1]);
-      assert.equal(
-        await p.getAttribute('#pick-odds a', 'href'),
-        '#draft/practice/' + n + (yr === 2028 ? '/from2028' : ''),
+      const availability = '#draft/odds/' + a.rd + '-' + a.frm;
+      const grid = '#league/order/' + (yr === 2027 ? 'now' : 'next') + '/grid/' + a.frm;
+      assert.deepEqual(
+        await p.locator('#pick-odds a').evaluateAll(links => links.map(a => a.hash)),
+        yr === 2027 ? [availability, grid] : [grid],
       );
       if (a.rd === 1 && (lg !== 'sf' || a.x !== '1.11')) {
-        if (lg === 'sf' && yr === 2027 && !chance.includes(1)) {
+        if (lg === 'sf' && yr === 2027 && !fixed) {
           const summary = await p.innerText('#pick-odds summary');
           assert(summary.includes((100 * chance[n-1]).toFixed(1) + '% at ' + a.x));
           const high = Math.max(...chance);
@@ -341,13 +348,14 @@ tests.slots = async ({ p, lg, open, check }) => {
               ' (' + (100 * high).toFixed(1) + '%)'));
         }
         await check('pick' + yr);
-        await p.click('#pick-odds a');
-        await p.waitForSelector('#slot');
-        assert.equal(+(await p.inputValue('#slot')), n);
-        if (yr === 2028) assert.match(await p.innerText('main'), /Slot rehearsal only/);
-        await p.goBack();
-        await p.waitForSelector('#pick-odds a');
-        if (!chance.includes(1)) await p.waitForSelector('.slot-grid');
+        if (yr === 2027) {
+          await p.click('#pick-odds a[href="' + availability + '"]');
+          await p.waitForSelector('.at-pick');
+          assert.equal(await p.getAttribute('.odds-rights [aria-current]', 'href'), availability);
+          await p.goBack();
+          await p.waitForSelector('#pick-odds a');
+          if (!fixed) await p.waitForSelector('.slot-grid');
+        }
         await p.click('#pick-odds a[href*="grid"]');
         await p.waitForSelector('#read-team');
         assert.equal(await p.inputValue('#read-team'), String(a.frm));

@@ -5,7 +5,6 @@ const assert = require('node:assert/strict');
 const root = (process.env.DESK_URL || 'http://127.0.0.1:8000/') + 'dynasty/?league=sf#';
 const values = require('../ktc-redux/values-sf.json');
 const notes = require('../ktc-redux/insights-sf.json');
-const rookies = require('../nfl-prospect-model/board-sf.json');
 const before = values.assets.slice().sort((a, b) => +(a.season === 2029) - +(b.season === 2029));
 const move = i => before.indexOf(values.assets[i]);
 const earlier = {
@@ -125,61 +124,33 @@ async function run(browser) {
   await p.selectOption('#projected', { index: 1 });
   const projected = await p.innerText('#projected option:checked');
   await p.locator('main [data-do^="rookie:"]').first().click();
-  await p.waitForSelector('#trial');
-  await p.selectOption('#trial', { index: 2 });
-  const trial = await p.innerText('#trial option:checked');
+  await p.waitForSelector('#owned-pick');
+  await p.selectOption('#owned-pick', { index: 2 });
+  const comparison = await p.innerText('#owned-pick option:checked');
   await reload();
-  await p.waitForSelector('#trial');
-  assert.equal(await p.innerText('#trial option:checked'), trial);
+  await p.waitForSelector('#owned-pick');
+  assert.equal(await p.innerText('#owned-pick option:checked'), comparison);
   await p.goBack();
   await p.waitForSelector('#projected');
   assert.equal(await p.innerText('#projected option:checked'), projected);
-  // Follow the practice link, reload there with a new ordering, then go Back
+  // Follow the availability link, reload there with a new ordering, then go Back
   // to the same right (including the original team on a traded pick).
   await p.locator('main .picks [data-do^="player:"]').first().click();
   await p.waitForSelector('#pick-odds a');
   const right = await p.innerText('#sheet-title');
   await p.locator('#pick-odds a').first().click();
-  await p.waitForSelector('#slot');
+  await p.waitForSelector('.at-pick');
   await reload();
   await p.goBack();
   await p.waitForSelector('#pick-odds a');
   assert.equal(await p.innerText('#sheet-title'), right);
   await p.keyboard.press('Escape');
-  await open('draft/practice/10');
-  // Legacy practice stored positions with an exact copy of the board.
-  await p.evaluate(() => sessionStorage.setItem('desk.practice.sf', JSON.stringify({
-    signature: JSON.stringify([data.run, data.consensus, data.boardDate, data.board]),
-    slots: { 10: [2, 3, 4, 5, 6, 7, 8, 9] }, active: 10,
-  })));
-  await reload();
-  assert.equal(await p.isChecked('[data-taken="1"]'), false);
-  await p.uncheck('[data-taken="3"]');
-  const board = rookies.board.slice();
-  [board[0], board[1]] = [board[1], board[0]];
-  // This fixture simulates a complete new release, not a stale board.
-  // test_draft_sync.cjs separately verifies that a mixed pair is rejected.
-  const players = rookies.rankings.map(r => [r.n, r.p, Math.round(r.nfl * 1000), Math.round(r.value * 10000)]);
-  const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
-  players.sort((a,b) => cmp(a[0], b[0]) || cmp(a[1], b[1]));
-  const digest = rows => require('node:crypto').createHash('sha256').update(JSON.stringify([
-    rookies.season, players, rows.map(r => r.slice(0,2)), values.slots.map(v => Math.round(v * 100)),
-  ])).digest('hex');
-  assert.equal(digest(rookies.board), values.draftSync);
-  await p.route('**/values-sf.json', r => r.fulfill({ json: {
-    ...values, assets: old ? before : values.assets, draftSync: digest(board),
-  } }));
-  await p.route('**/board-sf.json', r => r.fulfill({ json: { ...rookies, board } }));
-  await reload();
-  assert.equal(await p.isChecked('[data-taken="1"]'), true);
-  assert.equal(await p.isChecked('[data-taken="2"]'), false);
-  assert.equal(await p.isChecked('[data-taken="3"]'), false);
   await open('draft/values');
   await p.click('[data-do=method]');
   await p.waitForSelector('dialog .prose');
   assert.match(await p.innerText('dialog'), /Model dollars/);
   assert.deepEqual(errors, []);
-  console.log('Owned picks, profile trial and reindexed practice board passed');
+  console.log('Owned picks, availability and profile pick comparison passed');
 }
 
 (async () => {

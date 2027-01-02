@@ -377,7 +377,7 @@ function tabs(arr, extra = '') {
           page +
           (i ? '/' + id : '') +
           '" ' +
-          (sub === id || (!id && sub === 'odds') || (sub === 'explorer' && id === 'classes') ? 'aria-current="page"' : '') +
+          (sub === id || (page === 'league' && !id && sub === 'odds') || (sub === 'explorer' && id === 'classes') ? 'aria-current="page"' : '') +
           '>' +
           t +
           '</a>',
@@ -703,14 +703,9 @@ function fullLink(dest, label) {
 }
 function render(top = false) {
   plots.clear();
-  const more = {
-    draft: ['prospects', 'Full prospect dashboard'],
-    league: ['season', 'Full MaxPF simulation'],
-  }[page];
   body.innerHTML =
     sourceNote() +
-    { desk, players: sub === 'compare' ? data.tools?.comparison : data.tools?.players, trades: trade, draft: data.picksUI?.draft, league, insights }[page]() +
-    (more ? hint(fullLink(...more)) : '');
+    { desk, players: sub === 'compare' ? data.tools?.comparison : data.tools?.players, trades: trade, draft: data.picksUI?.draft, league, insights }[page]();
   const change = $('#odds-change');
   if (change) requestAnimationFrame(() => requestAnimationFrame(() => {
     if (change.isConnected) previousOdds(change, data);
@@ -745,6 +740,13 @@ async function route() {
   // Do not expose an updated select value in a dismissed, stale player sheet.
   sheet.replaceChildren();
   const url = new URL(location.href);
+  // Old editor URLs used slot numbers, which cannot identify an owned pick.
+  const retired = url.hash.match(/^#draft\/practice(?:\/\d+)?(\/from2028)?(\/profile\/.*)?$/);
+  if (retired) {
+    url.hash = '#draft/mine/' + (retired[1] ? 2028 : 2027) + (retired[2] || '');
+    history.replaceState(history.state, '', url);
+    routed = location.href;
+  }
   let [k, v] = url.hash.slice(1).split('/');
   if (/^#((qb-|rb-|te-)?model-notes|method-notes|model-all)$/.test(url.hash)) {
     location.replace(office.link('prospects').split('#')[0] + url.hash);
@@ -762,8 +764,8 @@ async function route() {
     players: ['compare'],
     insights: ['positions', 'team', 'signals'],
     trades: ['finder', 'packages', 'recent', 'history'],
-    draft: ['rookies', 'practice', 'classes', 'explorer', 'values'],
-    league: ['odds', 'teams', 'window', 'standings', 'order', 'weeks', 'history', 'paths', 'about'],
+    draft: ['rookies', 'classes', 'explorer', 'values', 'odds', 'research'],
+    league: ['odds', 'teams', 'window', 'standings', 'order', 'removals', 'weeks', 'history', 'paths', 'about'],
   }[page]?.includes(v)
     ? v
     : '';
@@ -1049,6 +1051,10 @@ window.addEventListener('popstate', navigate);
 window.addEventListener('hashchange', navigate);
 document.addEventListener('office-league', () => {
   // A roster number has meaning only within its original league.
+  if (page === 'draft' && sub === 'odds')
+    history.replaceState(null, '', location.hash.startsWith('#draft/odds/fit') ? '#draft/odds/fit' : '#draft/odds');
+  if (page === 'league' && sub === 'removals')
+    history.replaceState(null, '', location.hash.split('/').slice(0, 4).join('/'));
   if (page === 'league' && ['history', 'paths'].includes(sub))
     history.replaceState(null, '', location.hash.replace(/\/\d+$/, ''));
   navigate();

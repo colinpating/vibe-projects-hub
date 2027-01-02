@@ -118,7 +118,8 @@ async function visit(browser, league, width, theme) {
     await rows.first().waitFor();
     assert.equal(await rows.count(),87);
     const moore = rows.filter({hasText:'T.J. Moore'});
-    assert.deepEqual(await moore.locator('td').allInnerTexts(), ['9','24','19',league === 'sf' ? '17' : '18','15']);
+    assert.deepEqual(await moore.locator('td').allInnerTexts(),
+      league === 'sf' ? ['10','24','19','17','14'] : ['10','24','20','18','14']);
     await check();
     for (const field of ['spread','mock','priceRank','withPick','rank','n']) {
       await p.click('[data-sort="' + field + '"]');

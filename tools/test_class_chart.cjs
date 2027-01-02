@@ -95,20 +95,27 @@ async function test(browser, league, width, theme) {
     await p.goto(url + '#draft/rookies/profile/' + baugh + '/college');
     await p.waitForSelector('#agePlot svg');
     assert.equal(await p.inputValue('#metric'), '3');
-    assert.match(await p.innerText('#pointNote'), /\+1\.01/);
-    assert.match(await p.innerText('#pointNote'), /26\.67.*14\.43/);
+    // Opponent adjustments can move the season scores on every board refresh.
+    const scout = (i) => {
+      const score = grade.series[baugh][i];
+      return (score > 0 ? '+' : score < 0 ? '−' : '') + Math.abs(score).toFixed(2);
+    };
+    const full = base.series[baugh].at(-1)[1];
+    const weighted = grade.weighted[baugh].at(-1).toFixed(2);
+    assert.equal(await p.innerText('#pointNote b'), scout(2));
+    assert((await p.innerText('#pointNote')).includes('Full ' + full.toFixed(2) + ' · weighted ' + weighted));
     await overflow();
     for (const [i, q] of [
-      [0, '26.67'],
-      [4, '14.43'],
-      [3, '+1.01'],
+      [0, String(full)],
+      [4, weighted],
+      [3, scout(2)],
     ]) {
       await change('#metric', i);
       await p.waitForFunction((q) => document.querySelector('#pointNote b')?.innerText === q, q);
       await overflow();
     }
     await change('#seasonPin', 0);
-    assert.match(await p.innerText('#pointNote'), /0\.49/);
+    assert.equal(await p.innerText('#pointNote b'), scout(0));
     await change('#seasonPin', 2);
     await p.click('dialog a:text("Compare class")');
     await p.waitForSelector('.trackCanvas svg');
@@ -116,11 +123,12 @@ async function test(browser, league, width, theme) {
     assert.equal(await p.inputValue('#year'), '2027');
     assert.equal(await p.inputValue('#gridMetric'), '3');
     await ordered(2027, 'RB', 6, 'slot', baugh);
-    assert.match(await p.innerText('.trackNote'), /Baugh.*1\.01/);
+    assert.match(await p.innerText('.trackNote'), /Baugh/);
+    assert((await p.innerText('.trackNote')).includes(scout(2)));
     assert.deepEqual((await view()).ref, grade.bands.r1);
     await p.focus('.trackCanvas');
     await p.keyboard.press('ArrowLeft');
-    assert.match(await p.innerText('.trackNote'), /6\.49/);
+    assert((await p.innerText('.trackNote')).includes(scout(1)));
     const other = (await view()).shown.find(([id]) => id !== baugh);
     await p.locator('.trackKey [data-track]').filter({ hasText: other[1] }).click();
     assert((await p.innerText('.trackNote')).includes(other[1]));

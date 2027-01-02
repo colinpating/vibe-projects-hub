@@ -1,11 +1,12 @@
 # Projects hub release map
 
-Use [README.md](README.md) for index fields and [HANDOFF.md](HANDOFF.md) for the latest checkpoint.
+Use [README.md](README.md#refresh-ownership) for the paired board, price and stats release and [HANDOFF.md](HANDOFF.md) for the latest checkpoint.
 
 | Change | Source of truth | Verify before reporting it live |
 | --- | --- | --- |
 | Project index | [Project list](data/projects.json), [renderer](app.js) and [styles](styles.css) | Check the group, destination, fallback date and path-specific commit date. The browser caches dates for six hours. |
-| MaxPF presentation | [Page](maxpf/index.html) and [renderer](maxpf/maxpf.js) | Check league switching, current and next seasons, draft order settings and the page explanation against the merged model. |
+| Dynasty Desk | [Main application](dynasty/app.js), [League](dynasty/season.mjs) and [Draft](dynasty/picks.mjs) | Keep a single project card. Compare both formats with the original reports at phone and desktop widths. Use current board prices alongside dated simulations. |
+| Original MaxPF report | [Page](maxpf/index.html) and [renderer](maxpf/maxpf.js) | Check existing URLs, saved run prices and links back to the current Desk board. |
 | MaxPF numbers | [Workflow](.github/workflows/maxpf.yml) runs the default branch of MaxPF with [hub settings](maxpf/config.json). | Inspect [latest](maxpf/data/latest.json) and [history](maxpf/data/history.json). Check errors, simulation dates and each tank report’s `ktc_asof` separately. MaxPF’s `tools/refresh_tank_values.py` can rejoin later-season values when the simulation matches. |
 | NFL prospect dashboard | Public snapshot from the prospect project's `tools/build_public.py` | Check the snapshot date, tabs, board and embedded datasets. Keep individual mock picks out of the public dashboard. |
 | Dynasty Desk trades | MaxPF’s `fit/ktc/refresh.sh` exports calculations and both leagues’ trades. | Verify release hashes, dates, ownership, one-for-ones, grouped packages and recent trades with the Desk checks. Keep old bookmarks working through the static redirect. |

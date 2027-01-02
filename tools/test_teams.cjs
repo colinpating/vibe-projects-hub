@@ -145,7 +145,8 @@ async function check(browser, k, theme, width) {
   await p.click('[data-tab=trades]');
   await p.click('[data-do=example]');
   await audit('trade');
-  await p.locator('#change').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  // On desktop the chart sits beside the controls. Centering it puts Clear behind the sticky header.
+  await p.locator('#change').evaluate((e, block) => e.scrollIntoView({ block }), small ? 'center' : 'nearest');
   await audit('changes');
   for (const [uid, n] of [
     ['n13287', 6],

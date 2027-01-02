@@ -56,8 +56,7 @@ dialog.playerResearch {
   padding: 5px 10px;
   font-weight: 600;
 }
-.playerResearch [data-profile-action='more'],
-.trial [data-profile-action] {
+.playerResearch [data-profile-action='more'] {
   margin-left: var(--s);
 }
 .playerResearch .fold {
@@ -92,13 +91,12 @@ dialog.playerResearch {
 .playerResearch dt {
   color: var(--sub);
 }
-.playerResearch select,
-.trial select {
+.playerResearch select {
   min-width: 0;
   max-width: 100%;
   font-size: 14px;
 }
-.trial select {
+.pick-comparison select {
   max-width: 60%;
 }
 .playerResearch #prospect {
