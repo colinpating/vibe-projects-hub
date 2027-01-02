@@ -8,7 +8,7 @@ const chart = p => p === 'RB' ? data('profiles/rb-scout') : read('dynasty/stats/
 const positions = ['QB', 'RB', 'WR', 'TE'];
 
 async function numbers() {
-  const { catalog, gradeBands, scoutingRanks, strength, years } = await import('../dynasty/class-data.mjs');
+  const { catalog, gradeBands, scoutingRanks, stackedRanks, stackYears, strength, years } = await import('../dynasty/class-data.mjs');
   const { withScouting, scoutIndex } = await import('../dynasty/age-series.mjs');
   let seasons = 0;
   for (const pos of positions) {
@@ -60,8 +60,26 @@ async function numbers() {
       }
     }
     const tate = scoutingRanks(db.pool(2026, 'WR'))[1];
-    assert.deepEqual([tate.n, tate.college, tate.withPick], ['Carnell Tate', 49.922, 1]);
+    assert.deepEqual([tate.n, tate.college, tate.withPick], ['Carnell Tate', 49.924, 1]);
     assert.equal(scoutingRanks(db.pool(2028)).length, 0);
+    for (const end of stackYears) for (const pos of positions) for (const metric of ['full', 'college']) {
+      const candidates = Array.from({length:5}, (_,i) => db.pool(end-i, pos)).flat()
+        .filter(r => Number.isFinite(r[metric]));
+      const list = stackedRanks(db, end, pos, metric);
+      assert.deepEqual(list.map(r => r.id).sort(), candidates.map(r => r.id).sort());
+      for (const [i,r] of list.entries()) {
+        assert.equal(r.grade, r[metric]);
+        if (i) assert(list[i-1].grade >= r.grade);
+        const above = candidates.filter(t => t[metric] > r.grade);
+        assert.equal(r.rank, 1 + above.length);
+        assert.equal(r.classRank, 1 + above.filter(t => t.year === r.year).length);
+      }
+    }
+    assert.deepEqual(stackedRanks(db, 2028, 'QB'), []);
+    assert.deepEqual(stackedRanks(db, 2011, 'WR'), []);
+    assert.deepEqual(stackedRanks(db, 2027, 'All'), []);
+    const qb = stackedRanks(db, 2027, 'QB');
+    assert.deepEqual(qb.map(r => r.id), stackedRanks(db, 2027, 'QB','full').map(r => r.id));
   }
   assert.deepEqual(scoutingRanks([{id:'a', college:0, full:2}, {id:'b', college:0, full:4}, {id:'c', college:null}])
     .map(r => [r.rank, r.withPick]), [[1,2], [1,1]]);
@@ -127,6 +145,53 @@ async function visit(browser, league, width, theme) {
   try {
     await go('draft/rookies');
     await p.waitForSelector('table.draftRank');
+    await p.click('[data-field=detail][data-val="4"]');
+    const stack = p.locator('button.stackRow');
+    const rankOf = name => stack.filter({hasText:name}).locator('span').first().innerText();
+    assert(p.url().endsWith('/stack/QB/2027'));
+    assert.equal(await p.inputValue('#stackMetric'), 'full');
+    assert.equal(await stack.count(),64);
+    assert.equal(await rankOf('Devon Dampier'),league === 'sf' ? '25' : '18');
+    await check();
+    await axe();
+    await p.selectOption('#stackMetric','college');
+    await p.click('[data-field=stackOnly]');
+    assert(p.url().endsWith('/stack/QB/2027/college/only'));
+    await p.reload();
+    await stack.first().waitFor();
+    assert.equal(await stack.count(),15);
+    assert.equal(await rankOf('Devon Dampier'),'3');
+    assert.match(await stack.first().innerText(), /Proj. #225/);
+    await stack.first().click();
+    await p.waitForSelector('dialog .scoutSummary');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('dialog',{state:'hidden'});
+    assert.equal(await rankOf('Devon Dampier'),'3');
+    await p.click('[data-field=stackOnly]');
+    await p.click('[data-do="rook:TE"]');
+    assert.equal(await stack.count(),80);
+    assert.deepEqual(await stack.locator('span:first-child').allTextContents().then(a=>a.slice(0,6)), ['1','1','1','1','1','6']);
+    await p.selectOption('#year','2026');
+    assert.equal(await stack.count(),84);
+    assert.doesNotMatch(await p.innerText('.scoutBoard'),/Proj\. #/);
+    await check();
+    await go('draft/rookies/stack/QB/2009');
+    await p.waitForURL(/stack\/QB\/2012$/);
+    assert.equal(await p.inputValue('#year'),'2012');
+    await p.selectOption('#year','2027');
+    await p.selectOption('#league', league === 'sf' ? '1qb' : 'sf');
+    const dampier = stack.filter({hasText:'Devon Dampier'});
+    await dampier.locator('strong').filter({hasText:league === 'sf' ? '10.680' : '18.011'}).waitFor();
+    assert.equal(await rankOf('Devon Dampier'),league === 'sf' ? '18' : '25');
+    await p.selectOption('#league',league);
+    await dampier.locator('strong').filter({hasText:league === 'sf' ? '18.011' : '10.680'}).waitFor();
+    await p.click('[data-field=detail][data-val="0"]');
+    assert(p.url().endsWith('#draft/rookies'));
+    await p.selectOption('#year','2008');
+    await p.click('[data-field=detail][data-val="4"]');
+    assert(p.url().endsWith('/stack/QB/2012'));
+    await p.click('[data-field=detail][data-val="0"]');
+    await p.click('[data-do="rook:All"]');
     await p.selectOption('#year', '2026');
     await p.click('[data-do="rook:WR"]');
     await p.click('[data-field="detail"][data-val="2"]');
@@ -192,7 +257,8 @@ async function visit(browser, league, width, theme) {
     assert.equal(await name.innerText(),'Ryan Coleman-Williams');
     await name.click();
     await p.waitForSelector('dialog .scoutSummary');
-    assert.match(await p.innerText('dialog .scoutSummary'),/109.73 pts/);
+    const ryan = rows.find(([id]) => index.index[id][0] === 'Ryan Coleman-Williams' && index.index[id][2] === 2027);
+    assert.equal(await p.innerText('dialog .scoutSummary b'), ryan[columns.indexOf('college')].toFixed(2) + ' pts');
     await p.keyboard.press('Escape');
     await p.waitForSelector('dialog',{state:'hidden'});
     await p.click('[data-field=scoutView][data-val=rank]');

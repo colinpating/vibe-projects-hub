@@ -740,6 +740,13 @@ async function route() {
   // Do not expose an updated select value in a dismissed, stale player sheet.
   sheet.replaceChildren();
   const url = new URL(location.href);
+  // Old editor URLs used slot numbers, which cannot identify an owned pick.
+  const retired = url.hash.match(/^#draft\/practice(?:\/\d+)?(\/from2028)?(\/profile\/.*)?$/);
+  if (retired) {
+    url.hash = '#draft/mine/' + (retired[1] ? 2028 : 2027) + (retired[2] || '');
+    history.replaceState(history.state, '', url);
+    routed = location.href;
+  }
   let [k, v] = url.hash.slice(1).split('/');
   if (/^#((qb-|rb-|te-)?model-notes|method-notes|model-all)$/.test(url.hash)) {
     location.replace(office.link('prospects').split('#')[0] + url.hash);
@@ -757,7 +764,7 @@ async function route() {
     players: ['compare'],
     insights: ['positions', 'team', 'signals'],
     trades: ['finder', 'packages', 'recent', 'history'],
-    draft: ['rookies', 'practice', 'classes', 'explorer', 'values', 'odds', 'research'],
+    draft: ['rookies', 'classes', 'explorer', 'values', 'odds', 'research'],
     league: ['odds', 'teams', 'window', 'standings', 'order', 'removals', 'weeks', 'history', 'paths', 'about'],
   }[page]?.includes(v)
     ? v

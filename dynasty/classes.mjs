@@ -7,6 +7,8 @@ import {
   catalog,
   prices,
   scoutingRanks,
+  stackedRanks,
+  stackYears,
   gradeBands,
   historicalRank,
   rankGaps,
@@ -277,7 +279,7 @@ function scoutingBoard(db, s, all) {
     const rank = r.withPick == null ? '—' : (s.p === 'All' ? '#' : r.p) + r.withPick;
     return `<button class="scoutRow${r === selected ? ' pickedRow' : ''}${pinned && r === selected ? ' pinned' : ''}"
       data-do="college:${r.id}"
-      aria-label="${esc(r.n)}, ${r.p}, rank ${r.rank} excluding draft capital, ${fmt(r.college, 2)} grade points, with pick ${rank}. ${comparison}.${r.seasons ? '' : ' No qualifying seasons.'} Open College">
+      aria-description="${r.p}, rank ${r.rank} excluding draft capital, ${fmt(r.college, 2)} grade points, with pick ${rank}. Open College">
       <span>${r.rank}</span>
       <span class="scoutName">${s.p === 'All' ? pos(r.p) : ''}${esc(r.n)}
         ${r.seasons ? '' : '<small>No qualifying seasons</small>'}
@@ -314,7 +316,7 @@ function disagreementBoard(db, s) {
   ];
   const key = s.sort || 'spread', dir = s.sort ? s.dir : -1;
   const headings = columns.map(([k, label, meaning]) =>
-    sortHeader(label, key === k && dir, `data-sort="${k}" aria-label="${meaning}" title="${meaning}"`));
+    sortHeader(label, key === k && dir, `data-sort="${k}" aria-description="${meaning}" title="${meaning}"`));
   const list = sortRows(rows, key, dir);
   const cells = list.map(r => row([
     action((s.p === 'All' ? pos(r.p) : '') + esc(r.n), 'college:' + r.id, 'text'),
@@ -328,6 +330,48 @@ function disagreementBoard(db, s) {
     table(headings, cells, 'rankGaps') + '</section>';
 }
 
+function stackedBoard(db, s) {
+  const players = stackedRanks(db, s.year, s.p, s.stackMetric);
+  if (!players.length) return hint('No scouting grades for these classes.');
+  const latest = players.filter(r => r.year === s.year);
+  const only = !!s.stackOnly;
+  const leader = latest[0];
+  const note = leader ? '<b>' + esc(leader.n) + '</b> ' +
+    (latest[1]?.rank === leader.rank ? 'shares the lead' : 'leads') + ' in ' + s.year +
+    ' at <b>#' + leader.rank + ' of ' + players.length + '</b> overall.' : 'No grades for ' + s.year + '.';
+  const basis = s.stackMetric === 'college'
+    ? 'Grades exclude each player’s own NFL pick.' + (s.p === 'QB' ? '' : ' Teammate picks count.')
+    : (s.p === 'TE' ? 'TE grades use the NFL pick alone.' : 'Grades include NFL draft position.');
+  const line = r => {
+    const grade = fmt(r.grade, 3);
+    const width = players[0].grade > 0 ? 100 * Math.max(0, r.grade) / players[0].grade : 0;
+    const slot = r.slot == null ? '' : (r.year === 2027 ? 'Proj. #' : 'NFL #') + r.slot;
+    const info = [r.school, slot, !r.seasons && 'No qualifying seasons'].filter(Boolean).map(esc).join(' · ');
+    return `<button class="scoutRow stackRow${r.year === s.year && !only ? ' pickedRow' : ''}"
+      data-do="college:${r.id}" aria-description="Rank ${r.rank} across all five classes. ${grade} grade points. Open College">
+      <span>${r.rank}</span>
+      <span class="scoutName">${esc(r.n)}<small class="typical">${info}</small></span>
+      <span>${r.year}<small>${s.p}${r.classRank}</small></span>
+      <strong>${grade}<i aria-hidden="true" style="width:${width}%"></i></strong>
+    </button>`;
+  };
+  return '<section class="scoutBoard" aria-label="Five-class rankings">' +
+    head('Stacked ' + s.p + 's', select('stackMetric', 'Scouting grade basis',
+      [['full', 'With NFL pick'], ['college', 'Without NFL pick']], s.stackMetric)) +
+    hint(basis + (s.year === 2027 ? ' Projected picks for 2027, actual picks for earlier drafts.' : '')) +
+    '<div class="stackFocus"><span aria-live="polite">' + note + '</span>' +
+      control('stackOnly', only ? 0 : 1, s.year + ' only', only) + '</div>' +
+    '<div class="scoutRow stackRow scoutLabels"><span>#</span><span>Player</span><span>Class</span><span>Grade</span></div>' +
+    (only ? latest : players).map(line).join('') + '</section>';
+}
+
+const boardPaths = ['', '', 'scout', 'gaps', 'stack'];
+function boardHash(s) {
+  const page = boardPaths[s.detail];
+  const suffix = page === 'scout' && s.p !== 'All' ? '/' + (s.scoutView || 'age')
+    : page === 'stack' ? (s.stackMetric === 'college' ? '/college' : '') + (s.stackOnly ? '/only' : '') : '';
+  return '#draft/rookies/' + page + '/' + s.p + '/' + s.year + suffix;
+}
 function board(db, s, k, model, blends) {
   const y = s.year,
     all = db.pool(y, s.p),
@@ -337,22 +381,25 @@ function board(db, s, k, model, blends) {
     [
       [0, 'Prices'],
       [2, 'Excluding draft capital'],
+      [4, 'Stacked ranks'],
       [3, 'Rank gaps'],
       [1, 'Detailed'],
     ],
     s.detail,
   );
+  const stack = s.detail === 4 && y <= 2027;
   const controls =
     tools(
-      yearMenu(s) +
+      (stack ? select('year', 'Five draft classes', stackYears.map(end => [end, (end - 4) + '–' + end]), y) : yearMenu(s)) +
         link(
           y > 2027 ? 'draft/classes/profiles' : 'draft/classes',
           y > 2027 ? 'Age charts' : 'Compare classes',
         ),
     ) +
     '<div class="filters">' +
-    ['All', ...positionsFor(y)].map((p) => pill('rook:' + p, p, p === s.p)).join('') +
+    (stack ? positions : ['All', ...positionsFor(y)]).map((p) => pill('rook:' + p, p, p === s.p)).join('') +
     '</div>';
+  if (stack) return controls + style + stackedBoard(db, s);
   if (s.detail === 3 && y <= 2027) return controls + style + disagreementBoard(db, s);
   if (s.detail === 2 && y <= 2027) return controls + style + scoutingBoard(db, s, all);
   if (!ordered.length)
@@ -1248,17 +1295,28 @@ export async function prepare(view, k, model) {
     }
   }
   // Keep shared links on the same class across format changes and profile visits.
-  if (mode === 'rookies' && ['scout', 'gaps'].includes(path)) {
-    const [, , , position, year, target] = location.hash.split('/profile/')[0].split('/');
-    const id = ['age', 'rank'].includes(target) ? undefined : target;
+  if (mode === 'rookies' && boardPaths.indexOf(path) >= 2) {
+    const route = location.hash.split('/profile/')[0];
+    let [, , , position, year, target, filter] = route.split('/');
+    if (path === 'stack') {
+      if (!positions.includes(position)) position = 'QB';
+      year = years.includes(+year) ? Math.max(+year, stackYears.at(-1)) : stackYears[0];
+    }
+    const id = path === 'stack' || ['age', 'rank'].includes(target) ? undefined : target;
     const scoutView = target === 'rank' && position !== 'All' ? 'rank' : 'age';
     if (years.includes(+year) && ['All', ...positions].includes(position)) {
       store.year = +year;
       if (position !== 'All') store.pos = position;
-      const detail = path === 'scout' ? 2 : 3;
+      const detail = boardPaths.indexOf(path);
+      s.stackMetric = path === 'stack' && target === 'college' ? 'college' : 'full';
+      s.stackOnly = Number(path === 'stack' && (target === 'only' || filter === 'only'));
       if (s.year !== +year || s.p !== position || s.focusPlayer !== id || s.detail !== detail)
         Object.assign(s, { full: 0, sort: '', scoutPlayer: '' });
       Object.assign(s, { year: +year, p: position, detail, scoutView, focusPlayer: id, round: 0, spot: 0 });
+      if (path === 'stack' && boardHash(s) !== route) {
+        history.replaceState(history.state, '', boardHash(s) + location.hash.slice(route.length));
+        routed = location.href;
+      }
     }
   }
   if (s.unit === 'points') s.unit = 'value';
@@ -1276,7 +1334,7 @@ export async function prepare(view, k, model) {
       detail: Number(path === 'detail'),
       limit: 50,
     });
-    // One-shot shortcuts from practice and consensus should not override a later
+    // One-shot shortcuts from picks and consensus should not override a later
     // selection on refresh or a profile round trip.
     const url = location.hash.replace('/rookies/' + path, '/rookies');
     history.replaceState(history.state, '', url);
@@ -1297,6 +1355,12 @@ export async function prepare(view, k, model) {
     s.pos = store.pos;
   }
   function reconcile() {
+    if (mode === 'rookies' && s.detail === 4 && s.year <= 2027) {
+      if (!positions.includes(s.p)) s.p = 'QB';
+      if (!stackYears.includes(s.year)) store.year = s.year = stackYears.at(-1);
+      s.stackOnly ??= 0;
+      s.stackMetric ??= 'full';
+    }
     if (s.year > 2027) {
       if (!positionsFor(s.year).includes(s.p)) s.p = 'All';
       if (!positionsFor(s.year).includes(s.pos)) {
@@ -1401,16 +1465,16 @@ export async function prepare(view, k, model) {
       if (field === 'p' && s.p !== 'All') store.pos = s.p;
       reconcile();
     }
-    if (mode === 'rookies' && ['p', 'year', 'detail', 'scoutView'].includes(field)) {
+    if (mode === 'rookies' && ['p', 'year', 'detail', 'scoutView', 'stackOnly', 'stackMetric'].includes(field)) {
       s.scoutPlayer = field === 'scoutView' ? s.scoutPlayer || s.focusPlayer : '';
       if (field === 'detail' || s.p === 'All') s.scoutView = 'age';
       delete s.focusPlayer;
-      if ([2, 3].includes(s.detail) && s.year <= 2027) {
-        const page = s.detail === 2 ? 'scout' : 'gaps';
-        const suffix = page === 'scout' && s.p !== 'All' ? '/' + (s.scoutView || 'age') : '';
-        history.replaceState(history.state, '', '#draft/rookies/' + page + '/' + s.p + '/' + s.year + suffix);
+      if (field === 'detail') Object.assign(s, { stackOnly: 0, stackMetric: 'full' });
+      const page = boardPaths[s.detail];
+      if (page && s.year <= 2027) {
+        history.replaceState(history.state, '', boardHash(s));
         routed = location.href;
-      } else if (/^#draft\/rookies\/(scout|gaps)\//.test(location.hash)) {
+      } else if (/^#draft\/rookies\/(scout|gaps|stack)\//.test(location.hash)) {
         history.replaceState(history.state, '', '#draft/rookies');
         routed = location.href;
       }

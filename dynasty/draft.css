@@ -4,8 +4,7 @@
 #room section {
   min-width: 0;
 }
-#room .roomTools,
-.rights {
+#room .roomTools {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -132,40 +131,6 @@
 }
 #room .gridRoll .text {
   overflow-wrap: anywhere;
-}
-#room .mismatch {
-  border: 1px solid var(--control);
-  margin: 6px var(--s);
-  padding: 10px;
-}
-#room input[type='checkbox'] {
-  width: 24px;
-  height: 24px;
-  accent-color: var(--brand);
-  cursor: pointer;
-}
-#room .practiceRows td:nth-child(2),
-#room .leaders th:first-child {
-  text-align: left;
-  white-space: normal;
-}
-#room .practiceRows tr:has(:checked) {
-  background: var(--sheet);
-}
-#room .practiceRows tr:has(:checked) td:nth-child(2) button {
-  color: var(--sub);
-}
-#room .practiceRows tbody td {
-  padding-block: 5px;
-}
-#room .rights p {
-  flex-basis: 100%;
-  padding: 0;
-  margin: 0;
-}
-#room .rights button {
-  padding: 6px;
-  min-height: 36px;
 }
 #room .glance td:nth-child(3) {
   white-space: normal;
@@ -363,32 +328,9 @@
 #room .roomTools label select {
   width: auto;
 }
-#room .practiceRows thead th:nth-child(2) {
-  text-align: left;
-}
-#moreDraft {
-  margin-left: var(--s);
-}
 #room .section,
 #room [id] {
   scroll-margin-top: 64px;
-}
-#room #boardStatus {
-  position: sticky;
-  top: 55px;
-  z-index: 2;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
-  padding: 6px var(--s);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 14px;
-}
-@media (min-width: 800px) {
-  #room #boardStatus {
-    display: none;
-  }
 }
 @media (max-width: 350px) {
   #room .pillar {
@@ -494,7 +436,7 @@
 /* Scouting board and grade chart. */
 #room .roomTools:has([data-field="detail"]) {
   display: grid;
-  grid-template-columns: 1fr 2.2fr 1.27fr 1.15fr;
+  grid-template-columns: 1fr 1.78fr 1.25fr 1fr 1.14fr;
   gap: 4px;
 }
 #room .roomTools button[data-field="detail"] {
@@ -635,6 +577,48 @@
   #room .gradeFigure .trackNote div, #room .gradeFigure .trackNote b { font-size: 13px; }
   #room .scoutRow { grid-template-columns: 18px minmax(0, 1fr) 45px 57px; column-gap: 5px; font-size: 13px; }
   #room .scoutRow.scoutLabels { font-size: 12px; }
+}
+#room #stackMetric {
+  width: auto;
+  max-width: 100%;
+}
+#room .stackFocus {
+  padding: 0 var(--s) 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+#room .stackFocus button {
+  flex: none;
+  white-space: nowrap;
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  min-height: 40px;
+  padding-inline: 9px;
+  font-size: 13px;
+}
+#room .stackRow {
+  grid-template-columns: 26px minmax(0, 1fr) 45px clamp(62px, 14vw, 122px);
+}
+#room .stackRow > :nth-child(3) {
+  text-align: center;
+}
+#room .stackRow small {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+}
+#room .stackRow strong:last-child {
+  color: var(--text);
+}
+#room .stackRow i {
+  display: block;
+  height: 3px;
+  margin: 4px 0 0 auto;
+  background: var(--brand);
+  border-radius: 2px;
 }
 .study-switch, .odds-rights, .trade-back {
   display: flex;

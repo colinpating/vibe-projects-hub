@@ -56,7 +56,7 @@ function tradeBack(p) {
 function atPick(model, id) {
   const board = model.snapshot.now.board;
   const rights = model.season.picks;
-  if (!rights.length) return hint('You have no picks in this draft. ' + link('draft/practice', 'Practice any slot'));
+  if (!rights.length) return hint('You have no picks in this draft. ' + link('league/order', 'See draft order'));
   const picks = board?.picks;
   if (model.snapshot.now.board_error || board?.season !== model.season.season + 1 ||
       !board.n || !Array.isArray(picks) || picks.length !== rights.length ||
@@ -68,11 +68,10 @@ function atPick(model, id) {
   const p = picks.find(p => p.round === chosen.round && p.from === chosen.from);
   if (!p?.rows?.length) return hint('No candidates in this simulation.');
   const label = r => slotName(Math.round((r.round - 1) * model.snapshot.teams.length + r.exp)) + (r.fixed ? '' : '*');
-  const slot = Math.round((chosen.round - 1) * model.snapshot.teams.length + chosen.exp);
   const rows = priced(p.rows, model);
   const reach = r => '<span class="reach">' + odds(r.avail) +
     '<i style="width:' + Math.round(100 * r.avail) + '%"></i></span>';
-  return head('Who reaches my pick?', model.paired ? link('draft/practice/' + slot, 'Practice ' + slotName(slot)) : '') +
+  return head('Who reaches my pick?') +
     (moved ? hint('That pick is no longer yours. Showing your first pick.') : '') +
     '<div class="odds-rights">' + rights.map(r => switchLink(rightId(r), label(r), r === chosen)).join('') + '</div>' +
     hint((chosen.own ? 'Your own pick' : 'From ' + esc(chosen.from)) +

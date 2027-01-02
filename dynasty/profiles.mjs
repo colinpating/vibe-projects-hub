@@ -403,7 +403,7 @@ async function show(t, id, tab, initial) {
       sheet.querySelector('.facts').insertAdjacentHTML('afterend', hint('<b>Why prices may differ</b> · ' + esc(m.x.context)));
     }
     if (m.year) {
-      const details = active ? hint(summary(m)) : practice(m);
+      const details = active ? hint(summary(m)) : rookieOverview(m);
       sheet.querySelector('.facts').insertAdjacentHTML('afterend', details);
     } else
       sheet
@@ -468,52 +468,37 @@ function brief(m) {
       (p.beyond_range ? ' His production exceeded the training range. The projection is capped.' : ''),
   );
 }
-function practice(m) {
+function rookieOverview(m) {
   if (!m.rook) return '';
   const posList = m.class.filter((a) => a.p === m.p);
   const rank = (a) => 1 + a.indexOf(m.rook);
   const picks = data.picks.map((i) => assets[i]).sort((a, b) => a.x.localeCompare(b.x));
-  let out =
+  const out =
     hint(
       `${m.p}${rank(posList)} of ${posList.length} and ${rank(m.class)} of ${m.class.length} by projected prize money. ${slots(m)} is an assumption.`,
     ) + brief(m) + breakdown({ ...m.rook, nfl: m.slot }, m.rook.value);
-  if (!picks.length) return out + hint('No confirmed draft rights to try.');
+  if (!picks.length) return out;
   const pick = picks.find((p) => assetRef(p) === view.pick) || picks[0];
   const slot = (pick.rd - 1) * 12 + Number(pick.x.split('.')[1]);
-  const choices = m.class.filter((p) => p.cons >= slot && makeId(p) !== m.id).slice(0, 3);
   return (
     out +
-    '<div class="trial">' +
+    '<div class="pick-comparison">' +
     head(
       'At your pick',
       select(
-        'trial',
+        'owned-pick',
         'Owned pick',
         picks.map((p) => [assetRef(p), p.x + (p.fixed ? '' : ' projected') + ' / ' + data.teams[p.frm]]),
         assetRef(pick),
       ),
     ) +
     hint(
-      (!view.taken
-        ? (m.rook.cons == null
-            ? 'If available, his model price is '
-            : m.rook.cons < slot
-              ? 'Consensus has him gone. If he slips, his price is '
-              : 'If he’s available, his model price is ') +
-          price(m.rook.value) +
-          ' against ' +
-          price(pick.value) +
-          ' for the pick.'
-        : 'Next three priced names still on the consensus board at this slot.') +
-        ' This assumes consensus order, not availability odds.',
+      (m.rook.cons != null && m.rook.cons < slot
+        ? 'Consensus has him gone. If he slips, his price is '
+        : 'If he’s available, his model price is ') +
+      price(m.rook.value) + ' against ' + price(pick.value) + ' for the pick.',
     ) +
-    btn('taken', view.taken ? 'Put him back' : 'Mark him taken') +
-    hint(link('draft/practice/' + slot, 'Edit the full practice board at ' + pick.x)) +
-    (view.taken
-      ? choices
-          .map((p) => '<p>' + jump({ id: makeId(p) }, esc(p.n)) + ' ' + price(p.value) + '</p>')
-          .join('') || hint('No more ranked names.')
-      : '') +
+    hint(link('draft/odds/' + pick.rd + '-' + pick.frm, 'See availability at ' + pick.x)) +
     '</div>'
   );
 }
@@ -1115,7 +1100,6 @@ sheet.addEventListener('click', (e) => {
     view[field] = k;
     return rerender(`[data-profile-action="${act}"][data-key="${k}"]`);
   }
-  if (act === 'taken') view.taken = !view.taken;
   rerender('[data-profile-action="' + act + '"]');
 });
 function refreshNames() {
@@ -1180,7 +1164,7 @@ sheet.addEventListener('change', (e) => {
   const prop = {
     oldQB: 'qb',
     oldTE: 'te',
-    trial: 'pick',
+    'owned-pick': 'pick',
     compMode: 'mode',
     metric: 'metric',
     collegeUnit: 'collegeUnit',

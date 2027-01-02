@@ -1488,17 +1488,13 @@ tbody tr:has(button) {
 @media (max-width: 729px) {
   .tabs.draft-tabs {
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
     padding: 0;
   }
   .draft-tabs a {
-    grid-column: span 3;
     justify-content: center;
     font-size: 13px;
     min-height: 38px;
-  }
-  .draft-tabs a:nth-child(n+5) {
-    grid-column: span 4;
   }
 }

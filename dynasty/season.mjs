@@ -1195,11 +1195,10 @@ export async function pickOdds(host, model, p, back) {
     !(slot >= 1 && slot <= 12) ||
     (p.fixed && dist[slot - 1] !== 1)
   ) {
-    host.innerHTML = hint('Slot odds and practice unavailable until the pick records match.');
+    host.innerHTML = hint('Slot odds unavailable until the pick records match.');
     return;
   }
   const grid = 'league/order/' + (later ? 'next' : 'now') + '/grid/' + p.frm;
-  const practice = 'draft/practice/' + ((p.rd - 1) * 12 + slot) + (later ? '/from2028' : '');
   const label = (i) => p.rd + '.' + String(i + 1).padStart(2, '0');
   const high = Math.max(...dist);
   const modes = dist.flatMap((v, i) => (v === high ? [label(i)] : []));
@@ -1212,7 +1211,7 @@ export async function pickOdds(host, model, p, back) {
       <div class="slot-grid">${dist.map((v, i) => `<div${shade(v)}><span>${label(i)}</span><b>${v ? pct(v) : '0%'}</b></div>`).join('')}</div>
     </details>`) +
     '<div class="section">' +
-    link(practice, later ? 'Try ' + p.x + ' on the 2027 board' : 'Practice this pick at ' + p.x) +
+    (later ? '' : link('draft/odds/' + p.rd + '-' + p.frm, 'Who reaches ' + p.x + '?')) +
     link(grid, 'Full grid') +
     '</div>';
   host.onclick = (e) => {

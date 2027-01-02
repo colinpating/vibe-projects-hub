@@ -68,6 +68,42 @@ const errors = [];
     assert(!(await p.locator('#agePlot').count()));
     await p.unroute('**/profiles/rb-2025.json');
     console.log('Bad revision rejected');
+    // Dismiss a profile after changing leagues, before its new prices arrive.
+    await p.goto(base + '#draft/rookies');
+    await p.waitForSelector('.draftRank');
+    await p.locator('.identity').first().click();
+    await p.waitForSelector('dialog #format');
+    const classes = '**/classes-1qb.json';
+    let resume;
+    const paused = new Promise(resolve => { resume = resolve; });
+    await p.route(classes, async route => {
+      await paused;
+      await route.continue();
+    });
+    const pending = p.waitForRequest(classes);
+    await p.selectOption('dialog #format', '1qb');
+    await pending;
+    assert.equal(await p.locator('dialog #format').count(), 0);
+    await p.keyboard.press('Escape');
+    await p.waitForURL('**#draft/rookies');
+    const response = p.waitForResponse(classes);
+    resume();
+    await (await response).finished();
+    await p.unroute(classes);
+    await p.waitForSelector('main[aria-busy=false] .draftRank');
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await p.locator('dialog[open]').count(), 0);
+    assert.equal(await p.inputValue('#league'), 'sf');
+    const top = Math.max(...require('../nfl-prospect-model/board-sf.json').rankings.map(r => r.value));
+    assert((await p.innerText('.draftRank')).includes('$' + Math.round(top)));
+    if (process.env.AXE_PATH) {
+      await p.addScriptTag({ path: process.env.AXE_PATH });
+      const issues = await p.evaluate(async () => (await axe.run(document, {
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+      })).violations.map(v => [v.id, v.nodes[0].target]));
+      assert.deepEqual(issues, []);
+    }
+    console.log('Escape while waiting on a different league passed');
     await p.goto(base + '#rb-model-notes');
     await p.waitForURL('**/nfl-prospect-model/**#rb-model-notes');
     await p.waitForSelector('#rb-model-notes');

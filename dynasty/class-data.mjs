@@ -70,6 +70,20 @@ export function scoutingRanks(pool) {
     ...r, rank: without.get(r.id), withPick: withPick.get(r.id), count: without.size,
   }));
 }
+// Grade every class on the same fit, never its NFL results or its held-out fit.
+// Filtering to the latest class happens after ranking the combined pool.
+export const stackYears = years.slice(0, -4);
+export function stackedRanks(db, end, pos, metric = 'full') {
+  if (!positions.includes(pos) || !stackYears.includes(end) || !['full', 'college'].includes(metric)) return [];
+  const pool = years.filter(y => y <= end && y > end - 5).flatMap(y => {
+    const rows = db.pool(y, pos);
+    const ranks = ranksFor(rows, metric);
+    return rows.filter(r => present(r[metric])).map(r => ({ ...r, grade: r[metric], classRank: ranks.get(r.id) }));
+  });
+  const ranks = ranksFor(pool, metric);
+  return pool.map(r => ({ ...r, rank: ranks.get(r.id) }))
+    .sort((a, b) => a.rank - b.rank || a.n.localeCompare(b.n));
+}
 // One observation per other completed class, at the same spot on its board.
 // A short class contributes only to the spots it actually fills.
 export function gradeBands(db, year, pos, players) {

@@ -121,12 +121,20 @@ async function journey(browser, width, theme, league) {
     assert(await p.evaluate(() => document.activeElement.classList.contains('piece')));
     await open('draft/rookies');
     await p.locator('.identity').filter({ hasText: smith.n }).click();
-    await p.waitForSelector('#trial');
+    await p.waitForSelector('#owned-pick');
     assert((await inspect('smith')).includes('$' + Math.round(smith.value)));
-    await p.click('[data-profile-action=taken]');
-    await p.waitForSelector('.trial [data-profile]');
-    assert.equal(await p.locator('.trial [data-profile]').count(), 3);
-    await inspect('taken');
+    assert.equal(await p.locator('dialog [data-profile-action=taken], dialog a[href*="practice"]').count(), 0);
+    const right = values.assets.filter(a => a.season === 2027 && a.o === values.me)
+      .sort((a, b) => a.x.localeCompare(b.x))[1];
+    await p.selectOption('#owned-pick', { index: 1 });
+    const availability = '#draft/odds/' + right.rd + '-' + right.frm;
+    await p.waitForSelector('dialog a[href="' + availability + '"]');
+    await p.click('dialog a[href="' + availability + '"]');
+    await p.waitForSelector('.at-pick');
+    assert.equal(await p.getAttribute('.odds-rights [aria-current]', 'href'), availability);
+    await p.goBack();
+    await p.waitForSelector('dialog #owned-pick');
+    assert((await p.innerText('#owned-pick option:checked')).startsWith(right.x));
     await tab('college');
     await inspect('smith-curve');
     await tab('projection');

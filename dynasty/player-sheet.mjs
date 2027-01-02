@@ -74,6 +74,9 @@ export function playerSheet(p, back) {
       (jeanty ? '<div class="warning">Already priced as our RB2. His receiving workload supports that price, but there\'s limited evidence for another increase.</div>' : '') +
       caution +
       table(['Our price', 'KTC $', 'Gap'], [row([price(p.value), marketCash(p.k), edgeCash(p.edge)])]) +
+      (pick && p.season === yrs[0] ? hint('Pick prices average who goes at each slot across simulated rookie drafts. ' +
+        'The NFL draft can change both player values and rookie order. You may value the pick more if you have a target. ' +
+        link('draft/rookies/current', 'Compare rookie prices')) : '') +
       hint(
         (p.edge == null ? 'No KTC price to compare.' :
           (p.t && p.ktcRank ? 'We rank him #' + p.rank + ' and KTC has him #' + p.ktcRank + '. ' : '') +

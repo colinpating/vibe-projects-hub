@@ -13,7 +13,6 @@ export function draft() {
       ['', 'My picks'],
       ['rookies', 'Board'],
       ['odds', 'At my pick'],
-      ['practice', 'Practice'],
       ['classes', 'Classes'],
       ['values', 'Pick values'],
       ['research', 'Research'],
@@ -69,7 +68,7 @@ export function draft() {
     hint(
       (state.yr === 2029
         ? 'Trade prices average all 12 slots. Lineups use the original team’s projected strength in 2028. KTC shows the Mid quote where available. Tap a round for its value through 2033. '
-        : '* Projected. Tap a slot for odds and practice. KTC quotes its tier. ') +
+        : '* Projected. Tap a slot for odds. KTC quotes its tier. ') +
       'Lifetime prices use five career-adjusted seasons, discounted to 2027. Gap is our price minus KTC $. ' +
       action('Read the gap', 'method', 'text'),
     ) +
@@ -130,8 +129,7 @@ function shortlist(my) {
         assetRef(target),
       ) + link('draft/rookies/current', 'All rankings'),
     ) +
-    hint(link('draft/odds/' + target.rd + '-' + target.frm, 'Who reaches ' + target.x + '?') + ' · ' +
-      link('draft/practice/' + slot, 'Practice this pick')) +
+    hint(link('draft/odds/' + target.rd + '-' + target.frm, 'Who reaches ' + target.x + '?')) +
     hint(
       'Best among ranked players if earlier picks follow ' +
         shortDate(data.consensus) +
