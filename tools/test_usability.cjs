@@ -227,7 +227,8 @@ tests.finder = async ({ p, lg, check, open }) => {
   if (lg === '1qb') assert.doesNotMatch(await p.innerText('.deals'), /McCaffrey/);
   await p.selectOption('#horizon', '0');
   await p.click('[data-do=target]');
-  const player = lg === 'sf' ? 'Isaiah Likely' : 'Brock Purdy';
+  // One player with only one-sided offers and one with a mutual offer.
+  const player = lg === 'sf' ? 'Dak Prescott' : 'Colston Loveland';
   await p.fill('#target', player);
   await p.locator('[data-pin]').first().click();
   if (lg === 'sf') {
